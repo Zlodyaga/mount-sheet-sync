@@ -195,7 +195,7 @@ function ns.DropInfo(mountID)
   if not mountID or not ns.GetAttemptsList then
     return nil
   end
-  local list = ns.GetAttemptsList()
+  local list = ns.GetAttemptsList(mountID)   -- к этому времени игра уже числит маунт собранным: оставить его в списке
   for _, e in ipairs(list) do
     -- у другой фракции выпадает двойник (ns.SIDE_TWINS) — строка та же
     if tonumber(e.id) == tonumber(mountID) or (ns.SIDE_TWINS and ns.SIDE_TWINS[tonumber(mountID) or 0] == tonumber(e.id)) then

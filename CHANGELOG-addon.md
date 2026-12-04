@@ -2,6 +2,9 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.0.11
+- A mount that dropped was not noticed: no "dropped on attempt N" line in chat, nothing on the Drops tab and no panel (since 3.0.7). By the time the game says a mount was learned, it already counts it as collected, and the addon looked for it only among uncollected mounts. Now it finds it. The "New mount" chat line was there all along.
+
 ## 3.0.10
 - Game patch 12.1.7 (interface 120107). Nothing else changed: the addon uses none of the functions the patch removed, and it keeps creature GUIDs only for the current session, so the new GUIDs (stable within a session only) do not affect it.
 
