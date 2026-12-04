@@ -201,4 +201,27 @@ check("3.0.8: «Выпавшие» is split into groups like «Осталось�
 check("…each mount under its own group, the raid one collected earlier after the dated raid one",
       mounts == ["Непобедимый", "Старый рейдовый", "Подземельный", "Мировой", "Рарный"], mounts)
 
+# 3.0.11: a real drop. When NEW_MOUNT_ADDED comes, the game already reports the mount as collected (the mock says
+# isCollected = true for every mount it knows); 3.0.7-3.0.10 then did not find it in the «Попытки» list — no chat line
+# «выпал с попытки», nothing on «Выпавшие», no panel
+L.execute("""
+MOCK.mounts[999021] = { "Свежий маунт", 999021, "Источник: свежий босс" }
+DROPS.realOld = MountSheetSyncSheet.mounts
+MountSheetSyncSheet.mounts = { { id = 999021, mount = "Свежий маунт", boss = "Свежий босс", p = 0.01, n = 41, kind = "raid", sheet = "Рейды" } }
+MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+REAL = { before = #MSS_NS.GetAttemptsList(), chat = #CHAT }
+Fire("NEW_MOUNT_ADDED", 999021)
+REAL.drop = MountSheetSyncDB.drops and MountSheetSyncDB.drops["999021"]
+REAL.text = table.concat(CHAT, "\\n", REAL.chat + 1)
+REAL.after = #MSS_NS.GetAttemptsList()
+MountSheetSyncSheet.mounts = DROPS.realOld
+MountSheetSyncDB.drops = nil
+MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+""")
+real = g.REAL
+check("3.0.11: a mount that really drops (the game already counts it collected) goes to «Выпавшие» with its attempts",
+      real.drop is not None and real.drop.n == 41, real.drop and real.drop.n)
+check("…and the chat says «Свежий маунт выпал с попытки № 41»", "Свежий маунт выпал с попытки № 41" in real.text, real.text)
+check("…while the «Попытки» list itself still leaves collected mounts out", real.before == 0 and real.after == 0, (real.before, real.after))
+
 env.finish()

@@ -1259,10 +1259,13 @@ function ns.BossHintNow(bossName, data, npc)
 end
 
 -- Вкладка «Попытки»: несобранные маунты со счётчиком { name, n, p, left, diff, kind, boss, id }.
+-- keep — номер маунта, который оставить, хоть игра уже и числит его собранным: к NEW_MOUNT_ADDED он уже собран
+-- (3.0.11; без этого выпавший маунт не находился в списке — ни строки «выпал с попытки», ни записи во «Выпавших»).
 -- Пересчёт — только когда поменялись список, журнал, неделя или коллекция (тот же признак, что у подсказки).
 local attemptsStamp, attemptsResult
 
-function ns.GetAttemptsList()
+function ns.GetAttemptsList(keep)
+  keep = tonumber(keep)
   local data = AttemptRows()
   if not data then
     return {}
@@ -1273,14 +1276,14 @@ function ns.GetAttemptsList()
   local weekEnd = ns.WeekEnd and ns.WeekEnd()
   local last = kills[#kills]
   local stamp = table.concat({ tostring(data), tostring(data.generated), #kills, last and tostring(last.id) or "",
-    tostring(weekEnd), tostring(db and type(db.collection) == "table" and db.collection.collected), RareMinute(data), ns.CurrentLanguage() }, "|")
+    tostring(weekEnd), tostring(db and type(db.collection) == "table" and db.collection.collected), RareMinute(data), ns.CurrentLanguage(), tostring(keep) }, "|")
   if stamp == attemptsStamp then
     return attemptsResult
   end
   local out = {}
   for _, m in ipairs(data.mounts) do
     local p = type(m) == "table" and tonumber(m.p)
-    if p and p > 0 and p < 1 and not Collected(m) then
+    if p and p > 0 and p < 1 and ((keep and tonumber(m.id) == keep) or not Collected(m)) then
       local n = CountNow(m, data, kills, known)
       -- бонусные броски этого маунта в журнале (3.0.7): сколько из попыток — «монетки»
       local coins = 0
