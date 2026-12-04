@@ -2,6 +2,9 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.0.10
+- Game patch 12.1.7 (interface 120107). Nothing else changed: the addon uses none of the functions the patch removed, and it keeps creature GUIDs only for the current session, so the new GUIDs (stable within a session only) do not affect it.
+
 ## 3.0.9
 - Run times: the Min column stayed empty although the row's tooltip had a time - right after entering, the game does not know the difficulty yet, and 3.0.8 kept that unknown difficulty, so the runs fitted no row. Such runs now count for any row, and the addon asks the game again a moment later (or takes the difficulty from the first boss fight). The "Mounts here" line waits for the difficulty too.
 
