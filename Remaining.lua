@@ -47,12 +47,21 @@ local function IsSeparator(ch)
   return b1 == 194 or b1 == 226 or (b1 == 195 and (b2 == 151 or b2 == 183)) or (b1 == 227 and b2 == 128)
 end
 
+-- Нормальная форма имени не меняется — запоминаем: списки, подсказки и «Попытки» нормализуют одни и те же названия
+-- сотни раз за пересчёт (по строке на букву — это и время, и мусор; 3.0.13). Больше NORM_KEEP имён — забываем все.
+local normMemo, normMemoN, NORM_KEEP = {}, 0, 4000
+
 local function Norm(s)
   if s == nil then
     return ""
   end
+  local key = tostring(s)
+  local hit = normMemo[key]
+  if hit then
+    return hit
+  end
   local out = {}
-  for ch in Lower(tostring(s)):gmatch(UTF8_CHAR) do
+  for ch in Lower(key):gmatch(UTF8_CHAR) do
     if APOSTROPHES[ch] then
       -- «Н'Зот» → «нзот», как в таблице
     elseif #ch == 1 then
@@ -61,7 +70,12 @@ local function Norm(s)
       out[#out + 1] = IsSeparator(ch) and " " or ch
     end
   end
-  return (table.concat(out):gsub(" +", " "):match("^ ?(.-) ?$"))
+  local result = (table.concat(out):gsub(" +", " "):match("^ ?(.-) ?$"))
+  if normMemoN >= NORM_KEEP then
+    normMemo, normMemoN = {}, 0
+  end
+  normMemo[key], normMemoN = result, normMemoN + 1
+  return result
 end
 ns.Norm = Norm
 
@@ -434,13 +448,47 @@ function ns.GetRemaining()
   return result
 end
 
+-- Выборки из журнала убийств (порядок журнала сохранён), одна на его состояние: тот же журнал, столько же записей,
+-- та же последняя. Раньше «Попытки» на каждый маунт проходили весь журнал (и ещё раз на каждого персонажа строки):
+-- 100 маунтов, 6 персонажей и 400 записей — ~40 мс в имитации, в игре — заметный рывок при входе в подземелье и
+-- раз в минуту при рарах в списке (3.0.13). KILL_KEEP — какие записи берёт выборка, key — её параметр.
+local killView = {}
+local KILL_KEEP = {
+  after = function(rec, t) return (tonumber(rec.time) or 0) > t end,   -- новее списка из таблицы
+  coin = function(rec) return rec.coin and true or false end,          -- бонусные броски
+  reset = function(rec, weekEnd) return rec.kind == "reset" and rec.weekEnd == weekEnd end,
+  -- by (персонаж списка) — ниже, после RecordBy
+}
+
+local function KillsWhere(kills, slot, key)
+  local v = killView
+  local last = kills[#kills]
+  if v.kills ~= kills or v.n ~= #kills or v.last ~= last then
+    v = { kills = kills, n = #kills, last = last }
+    killView = v
+  end
+  v[slot] = v[slot] or {}
+  local list = v[slot][key]
+  if not list then
+    list = {}
+    local keep = KILL_KEEP[slot]
+    for _, rec in ipairs(kills) do
+      if keep(rec, key) then
+        list[#list + 1] = rec
+      end
+    end
+    v[slot][key] = list
+  end
+  return list
+end
+
 -- Последний «Сброс недели» этой недели в журнале (его мог нажать любой персонаж аккаунта).
 local function ResetTime(kills, weekEnd)
   local last
   if weekEnd then
-    for _, rec in ipairs(kills) do
+    for _, rec in ipairs(KillsWhere(kills, "reset", weekEnd)) do
       local t = tonumber(rec.time)
-      if rec.kind == "reset" and rec.weekEnd == weekEnd and t and (not last or t > last) then
+      if t and (not last or t > last) then
         last = t
       end
     end
@@ -993,7 +1041,8 @@ local function CountNow(m, data, kills, known)
       edits[key] = nil   -- список новее правки: в нём уже её число
     end
   end
-  for _, rec in ipairs(kills) do
+  -- правка не старше списка (edit.time >= data.generated): её записи — среди записей новее списка
+  for _, rec in ipairs(KillsWhere(kills, "after", tonumber(data.generated) or 0)) do
     if (tonumber(rec.time) or 0) > generated and IsAttempt(m, rec, RecordName(rec), known) then
       n = n + 1
     end
@@ -1119,6 +1168,8 @@ local function RecordBy(ch, rec)
   end
   return false
 end
+KILL_KEEP.by = function(rec, ch) return RecordBy(ch, rec) end   -- записи этого персонажа списка (KillsWhere)
+KILL_KEEP.rare = function(rec, ch) return KIND_FITS.rare[rec.kind] and RecordBy(ch, rec) or false end   -- …которые могут подойти рару
 
 -- Строки персонажей по маунту, один раз на список из таблицы: [kind|маунт] = { { ch, item }, … }
 -- (у персонажа — первая такая строка). Без него вкладка «Попытки» нормализовала бы имена сотни тысяч раз.
@@ -1152,8 +1203,8 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
     local done = e.item.y and not afterReset
     if e.item.kind == "rare" then
       local now = time()
-      for _, rec in ipairs(kills) do
-        if RecordBy(e.ch, rec) and rec.kind ~= "reset" and rec.kind ~= "mount" and Fits(e.item, rec, RecordName(rec), known)
+      for _, rec in ipairs(KillsWhere(kills, "rare", e.ch)) do
+        if rec.kind ~= "reset" and rec.kind ~= "mount" and Fits(e.item, rec, RecordName(rec), known)
           and RareWait(tonumber(rec.time) or 0, e.item.every, now, weekEnd) > 0 then
           done = true
           break
@@ -1164,8 +1215,8 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
       if killed and e.item.k and not afterReset then
         AddKilledParts(killed, e.item.k)
       end
-      for _, rec in ipairs(kills) do
-        if rec.weekEnd == weekEnd and RecordBy(e.ch, rec) and Fits(e.item, rec, RecordName(rec), known) then
+      for _, rec in ipairs(KillsWhere(kills, "by", e.ch)) do
+        if rec.weekEnd == weekEnd and Fits(e.item, rec, RecordName(rec), known) then
           if not killed then
             done = true
             break
@@ -1294,8 +1345,8 @@ function ns.GetAttemptsList(keep)
       local n = CountNow(m, data, kills, known)
       -- бонусные броски этого маунта в журнале (3.0.7): сколько из попыток — «монетки»
       local coins = 0
-      for _, rec in ipairs(kills) do
-        if rec.coin and IsAttempt(m, rec, RecordName(rec), known) then
+      for _, rec in ipairs(KillsWhere(kills, "coin", true)) do
+        if IsAttempt(m, rec, RecordName(rec), known) then
           coins = coins + 1
         end
       end

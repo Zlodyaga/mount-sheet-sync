@@ -2,6 +2,9 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.0.13
+- Faster: the attempts list (Attempts tab, the "Mount here" line, run timing) is counted about 15 times faster with many rare mounts, characters and journal records. Before, entering a dungeon or raid could freeze the game for about a tenth of a second, and with rares in the list this could happen again every minute. Nothing else changed: the numbers are the same.
+
 ## 3.0.12
 - All characters grid: a boss killed this week by every character who farms it, while the others do not farm it, was shown as a row nobody farms (with that setting on). The characters who killed it had a cross like the ones who do not farm it, and the "Who farms" menu left them out. Now such a row is hidden like any other boss that is done for the week; after the reset it is back with everyone in the menu.
 
