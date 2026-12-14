@@ -2,6 +2,9 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.0.12
+- All characters grid: a boss killed this week by every character who farms it, while the others do not farm it, was shown as a row nobody farms (with that setting on). The characters who killed it had a cross like the ones who do not farm it, and the "Who farms" menu left them out. Now such a row is hidden like any other boss that is done for the week; after the reset it is back with everyone in the menu.
+
 ## 3.0.11
 - A mount that dropped was not noticed: no "dropped on attempt N" line in chat, nothing on the Drops tab and no panel (since 3.0.7). By the time the game says a mount was learned, it already counts it as collected, and the addon looked for it only among uncollected mounts. Now it finds it. The "New mount" chat line was there all along.
 

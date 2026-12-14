@@ -742,7 +742,9 @@ function ns.GetSummary()
       end
     end
   end
-  -- убит и уже отмечен программой (r.marked): в сетке это «убит», а не «не фармит»
+  -- убит и уже отмечен программой (r.marked): в сетке это «убит», а не «не фармит». Строки может ещё не быть
+  -- (её убили все, кто фармит): тогда она заводится здесь — иначе «не фармлю» остальных делало её «никто не фармит»,
+  -- убившие пропадали из меню «Кто фармит», а в клетке у них был крестик (3.0.12)
   for _, c in ipairs(all) do
     if c.r.state == "ok" then
       for _, it in ipairs(c.r.marked or {}) do
@@ -752,6 +754,11 @@ function ns.GetSummary()
           summaryKey[it] = k
         end
         local row = byKey[k]
+        if row == nil then
+          row = { kind = ns.GroupOf(it), item = it, names = {}, total = 0, done = {} }
+          byKey[k] = row
+          rows[#rows + 1] = row
+        end
         if row then
           row.done[c.name] = true
         end

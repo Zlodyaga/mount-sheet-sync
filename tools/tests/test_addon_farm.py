@@ -322,4 +322,55 @@ Y = g.YES
 check("3.0.7: a boss the program already marked as killed for a character: in the grid it is «killed» for that character, not missing",
       Y.found and Y.row and Y.done is True and Y.listed is False and Y.cellDone is True, (Y.found, Y.row, Y.done, Y.listed, Y.cellDone))
 
+# 3.0.12: killed this week by everyone who farms it (the program marked it «Да»), the others do not farm it — not a row
+# «nobody farms» (3.0.7-3.0.11: shown grey with the setting, a cross for those who killed it, and the «Кто фармит» menu
+# left them out); like any row killed by all who farm it, it is not in the grid
+L.execute("""
+local ns = MSS_NS
+local me = ns.GetAllRemaining()[1]
+local mine
+for _, ch in ipairs(MountSheetSyncSheet.chars) do
+  if ch.name == me.name then mine = ch end
+end
+local item
+for _, it in ipairs(mine.items) do
+  if it.kind == "raid" and not it.sep and not it.y and FARM.rowOf(it) and #FARM.rowOf(it).names > 1 then item = it break end
+end
+KILLED = { found = item ~= nil }
+if item then
+  local moved = {}
+  for _, ch in ipairs(MountSheetSyncSheet.chars) do
+    if ch ~= mine then
+      for i = #(ch.items or {}), 1, -1 do
+        local it = ch.items[i]
+        if it.kind == item.kind and it.boss == item.boss and it.mount == item.mount and it.diff == item.diff then
+          ch.off = ch.off or {}
+          ch.off[#ch.off + 1] = table.remove(ch.items, i)
+          moved[#moved + 1] = { ch = ch, it = it, at = i }
+        end
+      end
+    end
+  end
+  KILLED.others = #moved
+  item.y = true
+  FARM.fresh()
+  local row = FARM.rowOf(item)
+  KILLED.nobody = row ~= nil and row.offOnly == true
+  MountSheetSyncDB.showOff = true
+  KILLED.inGrid = FARM.elemOf(item) ~= nil
+  MountSheetSyncDB.showOff = nil
+  item.y = nil
+  for _, m in ipairs(moved) do
+    for i = #m.ch.off, 1, -1 do
+      if m.ch.off[i] == m.it then table.remove(m.ch.off, i) end
+    end
+    table.insert(m.ch.items, m.at, m.it)
+  end
+  FARM.fresh()
+end
+""")
+K = g.KILLED
+check("3.0.12: killed this week by all who farm it, the rest do not farm it: not «nobody farms», not in the grid even with the setting",
+      K.found and (K.others or 0) > 0 and K.nobody is False and K.inGrid is False, (K.found, K.others, K.nobody, K.inGrid))
+
 env.finish()
