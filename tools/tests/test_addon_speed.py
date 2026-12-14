@@ -68,4 +68,44 @@ w.click_all()
 check("«Все персонажи» with 20+ characters: the bar under the columns", w.win.gridSlider._shown and w.win.gridSlider._max == len(g.MountSheetSyncSheet.chars) - 7,
       (w.win.gridSlider._shown, w.win.gridSlider._max))
 check("left panel lists them all (the ScrollBox scrolls)", len(w.char_rows()) == len(g.MountSheetSyncSheet.chars) + 1, len(w.char_rows()))
+
+# 3.0.13: «Попытки» with 90 rares on every character and 400 records of many characters (the player's data: ~40 ms in
+# the imitation, a hitch on entering a dungeon). Rebuilt once a minute while rares are in the list.
+L.execute("""
+local sheet = MountSheetSyncSheet
+sheet.mounts = {}
+for i = 1, 90 do
+  local boss = "Редкий зверь " .. i
+  sheet.mounts[i] = { kind = "rare", mount = "Маунт рара " .. i, boss = boss, names = { string.lower(boss) }, p = 0.01, n = i, d = {} }
+end
+for _, ch in ipairs(sheet.chars) do
+  local items = {}
+  for _, it in ipairs(ch.items or {}) do items[#items + 1] = it end
+  for i = 1, 90 do
+    items[#items + 1] = { kind = "rare", mount = "Маунт рара " .. i, boss = "Редкий зверь " .. i, names = { "редкий зверь " .. i }, every = "daily", d = {} }
+  end
+  ch.items = items
+end
+sheet._byMount, sheet._hasRare = nil, nil
+local kills, who = MountSheetSyncDB.kills, { "Эйра", "Элтара", "Эллин", "Каэлия", "Мирна" }
+for i = 1, 400 do
+  kills[i] = { id = "R" .. i, boss = (i % 20 == 0) and ("Редкий зверь " .. (i / 20 + 1)) or ("Босс номер " .. i), char = who[i % 5 + 1],
+               realm = "Ревущий фьорд", kind = (i % 20 == 0) and "world" or ((i % 2 == 0) and "raid" or "party"), difficultyID = 16,
+               weekEnd = MSS_NS.WeekEnd(), time = MOCK.now - 7200 + i }
+end
+kills[401] = { id = "R401", boss = "Редкий зверь 1", char = "Эйра", realm = "Ревущий фьорд", kind = "world", time = MOCK.now - 60,
+               weekEnd = MSS_NS.WeekEnd() }
+""")
+attempts = L.eval("function(ns) return function() Advance(61); return ns.GetAttemptsList() end end")(ns)
+attempts()
+t0 = time.perf_counter()
+for _ in range(10):
+    rows = attempts()
+ms = (time.perf_counter() - t0) / 10 * 1000
+check("«Попытки» with 90 rares x %d characters and 400 records rebuilt (a minute passed): %.1f ms" % (len(g.MountSheetSyncSheet.chars), ms),
+      ms < 15)
+first = [rows[i] for i in range(1, len(rows) + 1) if rows[i].name == "Маунт рара 1"]
+check("…and still counted right: rare 1 killed today by Эйра — one character fewer left",
+      len(first) == 1 and first[0].left == len(g.MountSheetSyncSheet.chars) - 1,
+      [(r.name, r.left, r.n) for r in first])
 env.finish()
