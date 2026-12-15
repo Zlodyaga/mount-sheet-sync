@@ -3,6 +3,7 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.0.13
+- The drop notice comes as soon as the mount's item lands in your bags, not when you learn it. Learning it later doesn't notify again.
 - Faster: the "Remaining" lists of all characters and the "All characters" grid are rebuilt about 3 times faster when rare mounts are in the list.
 - "All characters": with "Show rows nobody farms" on, a boss already killed this week by everyone who farms it (the others don't farm it) is shown in grey as well, so you can right-click it and turn farming on for another character. Before, the row was hidden until the weekly reset.
 - Faster: the attempts list (Attempts tab, the "Mount here" line, run timing) is counted about 15 times faster with many rare mounts, characters and journal records. Before, entering a dungeon or raid could freeze the game for about a tenth of a second, and with rares in the list this could happen again every minute. Nothing else changed: the numbers are the same.

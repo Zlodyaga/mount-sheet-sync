@@ -55,7 +55,8 @@ local function Ago(t)
 end
 
 local EVENTS = { "ENCOUNTER_END", "BOSS_KILL", "LOOT_READY", "CURRENCY_DISPLAY_UPDATE", "NEW_MOUNT_ADDED",
-                 "UPDATE_INSTANCE_INFO", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED" }
+                 "UPDATE_INSTANCE_INFO", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED",
+                 "BAG_UPDATE_DELAYED" }
 
 --- Текст проверки (без окна) — для теста и для окна.
 function ns.SelfCheck()
