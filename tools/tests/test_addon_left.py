@@ -102,8 +102,9 @@ g = L.globals()
 
 toc = open(os.path.join(ADDON_DIR, "MountSheetSync.toc"), encoding="utf-8").read().splitlines()
 files = [ln.strip().replace("\\", "/") for ln in toc if ln.strip() and not ln.startswith("#")]
-check("SheetData.lua is loaded before the core, Remaining.lua before the window",
-      files.index("SheetData.lua") < files.index("MountSheetSync.lua") < files.index("Remaining.lua") < files.index("UI.lua"), files)
+check("SheetData.lua is loaded before the core, Match.lua > Remaining.lua > Attempts.lua before the window",
+      files.index("SheetData.lua") < files.index("MountSheetSync.lua") < files.index("Match.lua") < files.index("Remaining.lua")
+      < files.index("Attempts.lua") < files.index("UI.lua"), files)
 ns = L.table()
 loader = L.eval("function(src, name) return assert(loadstring(src, '@' .. name)) end")
 for name in files:

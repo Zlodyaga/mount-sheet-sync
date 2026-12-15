@@ -46,7 +46,9 @@ Entrances.lua
 Tips.lua
 Access.lua
 Collection.lua
+Match.lua
 Remaining.lua
+Attempts.lua
 Skin.lua
 UI.lua
 UI.Route.lua
