@@ -108,4 +108,28 @@ first = [rows[i] for i in range(1, len(rows) + 1) if rows[i].name == "Маунт
 check("…and still counted right: rare 1 killed today by Эйра — one character fewer left",
       len(first) == 1 and first[0].left == len(g.MountSheetSyncSheet.chars) - 1,
       [(r.name, r.left, r.n) for r in first])
+
+# 3.0.13: the same data in «Осталось» and «Все персонажи» — each rare row looked through the whole journal for every
+# character (the player's data: 17.5 ms > 5 ms for 6 characters with 402 rare rows)
+left = L.eval("""function(ns) return function()
+  MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+  local all = ns.GetAllRemaining()
+  ns.GetSummary()
+  for _, c in ipairs(all) do
+    if c.name == "Эйра" then
+      for _, e in ipairs(c.r.items or {}) do
+        if e.item.mount == "Маунт рара 1" then return e.done == true end
+      end
+    end
+  end
+  return "no row"
+end end""")(ns)
+left()
+t0 = time.perf_counter()
+for _ in range(10):
+    done = left()
+ms = (time.perf_counter() - t0) / 10 * 1000
+check("«Осталось» of all %d characters + «Все персонажи», 90 rares each, 400 records: %.1f ms" % (len(g.MountSheetSyncSheet.chars), ms),
+      ms < 25)
+check("…and rare 1, killed by Эйра a minute ago, is done in her list", done is True, done)
 env.finish()
