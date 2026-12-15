@@ -153,7 +153,8 @@
   файл делает `entrances_from_probe.py <его SavedVariables>`); они важнее таблиц.
 - `SheetData.lua` и `Program.lua` в репозитории — пустые (`= nil`); их пишет программа у пользователя.
 - Тесты: `bash tools/run_tests.sh` (или `--no-ui`) — нужны Linux, mono, python3 + lupa, node, Xvfb и т. п.
-  (на Windows — WSL; иначе полагаться на CI `ci.yml`: на push в `main`, PR и Run workflow, ~4 мин). На ПК
+  На ПК пользователя всё, как в CI, — `tools\docker-tests.ps1` (Docker, с 15.12.2026; `-NoUi`; Docker Desktop должен
+  быть запущен); CI `ci.yml` — на push в `main`, PR и Run workflow, ~4 мин. Без Docker на ПК
   пользователя есть Python + lupa: тесты аддона идут локально (`python tools/tests/test_addon2.py`, что идёт и
   что нет — в testing.md); `gh` есть (с 07.11.2026, вход Zlodyaga; если его нет в PATH — `C:\Program Files\GitHub CLI\gh.exe`). Тестовые файлы
   в git (`status_left.json`, `wb_left.json`, `sv_collection.lua`) тесты не переписывают, а сверяют: устарели — проверка
