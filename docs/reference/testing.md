@@ -38,7 +38,13 @@ tools/tests/test_addon_left.py` (или `test_collection.py`) и закомми�
 процессами именованных мьютексов и ярлыков «Пуск» — тесты это учитывают. Индексы колонок в e2e жёстко заданы:
 при новых колонках таблицы их надо сдвинуть.
 
-На Windows (Python + lupa, без mono): `paths.py` ставит локаль `C` — иначе Lua `string.lower` по системной cp1251
+На Windows всё, как в CI, — через Docker (15.12.2026): `tools\docker-tests.ps1` (`-NoUi` — без окон в Xvfb, `-Rebuild` —
+собрать образ заново). Образ `mss-tests` из `tools/docker/Dockerfile` — Ubuntu 24.04 с пакетами из `ci.yml` (плюс python3,
+Node, git), собирается при первом запуске (~1 ГБ). Репозиторий монтируется только на чтение и копируется в контейнер
+(`tools/docker/run.sh`): тесты ничего не пишут в рабочую папку, окна программы открываются в Xvfb контейнера. Нужен
+запущенный Docker Desktop.
+
+На Windows без Docker (Python + lupa, без mono): `paths.py` ставит локаль `C` — иначе Lua `string.lower` по системной cp1251
 портит кириллицу в UTF-8 (в игре локаль `C`). Идут `test_addon2`, `test_minimap`, `test_offline`, `test_locale`,
 `test_collection`; `test_attempts`, `test_collection_sync` и другие без `mono` в пути — с хостами, собранными `csc`, и заменой `mono.exe`, которая запускает exe напрямую; `test_addon_left` — целиком (с 27.11.2026 `dump_status.js` на Windows запускает `EngineHost.exe` сам, без mono; хосты
 собрать `csc` по текущему коду программы). `test_attempts_addon` — только в CI.
