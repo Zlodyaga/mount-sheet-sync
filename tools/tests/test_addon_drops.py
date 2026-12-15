@@ -224,4 +224,94 @@ check("3.0.11: a mount that really drops (the game already counts it collected) 
 check("…and the chat says «Свежий маунт выпал с попытки № 41»", "Свежий маунт выпал с попытки № 41" in real.text, real.text)
 check("…while the «Попытки» list itself still leaves collected mounts out", real.before == 0 and real.after == 0, (real.before, real.after))
 
+# 3.0.13: the mount item lands in the bags — the notice comes at once, not when the player learns it (NEW_MOUNT_ADDED
+# comes only then); learning it later does not notify again. What lay in the bags at the first look, and an item that
+# comes without a recent kill or loot of this character (bank, mail), are quiet
+L.execute("""
+local ns = MSS_NS
+MOCK.mounts[999031] = { "Маунт из сумки", 999031, "Источник: босс сумки" }
+MOCK.mounts[999032] = { "Маунт из банка", 999032, "Источник: другой босс" }
+MOCK.mounts[999033] = { "Маунт с почты", 999033, "Источник: третий босс" }
+LEARNED = {}
+local realInfo = C_MountJournal.GetMountInfoByID
+BAGS_REAL_INFO = realInfo
+C_MountJournal.GetMountInfoByID = function(id)
+  local r = { realInfo(id) }
+  if r[1] and id >= 999031 and id <= 999033 then r[11] = LEARNED[id] or false end
+  return unpack(r, 1, 13)
+end
+C_MountJournal.GetMountFromItem = function(item) return ({ [500031] = 999031, [500032] = 999032, [500033] = 999033 })[item] end
+NUM_BAG_SLOTS = 4
+BAG = {}
+for b = 0, 4 do BAG[b] = {} end
+BAG[0][1] = 1234                 -- an ordinary item
+BAG[1][3] = 500032               -- already in the bags at the first look
+C_Container = {
+  GetContainerNumSlots = function(b) return BAG[b] and 16 or 0 end,
+  GetContainerItemID = function(b, s) return BAG[b] and BAG[b][s] or nil end,
+}
+local realShow = ns.ShowDrop
+SHOWN = {}
+ns.ShowDrop = function(info) SHOWN[#SHOWN + 1] = info.name; return realShow(info) end
+DROPS.bagOld = MountSheetSyncSheet.mounts
+MountSheetSyncSheet.mounts = {
+  { id = 999031, mount = "Маунт из сумки", boss = "Босс сумки", p = 0.01, n = 7, kind = "raid", sheet = "Рейды" },
+  { id = 999032, mount = "Маунт из банка", boss = "Другой босс", p = 0.01, n = 3, kind = "raid", sheet = "Рейды" },
+  { id = 999033, mount = "Маунт с почты", boss = "Третий босс", p = 0.01, n = 5, kind = "raid", sheet = "Рейды" },
+}
+MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+MountSheetSyncDB.drops = nil
+Advance(3600)                    -- the journal's records are old now: no recent kill
+Fire("BAG_UPDATE_DELAYED")       -- the first look
+BAGS = { chat = #CHAT }
+BAG[2][5] = 500033               -- from the mail, no kill lately
+Fire("BAG_UPDATE_DELAYED")
+BAGS.mail = MountSheetSyncDB.drops and MountSheetSyncDB.drops["999033"] or false
+local kills = MountSheetSyncDB.kills
+kills[#kills + 1] = { id = "BAGKILL", boss = "Босс сумки", char = MOCK.name, charKey = ns.GetPlayer().key, kind = "raid",
+                      difficultyID = 16, time = MOCK.now - 5, weekEnd = ns.WeekEnd() }
+Fire("BAG_UPDATE_DELAYED")       -- something else moved: nothing new
+BAGS.quiet = #SHOWN
+BAG[0][7] = 500031               -- the drop
+Fire("BAG_UPDATE_DELAYED")
+BAGS.shown = #SHOWN
+BAGS.name = SHOWN[1]
+local d = MountSheetSyncDB.drops and MountSheetSyncDB.drops["999031"]
+BAGS.drop = d and { n = d.n, bag = d.bag == true, char = d.char } or false
+BAGS.text = table.concat(CHAT, "\\n", BAGS.chat + 1)
+BAGS.bank = MountSheetSyncDB.drops and MountSheetSyncDB.drops["999032"] or false
+Fire("BAG_UPDATE_DELAYED")       -- still there: not again
+BAGS.again = #SHOWN
+-- learned: the item leaves the bags, the game adds the mount
+LEARNED[999031] = true
+BAG[0][7] = nil
+Fire("BAG_UPDATE_DELAYED")
+local chat = #CHAT
+Fire("NEW_MOUNT_ADDED", 999031)
+BAGS.afterLearn = #SHOWN
+BAGS.learnText = table.concat(CHAT, "\\n", chat + 1)
+d = MountSheetSyncDB.drops and MountSheetSyncDB.drops["999031"]
+BAGS.kept = d and { n = d.n, bag = d.bag == true } or false
+BAGS.record = false
+for _, rec in ipairs(kills) do
+  if rec.kind == "mount" and tonumber(rec.mountID) == 999031 then BAGS.record = true end
+end
+ns.ShowDrop = realShow
+C_MountJournal.GetMountInfoByID = realInfo
+C_Container = nil
+MountSheetSyncSheet.mounts = DROPS.bagOld
+MountSheetSyncDB.drops = nil
+MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+""")
+b = g.BAGS
+check("3.0.13: a mount item in the bags without a recent kill (mail, bank) and one there at the first look: no notice",
+      b.mail is False and b.quiet == 0 and b.bank is False, (b.mail, b.quiet, b.bank))
+check("…the mount item lands in the bags after a kill: the notice at once, «Выпавшие» knows the attempt and the character",
+      b.shown == 1 and b.name == "Маунт из сумки" and b.drop and b.drop.bag is True and b.drop.n >= 7 and b.drop.char,
+      (b.shown, b.name, b.drop and (b.drop.n, b.drop.bag, b.drop.char)))
+check("…and the chat says it dropped", "Маунт из сумки выпал с попытки" in b.text, b.text)
+check("…it is not repeated while the item lies there, nor when the mount is learned (the record is kept, no longer «in the bag»)",
+      b.again == 1 and b.afterLearn == 1 and "выпал с попытки" not in b.learnText and b.kept and b.kept.bag is False
+      and b.kept.n == b.drop.n and b.record is True, (b.again, b.afterLearn, b.learnText, b.kept and (b.kept.n, b.kept.bag), b.record))
+
 env.finish()

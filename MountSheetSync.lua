@@ -711,6 +711,24 @@ local function CleanSource(text)
   return Clean(text)
 end
 
+-- Оповещение о выпавшем маунте: строка в чате, панель, группа / гильдия; db.drops — памятка для «Выпавших»
+-- (bag — замечен в сумке, ещё не изучен: когда изучат, второй раз не оповещать).
+local function AnnounceDrop(mountID, name, drop, stamp, player, bag)
+  db.drops = type(db.drops) == "table" and db.drops or {}
+  db.drops[tostring(mountID)] = { n = tonumber(drop.n) or 0, time = stamp, char = player.name, bag = bag or nil }
+  local _, _, icon = C_MountJournal.GetMountInfoByID(mountID)
+  drop.icon = icon
+  if (tonumber(drop.n) or 0) > 0 and not db.quiet then
+    Print(string.format(L.alert_chat, name, drop.n))
+  end
+  if ns.ShowDrop then
+    SafeCall(ns.ShowDrop, drop)
+  end
+  if ns.TellDrop then
+    SafeCall(ns.TellDrop, name, drop.n)   -- в группу / гильдию — только если игрок включил (настройки)
+  end
+end
+
 local function OnMountAdded(mountID)
   mountID = ToNumber(mountID)
   local journal = C_MountJournal
@@ -745,19 +763,92 @@ local function OnMountAdded(mountID)
     Print(string.format(L.mount_added, name))
   end
   if added and type(drop) == "table" then
-    -- памятка для вкладки «Выпавшие»: с какой попытки, когда и кому (журнал могут очистить, а это останется)
-    db.drops = type(db.drops) == "table" and db.drops or {}
-    db.drops[tostring(mountID)] = { n = tonumber(drop.n) or 0, time = rec.time, char = player.name }
-    local _, _, icon = journal.GetMountInfoByID(mountID)
-    drop.icon = icon
-    if (tonumber(drop.n) or 0) > 0 and not db.quiet then
-      Print(string.format(L.alert_chat, name, drop.n))
+    local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
+    if type(noted) == "table" and noted.bag then
+      noted.bag = nil   -- оповестили, когда предмет попал в сумку (OnBagsChanged); теперь изучен — второй раз не нужно
+    else
+      -- памятка для вкладки «Выпавшие»: с какой попытки, когда и кому (журнал могут очистить, а это останется)
+      AnnounceDrop(mountID, name, drop, rec.time, player)
     end
-    if ns.ShowDrop then
-      SafeCall(ns.ShowDrop, drop)
+  end
+end
+
+---------------------------------------------------------------------------
+-- Маунт в сумке (3.0.13): предмет маунта со строки «Попыток» попал в сумки — оповещение сразу, а не когда игрок
+-- его изучит (NEW_MOUNT_ADDED приходит только тогда; Rarity тоже смотрит сумки). Сумки сравниваются с прошлым
+-- осмотром: что лежало при входе в игру — не новое. Выпадение — только если этот персонаж недавно убивал или
+-- открывал добычу (BAG_RECENT): предмет из банка или почты — не оно.
+---------------------------------------------------------------------------
+local BAG_RECENT = 10 * 60
+local bagMounts            -- itemID → номер маунта: предметы маунтов в сумках на прошлом осмотре (nil — ещё не смотрели)
+local mountOfItem = {}     -- itemID → номер маунта или false (GetMountFromItem — один раз на предмет)
+
+-- Предметы маунтов в сумках; nil — сумки ещё не загружены (у рюкзака 0 ячеек).
+local function BagMountItems()
+  local bags, journal = C_Container, C_MountJournal
+  if not (bags and bags.GetContainerNumSlots and bags.GetContainerItemID and journal and journal.GetMountFromItem) then
+    return nil
+  end
+  if (bags.GetContainerNumSlots(0) or 0) == 0 then
+    return nil
+  end
+  local found = {}
+  for bag = 0, NUM_BAG_SLOTS or 4 do
+    for slot = 1, bags.GetContainerNumSlots(bag) or 0 do
+      local itemID = ToNumber(bags.GetContainerItemID(bag, slot))
+      if itemID then
+        local mountID = mountOfItem[itemID]
+        if mountID == nil then
+          mountID = ToNumber(journal.GetMountFromItem(itemID)) or false
+          mountOfItem[itemID] = mountID
+        end
+        if mountID then
+          found[itemID] = mountID
+        end
+      end
     end
-    if ns.TellDrop then
-      SafeCall(ns.TellDrop, name, drop.n)   -- в группу / гильдию — только если игрок включил (настройки)
+  end
+  return found
+end
+
+-- Этот персонаж недавно убивал босса или рара или открывал добычу (любая запись журнала, кроме маунта и сброса).
+local function RecentlyKilled(player, stamp)
+  for i = #db.kills, 1, -1 do
+    local rec = db.kills[i]
+    if (tonumber(rec.time) or 0) < stamp - BAG_RECENT then
+      return false
+    end
+    if rec.charKey == player.key and rec.kind ~= "mount" and rec.kind ~= "reset" then
+      return true
+    end
+  end
+  return false
+end
+
+local function OnBagsChanged()
+  local now = BagMountItems()
+  if not now then
+    return
+  end
+  local before = bagMounts
+  bagMounts = now
+  if not before then
+    return   -- первый осмотр: то, что уже лежит, — не новое
+  end
+  local player = GetPlayer()
+  local stamp = time()
+  for itemID, mountID in pairs(now) do
+    local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
+    if not before[itemID] and not (type(noted) == "table" and noted.bag) and player.name then
+      local name, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(mountID)
+      name = Clean(name)
+      if name and not collected and RecentlyKilled(player, stamp) then
+        local drop = ns.DropInfo and select(2, pcall(ns.DropInfo, mountID))
+        if type(drop) == "table" then
+          AnnounceDrop(mountID, name, drop, stamp, player, true)
+          Changed()
+        end
+      end
     end
   end
 end
@@ -1174,6 +1265,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
       self:RegisterEvent("PLAYER_TARGET_CHANGED")
       self:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
       self:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+      self:RegisterEvent("BAG_UPDATE_DELAYED")
     end
   elseif event == "PLAYER_LOGIN" then
     if ns.SetupMinimapButton then
@@ -1211,5 +1303,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     SafeCall(RememberRare, (...))
   elseif event == "NEW_MOUNT_ADDED" then
     SafeCall(OnMountAdded, ...)
+  elseif event == "BAG_UPDATE_DELAYED" then
+    SafeCall(OnBagsChanged)
   end
 end)

@@ -48,7 +48,7 @@
 ## События и записи журнала
 
 Регистрируются в `MountSheetSync.lua` после `ADDON_LOADED`: `PLAYER_LOGIN`, `ENCOUNTER_END`, `BOSS_KILL`,
-`UPDATE_INSTANCE_INFO`, `NEW_MOUNT_ADDED`, `LOOT_READY`, `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `NAME_PLATE_UNIT_ADDED` (рары). `Tooltip.lua` ждёт `ADDON_LOADED` для `Blizzard_EncounterJournal`.
+`UPDATE_INSTANCE_INFO`, `NEW_MOUNT_ADDED`, `LOOT_READY`, `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `NAME_PLATE_UNIT_ADDED` (рары), `BAG_UPDATE_DELAYED` (предмет маунта в сумке, 3.0.13). `Tooltip.lua` ждёт `ADDON_LOADED` для `Blizzard_EncounterJournal`.
 
 `MountSheetSyncDB.kills` — журнал, не больше `MAX_RECORDS = 400` записей и не старше `MAX_AGE` = 21 день.
 Каждая запись: `char`, `realm`, `charKey` (GUID), `time`, `kind`, `id`, для убийств ещё `boss`, `encounterID`,
@@ -151,6 +151,14 @@ Midnight (`issecretvalue`) не читаются — имя босса тогд�
 С 3.0.5 `item.group` (`guaranteed` — рары «100 %», `mobs` — фарм обычных мобов) даёт свою группу (`ns.GroupOf`, `ns.KIND_ORDER`: после «Редких монстров»); такие строки не входят в «осталось» и в сетку «Все персонажи».
 
 ## Оповещение о выпавшем маунте (3.0.7)
+
+С 3.0.13 оповещение приходит, когда предмет маунта попал в сумки, а не когда его изучили (`NEW_MOUNT_ADDED` — только
+тогда; Rarity тоже смотрит сумки). `OnBagsChanged` на `BAG_UPDATE_DELAYED` сравнивает предметы маунтов в сумках 0–4
+(`C_Container`, номер маунта — `C_MountJournal.GetMountFromItem`, один раз на предмет) с прошлым осмотром; первый осмотр
+(сумки загружены — у рюкзака есть ячейки) только запоминает. Новый предмет — выпадение, если маунт не собран, есть в
+«Попытках» (`ns.DropInfo`) и этот персонаж за последние 10 минут (`BAG_RECENT`) что-то убил или открыл добычу (запись
+журнала): предмет из банка или почты молчит. Тогда — то же, что ниже (`AnnounceDrop`), а в `db.drops[id]` ещё `bag = true`;
+когда маунт изучат, `OnMountAdded` видит `bag`, снимает его и второй раз не оповещает (попытки и время — с выпадения).
 
 Файл `Alert.lua`. `OnMountAdded` до `ns.CollectionAdd` берёт `ns.DropInfo(mountID)` — строку вкладки
 «Попытки» (имя, попыток, шанс) и число несобранных; маунт не из списка — оповещения нет. К `NEW_MOUNT_ADDED` игра уже
