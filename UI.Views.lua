@@ -455,9 +455,9 @@ local function GridView(rows, all)
   local showOff = ns.GetDB().showOff == true
   local shown = 0
   for _, row in ipairs(rows) do
-   if not row.offOnly or showOff then
+   if not (row.offOnly or row.idle) or showOff then
     shown = shown + 1
-    if row.kind ~= "reward" and not row.offOnly then
+    if row.kind ~= "reward" and not row.offOnly and not row.idle then
       toKill = toKill + 1
       attempts = attempts + row.total
     end
@@ -500,8 +500,9 @@ local function GridView(rows, all)
         notFarming[#notFarming + 1] = Safe(c.name)
       end
     end
-    -- строка, которую никто не фармит, — серая
-    local mountColor, totalColor = row.offOnly and "|cff8c8c8c" or "|cffc9a0ff", row.offOnly and "|cff8c8c8c" or "|cffd8c98f"
+    -- строка, где убивать некому (никто не фармит или все, кто фармит, уже убили), — серая
+    local grey = row.offOnly or row.idle
+    local mountColor, totalColor = grey and "|cff8c8c8c" or "|cffc9a0ff", grey and "|cff8c8c8c" or "|cffd8c98f"
     if #killedThisWeek > 0 then
       tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_done, table.concat(killedThisWeek, ", ")) .. "|r"
     end
@@ -514,7 +515,7 @@ local function GridView(rows, all)
         boss = ShortBoss(ns.Shown(item, "boss")),
         diff = "|cffb7ae9a" .. ShortDiff(item.diff) .. "|r",
         mount = mountColor .. Safe(ns.Shown(item, "mount")) .. "|r",
-        total = totalColor .. (row.offOnly and "-" or row.total) .. "|r",
+        total = totalColor .. (grey and "-" or row.total) .. "|r",
       } }, item)
     stripe = not stripe
    end

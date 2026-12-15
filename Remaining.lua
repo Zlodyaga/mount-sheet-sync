@@ -838,10 +838,17 @@ function ns.GetSummary()
   end
   local open = {}
   for _, row in ipairs(rows) do
-    if #row.names > 0 then   -- убито у всех — в сетке не нужно
+    if #row.names > 0 then
       open[#open + 1] = row
-    elseif row.off and next(row.done) == nil then
-      row.offOnly = true
+    elseif row.off then
+      -- убивать на этой неделе некому, но кто-то строку не фармит: в сетке — только с настройкой «показывать, что никто
+      -- не фармит», серой, чтобы правым щелчком можно было включить «Фармлю» ещё кому-то. Не фармит никто — offOnly;
+      -- убили все, кто фармит, — idle (у них черта, у остальных крестик; 3.0.13). Убили все, и фармят все, — не в сетке
+      if next(row.done) == nil then
+        row.offOnly = true
+      else
+        row.idle = true
+      end
       open[#open + 1] = row
     end
   end

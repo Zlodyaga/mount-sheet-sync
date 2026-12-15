@@ -324,7 +324,8 @@ check("3.0.7: a boss the program already marked as killed for a character: in th
 
 # 3.0.12: killed this week by everyone who farms it (the program marked it «Да»), the others do not farm it — not a row
 # «nobody farms» (3.0.7-3.0.11: shown grey with the setting, a cross for those who killed it, and the «Кто фармит» menu
-# left them out); like any row killed by all who farm it, it is not in the grid
+# left them out). 3.0.13: such a row is in the grid with the setting (grey, a dash for those who killed it, a cross for
+# the rest), so that a right-click can turn farming on for another character; without the setting it is hidden
 L.execute("""
 local ns = MSS_NS
 local me = ns.GetAllRemaining()[1]
@@ -356,8 +357,20 @@ if item then
   FARM.fresh()
   local row = FARM.rowOf(item)
   KILLED.nobody = row ~= nil and row.offOnly == true
+  KILLED.idle = row ~= nil and row.idle == true
+  MountSheetSyncDB.showOff = nil
+  KILLED.hidden = FARM.elemOf(item) == nil
   MountSheetSyncDB.showOff = true
-  KILLED.inGrid = FARM.elemOf(item) ~= nil
+  local e = FARM.elemOf(item)
+  KILLED.inGrid = e ~= nil
+  KILLED.marks = e ~= nil and e.done and e.done[me.name] == true and e.off and next(e.off) ~= nil and not e.off[me.name] or false
+  KILLED.grey = e ~= nil and e.values.mount:find("|cff8c8c8c", 1, true) ~= nil and e.values.total:find("-", 1, true) ~= nil or false
+  if e then
+    local P = ns.UI.private
+    local before = #MENUS
+    P.ShowGridMenu({ elem = e })
+    KILLED.menu = #MENUS == before + 1
+  end
   MountSheetSyncDB.showOff = nil
   item.y = nil
   for _, m in ipairs(moved) do
@@ -370,7 +383,10 @@ if item then
 end
 """)
 K = g.KILLED
-check("3.0.12: killed this week by all who farm it, the rest do not farm it: not «nobody farms», not in the grid even with the setting",
-      K.found and (K.others or 0) > 0 and K.nobody is False and K.inGrid is False, (K.found, K.others, K.nobody, K.inGrid))
+check("3.0.12: killed this week by all who farm it, the rest do not farm it: not «nobody farms»",
+      K.found and (K.others or 0) > 0 and K.nobody is False and K.idle is True, (K.found, K.others, K.nobody, K.idle))
+check("3.0.13: …hidden by default; with the setting it is in the grid, grey, a dash for the killer, a cross for the rest, with the menu",
+      K.hidden is True and K.inGrid is True and K.marks is True and K.grey is True and K.menu is True,
+      (K.hidden, K.inGrid, K.marks, K.grey, K.menu))
 
 env.finish()
