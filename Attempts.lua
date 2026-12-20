@@ -197,6 +197,14 @@ end
 -- n = 0 или p = 0 — «0%», p = 1 — «100%». Неверные числа (не число, NaN, p вне 0..1, дробное или отрицательное n) — «-».
 local CHANCE_EPS = 1e-10   -- погрешность double у порогов 0,1 и 99,99 (в процентных пунктах)
 
+-- 1 − (1 − p)^n без потери точности при крошечном p (1 − p == 1 в double) и огромном n: через ln(1 − p) и 1 − e^x,
+-- у малых аргументов — ряды (в Lua 5.1 нет log1p / expm1). Та же формула — SheetLogic.ChanceValue в программе.
+local function ChanceValue(n, p)
+  local lg = p < 1e-4 and -(p + p * p / 2 + p * p * p / 3) or math.log(1 - p)
+  local x = n * lg
+  return x > -1e-5 and -(x + x * x / 2 + x * x * x / 6) or 1 - math.exp(x)
+end
+
 function ns.FormatChance(n, p)
   n, p = tonumber(n), tonumber(p)
   if not n or not p or n ~= n or p ~= p or p < 0 or p > 1 or n < 0 or n == math.huge or n ~= math.floor(n) then
@@ -208,16 +216,21 @@ function ns.FormatChance(n, p)
   if p == 1 then
     return "100%"
   end
-  local v = n == 1 and p * 100 or (1 - (1 - p) ^ n) * 100
+  local v = n == 1 and p * 100 or ChanceValue(n, p) * 100
   local text
   if v < 0.1 - CHANCE_EPS then
     text = "<0.1"
   elseif v > 99.99 + CHANCE_EPS then
     text = ">99.99"
   else
-    text = string.format("%.1f", v)
-    if tonumber(text) >= 99 then
-      text = string.format("%.2f", v)
+    -- половины вверх на double (floor(v·10 + 0,5)) — те же операции, что в программе (SheetLogic.ChancePercent),
+    -- поэтому текст совпадает; где десятые дали бы 99 — сотые
+    local tenths = math.floor(v * 10 + 0.5)
+    if tenths >= 990 then
+      local h = math.floor(v * 100 + 0.5)
+      text = string.format("%d.%02d", math.floor(h / 100), h % 100)
+    else
+      text = string.format("%d.%d", math.floor(tenths / 10), tenths % 10)
     end
     text = text:gsub("0+$", ""):gsub("%.$", "")
   end

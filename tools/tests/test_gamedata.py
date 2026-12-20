@@ -99,14 +99,14 @@ check("broken file: reported, the others still read", len(g["problems"]) == 1 an
 r = host("--records", os.path.join(HERE, "sv_collection.lua"))["records"]
 check("legacy record reader: characters and drops are not records", all("boss" in keys and "char" in keys and "id" in keys for keys in r) and len(r) >= 1, r)
 
-# MSS-01 (2.10.4): the tray's «шанс за все попытки» line follows the addon's ns.FormatChance (the same vectors as
-# test_addon_chance.py); the decimal mark is the process culture's, so it is compared as a point
-VECTORS = [("0:0.01", "0%"), ("1:0.0001", "<0.1%"), ("1:0.001", "0.1%"), ("50:0.01", "39.5%"), ("100:0.01", "63.4%"),
-           ("1:0.9896", "98.96%"), ("2:0.9", "99%"), ("528:0.01", "99.5%"), ("2:0.99", "99.99%"), ("1:0.99996", ">99.99%"),
-           ("1000:0.01", ">99.99%"), ("1:1", "100%"), ("1:1.01", "-"), ("1.5:0.01", "-"), ("1:NaN", "-")]
-got = [s.replace(",", ".") for s in host("--chance", *[v for v, _ in VECTORS])["chance"]]
+# MSS-01 (2.10.4): the tray's «шанс за все попытки» line follows the addon's ns.FormatChance — the same examples
+# (chance_vectors.json, test_addon_chance.py); the decimal mark is the process culture's, so both are compared with a point
+VECTORS = [("%r:%r" % (v[0], v[1]) if v[0] != "NaN" and v[1] != "NaN" else "%s:%s" % (v[0], v[1]), v[2].replace(",", "."))
+           for v in json.load(open(os.path.join(HERE, "chance_vectors.json"), encoding="utf-8"))]
+got = [s.replace(",", ".") for s in host("--chance", *[v for v, _ in VECTORS]).get("chance", [])]
 bad = [(v, want, have) for (v, want), have in zip(VECTORS, got) if want != have]
-check("2.10.4: the tray's chance text has the addon's edges: «<0.1%», «>99.99%», hundredths from 99 %, bad input «-»", not bad, bad)
+check("2.10.4: the tray's chance text has the addon's edges: «<0.1%», «>99.99%», hundredths from 99 %, bad input «-»",
+      len(got) == len(VECTORS) and not bad, (len(got), len(VECTORS), bad))
 
 passed = sum(1 for _, ok in checks if ok)
 print("\n%d/%d checks passed" % (passed, len(checks)))

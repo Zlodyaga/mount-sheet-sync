@@ -1,5 +1,5 @@
 // Test host: GameData.Read on SavedVariables files given as arguments; prints JSON. With --records prints legacy ParseRecords,
-// with --chance n:p … the program's chance texts (SheetAttempts.ChancePercent).
+// with --chance n:p … the program's chance texts (SheetLogic.ChancePercent in SheetAttempts.cs).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,8 +22,8 @@ namespace MountSheetSync
             }
             else if (args.Length > 0 && args[0] == "--chance")
             {
-                // «n:p» … → SheetAttempts.ChancePercent (MSS-01); десятичный знак — культуры процесса
-                outp["chance"] = args.Skip(1).Select(a => (object)SheetAttempts.ChancePercent(
+                // «n:p» … → SheetLogic.ChancePercent (MSS-01); десятичный знак — культуры процесса
+                outp["chance"] = args.Skip(1).Select(a => (object)SheetLogic.ChancePercent(
                     double.Parse(a.Split(':')[0], System.Globalization.CultureInfo.InvariantCulture),
                     double.Parse(a.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture))).ToList();
             }

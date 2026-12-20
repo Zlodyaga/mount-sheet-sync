@@ -3,22 +3,18 @@ in Russian (comma) and English (point), bad input as «-», ns.FormatDropChance 
 
     python3 test_addon_chance.py
 """
+import json, os
+
 from addon_env import start
 
 env = start()
 L, g, ns, check = env.L, env.g, env.ns, env.check
 
 NAN = float("nan")
-RU = [
-    (0, 0.01, "0%"), (0, 1, "0%"), (1, 0, "0%"),
-    (1, 0.0001, "<0,1%"), (1, 0.001, "0,1%"), (1, 0.01, "1%"),
-    (50, 0.01, "39,5%"), (100, 0.01, "63,4%"),
-    (1, 0.9896, "98,96%"), (1, 0.9894, "98,9%"), (2, 0.9, "99%"),
-    (527, 0.01, "99,5%"), (528, 0.01, "99,5%"), (2, 0.99, "99,99%"),
-    (1, 0.99996, ">99,99%"), (1000, 0.01, ">99,99%"), (10000, 0.01, ">99,99%"),
-    (1, 1, "100%"), (5, 1, "100%"),
-    (1, 1.01, "-"), (1, -0.1, "-"), (1.5, 0.01, "-"), (-1, 0.01, "-"), (1, NAN, "-"), (NAN, 0.01, "-"), (None, 0.01, "-"),
-]
+# the same examples as the program's test (test_gamedata.py, GameHost --chance): one file for both
+RU = [tuple(float(x) if x == "NaN" else x for x in v[:2]) + (v[2],)
+      for v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "chance_vectors.json"), encoding="utf-8"))]
+RU.append((None, 0.01, "-"))
 got = [(n, p, ns.FormatChance(n, p)) for n, p, _ in RU]
 bad = [(n, p, want, have) for (n, p, want), (_, _, have) in zip(RU, got) if want != have]
 check("ruRU: edges are «<0,1%» / «>99,99%», never a rounded 0 % or 100 %; tenths, hundredths from 99 %; bad input «-»",
