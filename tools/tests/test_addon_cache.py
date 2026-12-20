@@ -69,7 +69,7 @@ L.execute('Fire("CURRENCY_DISPLAY_UPDATE", 697, 0, -1); RunTimers(); Advance(5)'
 L.execute('ns = MSS_NS; ns.AddManual("Босс кеша"); RunTimers(); Advance(5)'); step("manual mark")
 L.execute('WorldKill("Другой босс")'); step("kill of another boss")
 L.execute('MSS_NS.ResetWeek(); RunTimers(); Advance(5)'); step("week reset record")
-# the journal over 450: AddRecord + Prune replace the table with the newest 400
+# the journal over 450: AddRecord + Prune replace the table (records the program has not seen all stay, MSS-02)
 L.execute("""
 local k = MountSheetSyncDB.kills
 for i = 1, 460 - #k do

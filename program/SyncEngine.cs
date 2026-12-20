@@ -255,14 +255,17 @@ namespace MountSheetSync
         /// MSS-02 (2.10.4): номера записей из файлов игры, которые программа уже обработала (есть в SentLedger этой
         /// таблицы), — в SheetData.lua как seen. Аддон чистит журнал по сроку (3 недели, 400) только у них; остальные
         /// держит, пока программа их не заберёт. Недоступный файл — его записей тут нет: аддон их просто не удалит.
+        /// Записи старше 60 дней — тоже: программа их уже не отправит (TooOld), а их номера после перезапуска могла
+        /// забыть — без этого аддон после двух месяцев без игры назвал бы засчитанные убийства потерянными.
         /// </summary>
         public Dictionary<string, object> SeenIds(IEnumerable<string> files)
         {
             Dictionary<string, object> seen = new Dictionary<string, object>(StringComparer.Ordinal);
+            long now = Epoch.Now;
             foreach (Dictionary<string, object> r in ReadAllRecords(files))
             {
                 string id = Id(r);
-                if (id.Length > 0 && sent.Contains(id))
+                if (id.Length > 0 && (sent.Contains(id) || TooOld(r, now)))
                 {
                     seen[id] = true;
                 }

@@ -19,14 +19,18 @@ def check(name, cond, extra=None):
     print(("PASS " if cond else "FAIL ") + name + ("" if cond or extra is None else "\n     " + repr(extra)[:600]))
 
 
-def login(groups, seen_prefixes=(), with_sheet=True, old_program_at=None):
+def login(groups, seen_prefixes=(), with_sheet=True, old_program_at=None, alts=1, before_extra=""):
     """groups: (prefix, count, age of the oldest in seconds, step in seconds); ids in seen_prefixes are «handled» (seen of
-    program 2.10.4). old_program_at: an older program's list without seen, made that many seconds ago."""
+    program 2.10.4). old_program_at: an older program's list without seen, made that many seconds ago; alts: the
+    records of the last group go to that many characters in turn."""
     lua = ["local k = MountSheetSyncDB.kills", "local key = 'Эйра-Ревущий фьорд'"]
     seen = {}
-    for prefix, count, oldest, step in groups:
-        lua.append("for i = 1, %d do k[#k + 1] = { id = '%s' .. i, boss = 'Босс ' .. i, char = 'Эйра', charKey = key, kind = 'party', "
-                   "difficultyID = 23, time = MOCK.now - %d + (i - 1) * %d, weekEnd = MOCK.now } end" % (count, prefix, oldest, step))
+    for gi, (prefix, count, oldest, step) in enumerate(groups):
+        n_chars = alts if gi == len(groups) - 1 else 1
+        lua.append("for i = 1, %d do local who = %d > 1 and ('Альт' .. (i %% %d)) or 'Эйра'; "
+                   "k[#k + 1] = { id = '%s' .. i, boss = 'Босс ' .. i, char = who, charKey = who .. '-Ревущий фьорд', kind = 'party', "
+                   "difficultyID = 23, time = MOCK.now - %d + (i - 1) * %d, weekEnd = MOCK.now } end"
+                   % (count, n_chars, max(n_chars, 1), prefix, oldest, step))
         if prefix in seen_prefixes:
             seen.update({"%s%d" % (prefix, i): True for i in range(1, count + 1)})
     status = dict(STATUS)
@@ -35,7 +39,7 @@ def login(groups, seen_prefixes=(), with_sheet=True, old_program_at=None):
     else:
         status.pop("seen", None)
         lua.append("MountSheetSyncSheet.generated = MOCK.now - %d" % old_program_at)
-    env = start(status, with_sheet=with_sheet, before="\n".join(lua))
+    env = start(status, with_sheet=with_sheet, before="\n".join(lua + [before_extra]))
     env.g.RunTimers()
     env.g.Advance(15)
     env.g.RunTimers()
@@ -65,8 +69,10 @@ for n in (401, 451, 900):
     check("not handled: %d records at login are all kept" % n, c.get("U", 0) == n and lost == 0, (c, lost))
 
 # 20 characters x 25 kills since the program last ran, on top of 400 handled ones of last week
-env, c, lost, _ = login([("S", 400, 8 * DAY, 60), ("U", 500, 2 * DAY, 60)], seen_prefixes=("S",))
-check("400 handled + 500 not handled (20 alts x 25 kills): all 900 stay", c == {"S": 400, "U": 500} and lost == 0, (c, lost))
+env, c, lost, _ = login([("S", 400, 8 * DAY, 60), ("U", 500, 2 * DAY, 60)], seen_prefixes=("S",), alts=20)
+alts = env.L.eval("(function() local w, n = {}, 0; for _, r in ipairs(MountSheetSyncDB.kills) do "
+                  "if r.id:sub(1, 1) == 'U' and not w[r.charKey] then w[r.charKey] = true; n = n + 1 end end; return n end)()")
+check("400 handled + 500 not handled of 20 alts x 25 kills: all 900 stay", c == {"S": 400, "U": 500} and lost == 0 and alts == 20, (c, lost, alts))
 
 # age: 21 days ±1 s for handled records, 45 days ±1 s for the others
 env, c, lost, _ = login([("A", 1, 21 * DAY, 0), ("B", 1, 21 * DAY + 1, 0)], seen_prefixes=("A", "B"))
@@ -97,14 +103,23 @@ check("older program: 450 records before its list > the newest 400, the 100 afte
 st = env.L.eval("{ MSS_NS.JournalState() }")
 check("…/mss check says there are no ids from the program", st[3] is False and st[2] == 100, (st[2], st[3]))
 
-# inside a session: 460 new kills the program has not read — nothing is removed (before 3.0.14 the 451st cut 51)
+# inside a session: 440 + 60 kills the program has not read; the prune from AddRecord runs past 490 (login + 50) and
+# keeps them all (before 3.0.14 the 451st kill cut the journal to 400)
 env, c, lost, _ = login([("U", 440, 3 * DAY, 60)], old_program_at=4 * DAY)
 env.L.execute("""
+MSS_JOURNAL_AT_LOGIN = MountSheetSyncDB.kills
 MOCK.inst = { name = "Подземелье", type = "party", diff = 23, max = 5, id = 1 }
-for i = 1, 20 do Fire("ENCOUNTER_END", 900000 + i, "Новый босс " .. i, 23, 5, 1); RunTimers(); Advance(300) end
+for i = 1, 60 do Fire("ENCOUNTER_END", 900000 + i, "Новый босс " .. i, 23, 5, 1); RunTimers(); Advance(300) end
 """)
-n_now = env.L.eval("#MountSheetSyncDB.kills")
-check("in the session: 440 + 20 kills past 450 and the AddRecord prune keeps all 460", n_now == 460, n_now)
+n_now, pruned = env.L.eval("#MountSheetSyncDB.kills"), env.L.eval("MountSheetSyncDB.kills ~= MSS_JOURNAL_AT_LOGIN")
+check("in the session: 440 + 60 kills, the AddRecord prune ran (a new table) and kept all 500", n_now == 500 and pruned, (n_now, pruned))
+env.L.execute('Advance(-300 * 60); Fire("ENCOUNTER_END", 900001, "Новый босс 1", 23, 5, 1); RunTimers()')
+again = env.L.eval("#MountSheetSyncDB.kills")
+check("…and the rebuilt index still knows the ids: the same kill again is not added", again == 500, again)
+
+# a record without a time is broken: dropped at login quietly, as before, and not counted lost
+env, c, lost, chat = login([("D", 2, 3600, 60)], before_extra="k[#k + 1] = { id = 'X1', boss = 'Б', char = 'Эйра', kind = 'party' }")
+check("a record without a time is dropped quietly, not counted lost", c == {"D": 2} and lost == 0 and not chat, (c, lost, chat))
 
 print("\n%d/%d checks passed" % (sum(ALL), len(ALL)))
 sys.exit(0 if all(ALL) else 1)

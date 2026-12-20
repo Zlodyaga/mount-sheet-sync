@@ -121,7 +121,8 @@ ledger = file("sent-ids.txt", "OLD\t%d\nSENT\t%d\n" % (NOW - 61 * 86400, NOW - 8
 r = host("--send", ledger, sv)
 check("2.10.4: a record older than 60 days is not sent again after the ledger forgot it; new and 59-day-old ones are",
       r.get("send") == ["EDGE", "NEW"], r.get("send"))
-check("…and seen (for SheetData.lua) is exactly the ids in the ledger that the files still hold", r.get("seen") == ["SENT"], r.get("seen"))
+check("…and seen (for SheetData.lua) is the ids in the ledger the files still hold, plus the ones too old to send: after two "
+      "months without the game the ledger forgot them, and the addon must not call them lost", r.get("seen") == ["OLD", "SENT"], r.get("seen"))
 
 passed = sum(1 for _, ok in checks if ok)
 print("\n%d/%d checks passed" % (passed, len(checks)))

@@ -274,8 +274,8 @@ local function Prune()
   local seen = {}
   local kept, lost, seenCount = {}, {}, 0
   for _, rec in ipairs(db.kills) do
-    if type(rec) == "table" and rec.id then
-      local t = tonumber(rec.time) or 0
+    local t = type(rec) == "table" and tonumber(rec.time) or nil
+    if t and t > 0 and rec.id then   -- без времени запись битая: удаляется молча, как раньше
       seen[rec] = handled(rec)
       if seen[rec] then
         if t >= now - MAX_AGE then
