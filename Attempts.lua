@@ -192,10 +192,35 @@ local function CountNow(m, data, kills, known)
 end
 
 -- 1 − (1 − p)^n: «31%», «4,9%» (меньше 10 % — с десятой; десятичный знак — L.decimal языка аддона).
+-- Края не округляются в ложные 0 % и 100 % (MSS-01, 3.0.14): при 0 < p < 1 и n > 0 меньше 0,1 % — «<0,1%», больше
+-- 99,99 % — «>99,99%»; иначе до десятых, а где десятые дали бы 99 и больше — до сотых; конечные нули убираются.
+-- n = 0 или p = 0 — «0%», p = 1 — «100%». Неверные числа (не число, NaN, p вне 0..1, дробное или отрицательное n) — «-».
+local CHANCE_EPS = 1e-10   -- погрешность double у порогов 0,1 и 99,99 (в процентных пунктах)
+
 function ns.FormatChance(n, p)
-  local v = (1 - (1 - p) ^ n) * 100
-  local text = v < 10 and string.format("%.1f", v) or string.format("%d", math.floor(v + 0.5))
-  text = text:gsub("%.0$", "")
+  n, p = tonumber(n), tonumber(p)
+  if not n or not p or n ~= n or p ~= p or p < 0 or p > 1 or n < 0 or n == math.huge or n ~= math.floor(n) then
+    return "-"
+  end
+  if n == 0 or p == 0 then
+    return "0%"
+  end
+  if p == 1 then
+    return "100%"
+  end
+  local v = n == 1 and p * 100 or (1 - (1 - p) ^ n) * 100
+  local text
+  if v < 0.1 - CHANCE_EPS then
+    text = "<0.1"
+  elseif v > 99.99 + CHANCE_EPS then
+    text = ">99.99"
+  else
+    text = string.format("%.1f", v)
+    if tonumber(text) >= 99 then
+      text = string.format("%.2f", v)
+    end
+    text = text:gsub("0+$", ""):gsub("%.$", "")
+  end
   if L.decimal == "," then
     text = text:gsub("%.", ",")
   end
@@ -205,7 +230,7 @@ end
 -- Шанс выпадения за одно убийство, 0..1 → «1%», «0,5%» (тот же вид, что у ns.FormatChance); nil — шанса нет.
 function ns.FormatDropChance(p)
   p = tonumber(p)
-  if not p or p <= 0 then
+  if not p or p ~= p or p <= 0 then
     return nil
   end
   return ns.FormatChance(1, p)

@@ -64,11 +64,39 @@ namespace MountSheetSync
             return "=IF(N(" + a + ")>0, 1-(1-" + Fraction(p) + ")^" + a + ", \"\")";
         }
 
-        /// <summary>1 − (1 − p)^n в процентах: «31%», «4,9%» (меньше 10 % — с десятой).</summary>
+        /// <summary>1 − (1 − p)^n в процентах, как ns.FormatChance аддона (MSS-01, 2.10.4): «31,1%», «99,5%»; края не
+        /// округляются в ложные 0 % и 100 % — «&lt;0,1%», «&gt;99,99%»; от 99 % — до сотых. n = 0 или p = 0 — «0%», p = 1 — «100%»,
+        /// неверные числа (NaN, p вне 0..1, дробное или отрицательное n) — «-». Половины — вверх, как в Lua.</summary>
         public static string ChancePercent(double n, double p)
         {
-            double v = (1 - Math.Pow(1 - p, n)) * 100;
-            return (v < 10 ? Math.Round(v, 1) : Math.Round(v)).ToString(v < 10 ? "0.#" : "0", CultureInfo.CurrentCulture) + "%";
+            if (double.IsNaN(n) || double.IsNaN(p) || double.IsInfinity(n) || p < 0 || p > 1 || n < 0 || n != Math.Floor(n))
+            {
+                return "-";
+            }
+            if (n == 0 || p == 0)
+            {
+                return "0%";
+            }
+            if (p == 1)
+            {
+                return "100%";
+            }
+            const double eps = 1e-10;   // погрешность double у порогов 0,1 и 99,99
+            double v = n == 1 ? p * 100 : (1 - Math.Pow(1 - p, n)) * 100;
+            CultureInfo culture = CultureInfo.CurrentCulture;
+            string sep = culture.NumberFormat.NumberDecimalSeparator;
+            if (v < 0.1 - eps)
+            {
+                return "<0" + sep + "1%";
+            }
+            if (v > 99.99 + eps)
+            {
+                return ">99" + sep + "99%";
+            }
+            double tenths = Math.Round(v, 1, MidpointRounding.AwayFromZero);
+            return (tenths >= 99
+                ? Math.Round(v, 2, MidpointRounding.AwayFromZero).ToString("0.##", culture)
+                : tenths.ToString("0.#", culture)) + "%";
         }
 
         /// <summary>Число попыток в ячейке (пустая ячейка — строка без счётчика).</summary>

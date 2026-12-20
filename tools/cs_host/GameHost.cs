@@ -1,4 +1,5 @@
-// Test host: GameData.Read on SavedVariables files given as arguments; prints JSON. With --records prints legacy ParseRecords.
+// Test host: GameData.Read on SavedVariables files given as arguments; prints JSON. With --records prints legacy ParseRecords,
+// with --chance n:p … the program's chance texts (SheetAttempts.ChancePercent).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -18,6 +19,13 @@ namespace MountSheetSync
             if (args.Length > 0 && args[0] == "--records")
             {
                 outp["records"] = SavedVariables.ParseRecords(SavedVariables.ReadShared(args[1])).Select(r => (object)r.Keys.OrderBy(k => k).ToList<object>()).ToList();
+            }
+            else if (args.Length > 0 && args[0] == "--chance")
+            {
+                // «n:p» … → SheetAttempts.ChancePercent (MSS-01); десятичный знак — культуры процесса
+                outp["chance"] = args.Skip(1).Select(a => (object)SheetAttempts.ChancePercent(
+                    double.Parse(a.Split(':')[0], System.Globalization.CultureInfo.InvariantCulture),
+                    double.Parse(a.Split(':')[1], System.Globalization.CultureInfo.InvariantCulture))).ToList();
             }
             else if (args.Length > 0 && args[0] == "--lua")
             {
