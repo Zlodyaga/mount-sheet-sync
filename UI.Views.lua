@@ -48,7 +48,7 @@ local function AttemptsColumns()
       { key = "boss", flex = 1.2, label = "col_boss", sort = "boss" },
       { key = "diff", w = 46, label = "col_diff" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts", sort = "n" },
-      { key = "chance", w = 38, right = true, bold = true, label = "col_chance", sort = "p", tip = "tip_col_chance", span = CHANCE_BAR_WIDTH + COLUMN_GAP },
+      { key = "chance", w = 50, right = true, bold = true, label = "col_chance", sort = "p", tip = "tip_col_chance", span = CHANCE_BAR_WIDTH + COLUMN_GAP },
       { key = "bar", w = CHANCE_BAR_WIDTH },
       { key = "left", w = 56, right = true, bold = true, label = "col_left", sort = "left", tip = "tip_col_left" },
       { key = "min", w = 40, right = true, label = "col_min", sort = "value", tip = "tip_col_min" },
@@ -66,7 +66,7 @@ local function LeftColumns()
       { key = "mount", flex = 1.25, label = "col_mount" },
       { key = "place", flex = 0.9, label = "col_where" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts" },
-      { key = "chance", w = 40, right = true, bold = true, label = "col_chance", tip = "tip_col_chance" },
+      { key = "chance", w = 50, right = true, bold = true, label = "col_chance", tip = "tip_col_chance" },
     }, S.listWidth)
     -- убитая строка: те же босс и маунт, дальше одна ячейка «убит, ждёт таблицы» (место — в подсказке)
     local place, last = leftCols[5], leftCols[7]
@@ -382,7 +382,7 @@ function UI.DropsView(rows)
     { key = "mount", flex = 1.3, label = "col_mount" },
     { key = "boss", flex = 1.3, label = "col_boss" },
     { key = "n", w = 64, right = true, bold = true, label = "col_attempts" },
-    { key = "chance", w = 46, right = true, label = "col_drop_chance" },
+    { key = "chance", w = 50, right = true, label = "col_drop_chance" },
     { key = "total", w = 80, right = true, bold = true, label = "col_drop_total", tip = "tip_col_drop_total" },
     { key = "when", w = 84, right = true, label = "col_when" },
   }, S.listWidth)

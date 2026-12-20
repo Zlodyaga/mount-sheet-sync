@@ -31,6 +31,7 @@ T.esES = {
   scan_start = "Comprobando los bloqueos de mazmorras…",
   sync_reload = "Guardando datos — la interfaz se recargará…",
   log_cleared = "Registro del addon vaciado. La tabla no ha cambiado.",
+  journal_lost = "El registro de muertes se desbordó: se eliminaron %d entradas antes de que el programa las leyera, así que sus intentos no se cuentan. Mantén abierto el programa Mount Sheet Sync para que recoja el registro.",
   log_empty = "El registro está vacío.",
   log_recent = "Últimas entradas (%d de %d):",
   help_version = "versión %s. Personaje: %s (%s). Entradas: %d, esta semana: %d.",

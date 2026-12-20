@@ -2,6 +2,11 @@
 
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
+## 2.10.4
+- The program tells the addon which kill log records it has already handled, so the addon never trims records it has not read.
+- A SavedVariables file left untouched for two months is no longer sent to the sheet a second time (that doubled the attempts).
+- The tray's line "chance over all attempts" no longer rounds to a false 100% or 0% (same rule as the addon 3.0.14).
+
 ## 2.10.3
 - Tray menu, Remaining this week: characters with everything marked (or hidden) go to the end of the list.
 - Tray menu is shorter (8 items): Characters and farming ▸ (Characters, What to farm, Attempts), Settings, Maintenance ▸ (collection check, export to Google, restore a day, data folder, log, what is sent). The ticks (start with Windows, notifications, auto-add characters, statistics, updates, test versions) and the language are now in the Settings window. Settings has “(Settings)” next to it in every other language.

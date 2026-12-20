@@ -119,7 +119,7 @@ MountSheetSyncAlertFrame:Hide()""")
 dr = g.DROPS
 check("3.0.7: «Выпавшие»: a mount noted when it dropped is listed with its attempt and character",
       dr.after >= 1 and dr.after >= dr.before and dr.n == 42 and dr.char == "Эйра" and dr.rowId == dr.id, (dr.before, dr.after, dr.n))
-check("…the row shows the attempt, the day and the chance over all attempts (34 % after 42 at 1 %); an empty list says so", dr.cells.startswith("42|") and ".2023|" in dr.cells and dr.cells.endswith("34%|r") and "не выпадали" in dr.emptyText, dr.cells)
+check("…the row shows the attempt, the day and the chance over all attempts (34,4 % after 42 at 1 %); an empty list says so", dr.cells.startswith("42|") and ".2023|" in dr.cells and dr.cells.endswith("34,4%|r") and "не выпадали" in dr.emptyText, dr.cells)
 check("…the character is in the row tooltip (no column for it any more)", "Выпал у: Эйра" in dr.tip, dr.tip)
 check("…the tab opens and is remembered", dr.tab == "drops")
 check("3.0.7: with Rarity on, the notice shows by default, not when the player ticked «without Rarity»; the test shows anyway",

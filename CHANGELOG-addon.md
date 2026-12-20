@@ -2,6 +2,10 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.0.14
+- The kill log no longer drops records the program has not read yet (more than 450 kills in one session, the program off for weeks, many alts): they stay up to 45 days, and if any are removed anyway, the chat says how many.
+- The chance over all attempts no longer rounds to a false 100% or 0%: 99.5% stays 99.5%, very high is shown as >99.99%, very low as <0.1%, and from 99% on with hundredths.
+
 ## 3.0.13
 - The drop notice comes as soon as the mount's item lands in your bags, not when you learn it. Learning it later doesn't notify again.
 - Faster: the "Remaining" lists of all characters and the "All characters" grid are rebuilt about 3 times faster when rare mounts are in the list.

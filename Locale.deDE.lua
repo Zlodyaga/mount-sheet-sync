@@ -31,6 +31,7 @@ T.deDE = {
   scan_start = "Prüfe die Instanzsperren…",
   sync_reload = "Speichere Daten — die Oberfläche wird neu geladen…",
   log_cleared = "Addon-Protokoll geleert. Die Tabelle bleibt unverändert.",
+  journal_lost = "Das Kill-Protokoll ist übergelaufen: %d Einträge wurden entfernt, bevor das Programm sie gelesen hat, ihre Versuche werden nicht gezählt. Lass das Programm Mount Sheet Sync laufen, damit es das Protokoll abholt.",
   log_empty = "Das Protokoll ist leer.",
   log_recent = "Letzte Einträge (%d von %d):",
   help_version = "Version %s. Charakter: %s (%s). Einträge: %d, diese Woche: %d.",

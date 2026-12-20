@@ -64,11 +64,48 @@ namespace MountSheetSync
             return "=IF(N(" + a + ")>0, 1-(1-" + Fraction(p) + ")^" + a + ", \"\")";
         }
 
-        /// <summary>1 − (1 − p)^n в процентах: «31%», «4,9%» (меньше 10 % — с десятой).</summary>
+        /// <summary>1 − (1 − p)^n в процентах, как ns.FormatChance аддона (MSS-01, 2.10.4): «31,1%», «99,5%»; края не
+        /// округляются в ложные 0 % и 100 % — «&lt;0,1%», «&gt;99,99%»; от 99 % — до сотых. n = 0 или p = 0 — «0%», p = 1 — «100%»,
+        /// неверные числа (NaN, p вне 0..1, дробное или отрицательное n) — «-». Половины вверх на double (floor(v·10 + 0,5)) —
+        /// те же операции, что в Attempts.lua; примеры общие с аддоном (tools/tests/chance_vectors.json).</summary>
         public static string ChancePercent(double n, double p)
         {
-            double v = (1 - Math.Pow(1 - p, n)) * 100;
-            return (v < 10 ? Math.Round(v, 1) : Math.Round(v)).ToString(v < 10 ? "0.#" : "0", CultureInfo.CurrentCulture) + "%";
+            if (double.IsNaN(n) || double.IsNaN(p) || double.IsInfinity(n) || p < 0 || p > 1 || n < 0 || n != Math.Floor(n))
+            {
+                return "-";
+            }
+            if (n == 0 || p == 0)
+            {
+                return "0%";
+            }
+            if (p == 1)
+            {
+                return "100%";
+            }
+            const double eps = 1e-10;   // погрешность double у порогов 0,1 и 99,99
+            double v = n == 1 ? p * 100 : ChanceValue(n, p) * 100;
+            string sep = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
+            if (v < 0.1 - eps)
+            {
+                return "<0" + sep + "1%";
+            }
+            if (v > 99.99 + eps)
+            {
+                return ">99" + sep + "99%";
+            }
+            double tenths = Math.Floor(v * 10 + 0.5), hundredths = Math.Floor(v * 100 + 0.5);
+            string text = tenths >= 990
+                ? ((long)hundredths / 100) + "." + ((long)hundredths % 100).ToString("00", CultureInfo.InvariantCulture)
+                : ((long)tenths / 10) + "." + ((long)tenths % 10);
+            return text.TrimEnd('0').TrimEnd('.').Replace(".", sep) + "%";
+        }
+
+        /// <summary>1 − (1 − p)^n без потери точности при крошечном p и огромном n (как ChanceValue в Attempts.lua).</summary>
+        static double ChanceValue(double n, double p)
+        {
+            double lg = p < 1e-4 ? -(p + p * p / 2 + p * p * p / 3) : Math.Log(1 - p);
+            double x = n * lg;
+            return x > -1e-5 ? -(x + x * x / 2 + x * x * x / 6) : 1 - Math.Exp(x);
         }
 
         /// <summary>Число попыток в ячейке (пустая ячейка — строка без счётчика).</summary>

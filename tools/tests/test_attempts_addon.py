@@ -159,8 +159,8 @@ def kill(L, g, boss, diff, enc, inst=("Святилище Господства",
 L, g, ns, files, EJ = new_game()
 check("Tooltip.lua is loaded after the window", files.index("Tooltip.lua") > files.index("UI.lua"), files)
 out = kill(L, g, "Сильвана Ветрокрылая", 16, 2435)
-check("Mythic Sylvanas: «Отмщение мог выпасть: попытка 37 · шанс за все попытки 31%» (36 in the sheet + this kill)",
-      any("Отмщение" in c and "мог выпасть" in c and "попытка 37" in c and "шанс за все попытки 31%" in c for c in out), out)
+check("Mythic Sylvanas: «Отмщение мог выпасть: попытка 37 · шанс за все попытки 31,1%» (36 in the sheet + this kill)",
+      any("Отмщение" in c and "мог выпасть" in c and "попытка 37" in c and "шанс за все попытки 31,1%" in c for c in out), out)
 out = kill(L, g, "Сильвана Ветрокрылая", 16, 2435)
 check("…the next kill (alt) is attempt 38 — counted locally until the program sends it", any("попытка 38" in c for c in out), out)
 out = kill(L, g, "Сильвана Ветрокрылая", 15, 2435)
@@ -410,7 +410,7 @@ L3, g3, ns3, _, _ = new_game()
 L3.execute('MountSheetSyncDB.language = "enUS"; MSS_SET = true')
 ns3.ApplyLanguage()
 out = kill(L3, g3, "Сильвана Ветрокрылая", 16, 2435)
-check("English: «… could drop: attempt 37 · chance over all attempts 31%»", any("could drop: attempt 37" in c and "31%" in c for c in out), out)
+check("English: «… could drop: attempt 37 · chance over all attempts 31.1%»", any("could drop: attempt 37" in c and "31.1%" in c for c in out), out)
 
 # ---- 3.0: «Попытки» tab in the window
 def row_text(f):
@@ -432,7 +432,7 @@ rows = [box._pool[i] for i in range(1, len(box._pool) + 1) if box._pool[i]._show
 texts = [row_text(f) for f in rows]
 att = ns.GetAttemptsList()
 check("«Попытки»: uncollected mounts in columns, most expected drops first",
-      "Отмщение" in texts[0] and " | 38 | " in re.sub(r"\|c[0-9a-fA-F]{8}|\|r", "", texts[0]) and "32%" in texts[0] and len(texts) == len(att), texts)
+      "Отмщение" in texts[0] and " | 38 | " in re.sub(r"\|c[0-9a-fA-F]{8}|\|r", "", texts[0]) and "31,7%" in texts[0] and len(texts) == len(att), texts)
 rows[0]._scripts.OnEnter(rows[0])
 tt = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
 check("…hover: how many characters can still try this week", tt[0] == "Отмщение" and any("ещё не убит у персонажей: 1" in t for t in tt), tt)

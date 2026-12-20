@@ -31,6 +31,7 @@ T.ptBR = {
   scan_start = "Verificando os bloqueios de masmorras…",
   sync_reload = "Salvando dados — a interface será recarregada…",
   log_cleared = "Registro do addon limpo. A planilha não mudou.",
+  journal_lost = "O registro de abates transbordou: %d entradas foram removidas antes de o programa lê-las, então suas tentativas não foram contadas. Mantenha o programa Mount Sheet Sync aberto para que ele colete o registro.",
   log_empty = "O registro está vazio.",
   log_recent = "Últimas entradas (%d de %d):",
   help_version = "versão %s. Personagem: %s (%s). Entradas: %d, nesta semana: %d.",

@@ -60,8 +60,9 @@ class Env(object):
         sys.exit(1 if failed else 0)
 
 
-def start(status=None, with_sheet=True):
-    """status: the list as the program sends it (default: tools/tests/status_left.json, the fixture workbook's reply)."""
+def start(status=None, with_sheet=True, before=None):
+    """status: the list as the program sends it (default: tools/tests/status_left.json, the fixture workbook's reply);
+    before: Lua run after the files load and before ADDON_LOADED (a journal the login sees, e.g. test_addon_journal.py)."""
     env = Env()
     if status is None:
         status = json.load(open(os.path.join(HERE, "status_left.json"), encoding="utf-8"))
@@ -125,6 +126,8 @@ RAID_CLASS_COLORS = { HUNTER = { colorStr = "ffaad372" }, MAGE = { colorStr = "f
         loader(src, name)("MountSheetSync", ns)
     L.eval("function(n) n.UsesListWords = function() return false end end")(ns)   # the texts of a player with a Google sheet
     L.execute("MSS_NS = ...", ns)
+    if before:
+        L.execute(before)
     g = L.globals()
     g.Fire("ADDON_LOADED", "MountSheetSync")
     g.Fire("PLAYER_LOGIN")
