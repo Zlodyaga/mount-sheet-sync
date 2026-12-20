@@ -115,7 +115,7 @@ n_now, pruned = env.L.eval("#MountSheetSyncDB.kills"), env.L.eval("MountSheetSyn
 check("in the session: 440 + 60 kills, the AddRecord prune ran (a new table) and kept all 500", n_now == 500 and pruned, (n_now, pruned))
 env.L.execute('Advance(-300 * 60); Fire("ENCOUNTER_END", 900001, "Новый босс 1", 23, 5, 1); RunTimers()')
 again = env.L.eval("#MountSheetSyncDB.kills")
-check("…and the rebuilt index still knows the ids: the same kill again is not added", again == 500, again)
+check("…and the ids survive the prune: the same kill again is not added (a second record of it would count twice)", again == 500, again)
 
 # a record without a time is broken: dropped at login quietly, as before, and not counted lost
 env, c, lost, chat = login([("D", 2, 3600, 60)], before_extra="k[#k + 1] = { id = 'X1', boss = 'Б', char = 'Эйра', kind = 'party' }")
