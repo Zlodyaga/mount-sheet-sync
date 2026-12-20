@@ -50,7 +50,18 @@
 Регистрируются в `MountSheetSync.lua` после `ADDON_LOADED`: `PLAYER_LOGIN`, `ENCOUNTER_END`, `BOSS_KILL`,
 `UPDATE_INSTANCE_INFO`, `NEW_MOUNT_ADDED`, `LOOT_READY`, `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `NAME_PLATE_UNIT_ADDED` (рары), `BAG_UPDATE_DELAYED` (предмет маунта в сумке, 3.0.13). `Tooltip.lua` ждёт `ADDON_LOADED` для `Blizzard_EncounterJournal`.
 
-`MountSheetSyncDB.kills` — журнал, не больше `MAX_RECORDS = 400` записей и не старше `MAX_AGE` = 21 день.
+`MountSheetSyncDB.kills` — журнал. С 3.0.14 (MSS-02) `Prune` (вход в игру и `AddRecord`, когда записей стало больше
+`nextPrune` = после прошлой чистки + 50) делит записи на обработанные программой и нет (`HandledTest`): номер есть в
+`MountSheetSyncSheet.seen` (программа 2.10.4+), а у старой программы без `seen` — запись не новее `generated`.
+Обработанные — как раньше: `MAX_RECORDS = 400` последних и не старше `MAX_AGE` = 21 день. Остальные — до `UNSEEN_AGE` =
+45 дней (программа помнит отправленное 60 и старше не берёт) и не больше `UNSEEN_MAX` = 2000 (самые старые — первыми).
+Удалённые необработанные считает `db.journalLost = { n, first, last }`; в чат — один раз за сессию (`L.journal_lost`),
+только если программа есть (список из неё загружен); `/mss check` — строка `kill log` (`ns.JournalState`).
+Цена: при 2400 записях списки в 5–6 раз медленнее (`test_addon_speed.py` с 2400 — «Осталось» с рарами 63 мс вместо 13),
+но журнал дорастает до этого, только когда программа неделями не забирает записи.
+Кеши журнала (`KillsWhere`, `SameStamp` подсказки) узнают его состояние по таблице, числу и последней записи: журнал
+меняется только дописыванием в конец (`AddRecord`) или заменой таблицы (`Prune`, `ClearLog`, вход); `rec.coined`
+(`OnCurrency`) правится на месте, но ни одна выборка его не читает (MSS-04, `test_addon_cache.py`).
 Каждая запись: `char`, `realm`, `charKey` (GUID), `time`, `kind`, `id`, для убийств ещё `boss`, `encounterID`,
 `instance`, `difficultyID`, `difficulty`, `weekEnd`.
 

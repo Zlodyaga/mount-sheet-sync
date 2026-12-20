@@ -243,6 +243,33 @@ namespace MountSheetSync
             return sent.Contains(Id(r));
         }
 
+        /// <summary>MSS-02 (2.10.4): запись старше срока памяти SentLedger. Её номер программа могла уже забыть: старый
+        /// файл SavedVariables (игру не запускали 2 месяца) иначе ушёл бы в таблицу второй раз и удвоил попытки.</summary>
+        static bool TooOld(Dictionary<string, object> r, long now)
+        {
+            long t = J.Long(r, "time");
+            return t > 0 && t < now - SentLedger.KeepDays * 86400L;
+        }
+
+        /// <summary>
+        /// MSS-02 (2.10.4): номера записей из файлов игры, которые программа уже обработала (есть в SentLedger этой
+        /// таблицы), — в SheetData.lua как seen. Аддон чистит журнал по сроку (3 недели, 400) только у них; остальные
+        /// держит, пока программа их не заберёт. Недоступный файл — его записей тут нет: аддон их просто не удалит.
+        /// </summary>
+        public Dictionary<string, object> SeenIds(IEnumerable<string> files)
+        {
+            Dictionary<string, object> seen = new Dictionary<string, object>(StringComparer.Ordinal);
+            foreach (Dictionary<string, object> r in ReadAllRecords(files))
+            {
+                string id = Id(r);
+                if (id.Length > 0 && sent.Contains(id))
+                {
+                    seen[id] = true;
+                }
+            }
+            return seen;
+        }
+
         public List<Dictionary<string, object>> ReadRecords(string file)
         {
             return SavedVariables.ParseRecords(SavedVariables.ReadShared(file));
@@ -391,6 +418,8 @@ namespace MountSheetSync
         /// </summary>
         public List<Dictionary<string, object>> GetSendList(List<Dictionary<string, object>> records, HashSet<string> replay)
         {
+            long nowSec = Epoch.Now;
+            records = records.Where(r => !TooOld(r, nowSec)).ToList();
             List<Dictionary<string, object>> pending = records.Where(r => !sent.Contains(Id(r))).ToList();
             List<Dictionary<string, object>> resets = pending.Where(r => IsReset(r)).ToList();
             if (resets.Count == 0)

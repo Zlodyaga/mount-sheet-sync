@@ -108,6 +108,21 @@ bad = [(v, want, have) for (v, want), have in zip(VECTORS, got) if want != have]
 check("2.10.4: the tray's chance text has the addon's edges: «<0.1%», «>99.99%», hundredths from 99 %, bad input «-»",
       len(got) == len(VECTORS) and not bad, (len(got), len(VECTORS), bad))
 
+# MSS-02 (2.10.4): a record older than the ledger remembers (60 days) is never sent again — before, a SavedVariables file
+# left on disk for two months went to the sheet a second time and doubled its attempts; SheetData's seen lists the ids
+# the program has handled, so the addon prunes only those
+import time as _time
+NOW = int(_time.time())
+def rec(i, t):
+    return '{\n["id"] = "%s",\n["char"] = "Элтара",\n["realm"] = "Гордунни",\n["boss"] = "Галлеон",\n["kind"] = "world",\n["time"] = %d,\n},\n' % (i, t)
+sv = file("ledger.lua", 'MountSheetSyncDB = {\n["kills"] = {\n' + rec("OLD", NOW - 61 * 86400) + rec("SENT", NOW - 86400)
+          + rec("NEW", NOW - 3600) + rec("EDGE", NOW - 59 * 86400) + '},\n}\n')
+ledger = file("sent-ids.txt", "OLD\t%d\nSENT\t%d\n" % (NOW - 61 * 86400, NOW - 86400))
+r = host("--send", ledger, sv)
+check("2.10.4: a record older than 60 days is not sent again after the ledger forgot it; new and 59-day-old ones are",
+      r.get("send") == ["EDGE", "NEW"], r.get("send"))
+check("…and seen (for SheetData.lua) is exactly the ids in the ledger that the files still hold", r.get("seen") == ["SENT"], r.get("seen"))
+
 passed = sum(1 for _, ok in checks if ok)
 print("\n%d/%d checks passed" % (passed, len(checks)))
 sys.exit(0 if passed == len(checks) else 1)

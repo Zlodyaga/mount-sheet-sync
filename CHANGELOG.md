@@ -3,6 +3,8 @@
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
 ## 2.10.4
+- The program tells the addon which kill log records it has already handled, so the addon never trims records it has not read.
+- A SavedVariables file left untouched for two months is no longer sent to the sheet a second time (that doubled the attempts).
 - The tray's line "chance over all attempts" no longer rounds to a false 100% or 0% (same rule as the addon 3.0.14).
 
 ## 2.10.3

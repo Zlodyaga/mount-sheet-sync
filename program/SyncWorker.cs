@@ -887,6 +887,7 @@ namespace MountSheetSync
             statusUnsupported = false;
             nextStatusAt = now + StatusInterval;
             resp = ResetWeekIfDue(resp);
+            resp["seen"] = engine.SeenIds(files);   // MSS-02: что из журнала аддона уже обработано
             sheetLua = SheetData.Build(resp);
             status.Left = SheetData.Summarize(resp);
             status.LeftAt = now;

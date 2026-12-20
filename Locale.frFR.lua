@@ -31,6 +31,7 @@ T.frFR = {
   scan_start = "Vérification des verrouillages d'instances…",
   sync_reload = "Enregistrement des données — l'interface va se recharger…",
   log_cleared = "Journal de l'addon vidé. Le tableau n'a pas changé.",
+  journal_lost = "Le journal des victoires a débordé : %d entrées ont été supprimées avant que le programme ne les lise, leurs tentatives ne sont pas comptées. Laissez le programme Mount Sheet Sync tourner pour qu'il récupère le journal.",
   log_empty = "Le journal est vide.",
   log_recent = "Dernières entrées (%d sur %d) :",
   help_version = "version %s. Personnage : %s (%s). Entrées : %d, cette semaine : %d.",

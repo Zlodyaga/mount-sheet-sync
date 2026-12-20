@@ -66,7 +66,7 @@ function Advance(sec)
   for _, w in ipairs(MOCK.world) do w[3] = w[3] - sec end
 end
 MountSheetSyncDB = { version = 1, kills = {
-  { id = "K-old", boss = "Старый босс", char = "Эйра", time = MOCK.now - 30*86400 },
+  { id = "K-old", boss = "Старый босс", char = "Эйра", time = MOCK.now - 50*86400 },
   { id = "K-keep", boss = "Свежий босс", char = "Эйра", time = MOCK.now - 2*86400, weekEnd = 1 },
 } }
 """ % (NOW, UNTIL_RESET))
@@ -109,7 +109,9 @@ def all_chat():
 g.Fire("ADDON_LOADED", "SomethingElse")
 check("ignores other addons' ADDON_LOADED", g.MountSheetSyncDB.kills[3] is None)
 g.Fire("ADDON_LOADED", "MountSheetSync")
-check("prunes records older than 21 days", [k["id"] for k in kills()] == ["K-keep"])
+check("prunes records the program never handled once older than 45 days (3.0.14; handled ones: 21 days — test_addon_journal.py)",
+      [k["id"] for k in kills()] == ["K-keep"])
+check("…and counts the removed one as lost before the program read it", g.MountSheetSyncDB.journalLost["n"] == 1)
 g.Fire("PLAYER_LOGIN"); g.RunTimers()
 check("requests raid info on login", g.REQ == 1)
 

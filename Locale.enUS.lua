@@ -32,6 +32,7 @@ T.enUS = {
   scan_start = "Checking instance lockouts…",
   sync_reload = "Saving data — the interface will reload…",
   log_cleared = "Addon log cleared. The sheet is unchanged.",
+  journal_lost = "The kill log overflowed: %d records were removed before the program read them, so their attempts are not counted. Keep the Mount Sheet Sync program running so it can collect the log.",
   log_empty = "The log is empty.",
   log_recent = "Latest records (%d of %d):",
   help_version = "version %s. Character: %s (%s). Records: %d, this week: %d.",

@@ -578,6 +578,10 @@ namespace MountSheetSync
         readonly string path;
         readonly Dictionary<string, long> ids = new Dictionary<string, long>(StringComparer.Ordinal);
 
+        /// <summary>Сколько дней помним отправленное. Аддон держит записи журнала до 45 дней (3.0.14), а записи старше
+        /// этого срока программа не отправляет вовсе (SyncEngine.TooOld): забытый номер не уйдёт второй раз.</summary>
+        public const int KeepDays = 60;
+
         public SentLedger(string path)
         {
             this.path = path;
@@ -606,7 +610,7 @@ namespace MountSheetSync
             {
                 return;
             }
-            long cutoff = Epoch.Now - 60L * 86400;   // аддон хранит записи 3 недели, 60 дней хватит
+            long cutoff = Epoch.Now - KeepDays * 86400L;
             foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
             {
                 string[] parts = line.Split('\t');
