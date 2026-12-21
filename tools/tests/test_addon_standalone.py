@@ -160,10 +160,12 @@ sheet.generated=time()
 db.mode="auto"
 MountSheetSyncSheet=sheet
 db.standalone.attempts[473]=42
+local previous=s.History.Summary().kills
 db.standalone.attempts[stat.id]=18
 s.StartMode()
 assert(#s.differences==2)
 s.ResolveAll(true)
+assert(s.History.Summary().kills==previous)
 """)
 check("bulk sends both edits", L.eval("not db.standalone.active and db.kills[#db.kills].n==42 and db.kills[#db.kills-1].n==18"))
 roster = start(with_sheet=False)

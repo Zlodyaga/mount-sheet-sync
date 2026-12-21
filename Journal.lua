@@ -140,6 +140,7 @@ local function Add(rec)
   end
   knownIds[rec.id] = true
   db.kills[#db.kills + 1] = rec
+  ns.History.Kill(db, rec)
   if ns.FoldLocal then ns.FoldLocal(rec) end
   local limit = ns.standalone and (db.standalone.hadProgram and UNSEEN_MAX or MAX_RECORDS)
   if #db.kills > nextPrune or (limit and #db.kills > limit) then
@@ -156,6 +157,7 @@ ns.Journal = {
     if type(db.kills) ~= "table" then
       db.kills = {}
     end
+    ns.History.Init(db)
     Prune()
   end,
   Add = Add,

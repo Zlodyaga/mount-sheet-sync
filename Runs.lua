@@ -140,12 +140,13 @@ local function Close(db)
   db.runs = type(db.runs) == "table" and db.runs or {}
   local key = tostring(run.inst)
   local list = type(db.runs[key]) == "table" and db.runs[key] or {}
-  list[#list + 1] = { start = run.start, secs = secs, char = run.char, diff = run.diff, kills = run.kills,
+  list[#list + 1] = { start = run.start, secs = secs, char = run.char, owner = run.owner, diff = run.diff, kills = run.kills,
                       long = secs > LONG or nil }
   while #list > KEEP do
     table.remove(list, 1)
   end
   db.runs[key] = list
+  ns.History.Run(db, list[#list], 1)
 end
 
 local function Where()
@@ -206,7 +207,8 @@ function ns.RunsOnZone()
     end
     local need, n = MountBosses(inst)
     if n > 0 then
-      db.runOpen = { inst = inst, map = map, diff = diff, start = now, char = UnitName and UnitName("player") or nil,
+      local player = ns.GetPlayer()
+    db.runOpen = { owner = player.key, inst = inst, map = map, diff = diff, start = now, char = player.name,
                      kills = 0, need = need, got = {} }
     end
   elseif run then
@@ -288,15 +290,18 @@ function ns.SetRunCounted(inst, i, yes)
   if type(r) ~= "table" then
     return
   end
+  ns.History.Run(DB(), r, -1)
   r.off = not yes or nil
   if r.long then
     r.on = yes or nil
   end
+  ns.History.Run(DB(), r, 1)
 end
 
 function ns.DeleteRun(inst, i)
   local list = ns.Runs(inst)
   if list and list[i] then
+    ns.History.Run(DB(), list[i], -1)
     table.remove(list, i)
   end
 end

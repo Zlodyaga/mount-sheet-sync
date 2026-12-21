@@ -486,6 +486,8 @@ local function ClassColored(name, classFile)
   return Safe(name)
 end
 
+P.ClassColored = ClassColored
+
 -- Строка слева: «Все персонажи» или персонаж в цвете класса; справа — сколько осталось (или галочка).
 local function InitCharRow(button, elem)
   if not built[button] then

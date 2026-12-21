@@ -193,14 +193,14 @@ function D.fill(f,x,y,w,h,color,tex)
   if tex then v:SetTexture(tex) v:SetVertexColor(1,1,1) else v:SetColorTexture(unpack(color or skin.COLOR.line)) end
   return v
 end
-function D.button(f,x,y,w,str,fn,style)
+function D.button(f,x,y,w,str,fn,style,active)
   local b=widget(f,style or "secondary",x,y,function(p)
     if style=="tab" then return CreateFrame("Button",nil,p) end
     if style=="sent" then return skin.Chip(p,22) end
     return (style=="main" and skin.Button or skin.Secondary)(p,w,24)
   end)
   b:SetSize(w,style=="tab" and 30 or 24)
-  if style=="tab" then D.text(f,x,y+6,w,str,"Strong",(guild==(str==L.gr_guild)) and D.gold or skin.COLOR.control,"CENTER")
+  if style=="tab" then D.text(f,x,y+6,w,str,"Strong",active and D.gold or skin.COLOR.control,"CENTER")
   else b:SetText(str) end
   if style=="sent" then skin.ChipState(b,true) end
   b:SetScript("OnClick",fn)
@@ -304,6 +304,15 @@ local function header(f,t)
   end
 end
 
+P.Draw=D
+D.reset=reset
+function D.tabs(f,a,b,second,choose)
+  D.fill(f,2,30,832,1)
+  D.button(f,6,0,115,a,function() choose(false) end,"tab",not second)
+  D.button(f,121,0,95,b,function() choose(true) end,"tab",second)
+  D.fill(f,second and 121 or 6,29,second and 95 or 115,2,D.gold)
+end
+
 function UI.Group(sel,all)
   if not S.group then
     local f=CreateFrame("Frame",nil,S.groupParent)
@@ -321,10 +330,7 @@ function UI.Group(sel,all)
   S.group:Show()
   local f=S.group
   reset(f)
-  D.fill(f,2,30,832,1)
-  D.button(f,6,0,115,L.gr_all,function() guild=false UI.Refresh() end,"tab")
-  D.button(f,121,0,95,L.gr_guild,function() guild=true UI.Refresh() end,"tab")
-  D.fill(f,guild and 121 or 6,29,guild and 95 or 115,2,D.gold)
+  D.tabs(f,L.gr_all,L.gr_guild,guild,function(on) guild=on UI.Refresh() end)
   D.text(f,300,6,526,L.gr_scope,"Dim",nil,"RIGHT")
   D.fill(f,284,31,1,427)
   for _,c in ipairs(all) do if not sel and c.current then sel=c end end
