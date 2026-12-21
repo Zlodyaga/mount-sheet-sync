@@ -11,11 +11,11 @@ MountSheetSyncDB = {
 			["level"] = 72,
 			["name"] = "Мирна",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1797878270,
+			["seen"] = 1797897303,
 			["stats"] = {
 				[5970] = 3,
 			},
-			["statsAt"] = 1797878270,
+			["statsAt"] = 1797897303,
 		},
 		["Эйра-Ревущий фьорд"] = {
 			["class"] = "Жрица",
@@ -24,12 +24,12 @@ MountSheetSyncDB = {
 			["level"] = 72,
 			["name"] = "Эйра",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1797878270,
+			["seen"] = 1797897303,
 			["stats"] = {
 				[5970] = 13,
 				[6168] = 1234,
 			},
-			["statsAt"] = 1797878270,
+			["statsAt"] = 1797897303,
 		},
 	},
 	["collection"] = {
@@ -77,13 +77,13 @@ MountSheetSyncDB = {
 			"Пепел Ал'ара", -- [2]
 			"Синий протодракон", -- [3]
 		},
-		["updated"] = 1797878270,
+		["updated"] = 1797897303,
 	},
 	["drops"] = {
 		["363"] = {
 			["char"] = "Эйра",
 			["n"] = 0,
-			["time"] = 1797871100,
+			["time"] = 1797890133,
 		},
 	},
 	["journal"] = {
@@ -134,7 +134,7 @@ MountSheetSyncDB = {
 			}, -- [3]
 		},
 		["locale"] = "ruRU",
-		["updated"] = 1797878270,
+		["updated"] = 1797897303,
 	},
 	["kills"] = {
 		{
@@ -147,12 +147,18 @@ MountSheetSyncDB = {
 			["mount"] = "Синий протодракон",
 			["mountID"] = 363,
 			["realm"] = "Ревущий фьорд",
-			["time"] = 1797871100,
+			["time"] = 1797890133,
 		}, -- [1]
 	},
 	["minimap"] = {
 	},
 	["mode"] = "auto",
+	["personalAccess"] = {
+		["Player-1602-0AAAAAA"] = {
+		},
+		["Player-1602-0ABCDEF1"] = {
+		},
+	},
 	["standalone"] = {
 		["active"] = true,
 		["attempts"] = {
