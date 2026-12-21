@@ -1,6 +1,6 @@
 # Mount Sheet Sync
 
-**All your alts in one table: which boss is still worth killing this week, and on whom.** One window, right in the game, with a row per boss and a column per character — only the bosses whose mount you don't have yet. The addon records every kill by itself, and a free companion program keeps the list for you: on your computer, no sign-in needed, or in a Google Sheet if you want one.
+**All your alts in one table.** See which bosses are still worth killing this week on each character. From 3.1.0 the addon builds the Remaining list on its own. The optional Windows program adds data backups, a list outside the game and Google Sheets sync.
 
 ![All your characters in one table: what is still to kill this week](https://media.forgecdn.net/attachments/2227/159/addon-all-png.png)
 
@@ -36,10 +36,10 @@
 ## Getting started
 
 1. Install the addon and log in. Kill a boss, or press **Find in lockouts** in the `/mss` window.
-2. For the "Remaining" list, get the free companion program for Windows 10/11 from the project website (link at the bottom of this page; the addon shows the address too), and install it. There is nothing else to set up; a Google Sheet is optional, in its settings.
-3. Play as usual. Back at character select the sheet is updated, and the "Remaining" list comes back into the game.
+2. Open `/mss` to see Remaining. Log in on each alt after reset. A (?) means its progress is still unknown.
+3. If you want the companion, install it from the project website and return to character selection to let it read your data.
 
-Without the program the addon still records kills, characters and mounts; the "Remaining" list and the spreadsheet need the program.
+Use `/mss mode local` to play without the program, `/mss mode program` to use it or `/mss mode auto` for automatic selection. Switching modes reloads the interface.
 
 ![The companion program in the tray](https://media.forgecdn.net/attachments/2288/265/program-menu-png.png)
 
