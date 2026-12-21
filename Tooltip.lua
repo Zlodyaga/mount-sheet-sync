@@ -67,7 +67,7 @@ end
 
 -- Обычная строка, которую можно сравнивать (не «секретная» и не пустая).
 local function Plain(v)
-  if v == nil or Secret(v) or type(v) ~= "string" or v == "" then
+  if Secret(v) or v == nil or type(v) ~= "string" or v == "" then
     return nil
   end
   return v
@@ -144,8 +144,8 @@ local function OnUnitTooltip(tooltip, data)
     inside = not Secret(flag) and flag and true or false
   end
   local fits = not Secret(class) and (class == "rare" or class == "rareelite" or (class == "worldboss" and not inside))
-  if class == nil or not fits then
-    Debug(string.format("«%s» is not a rare or a world boss (%s) — no hint", plain, class == nil and "nil" or Secret(class) and "secret" or class))
+  if not fits then
+    Debug(string.format("«%s» is not a rare or a world boss (%s) — no hint", plain, Secret(class) and "secret" or tostring(class)))
     return
   end
   -- номер существа: у тёзок (три завоевателя Зандалари) маунты разные, по имени их не различить
