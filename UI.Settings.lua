@@ -232,7 +232,7 @@ local function CreateSettings()
     codes[#codes + 1] = code
   end
   local height = math.max(500, 62 + #codes * 24 + 98 + 44 + 162)   -- справа до -498 (галочка «при входе в подземелье», 3.0.8)
-  settingsFrame = Skin.Window(SETTINGS_NAME, 620, height + 66, "DIALOG")
+  settingsFrame = Skin.Window(SETTINGS_NAME, 620, height + 96, "DIALOG")
   settingsFrame:SetPoint("CENTER", 0, 60)
   local function title()
     settingsFrame.titleText:SetText(L.settings_title)
@@ -273,6 +273,8 @@ local function CreateSettings()
   end
 
   -- «Все персонажи»: вид сетки и строки, которые никто не фармит
+  local roster = MakeButton(settingsFrame, "roster_title", 240, not ns.standalone and "roster_program" or nil, UI.ShowRoster)
+  roster:SetPoint("TOPLEFT", COLUMN_LEFT + 6, -height-50)
   Head("mode_title", COLUMN_LEFT, -height)
   for i, mode in ipairs({"auto", "local", "program"}) do
     local button = Skin.Check(settingsFrame, true)
@@ -436,3 +438,71 @@ ns.OnLanguageChanged(function()
   end
   RefreshSettings()
 end)
+
+local rosterFrame
+local function CreateRoster()
+  local f = Skin.Window("MountSheetSyncRoster", 620, 438, "DIALOG")
+  f:SetPoint("CENTER")
+  f.rows = {}
+  f.auto = Skin.Check(f)
+  f.auto:SetPoint("TOPLEFT", 20, -45)
+  f.auto:SetScript("OnClick", function(self)
+    if ns.standalone then ns.GetDB().standalone.autoAdd = not not self:GetChecked() end
+  end)
+  f.heading = f:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  f.heading:SetPoint("TOPLEFT", 20, -74)
+  f.last = f:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  f.last:SetPoint("TOPLEFT", 445, -74)
+  for i = 1, 10 do
+    local row = Skin.Check(f)
+    row:SetPoint("TOPLEFT", 20, -100 - (i-1)*28)
+    row.last = row:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+    row.last:SetPoint("LEFT", 425, 0)
+    row:SetScript("OnClick", function(self) ns.SetListed(self.key, self:GetChecked()) end)
+    f.rows[i] = row
+  end
+  f.page = f:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  f.page:SetPoint("BOTTOMLEFT", 84, 22)
+  for i, delta in ipairs({-1, 1}) do
+    local b = Skin.Button(f, 44, 26)
+    b:SetPoint("BOTTOMLEFT", 20 + (i-1)*128, 16)
+    b:SetText(delta < 0 and "<" or ">")
+    b:SetScript("OnClick", function() UI.ShowRoster(f.offset + delta * #f.rows) end)
+  end
+  f.done = Skin.Button(f, 160, 26)
+  f.done:SetPoint("BOTTOMRIGHT", -20, 16)
+  f.done:SetScript("OnClick", function() f:Hide() end)
+  return f
+end
+
+function UI.ShowRoster(offset)
+  if not ns.standalone then
+    DEFAULT_CHAT_FRAME:AddMessage(L.roster_program)
+    return
+  end
+  rosterFrame = rosterFrame or CreateRoster()
+  local f, state, list = rosterFrame, ns.GetDB().standalone, ns.ListCharacters()
+  if type(offset) ~= "number" then f:Hide() end
+  local size = #f.rows
+  local pages = math.max(1, math.ceil(#list / size))
+  f.offset = math.max(0, math.min(tonumber(offset) or 0, (pages-1)*size))
+  f.page:SetText(string.format("%d / %d", 1 + f.offset/size, pages))
+  f.titleText:SetText(L.roster_title)
+  f.heading:SetText(L.roster_listed)
+  f.last:SetText(L.roster_seen)
+  f.done:SetText(L.roster_done)
+  f.auto.Text:SetText(L.roster_auto)
+  f.auto:SetChecked(state.autoAdd ~= false)
+  for i, row in ipairs(f.rows) do
+    local c = list[f.offset+i]
+    row:SetShown(c ~= nil)
+    if c then
+      row.key = c.key
+      row:SetChecked(not state.skipped[c.key])
+      row.Text:SetText(P.ClassColored(c.name, ns.GetDB().chars[c.key].classFile)
+        .. " - " .. (c.realm or "?") .. (c.level and " (" .. c.level .. ")" or ""))
+      row.last:SetText(c.seen and date("%d.%m.%Y %H:%M", c.seen) or "-")
+    end
+  end
+  f:Show()
+end

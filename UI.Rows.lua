@@ -504,8 +504,23 @@ local function InitCharRow(button, elem)
     button.name:SetWordWrap(false)
     button.count = button:CreateFontString(nil, "OVERLAY", "MSSFontGold")
     button.count:SetPoint("RIGHT", -6, 0)
-    button:SetScript("OnClick", function(self)
-      if self.elem.all then
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    button:SetScript("OnClick", function(self, mouse)
+      if mouse == "RightButton" then
+        local e = self.elem
+        if not e.all then
+          MenuUtil.CreateContextMenu(self, function(_, root)
+            root:CreateButton(L.roster_remove, function()
+              if ns.standalone then
+                if S.selectedChar == e.name then S.selectedChar = nil end
+                ns.SetListed(e.listKey, false)
+              else
+                UI.ShowRoster()
+              end
+            end)
+          end)
+        end
+      elseif self.elem.all then
         UI.SelectChar(ALL_CHARS)
       else
         UI.SelectChar(not self.elem.current and self.elem.name or nil)   -- свой персонаж — снова «текущий»

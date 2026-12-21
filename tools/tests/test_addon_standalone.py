@@ -166,4 +166,51 @@ assert(#s.differences==2)
 s.ResolveAll(true)
 """)
 check("bulk sends both edits", L.eval("not db.standalone.active and db.kills[#db.kills].n==42 and db.kills[#db.kills-1].n==18"))
+roster = start(with_sheet=False)
+Window(roster)
+L = roster.L
+L.execute("""
+s, db = MSS_NS, MountSheetSyncDB
+s.UI.ShowRoster()
+key = s.RememberCharacter()
+frame = MountSheetSyncRoster
+function click(box, value)
+  box:SetChecked(value)
+  box._scripts.OnClick(box)
+end
+for _, row in ipairs(frame.rows) do
+  if row:IsShown() and row.key == key then mine = row end
+end
+click(mine, false)
+s.RememberCharacter()
+s.StartMode()
+""")
+check("hidden after login", L.eval("db.chars[key] and db.standalone.skipped[key] and #s.GetAllRemaining()==1"))
+L.execute("""
+for _, m in ipairs(MountSheetSyncSheet.mounts) do if m.id == 473 then boss = m end end
+s.Journal.Add({id="hidden", kind="world", char=MOCK.name, charKey=s.GetPlayer().key,
+  time=time(), boss=boss.boss, difficultyID=0})
+""")
+check("hidden character counts", L.eval("db.standalone.attempts[473]==1"))
+L.execute("click(mine,true); s.StartMode()")
+check("restore character", L.eval("#s.GetAllRemaining()==2 and not db.standalone.skipped[key]"))
+L.execute("""
+click(frame.auto,false)
+MOCK.name="Newcomer"
+new=s.RememberCharacter()
+s.StartMode()
+click(frame.auto,true)
+s.StartMode()
+""")
+check("new stays excluded", L.eval("db.standalone.skipped[new] and #s.GetAllRemaining()==2"))
+L.execute("""
+db.mode="program"
+sheet={chars={}, mounts={}, generated=time()}
+MountSheetSyncSheet=sheet
+s.StartMode()
+s.SetListed(new,true)
+s.SetListed(key,false)
+s.UI.ShowRoster()
+""")
+check("program owns roster", L.eval("MountSheetSyncSheet==sheet and db.standalone.skipped[new] and not db.standalone.skipped[key]"))
 env.finish()
