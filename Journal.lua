@@ -53,8 +53,15 @@ end
 local function Prune()
   local now = time()
   local handled = HandledTest()
-  -- During standalone use keep the entire window accepted by SyncEngine.TooOld.
-  local localHistory = db.standalone and db.standalone.active
+  -- Attach runs before StartMode. Remember a previous sheet even if its file disappears.
+  local sheet = MountSheetSyncSheet
+  if type(sheet) == "table" and sheet.standalone then sheet = ns.programSheet end
+  local program = type(sheet) == "table" and type(sheet.chars) == "table"
+  local state = db.standalone
+  local localHistory = state and state.active and (program or state.hadProgram)
+  if state and state.active and not localHistory then
+    handled = function(rec) return state.seen and state.seen[rec.id] end
+  end
   local age = localHistory and 60 * 86400 or UNSEEN_AGE
   local seen = {}
   local kept, lost, seenCount = {}, {}, 0
@@ -76,7 +83,6 @@ local function Prune()
   end
   -- сверх лимита — самые старые (журнал идёт по порядку записи)
   local dropSeen, dropUnseen = math.max(0, seenCount - MAX_RECORDS), math.max(0, #kept - seenCount - UNSEEN_MAX)
-  if localHistory then dropUnseen = 0 end
   local trimmed = {}
   for _, rec in ipairs(kept) do
     if seen[rec] and dropSeen > 0 then
@@ -102,7 +108,7 @@ local function Prune()
     end
     db.journalLost = jl
     -- предупредить, только если программа есть (она писала список); без неё журнал и так никто не забирает
-    if not localHistory and not lostWarned and type(MountSheetSyncSheet) == "table" then
+    if not lostWarned and (program or localHistory) then
       lostWarned = true
       local n = #lost
       C_Timer.After(10, function()
@@ -134,8 +140,9 @@ local function Add(rec)
   end
   knownIds[rec.id] = true
   db.kills[#db.kills + 1] = rec
-  if ns.FoldLocal then ns.FoldLocal() end
-  if #db.kills > nextPrune then
+  if ns.FoldLocal then ns.FoldLocal(rec) end
+  local limit = ns.standalone and (db.standalone.hadProgram and UNSEEN_MAX or MAX_RECORDS)
+  if #db.kills > nextPrune or (limit and #db.kills > limit) then
     Prune()
   end
   ns.Changed()

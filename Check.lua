@@ -129,6 +129,10 @@ function ns.SelfCheck()
       lostText = string.format("; removed before the program read them: %d (%s - %s)", tonumber(lost.n) or 0,
         lost.first and date("%Y-%m-%d", lost.first) or "?", lost.last and date("%Y-%m-%d", lost.last) or "?")
     end
+    if ns.standalone then
+      add(lost and "!!" or "OK", "kill log", "%s%s", ns.ModeDetails(), lostText)
+      return
+    end
     add(lost and "!!" or "OK", "kill log", "%d records, %d not yet handled by the program%s%s", n, unseen,
       hasSeen and "" or " (no ids from program 2.10.4+: by the list time)", lostText)
   end)

@@ -42,7 +42,7 @@ local function Fold(data)
 end
 
 local function Seed(m)
-  if (state.edited and state.edited[Counter(m)]) or (state.attempts[Counter(m)] or 0) > 0 or not m.stats then return end
+  if state.hadProgram or (state.edited and state.edited[Counter(m)]) or (state.attempts[Counter(m)] or 0) > 0 or not m.stats then return end
   local total = 0
   for _, c in pairs(db.chars or {}) do
     for _, id in ipairs(m.stats) do
@@ -135,8 +135,13 @@ function ns.LocalEdit(m, n)
   return true
 end
 
-function ns.FoldLocal()
-  if ns.standalone then Fold(MountSheetSyncSheet) end
+local updateComparison
+function ns.FoldLocal(rec)
+  if ns.standalone then
+    Fold(MountSheetSyncSheet)
+  elseif state and state.active and updateComparison and rec.kind ~= "attempts" then
+    updateComparison()
+  end
 end
 
 -- SyncEngine ignores records older than 60 days. Reissue only a still-different
@@ -180,13 +185,21 @@ local function Compare()
   end)
   ns.differences = diff
   if #diff == 0 then state.active = false return end
-  local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+  local skin, L = ns.Skin, ns.L
+  local frame = skin.Panel(UIParent)
   frame:SetFrameStrata("DIALOG")
   frame:SetPoint("CENTER")
   frame:EnableMouse(true)
-  local bg = frame:CreateTexture(nil, "BACKGROUND")
-  bg:SetAllPoints()
-  bg:SetColorTexture(0.04, 0.05, 0.07, 0.98)
+  local function Label(font, y, height)
+    local label = frame:CreateFontString(nil, "OVERLAY", font)
+    label:SetPoint("TOP", 0, y)
+    label:SetSize(650, height)
+    return label
+  end
+  Label("GameFontNormalLarge", -12, 24):SetText(L.compare_title)
+  Label("MSSFontBody", -38, 40):SetText(L.compare_help)
+  local more = frame:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  more:SetPoint("BOTTOM", 0, 52)
   local rows = {}
   local function Refresh()
     if #diff == 0 then
@@ -194,7 +207,8 @@ local function Compare()
       frame:Hide()
       return
     end
-    frame:SetSize(610, 30 + math.min(#diff, 8) * 55)
+    frame:SetSize(680, 155 + math.min(#diff, 8) * 55)
+    more:SetText(#diff > 8 and string.format(L.compare_more, #diff - 8) or "")
     for i, row in ipairs(rows) do
       local d = diff[i]
       row:SetShown(d ~= nil)
@@ -204,6 +218,24 @@ local function Compare()
       end
     end
   end
+  -- Keep both counts current if the player postpones the decision and keeps playing.
+  updateComparison = function()
+    local data = {standalone=true, seen=state.seen, mounts={}, known=source.known}
+    for _, m in ipairs(source.mounts or {}) do
+      local n = state.attempts[Counter(m)]
+      if n then
+        local row = Copy(m)
+        row.n = n
+        data.mounts[#data.mounts+1] = row
+      end
+    end
+    Fold(data)
+    for _, d in ipairs(diff) do
+      d.ours = state.attempts[Counter(d.row)]
+      d.theirs = ns.CountNow(d.row, source, db.kills, ns.Match.KnownIds(source))
+    end
+    Refresh()
+  end
   function ns.ResolveCount(localValue, index)
     index = index or 1
     local d = diff[index]
@@ -212,18 +244,29 @@ local function Compare()
     table.remove(diff, index)
     Refresh()
   end
+  function ns.ResolveAll(localValue)
+    for i = #diff, 1, -1 do ns.ResolveCount(localValue, i) end
+  end
+  function ns.DeferCounts() frame:Hide() end
+  for i, title in ipairs({L.compare_addon, L.compare_sheet, L.compare_later}) do
+    local button = skin.Button(frame, 210, 30)
+    button:SetPoint("BOTTOM", (i-2)*220, 14)
+    button:SetText(title)
+    button:SetScript("OnClick", function()
+      if i == 3 then ns.DeferCounts() else ns.ResolveAll(i == 1) end
+    end)
+  end
   for i = 1, math.min(8, #diff) do
     local row = CreateFrame("Frame", nil, frame)
     rows[i] = row
-    row:SetSize(580, 54)
-    row:SetPoint("TOPLEFT", 15, -15 - (i-1)*55)
+    row:SetSize(650, 54)
+    row:SetPoint("TOPLEFT", 15, -80 - (i-1)*55)
     row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    row.label:SetSize(300, 52)
+    row.label:SetSize(340, 52)
     row.label:SetPoint("LEFT")
     for j, title in ipairs({ns.L.mode_local, ns.L.mode_program}) do
-      local button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-      button:SetSize(135, 26)
-      button:SetPoint("RIGHT", (j-2)*140, 0)
+      local button = skin.Button(row, 150, 26)
+      button:SetPoint("RIGHT", (j-2)*155, 0)
       button:SetText(title)
       button:SetScript("OnClick", function() ns.ResolveCount(j == 1, i) end)
     end
@@ -233,6 +276,7 @@ local function Compare()
 end
 
 function ns.StartMode()
+  updateComparison = nil
   db = ns.GetDB()
   db.mode = db.mode or "auto"
   source = MountSheetSyncSheet
@@ -241,6 +285,7 @@ function ns.StartMode()
   state = db.standalone or {attempts={}, off={}, seen={}}
   db.standalone = state
   local valid = type(source) == "table" and type(source.chars) == "table"
+  if valid then state.hadProgram = true end
   local fresh = valid and (ns.ProgramState() == "online" or
     (tonumber(source.generated) or 0) >= (ns.WeekEnd() or time()) - WEEK)
   ns.standalone = db.mode == "local" or (db.mode == "auto" and not fresh)
@@ -298,4 +343,14 @@ end
 
 function ns.ModeText()
   return ns.standalone and ns.L.mode_local or ns.L.mode_program
+end
+
+function ns.ModeDetails()
+  local folded = 0
+  for _, rec in ipairs(db.kills) do
+    if state.seen[rec.id] then folded = folded + 1 end
+  end
+  local text = string.format(ns.L.mode_folded, folded)
+  if db.mode == "auto" then text = ns.L.mode_reason .. " " .. text end
+  return text
 end

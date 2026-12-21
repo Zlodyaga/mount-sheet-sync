@@ -195,4 +195,4 @@ Rarity на один маунт — одна правка с наибольши�
 
 ## Автономный режим
 
-python tools/catalog/addon_catalog.py --write собирает CatalogHost через csc или mcs, затем обновляет Catalog.lua. Без --write проверяет совпадение. python tools/tests/test_addon_standalone.py проверяет вход без снимка, окно, журнал, статистику, коллекцию, фракции, планы и смену источника. Архивные снимки в addon_env запускаются в режиме program.
+python tools/catalog/addon_catalog.py --write собирает CatalogHost через csc или mcs, затем обновляет Catalog.lua. Без --write проверяет совпадение. python tools/tests/test_addon_standalone.py проверяет вход без снимка, окно, журнал, статистику, коллекцию, фракции, планы, 3000 убийств за месяц, возврат программы через неделю, отложенное и массовое разрешение расхождений. Архивные снимки в addon_env запускаются в режиме program.

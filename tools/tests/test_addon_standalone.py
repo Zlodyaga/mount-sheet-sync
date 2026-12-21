@@ -25,7 +25,7 @@ s.Journal.Add({id="kill", kind="world", char=me.name, charKey=me.key, time=time(
 check("weekly kill", L.eval("find(s.GetRemaining().items, 473).done"))
 check("attempt folded once", L.eval("data.seen.kill and db.standalone.attempts[473] == 1"))
 check("program still needs record", ns.JournalState()[1] == 1)
-L.execute("s.BuildStandalone(); db.kills[1].time=time()-50*86400; s.Journal.Attach(db); assert(#db.kills==1); s.programSheet={seen={kill=true}}; s.Journal.Attach(db); s.BuildStandalone()")
+L.execute("s.BuildStandalone(); db.kills[1].time=time()-50*86400; s.Journal.Attach(db); assert(#db.kills==0); s.BuildStandalone()")
 check("after pruning", L.eval("not MountSheetSyncSheet.seen.kill and db.standalone.attempts[473] == 1"))
 L.execute("""
 for _, m in ipairs(s.CATALOG.mounts) do if m.stats then stat=m break end end
@@ -65,7 +65,9 @@ MountSheetSyncSheet={generated=time(), chars={}, mounts={item}, seen={}, known=d
 s.StartMode()
 """)
 check("comparison", L.eval("not s.standalone and s.differences[1].ours==21 and s.differences[1].theirs==7"))
-L.execute("s.ResolveCount(true)")
+L.execute("s.DeferCounts()")
+check("defer keeps comparison active", L.eval("db.standalone.active and not db.attemptEdits"))
+L.execute("s.StartMode(); s.ResolveAll(true)")
 check("absolute edit sent", L.eval("db.kills[#db.kills].n==21 and next(db.attemptEdits)~=nil"))
 L.execute('db.mode="local"; s.StartMode()')
 check("pending edit retained", L.eval("db.standalone.attempts[473]==21"))
@@ -90,4 +92,78 @@ MountSheetSyncSheet={generated=time(), chars={{name=me.name,keys={s.Norm(me.name
 s.StartMode()
 """)
 check("expired plan reissued", L.eval("db.kills[1] and db.kills[1].kind=='plan' and db.kills[1].time==time()"))
+stress = start(with_sheet=False)
+L = stress.L
+L.execute("""
+s, db = MSS_NS, MountSheetSyncDB
+for _, m in ipairs(MountSheetSyncSheet.mounts) do
+  if m.id == 473 then boss = m end
+  if m.stats then stat = m end
+end
+function kill(i)
+  return {id="k"..i, kind="world", char=s.GetPlayer().name, time=time(), boss=boss.boss, difficultyID=0}
+end
+for day=1,30 do
+  Advance(86400)
+  for i=1,100 do assert(s.Journal.Add(kill(day*100+i))) end
+end
+s.BuildStandalone()
+""")
+check("3000 kills retained in counters", L.eval("#db.kills==400 and not db.journalLost and db.standalone.attempts[473]==3000"))
+check("auto diagnostics", L.eval("s.ModeDetails():find('400') and s.ModeDetails():find(s.L.mode_reason,1,true)"))
+L.execute("""
+db.kills={}
+s.Journal.Attach(db)
+boss.n, stat.n = 3000, 0
+sheet={generated=time(), chars={}, mounts={boss,stat}, seen={}, known=s.CATALOG.known}
+MountSheetSyncSheet=sheet
+s.StartMode()
+assert(not s.standalone)
+for _, c in pairs(db.chars) do c.stats={[stat.stats[1]]=19} end
+Advance(604800)
+MOCK.untilReset=300000
+s.StartMode()
+assert(s.standalone)
+s.Journal.Add(kill(1))
+s.Journal.Add(kill(2))
+sheet.generated, sheet.seen.k1, boss.n = time(), true, 3001
+MountSheetSyncSheet=sheet
+s.StartMode()
+""")
+check("one week offline, one kill synced and one pending", L.eval("not s.standalone and #s.differences==0 and not db.standalone.active"))
+L.execute("""
+db.mode="local"
+s.StartMode()
+s.SetAttempts(boss, 3010)
+db.mode="auto"
+MountSheetSyncSheet=sheet
+s.StartMode()
+s.DeferCounts()
+s.Journal.Add(kill(3))
+s.StartMode()
+""")
+check("deferred counts advance together", L.eval("#s.differences==1 and s.differences[1].ours==3011 and s.differences[1].theirs==3003"))
+L.execute("""
+s.ResolveAll(false)
+db.mode="local"
+s.StartMode()
+for i=4,2001 do table.insert(db.kills, kill(i)) end
+s.FoldLocal()
+Advance(50*86400)
+s.Journal.Attach(db)
+""")
+check("returning program backlog bounded", L.eval("#db.kills==2000 and not db.journalLost"))
+L.execute("table.insert(db.kills, kill(2002)); s.Journal.Attach(db)")
+check("overflow counted", L.eval("#db.kills==2000 and db.journalLost.n==1"))
+L.execute("""
+sheet.generated=time()
+db.mode="auto"
+MountSheetSyncSheet=sheet
+db.standalone.attempts[473]=42
+db.standalone.attempts[stat.id]=18
+s.StartMode()
+assert(#s.differences==2)
+s.ResolveAll(true)
+""")
+check("bulk sends both edits", L.eval("not db.standalone.active and db.kills[#db.kills].n==42 and db.kills[#db.kills-1].n==18"))
 env.finish()
