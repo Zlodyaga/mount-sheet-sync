@@ -354,7 +354,7 @@ function ns.ScanJournal(force)
   local locale = GetLocale and GetLocale() or nil
   local build = GetBuildInfo and select(2, GetBuildInfo()) or nil
   local old = db.journal
-  if not force and type(old) == "table" and old.locale == locale and old.build == build and type(old.encounters) == "table"
+  if not force and type(old) == "table" and old.tierChecked and old.locale == locale and old.build == build and type(old.encounters) == "table"
       and #old.encounters > 0 then
     return #old.encounters
   end
@@ -376,7 +376,7 @@ function ns.ScanJournal(force)
           end
           if not seenInstance[instanceID] then
             seenInstance[instanceID] = true
-            instances[#instances + 1] = { id = instanceID, name = Text(name), raid = raid or nil, map = Num(mapID) }
+            instances[#instances + 1] = { id = instanceID, name = Text(name), raid = raid or nil, map = Num(mapID), currentRaid = raid and tier == EJ_GetNumTiers() or nil }
             local e = 1
             while true do
               local ename, _, journalEncounterID, _, _, _, dungeonEncounterID = EJ_GetEncounterInfoByIndex(e, instanceID)
@@ -403,7 +403,7 @@ function ns.ScanJournal(force)
   if not ok or #encounters == 0 then
     return 0
   end
-  db.journal = { locale = locale, build = build, updated = time(), instances = instances, encounters = encounters }
+  db.journal = { tierChecked=true, locale = locale, build = build, updated = time(), instances = instances, encounters = encounters }
   return #encounters
 end
 

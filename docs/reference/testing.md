@@ -202,3 +202,9 @@ test_addon_standalone.py также проверяет галочки соста
 `python tools/tests/test_addon_parity.py` запускает автономный режим через addon_env и lupa. При наличии Framework64 csc в Windows или mcs и mono в Linux также сравнивает персонажа Example-Realm, items, off, mounts с n, had и rewards с настоящим SheetData.Build из временного LocalBook. Без компилятора выводит SKIP только для этой части.
 
 `test_addon_planner.py` (3.2.0, MSS-08) — полный перебор на 2–5 целях, бюджет с дорогой и допуск 10%, повторные попытки, группы зон, исключения и неизвестные, общий заход, старт у входа и ошибка карты, смена персонажа, вкладка на шести языках и автономный режим. В lupa замеряются части расчёта на 250 маунтов и 20 персонажей, без отрисовки WoW.
+
+test_addon_group.py — открытие вкладки, карта, сложность, секретные поля и экранирование.
+
+test_addon_guild.py — две среды Lua с передачей пакетов через CHAT_MSG_ADDON, разрешения, повторы, бой, лимиты, сроки, удаление, повторная загрузка модуля и смена гильдии. test_addon_left.py проверяет точный порядок семи вкладок. Ручные проверки — docs/ingame-check-3.2.0.md.
+
+В test_addon_guild.py и test_addon_group.py проверяются задержка состава, разрешения, цели, поиск, кеш, обновления и запрет по сборке. Для снимков запустить test_addon_left.py - <каталог>/left.json с MSS_GROUP_LAYOUT=1 (для немецкого также MSS_SCREEN_LANG=deDE). В отдельном режиме dump_layout пишет all.json, guild.json, consent.json и plan.json. Для render.main задать render.SCREENS парами имён PNG и JSON. Без кеша значков можно указать icons_enabled=False.

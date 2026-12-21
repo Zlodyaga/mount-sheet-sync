@@ -171,7 +171,7 @@ function mediaName(x) {
 // the name in the same table row: gives a stand-in icon its letter and colour
 function rowLabel(x) {
   const texts = L.filter(y => y.parent === x.parent && y.type === "FontString" && y.text && y.shown);
-  const mount = texts.find(y => /^\|cffc9a0ff/.test(y.text)) || texts[0];   // the mount's name is purple
+  const mount = texts.find(y => y.textColor && y.textColor[0] === .79 && y.textColor[2] === 1) || texts.find(y => /^\|cffc9a0ff/.test(y.text)) || texts[0];   // the mount's name is purple
   return mount ? mount.text.replace(/\|c[0-9a-fA-F]{8}|\|r|\|T.*?\|t/g, "") || "?" : "?";
 }
 function standIn(el, x) {
@@ -246,7 +246,7 @@ function build(i) {
     el.style.zIndex = 1000 + (x.level || 0);
     if (x.template === "WowScrollBoxList") el.classList.add("clip");
     if (x.template === "MinimalScrollBar") {
-      const part = overflow(x.points[0].rel);   // the game hides the bar while the list fits
+      const part = L[x.points[0].rel].shown ? overflow(x.points[0].rel) : null;   // the game hides the bar while the list fits
       if (part === null) { nodes[i] = null; return null; }
       const thumb = document.createElement("div");
       thumb.className = "r";

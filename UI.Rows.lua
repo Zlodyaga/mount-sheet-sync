@@ -396,7 +396,7 @@ local function DrawCells(button, elem)
     button.cells[i]:Hide()
   end
   button.laidOut = cols
-  button.iconBack:Show()
+  button.iconBack:SetShown(not elem.plan)
   button.icon:SetShown(elem.icon ~= nil)   -- ID маунта неизвестен — пустая рамка
   if elem.icon then
     button.icon:SetTexture(elem.icon)

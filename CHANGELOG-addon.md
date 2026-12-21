@@ -3,6 +3,9 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.2.0
+- Scroll through goals and groups. Your selected goals survive weekly resets. Guild searches only show online characters.
+- Optional guild sharing is off by default. Choose goals, a two-hour search, availability to help, recent drops and whether to share attempt counts separately for each character and guild.
+- Group lists mount achievements, current mythic raids and world bosses. Use Refresh to search for premade groups.
 - The Plan tab suggests a farming route for 15, 30, 60 or 120 minutes, or with no time limit. Choose the current character or all listed characters. Click a row for directions.
 - Estimates include travel, character changes and your recorded run times. Repeat attempts count towards the chance of obtaining each distinct mount. Targets with unknown times or chances appear separately. Works with or without the desktop program.
 

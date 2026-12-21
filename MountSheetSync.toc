@@ -59,6 +59,9 @@ UI.Rows.lua
 UI.Views.lua
 Planner.lua
 UI.Plan.lua
+Guild.lua
+UI.Guild.lua
+UI.Group.lua
 UI.Window.lua
 UI.Edit.lua
 UI.Settings.lua

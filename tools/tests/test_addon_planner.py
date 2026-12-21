@@ -69,9 +69,14 @@ end
 before = env.chat()
 rows = env.g.openPlan()
 check("one shared run, road included, no locked or waiting rows",len(rows)==5 and
-      rows[3]["values"].chance=="28%" and rows[3]["values"].min=="~10.0" and
+      rows[3]["values"].chance=="28%" and rows[3]["values"].min=="~10" and
       rows[5]["values"].mount=="rare" and rows[3].route, len(rows))
 check("quiet",env.chat()==before)
+L.execute("noP = MSS_NS.GetAllRemaining()[1].r.items[6].item; noP.p = nil")
+rows = env.g.openPlan()
+check("no time and no chance: listed once", sum(1 for r in rows.values() if r["values"] and r["values"].mount=="rare")==1,
+      [r["values"] and r["values"].mount for r in rows.values()])
+L.execute("noP.p = .03")
 check("refresh uses snapshot",L.eval("(function() local u=MSS_NS.UI local v=u.state.planView u.Refresh() return u.state.planView==v end)()"))
 L.execute("""
 Enum = {UIMapType={Continent=2}}
@@ -82,7 +87,7 @@ end
 C_Map.GetMapInfo = function(id) return {mapID=id,mapType=2,name="Zone"} end
 """)
 rows = env.g.openPlan()
-check("starting at entrance", rows[3]["values"].min=="~5.5" and "Zone" in rows[2].text)
+check("starting at entrance", rows[3]["values"].min=="~5,5" and "Zone" in rows[2].text)
 L.execute("""
 local ns = MSS_NS
 local chars = ns.GetAllRemaining()
@@ -98,7 +103,7 @@ function toggleEveryone()
 end
 """)
 both = env.g.toggleEveryone()
-check("alt travel and switch",both and any(t.plan and t["values"].min=="~10.5" for t in both.values()))
+check("alt travel and switch",both and any(t.plan and t["values"].min=="~11" for t in both.values()))
 for code in ["deDE","enUS","esES","frFR","ptBR","ruRU"]:
     ns.SetLanguage(code)
     env.g.openPlan()
