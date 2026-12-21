@@ -34,6 +34,8 @@ local function Fold(data)
   for _, rec in ipairs(db.kills) do
     if rec.id then seen[rec.id] = true end
   end
+  -- Counted this week but no longer in the log (Journal.lua): a lockout scan may bring them back.
+  for _, kill in pairs(db.week and db.week.ids or {}) do seen[kill.id] = true end
   for _, m in ipairs(data.mounts) do
     m.n = ns.CountNow(m, data, db.kills, ns.Match.KnownIds(data))
     state.attempts[Counter(m)] = m.n
@@ -41,15 +43,21 @@ local function Fold(data)
   state.seen, data.seen = seen, seen
 end
 
-local function Seed(m)
-  if state.hadProgram or (state.edited and state.edited[Counter(m)]) or (state.attempts[Counter(m)] or 0) > 0 or not m.stats then return end
+-- Like the companion (CollectionSync.ImportAttempts): never below the game's kill statistics of all characters.
+-- Wait for the first lockout scan of the session: a kill made before login is in both, and counting it first keeps it one.
+-- The scan normally comes within seconds; after a minute do not wait for it any longer.
+local started
+local function Seed(m, collected)
+  local now = state.attempts[Counter(m)] or 0
+  if state.hadProgram or (state.edited and state.edited[Counter(m)]) or (collected and now > 0) or not m.stats then return end
+  if not ns.scanned and GetTime() - started < 60 then return end
   local total = 0
   for _, c in pairs(db.chars or {}) do
     for _, id in ipairs(m.stats) do
       total = total + (c.stats and tonumber(c.stats[id]) or 0)
     end
   end
-  if total > 0 then state.attempts[Counter(m)] = total end
+  if total > now then state.attempts[Counter(m)] = total end
 end
 
 -- OnLoginCollection remembers the player before StartMode selects the source.
@@ -109,7 +117,7 @@ function ns.BuildStandalone()
   for index, row in ipairs(catalog.mounts) do
     local m = Copy(row)
     byIndex[index] = m
-    if m.id then Seed(m) end
+    if m.id then Seed(m, got[m.id]) end
     m.n = state.attempts[Counter(m)] or 0
     if not got[m.id] then
       data.mounts[#data.mounts+1] = m
@@ -297,6 +305,7 @@ end
 
 function ns.StartMode()
   updateComparison = nil
+  started = started or GetTime()
   db = ns.GetDB()
   db.mode = db.mode or "auto"
   source = MountSheetSyncSheet

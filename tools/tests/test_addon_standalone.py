@@ -25,17 +25,18 @@ s.Journal.Add({id="kill", kind="world", char=me.name, charKey=me.key, time=time(
 check("weekly kill", L.eval("find(s.GetRemaining().items, 473).done"))
 check("attempt folded once", L.eval("data.seen.kill and db.standalone.attempts[473] == 1"))
 check("program still needs record", ns.JournalState()[1] == 1)
-L.execute("s.BuildStandalone(); db.kills[1].time=time()-50*86400; s.Journal.Attach(db); assert(#db.kills==0); s.BuildStandalone()")
+L.execute("s.BuildStandalone(); db.kills[1].time=time()-50*86400; db.kills[1].weekEnd=0; db.week=nil; s.Journal.Attach(db); assert(#db.kills==0); s.BuildStandalone()")
 check("after pruning", L.eval("not MountSheetSyncSheet.seen.kill and db.standalone.attempts[473] == 1"))
 L.execute("""
 for _, m in ipairs(s.CATALOG.mounts) do if m.stats then stat=m break end end
 c = db.chars[me.name .. "-" .. me.realm]
 c.stats = {[stat.stats[1]]=17}
+Fire("UPDATE_INSTANCE_INFO") RunTimers()
 s.BuildStandalone()
 c.stats[stat.stats[1]]=23
 s.BuildStandalone()
 """)
-check("statistics once", L.eval("db.standalone.attempts[stat.id] == 17"))
+check("statistics raise the count, as the program does", L.eval("db.standalone.attempts[stat.id] == 23"))
 L.execute("""
 r = find(s.GetRemaining().items,168).item
 s.AddPlan(r, "row", false)
