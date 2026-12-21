@@ -90,8 +90,7 @@ function ns.BuildStandalone()
     local saved = db.chars[c.key]
     local key = saved.guid or c.key
     local ch = {name=names[c.name] > 1 and c.key or c.name, listKey=c.key,
-                keys={ns.Norm(c.key), names[c.name] == 1 and ns.Norm(c.name) or nil}, items={}, off={},
-                unknown=(c.seen or 0) < week}
+                keys={ns.Norm(c.key), names[c.name] == 1 and ns.Norm(c.name) or nil}, items={}, off={}}
     local off = state.off[key] or {}
     for _, item in ipairs(catalog.items) do
       if not got[item.id] and (not item.faction or not saved.faction or saved.faction == item.faction
@@ -346,13 +345,12 @@ function ns.StartMode()
   state.importEdits = entering and not valid or nil
   state.active = true
   if valid and entering then
-    for _, ch in ipairs(source.chars) do
-      for key, c in pairs(db.chars or {}) do
-        if c.name == ch.name or key == ch.name then
-          local id = c.guid or key
-          state.off[id] = {}
-          for _, item in ipairs(ch.off or {}) do state.off[id][ns.AttemptKey(item)] = true end
-        end
+    for key, c in pairs(db.chars or {}) do
+      local ch = ns.Match.FindCharacter(source, c)
+      if ch then
+        local id = c.guid or key
+        state.off[id] = {}
+        for _, item in ipairs(ch.off or {}) do state.off[id][ns.AttemptKey(item)] = true end
       end
     end
   end

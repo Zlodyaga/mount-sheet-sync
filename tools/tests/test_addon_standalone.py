@@ -81,7 +81,7 @@ db.mode="local"
 s.StartMode()
 """)
 check("choose companion value", L.eval("db.standalone.attempts[473]==7"))
-check("unknown alt marked", L.eval("s.GetAllRemaining()[2].name:find('(?)',1,true) ~= nil"))
+check("alt after the reset keeps a plain name", L.eval("s.GetAllRemaining()[2].name:find('(?)',1,true) == nil"))
 L.execute("""
 s.AddPlan(r,"row",false)
 Advance(61*86400)

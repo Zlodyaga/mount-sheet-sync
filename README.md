@@ -2,11 +2,15 @@
 
 [Русский](README.ru.md) · [Home page](https://zlodyaga.github.io/) · [Privacy policy](https://zlodyaga.github.io/privacy.html)
 
-A World of Warcraft addon and a small Windows tray program that keep your mount farming list up to date for you (on your computer or, if you like, in a Google Sheet):
+**The addon works on its own from 3.1.0.** Log in and type `/mss` to see Remaining. The optional Windows program adds data backups, a list outside the game and Google Sheets sync.
+
+Use `/mss mode local` for standalone play, `/mss mode program` for the companion or `/mss mode auto` for automatic selection. Changing modes reloads the interface.
+
+Mount Sheet Sync tracks
 which bosses each character has killed this week, which mounts you already own, and what is still left to farm.
 
 - **The addon** (WoW Retail, Midnight 12.x) records boss kills, your characters and your mount collection, and shows
-  the “Remaining” list of every character from the sheet right in the game. After a kill that could drop a mount you still
+  the “Remaining” list of every character right in the game. After a kill that could drop a mount you still
   need it says which attempt that was and the chance over all attempts; the rare's tooltip and the Adventure Guide say the same. Attempts from
   before the addon come from the game's own kill statistics.
 - **The program** (Windows 10/11, one file, no administrator rights) watches the addon's saved data, keeps its data in a file on this
@@ -54,14 +58,14 @@ sample marks (`tools/screens/program.py`).
 
 1. **Addon:** install *Mount Sheet Sync* from CurseForge, or copy the `MountSheetSync` folder from the full release
    archive (`MountSheetSync-<version>.zip` in [Releases](../../releases)) to `World of Warcraft\_retail_\Interface\AddOns`.
-2. **Program:** download
+2. **Optional Windows program:** download
    [MountSheetSync.exe](https://github.com/Zlodyaga/mount-sheet-sync/releases/latest/download/MountSheetSync.exe) and
    run it. Windows SmartScreen may warn about an unknown publisher: “More info” → “Run anyway” (the program is not
    code-signed; its full source is in this repository). On the first start it offers to install itself: it copies
    itself to `%LOCALAPPDATA%\Programs\MountSheetSync` (no administrator rights), adds a Start menu shortcut and appears
    in Windows' “Installed apps”, where it can be uninstalled. “No” runs it from where it is. The program from the full
    archive (`2-program\MountSheetSync.exe`) works the same way.
-3. Nothing else to set up: log in to the game and go back to character selection. The data makes itself, and the “Remaining” list is in the addon's window after your next login.
+3. With the program running, log in to the game and go back to character selection. The data makes itself, and the “Remaining” list is in the addon's window after your next login.
    Want a sheet in the browser? In the settings pick **Google Sheet**: **Sign in with Google…** → **Create spreadsheet…**.
 
 The full step-by-step guide (in Russian) is in [docs/README.ru.txt](docs/README.ru.txt); it is also `README.txt` in the

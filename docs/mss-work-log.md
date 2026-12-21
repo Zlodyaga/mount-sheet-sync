@@ -358,3 +358,34 @@ Codex — ветка `codex-iteration-2`, слита в неё. Версии: а
 не было; окно расхождений без заголовка и закрытия — добавлены пояснение, «всё из аддона / таблицы», «Решить потом»; режим в
 `/mss check`; ложные расхождения после недельного перерыва. Попытки не задваиваются: программа применяет записи по времени, правка
 числа — после старых убийств.
+
+# Итерация 5 (21.12.2026) — MSS-07, паритет автономного режима
+
+Проверка 3.1.0 в Lua 5.1 (lupa, имитация WoW) и по коду. В игре подтверждены только /mss check с программой и зачёт убийства без программы.
+BuildStandalone подставляет общий MountSheetSyncSheet. Отдельного источника ns.data в корневых Lua нет. Ниже имена тестов без префикса test_ и расширения. Тесты общих функций с архивным снимком подтверждают алгоритм, автономный путь указан отдельно.
+
+| Что | Итог без программы | Основание |
+| --- | --- | --- |
+| Убийства, журнал, вкладка «Журнал» | Работают. Локальный зачёт не подтверждает отправку. Без истории программы хранятся до 400 записей за 21 день, накопленные числа остаются | Journal.Add, HandledTest, Prune, UI.Views.JournalView, addon_journal, addon_standalone |
+| Коллекция, обе фракции | Работают. BuildStandalone сразу фильтрует items по стороне, тогда как для снимка это делает Remaining.OtherSide. 286 и 287 связаны | Collection.ScanCollection, CollectionAdd, addon_standalone, collection |
+| Попытки, начало по статистике, ручная правка | Работают. Seed, Fold и LocalEdit сохраняют числа локально, при возврате есть выбор источника | Attempts.CountNow, GetAttemptsList, UI.Edit.Save, addon_countnow, addon_standalone, addon_parity |
+| Выпадения, оповещение, вкладка | Работают. DropInfo вызывается до CollectionAdd, локальный GetDrops ищет и в had | MountSheetSync.lua:710, Alert.ShowDrop, Attempts.GetDrops, addon_drops |
+| «Осталось», исключения, виды | Работают. LocalPlan переносит строки в off, BuildRemaining применяет фильтр, ToggleHidden меняет вид | addon_farm, addon_plan_menu, addon_parity, addon_standalone |
+| Все персонажи, сброс | Работают. После UPDATE_INSTANCE_INFO меняется неделя; у альта, не заходившего после сброса, доступны все цели, как после сброса недели программой | GetAllRemaining, GetSummary, UI.Views.GridChars, addon_parity |
+| Тёзки, состав | Работают при наличии ключей с сервером. В автономном режиме состав из db.chars и skipped, с программой из снимка. Короткое имя без сервера неоднозначно | StartMode, Match.FindCharacter, addon_parity, addon_matching |
+| N/H/M, мировые боссы, монетка | Работают. Три части у Гул'дана, бонусный бросок даёт вторую попытку Ша | Match.AddRecordPart, MountSheetSync.OnCurrency, addon_parity, addon_coin |
+| Рары every | Работают. RareWait различает неделю, секунды и сутки. При недоступном API суточного сброса отсчитывает 86400 секунд | Remaining.BuildRemaining, Attempts.CharactersLeft, addon_parity (Исхак) |
+| Подсказки босса, юнита, строки, Атлас | Работают. BossHintNow и вкладка попыток берут доступность из MountIndex, строка берёт число из ItemAttempts | Tooltip.BossHintLines, OnUnitTooltip, OnEncounter, OnInstance, UI.Views.lua:180, addon_npc, addon_parity |
+| Маршруты и карта | Работают по общему списку. Отладка маршрута перебирает каталог персонажей, без проверки доступности. Внешний Mapzeroth зависит от установки | UI.Route.RouteDebug, ShowRoute, Map.lua:196 и 282, addon_map |
+| Rarity | Работает при доступных данных Rarity, запись через SetAttempts | Import.RarityPlan, RarityImport, addon_rarity |
+| Время захода и «Здесь маунт» | Работают. MountBosses и EnterNoteText читают GetAttemptsList, время хранится отдельно | RunsOnZone, RunsOnKill, RunAverage, addon_runs |
+| Достижения, награды, праздники, советы | Работают. got из коллекции, прогресс достижений из игры, календарь и советы без проверки программы | Remaining.GetAchievementRows, UI.Views.AchievementsView, Holidays.HolidayNow, Tips.FARM_TIPS, Attempts.FarmTip, addon_parity |
+| Статус, чат, настройки, /mss check | Иначе. Вместо предупреждения об отключении показан режим, отчёт отдельно содержит состояние программы. Первый бой не обещает синхронизацию | UI.lua:188, UI.Window.ShowProgramState, UI.Settings.lua:127, Locales.UsesListWords, Announce, Check.SelfCheck, addon_parity, offline |
+
+**Регрессии.** Ревью Claude: Codex скрывал цели альтов до входа после сброса. Отклонено: без входа убить никого нельзя, сетка каждую неделю начиналась бы пустой, программа показывает цели. Пометка (?) из 3.1.0-alpha1 тоже убрана. При переходе короткое имя могло перезаписать исключения тёзки на другом сервере. Первое убийство сопровождалось подсказкой программы. Для каждого случая получен FAIL до исправления в addon_parity.
+
+**Сверка.** CatalogHost создал временный LocalBook для Example-Realm. Исключён Аттумен (168), задано 12 попыток, собраны 473 и награда 307. После записи и чтения книги сравнили SheetData.Build и BuildStandalone по имени, мультимножествам items, off, mounts, had, rewards (ID, вид, босс, сложность, маунт, n, got, ach, sep, every). Расхождений на этом наборе нет. Порядок, технические ключи, время генерации и переводы не сравнивались. Локально отметки недели вычисляются по журналу при построении представления, снимок может содержать y и k. Пользовательские строки таблицы без аналога в Catalog.lua автономно не создаются.
+
+Windows, Python 3.13, lupa и .NET Framework csc. Прошли 27 файлов, 814 проверок, включая 19 в addon_parity.
+
+В игре остаётся проверить смену недели и вход альта, сетку и подсказки, /mss check без программы, переходы между режимами с тёзками и правками, бонусный бросок, выпадение, маршрут, импорт и время захода.
