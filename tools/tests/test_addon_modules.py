@@ -50,10 +50,20 @@ function KillOnce(name)
 end
 """)
 first = L.eval('KillOnce("Босс модулей 1")')
-L.execute('Fire("ADDON_LOADED", "MountSheetSync"); RunTimers()')
+# the mock keeps a frame's events as a set, so count the calls themselves (Codex review): no second Init, no RegisterEvent
+L.execute('''
+REGISTERED = 0
+for _, f in ipairs(FRAMES) do
+  local real = f.RegisterEvent
+  f.RegisterEvent = function(self, e) REGISTERED = REGISTERED + 1; return real(self, e) end
+end
+Fire("ADDON_LOADED", "MountSheetSync"); RunTimers()
+for _, f in ipairs(FRAMES) do f.RegisterEvent = nil end
+''')
 second = L.eval('KillOnce("Босс модулей 2")')
-check("a second ADDON_LOADED does not register the events again: one kill, one record (%d, %d)" % (first, second),
-      first == 1 and second == 1, (first, second))
+check("a second ADDON_LOADED runs no second Init: RegisterEvent not called (%d), one kill — one record (%d, %d)"
+      % (L.eval("REGISTERED"), first, second), L.eval("REGISTERED") == 0 and first == 1 and second == 1,
+      (L.eval("REGISTERED"), first, second))
 n = L.eval("#MountSheetSyncDB.kills")
 again = L.eval("""(function()
   local k = MountSheetSyncDB.kills
