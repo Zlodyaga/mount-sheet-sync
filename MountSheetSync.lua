@@ -1167,7 +1167,7 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
     end
   elseif cmd == "chars" or cmd == "персонажи" then
     if ns.UI and ns.UI.ShowRoster then ns.UI.ShowRoster() end
-    if not ns.standalone and ns.PrintCharacters then
+    if ns.PrintCharacters then
       ns.PrintCharacters()
     end
   elseif cmd == "forget" then
