@@ -125,8 +125,8 @@ check("…and seen (for SheetData.lua) is every id the ledger holds (2.10.5: not
       "while the game writes it would drop some), plus the ones too old to send: after two months without the game the ledger "
       "forgot them, and the addon must not call them lost", r.get("seen") == ["GONE", "OLD", "SENT"], r.get("seen"))
 r = host("--send", ledger, sv, os.path.join(TMP, "no-such-account", "MountSheetSync.lua"))
-check("2.10.5 (MSS-03): a SavedVariables file that cannot be read > no seen at all (null): the addon adds everything not in "
-      "seen to the sheet's number, a seen without that file's sent records would count them twice", "seen" in r and r["seen"] is None, r.get("seen"))
+check("2.10.5 (MSS-03): a SavedVariables file that cannot be read does not shrink seen (the ledger's ids are all there): "
+      "the addon adds everything not in seen to the sheet's number", r.get("seen") == ["GONE", "OLD", "SENT"], r.get("seen"))
 
 passed = sum(1 for _, ok in checks if ok)
 print("\n%d/%d checks passed" % (passed, len(checks)))

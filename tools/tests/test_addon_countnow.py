@@ -104,6 +104,19 @@ n8 = L.eval('''(function()
 end)()''')
 check("an edit whose record is not in seen stays, even under a newer list (30); once in seen — the sheet's number (30)",
       n8 == 30030, n8)
+# 8b. an edit older than 45 days whose record never reached the program (the journal pruned it): by time again, not forever
+n8b = L.eval('''(function()
+  Journal({})
+  List({})
+  MOCK.now = MOCK.now + 1         -- the edit's record id has the second in it: not the one of the edit above
+  MSS_NS.SetAttempts(MountSheetSyncSheet.mounts[1], 40)
+  local e = MountSheetSyncDB.attemptEdits
+  for _, v in pairs(e) do v.time = MOCK.now - 46 * 86400 end
+  List({})                      -- the list is newer than the edit, its record is not in seen
+  MountSheetSyncDB.attemptEdits = e
+  return N()
+end)()''')
+check("an edit older than 45 days not in seen gives way to the sheet's number (10), not 40 forever", n8b == 10, n8b)
 # 9. program 2.10.5 marks a name with several encounters (amb): a record of the other encounter is not this row, even when
 #    the other row is not in the list (Attumen of Karazhan 652 / Return to Karazhan 1960)
 n9 = run('''Journal({ { "J1", G + 5 } }); MountSheetSyncDB.kills[1].encounterID = 1960

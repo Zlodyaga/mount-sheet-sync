@@ -31,6 +31,7 @@ local MAX_RECORDS = 400               -- записей, которые прог
 local MAX_AGE = 21 * 24 * 60 * 60     -- и не старше трёх недель
 local UNSEEN_MAX = 2000               -- записей, которых программа ещё не видела, — не больше (MSS-02, 3.0.14)
 local UNSEEN_AGE = 45 * 24 * 60 * 60  -- и не старше 45 дней: программа помнит отправленное 60 дней и старше не берёт
+ns.UNSEEN_AGE = UNSEEN_AGE             -- правка числа попыток ждёт своей записи в seen не дольше (Attempts.lua)
 local DUPLICATE_WINDOW = 120          -- ENCOUNTER_END и BOSS_KILL об одном бое, сек
 
 local PREFIX = "|cff4fc3f7Mount Sheet Sync:|r "

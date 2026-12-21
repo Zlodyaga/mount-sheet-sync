@@ -892,11 +892,8 @@ namespace MountSheetSync
                 statusDirty = true;   // сброс ушёл в таблицу, а список после него не прочитан — старый с новым seen недосчитал бы
                 return;
             }
-            Dictionary<string, object> seenIds = engine.SeenIds(files);   // MSS-02: что из журнала аддона уже обработано
-            if (seenIds != null)
-            {
-                resp["seen"] = seenIds;   // не все файлы прочитаны — без seen (MSS-03)
-            }
+            Dictionary<string, object> seenIds = engine.SeenIds(files);   // MSS-02/03: что таблица уже учла (весь реестр)
+            resp["seen"] = seenIds;
             sheetLua = SheetData.Build(resp);
             status.Left = SheetData.Summarize(resp);
             status.LeftAt = now;

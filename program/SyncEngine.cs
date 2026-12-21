@@ -255,9 +255,9 @@ namespace MountSheetSync
         /// MSS-02 (2.10.4): номера записей из файлов игры, которые программа уже обработала (есть в SentLedger этой
         /// таблицы), — в SheetData.lua как seen. Аддон чистит журнал по сроку (3 недели, 400) только у них; остальные
         /// держит, пока программа их не заберёт.
-        /// Хоть один файл не прочитался — null, seen не пишется (MSS-03, 2.10.5): аддон 3.0.15 прибавляет к числу из
-        /// таблицы всё, чего нет в seen, и неполный seen посчитал бы отправленные записи второй раз; без seen аддон
-        /// считает по-старому (новее списка) и журнал чистит по времени списка.
+        /// С 2.10.5 — все номера реестра, а не только те, что ещё есть в файлах (MSS-03): аддон 3.0.15 прибавляет к числу
+        /// из таблицы всё, чего нет в seen, и файл, прочитанный посреди записи игрой или недоступный, дал бы неполный seen
+        /// и двойной счёт.
         /// Записи старше 60 дней — тоже: программа их уже не отправит (TooOld), а их номера после перезапуска могла
         /// забыть — без этого аддон после двух месяцев без игры назвал бы засчитанные убийства потерянными.
         /// </summary>
@@ -265,19 +265,14 @@ namespace MountSheetSync
         {
             Dictionary<string, object> seen = new Dictionary<string, object>(StringComparer.Ordinal);
             long now = Epoch.Now;
-            bool complete;
-            List<Dictionary<string, object>> records = ReadAllRecords(files, out complete);
-            if (!complete)
-            {
-                return null;
-            }
             // все отправленные — из реестра, а не из прочитанных файлов: файл, прочитанный посреди записи игрой, дал бы
             // неполный seen, и аддон посчитал бы его отправленные записи второй раз (ревью Codex, MSS-03)
             foreach (string id in sent.Ids)
             {
                 seen[id] = true;
             }
-            foreach (Dictionary<string, object> r in records)
+            // из файлов — только старше 60 дней; недоступный файл их не даст, и только (аддон удалил бы такие записи как потерянные)
+            foreach (Dictionary<string, object> r in ReadAllRecords(files))
             {
                 string id = Id(r);
                 if (id.Length > 0 && TooOld(r, now))
@@ -295,14 +290,6 @@ namespace MountSheetSync
 
         public List<Dictionary<string, object>> ReadAllRecords(IEnumerable<string> files)
         {
-            bool complete;
-            return ReadAllRecords(files, out complete);
-        }
-
-        /// <summary>complete — все файлы прочитаны (недоступный файл пропускается с записью в журнал).</summary>
-        public List<Dictionary<string, object>> ReadAllRecords(IEnumerable<string> files, out bool complete)
-        {
-            complete = true;
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             List<Dictionary<string, object>> list = new List<Dictionary<string, object>>();
             foreach (string f in files)
@@ -319,7 +306,6 @@ namespace MountSheetSync
                         throw;
                     }
                     Log.Write(Tr.L("Не удалось прочитать {0}: {1}", f, ex.Message));
-                    complete = false;
                     continue;
                 }
                 foreach (Dictionary<string, object> r in records)

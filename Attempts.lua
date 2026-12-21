@@ -189,7 +189,8 @@ local function CountNow(m, data, kills, known)
   if type(edit) == "table" then
     -- правка ещё не в таблице: с seen (3.0.15) — её запись не в seen, без seen или у правки до 3.0.15 — не старше списка
     local pending
-    if type(data.seen) == "table" and edit.id ~= nil then
+    -- запись правки старше 45 дней журнал уже удалил (Prune): в seen она не появится — снова по времени (ревью Codex)
+    if type(data.seen) == "table" and edit.id ~= nil and time() - (tonumber(edit.time) or 0) < (ns.UNSEEN_AGE or 0) then
       pending = not data.seen[edit.id]
     else
       pending = (tonumber(edit.time) or 0) >= generated

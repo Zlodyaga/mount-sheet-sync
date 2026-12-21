@@ -35,8 +35,7 @@ namespace MountSheetSync
                 SyncEngine engine = new SyncEngine(new Settings(), new SentLedger(args[1]));
                 string[] svs = args.Skip(2).ToArray();
                 outp["send"] = engine.GetSendList(engine.ReadAllRecords(svs)).Select(r => (object)J.Str(r, "id")).ToList();
-                Dictionary<string, object> seen = engine.SeenIds(svs);   // null — не все файлы прочитаны (MSS-03)
-                outp["seen"] = seen == null ? null : seen.Keys.OrderBy(k => k, StringComparer.Ordinal).Cast<object>().ToList();
+                outp["seen"] = engine.SeenIds(svs).Keys.OrderBy(k => k, StringComparer.Ordinal).Cast<object>().ToList();
             }
             else if (args.Length > 0 && args[0] == "--lua")
             {
