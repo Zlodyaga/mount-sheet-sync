@@ -3,17 +3,13 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.2.0
-
-- Weekly recap opens once after reset and can be reopened in History. Copy for Discord with optional character names.
-
-- Collection history shows measured farming time, records and character totals under Drops.
-
-- Attempts now shows the estimated probability of no drop in the tooltip.
-- Scroll through goals and groups. Your selected goals survive weekly resets. Guild searches only show online characters.
-- Optional guild sharing is off by default. Choose goals, a two-hour search, availability to help, recent drops and whether to share attempt counts separately for each character and guild.
-- Group lists mount achievements, current mythic raids and world bosses. Use Refresh to search for premade groups.
-- The Plan tab suggests a farming route for 15, 30, 60 or 120 minutes, or with no time limit. Choose the current character or all listed characters. Click a row for directions.
-- Estimates include travel, character changes and your recorded run times. Repeat attempts count towards the chance of obtaining each distinct mount. Targets with unknown times or chances appear separately. Works with or without the desktop program.
+- Test build: Group, Plan and History have been checked in automated tests only, not in the game yet. Please report anything odd. If the game does not let the addon search for groups, the buttons open the game's own Group Finder.
+- New tab "Plan": a farming route for 15, 30, 60 or 120 minutes, or with no time limit, for this character or all of them. It counts travel, character changes and your recorded run times. Targets with unknown times or chances are listed separately. Click a row for directions.
+- New tab "Group": mount achievements, current mythic raids and world bosses - the goals where a group helps. "All players" searches the game's premade groups when you press Refresh.
+- "Group > Guild": optional sharing between guild members who have this addon. Off by default, enabled per character and guild. You choose what to share: goals, a two-hour group search, readiness to help, mounts dropped in the last 7 days and their attempt numbers. Other addons of your guild members can read this data. Your alts, kill history and play time are never sent.
+- "Dropped > History": drops this week and in 30 days, measured farming time, records and totals by character.
+- A recap of last week opens once after the reset (can be turned off in the settings). Its text can be copied for Discord; character names are left out unless you tick them.
+- The tooltip in "Attempts" shows how rare such a dry streak is (an estimate from the drop chance).
 
 ## 3.1.0
 - Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.
