@@ -398,6 +398,7 @@ end
 local killView = {}
 local KILL_KEEP = {
   after = function(rec, t) return (tonumber(rec.time) or 0) > t end,   -- новее списка из таблицы
+  unseen = function(rec, seen) return not (rec.id ~= nil and seen[rec.id]) end,   -- программа ещё не учла (SheetData.seen)
   coin = function(rec) return rec.coin and true or false end,          -- бонусные броски
   reset = function(rec, weekEnd) return rec.kind == "reset" and rec.weekEnd == weekEnd end,
   -- by (персонаж списка) — ниже, после RecordBy

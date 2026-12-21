@@ -34,6 +34,7 @@ run test_addon_drops.py
 run test_addon_chance.py
 run test_addon_journal.py
 run test_addon_cache.py
+run test_addon_countnow.py
 run test_addon_plan_menu.py
 run test_addon_speed.py
 run test_addon_farm.py
@@ -46,6 +47,7 @@ run test_addon_extras.py
 run test_addon_runs.py
 run test_addon_check.py
 run test_layout7.py
+run test_layout8.py
 run test_routes_from_probe.py
 run test_minimap.py
 run test_offline.py

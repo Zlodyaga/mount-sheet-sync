@@ -101,7 +101,7 @@ namespace MountSheetSync
         }
 
         /// <summary>1 − (1 − p)^n без потери точности при крошечном p и огромном n (как ChanceValue в Attempts.lua).</summary>
-        static double ChanceValue(double n, double p)
+        internal static double ChanceValue(double n, double p)
         {
             double lg = p < 1e-4 ? -(p + p * p / 2 + p * p * p / 3) : Math.Log(1 - p);
             double x = n * lg;

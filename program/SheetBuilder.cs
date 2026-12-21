@@ -34,6 +34,14 @@ namespace MountSheetSync
         /// <summary>Счётчик попыток (SheetAttempts.cs): число и формула шанса — справа от «Шанса выпадения».</summary>
         public const string AttemptsColumn = "Попыток";
         public const string ChanceColumn = "Шанс за все попытки";
+        /// <summary>
+        /// Формат накопленного шанса (вид 8, 2.10.5; MSS-01 в таблице): без ложных 0 % и 100 %, как в аддоне — больше
+        /// 99,99 % — «>99,99%», от 99 % — сотые, ниже — десятые, а крошечный шанс (0,03 % у раров) — сотые («0,03%»).
+        /// Десятичный знак надписи — по локали таблицы (LocalizePatterns); у цифр его ставит сама Google.
+        /// </summary>
+        public const string ChancePattern = "[>0.9999]\">99.99%\";[>=0.99]0.00%;0.0#%";
+        /// <summary>Шанс выпадения за попытку: 0,5 % — «0,5%», 0,03 % — «0,03%» (до 2.10.5 — «0%» и «0,0%»).</summary>
+        public const string DropPattern = "0.0#%";
 
         static readonly string[] RaidMaster =
         {
@@ -492,6 +500,7 @@ namespace MountSheetSync
             req.AddRange(late);
             req.Add(O("deleteSheet", O("sheetId", defaultSheetId)));
             (plan.Lang ?? SheetLang.Russian).Outgoing(req);
+            LocalizePatterns(req, (plan.Lang ?? SheetLang.Russian).Locale);
             return req;
         }
 
@@ -538,6 +547,21 @@ namespace MountSheetSync
             Localize(node);
         }
 
+        /// <summary>
+        /// Надпись «>99.99%» в формате шанса (ChancePattern) — с десятичным знаком локали таблицы. Формулы не трогает:
+        /// для новой таблицы, где формулы пишутся в en_US, а локаль ставится в конце (FinishRequests).
+        /// LocalizeFormulas меняет и её.
+        /// </summary>
+        public static void LocalizePatterns(object node, string locale)
+        {
+            if (UsesSemicolons(locale))
+            {
+                Localize(node, true);
+            }
+        }
+
+        const string TopLiteral = "\">99.99%\"";
+
         public static bool UsesSemicolons(string locale)
         {
             if (string.IsNullOrEmpty(locale))
@@ -556,19 +580,28 @@ namespace MountSheetSync
 
         static void Localize(object node)
         {
+            Localize(node, false);
+        }
+
+        static void Localize(object node, bool patternsOnly)
+        {
             Dictionary<string, object> d = node as Dictionary<string, object>;
             if (d != null)
             {
                 foreach (string key in d.Keys.ToList())
                 {
                     string s = d[key] as string;
-                    if (s != null && (key == "formulaValue" || (key == "userEnteredValue" && s.StartsWith("=", StringComparison.Ordinal))))
+                    if (s != null && key == "pattern")
+                    {
+                        d[key] = s.Replace(TopLiteral, TopLiteral.Replace('.', ','));
+                    }
+                    else if (s != null && !patternsOnly && (key == "formulaValue" || (key == "userEnteredValue" && s.StartsWith("=", StringComparison.Ordinal))))
                     {
                         d[key] = SemicolonFormula(s);
                     }
                     else
                     {
-                        Localize(d[key]);
+                        Localize(d[key], patternsOnly);
                     }
                 }
                 return;
@@ -578,7 +611,7 @@ namespace MountSheetSync
             {
                 foreach (object o in list)
                 {
-                    Localize(o);
+                    Localize(o, patternsOnly);
                 }
             }
         }
@@ -988,7 +1021,7 @@ namespace MountSheetSync
                 "userEnteredFormat.textFormat,userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy"));
             int cChance = Array.IndexOf(DropsHeader, ChanceColumn);
             req.Add(RepeatFormat(sheetId, start, start + 1, cChance, cChance + 1,
-                O("numberFormat", O("type", "PERCENT", "pattern", "0.0%")), "userEnteredFormat.numberFormat"));
+                O("numberFormat", O("type", "PERCENT", "pattern", ChancePattern)), "userEnteredFormat.numberFormat"));
         }
 
         public static void AddRare(List<object> req, int sheetId, int index, List<object[]> data)
@@ -1068,8 +1101,8 @@ namespace MountSheetSync
                 req.Add(RepeatFormat(sheetId, start, end, c, c + 1, O("horizontalAlignment", "CENTER"), "userEnteredFormat.horizontalAlignment"));
             }
             int cChance = Array.IndexOf(RareMaster, "Шанс выпадения");
-            // с десятыми: у рар бывает 0,3–0,5 % (Ржавый механопаук), «0%» читалось бы как «не падает»
-            req.Add(RepeatFormat(sheetId, start, end, cChance, cChance + 1, O("numberFormat", O("type", "PERCENT", "pattern", "0.0%")),
+            // с десятыми и сотыми: у рар бывает 0,03–0,5 % (Ржавый механопаук — 0,3 %), «0%» читалось бы как «не падает»
+            req.Add(RepeatFormat(sheetId, start, end, cChance, cChance + 1, O("numberFormat", O("type", "PERCENT", "pattern", DropPattern)),
                 "userEnteredFormat.numberFormat"));
             req.AddRange(AttemptFormats(sheetId, Array.IndexOf(RareMaster, AttemptsColumn), end, false));
         }
@@ -1110,7 +1143,7 @@ namespace MountSheetSync
                 req.Add(RepeatFormat(sheetId, 1, end, c, c + 1, O("horizontalAlignment", "CENTER"), "userEnteredFormat.horizontalAlignment"));
             }
             int cChance = header.IndexOf("Шанс выпадения");
-            req.Add(RepeatFormat(sheetId, 1, end, cChance, cChance + 1, O("numberFormat", O("type", "PERCENT", "pattern", "0%")),
+            req.Add(RepeatFormat(sheetId, 1, end, cChance, cChance + 1, O("numberFormat", O("type", "PERCENT", "pattern", DropPattern)),
                 "userEnteredFormat.numberFormat"));
             req.AddRange(AttemptFormats(sheetId, header.IndexOf(AttemptsColumn), end, false));
         }
@@ -1132,12 +1165,18 @@ namespace MountSheetSync
             req.Add(CellsFormat(sheetId, 1, end, cAttempts, cAttempts + 2, center, fields));
             req.Add(CellsFormat(sheetId, 1, end, cAttempts, cAttempts + 1, O("numberFormat", O("type", "NUMBER", "pattern", "0")),
                 "userEnteredFormat.numberFormat"));
-            req.Add(CellsFormat(sheetId, 1, end, cAttempts + 1, cAttempts + 2, O("numberFormat", O("type", "PERCENT", "pattern", "0.0%")),
+            req.Add(CellsFormat(sheetId, 1, end, cAttempts + 1, cAttempts + 2, O("numberFormat", O("type", "PERCENT", "pattern", ChancePattern)),
                 "userEnteredFormat.numberFormat"));
             return req;
         }
 
         /// <summary>Одно оформление на каждую ячейку диапазона (updateCells) — в том числе в строках, скрытых фильтром.</summary>
+        /// <summary>Формат процента у колонки c, строки 1..end — по ячейкам (вид 8: шанс без ложных 0 % и 100 %).</summary>
+        public static Dictionary<string, object> PercentFormat(int sheetId, int c, int end, string pattern)
+        {
+            return CellsFormat(sheetId, 1, end, c, c + 1, O("numberFormat", O("type", "PERCENT", "pattern", pattern)), "userEnteredFormat.numberFormat");
+        }
+
         static Dictionary<string, object> CellsFormat(int sheetId, int r0, int r1, int c0, int c1, Dictionary<string, object> format, string fields)
         {
             List<object> rows = new List<object>();

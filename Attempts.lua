@@ -167,9 +167,20 @@ function ns.AttemptKey(m)
   return (tonumber(m.id) and tostring(tonumber(m.id)) or Norm(m.mount)) .. "|" .. Norm(m.boss)
 end
 
+-- Какие записи журнала таблица ещё не видела (MSS-03, 3.0.15). Программа 2.10.4+ пишет в SheetData.lua номера записей,
+-- которые она уже отправила (seen; собирает после отправки и после чтения списка — в списке они уже есть): не в seen —
+-- добавка к числу из таблицы, в каком бы порядке ни шли часы. Без seen (старая программа) — по времени: новее списка.
+local function Unseen(data, kills)
+  if type(data.seen) == "table" then
+    return KillsWhere(kills, "unseen", data.seen), true
+  end
+  return KillsWhere(kills, "after", tonumber(data.generated) or 0), false
+end
+
 local function CountNow(m, data, kills, known)
   local generated = tonumber(data.generated) or 0
   local n = tonumber(m.n) or 0
+  local edited = false
   -- число поправили в игре, а программа списка с ним ещё не прислала: считаем от правки
   local db = MountSheetSyncDB
   local edits = type(db) == "table" and type(db.attemptEdits) == "table" and db.attemptEdits or nil
@@ -177,14 +188,15 @@ local function CountNow(m, data, kills, known)
   local edit = key and edits[key]
   if type(edit) == "table" then
     if (tonumber(edit.time) or 0) >= generated and tonumber(edit.n) then
-      n, generated = tonumber(edit.n), tonumber(edit.time)
+      n, generated, edited = tonumber(edit.n), tonumber(edit.time), true
     else
       edits[key] = nil   -- список новее правки: в нём уже её число
     end
   end
-  -- правка не старше списка (edit.time >= data.generated): её записи — среди записей новее списка
-  for _, rec in ipairs(KillsWhere(kills, "after", tonumber(data.generated) or 0)) do
-    if (tonumber(rec.time) or 0) > generated and IsAttempt(m, rec, RecordName(rec), known) then
+  -- правка задаёт число на свой момент: после неё — только записи новее правки (и ещё не учтённые таблицей)
+  local list, bySeen = Unseen(data, kills)
+  for _, rec in ipairs(list) do
+    if ((bySeen and not edited) or (tonumber(rec.time) or 0) > generated) and IsAttempt(m, rec, RecordName(rec), known) then
       n = n + 1
     end
   end
@@ -264,7 +276,7 @@ function ns.AttemptsFor(rec)
     local p = type(m) == "table" and tonumber(m.p)
     if p and p > 0 and p < 1 and IsAttempt(m, rec, recName, known) and not Collected(m) then
       local n = CountNow(m, data, kills, known)
-      if (tonumber(rec.time) or 0) <= (tonumber(data.generated) or 0) then
+      if type(data.seen) ~= "table" and (tonumber(rec.time) or 0) <= (tonumber(data.generated) or 0) then
         n = n + 1   -- запись старше списка (часы?) — эту попытку таблица ещё не видела
       end
       out[#out + 1] = { name = MountName(m), n = n, p = p }

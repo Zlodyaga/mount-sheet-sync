@@ -2,6 +2,10 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.0.15
+- The attempt count in the game no longer misses a kill made in the same second as the program's list, or with the clock set back: with the program 2.10.5 it adds every kill the sheet has not got yet, never one it already has.
+- The tooltip of the "Chance" column says that the chance of each single attempt does not grow.
+
 ## 3.0.14
 - The kill log no longer drops records the program has not read yet (more than 450 kills in one session, the program off for weeks, many alts): they stay up to 45 days, and if any are removed anyway, the chat says how many.
 - The chance over all attempts no longer rounds to a false 100% or 0%: 99.5% stays 99.5%, very high is shown as >99.99%, very low as <0.1%, and from 99% on with hundredths.

@@ -26,7 +26,7 @@ SavedVariables. Игра сохраняет файл
 
 local ADDON_NAME, ns = ...
 
-local VERSION = "3.0.14"
+local VERSION = "3.0.15"
 local MAX_RECORDS = 400               -- записей, которые программа уже обработала (SheetData.seen), храним не больше
 local MAX_AGE = 21 * 24 * 60 * 60     -- и не старше трёх недель
 local UNSEEN_MAX = 2000               -- записей, которых программа ещё не видела, — не больше (MSS-02, 3.0.14)

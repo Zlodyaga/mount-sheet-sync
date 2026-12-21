@@ -123,6 +123,9 @@ check("2.10.4: a record older than 60 days is not sent again after the ledger fo
       r.get("send") == ["EDGE", "NEW"], r.get("send"))
 check("…and seen (for SheetData.lua) is the ids in the ledger the files still hold, plus the ones too old to send: after two "
       "months without the game the ledger forgot them, and the addon must not call them lost", r.get("seen") == ["OLD", "SENT"], r.get("seen"))
+r = host("--send", ledger, sv, os.path.join(TMP, "no-such-account", "MountSheetSync.lua"))
+check("2.10.5 (MSS-03): a SavedVariables file that cannot be read > no seen at all (null): the addon adds everything not in "
+      "seen to the sheet's number, a seen without that file's sent records would count them twice", "seen" in r and r["seen"] is None, r.get("seen"))
 
 passed = sum(1 for _, ok in checks if ok)
 print("\n%d/%d checks passed" % (passed, len(checks)))

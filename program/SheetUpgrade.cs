@@ -15,7 +15,7 @@ namespace MountSheetSync
 {
     static class SheetUpgrade
     {
-        public const int Current = 7;
+        public const int Current = 8;
         public const string Property = "layout";
 
         static readonly string[] Masters = { SheetBuilder.RaidsSheet, SheetBuilder.DungeonsSheet, SheetBuilder.WorldSheet };
@@ -144,6 +144,14 @@ namespace MountSheetSync
                     done.Add(Tr.L("тексты каталога на русском без английских слов ({0})", texts));
                 }
             }
+            if (layout < 8)
+            {
+                int sheets = ChanceFormats(book, req);
+                if (sheets > 0)
+                {
+                    done.Add(Tr.L("формат шанса без ложных 0 % и 100 % ({0})", sheets));
+                }
+            }
             book.Apply(req, Property, Current.ToString(CultureInfo.InvariantCulture));
             foreach (Action a in memory)
             {
@@ -155,6 +163,50 @@ namespace MountSheetSync
                 Log.Write(Tr.L("Таблица обновлена: {0}.", string.Join("; ", done.ToArray())));
             }
             return true;
+        }
+
+        /// <summary>
+        /// Вид 8 (2.10.5; MSS-01 в таблице): формат «0.0%» показывал «0,0%» у одной попытки рара с шансом 0,03 % и «100,0%»
+        /// от 99,95 %. Накопленный шанс (общие листы, «Редкие монстры», «Выпавшие маунты») — ChancePattern, шанс за попытку
+        /// («Мировые боссы», «Редкие монстры») — DropPattern. Только формат: числа и формулы те же; строки, скрытые
+        /// фильтром, — тоже (по ячейкам). Лист без нужной колонки (переделан руками) пропускается.
+        /// </summary>
+        static int ChanceFormats(IStructuredBook book, List<object> req)
+        {
+            int count = 0;
+            List<string> withAttempts = new List<string>(Masters);
+            withAttempts.Add(SheetBuilder.RareSheet);
+            foreach (string name in withAttempts)
+            {
+                SheetEntry e = SheetLogic.ByName(book, name);
+                if (e == null || e.Data.Count < 2)
+                {
+                    continue;
+                }
+                int at = SheetLogic.FindCol(e.Data[0], SheetLogic.AttemptsPattern, -1);
+                if (at >= 0)
+                {
+                    req.Add(SheetBuilder.PercentFormat((int)e.SheetId, at + 1, e.Data.Count, SheetBuilder.ChancePattern));
+                    count++;
+                }
+            }
+            foreach (string name in new[] { SheetBuilder.WorldSheet, SheetBuilder.RareSheet })
+            {
+                SheetEntry e = SheetLogic.ByName(book, name);
+                int c = e != null && e.Data.Count > 1 ? SheetLogic.FindCol(e.Data[0], "^шанс выпадения$", -1) : -1;
+                if (c >= 0)
+                {
+                    req.Add(SheetBuilder.PercentFormat((int)e.SheetId, c, e.Data.Count, SheetBuilder.DropPattern));
+                }
+            }
+            SheetEntry drops = SheetLogic.ByName(book, SheetBuilder.DropsSheet);
+            int dc = drops != null && drops.Data.Count > 1 ? SheetLogic.FindCol(drops.Data[0], "^шанс за все попытки$", -1) : -1;
+            if (dc >= 0)
+            {
+                req.Add(SheetBuilder.PercentFormat((int)drops.SheetId, dc, drops.Data.Count, SheetBuilder.ChancePattern));
+                count++;
+            }
+            return count;
         }
 
         /// <summary>Вид 7: лист «Выпавшие маунты» (пока только заголовок) — в конец таблицы. Лист с таким именем есть — не трогаем.</summary>

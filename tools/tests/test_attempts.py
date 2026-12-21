@@ -17,6 +17,10 @@ NOW = int(time.time())
 checks = []
 
 
+# the chance over all attempts (SheetBuilder.ChancePattern, layout 8); a new Russian table has the label with a comma
+CHANCE = '[>0.9999]">99.99%";[>=0.99]0.00%;0.0#%'
+CHANCE_RU = CHANCE.replace('">99.99%"', '">99,99%"')
+
 def check(name, cond, extra=None):
     checks.append((name, bool(cond)))
     print(("PASS " if cond else "FAIL ") + name + ("" if cond or extra is None else "\n     " + repr(extra)[:1800]))
@@ -67,7 +71,7 @@ ach = [(i, r) for i, r in rows.values() if text(r[14]) in ("Достижение
 check("no counter for achievements, unavailable or guaranteed rows", ach and all(r[15] is None and r[16] is None for i, r in ach), ach[:2])
 fmt = [x["updateCells"] for x in reqs if "updateCells" in x and "range" in x["updateCells"] and x["updateCells"]["range"]["sheetId"] == 100
        and x["updateCells"]["range"]["startColumnIndex"] == 16 and "numberFormat" in x["updateCells"]["fields"]]
-check("chance shown in percent (0.0%), every cell", any(all(row["values"][0]["userEnteredFormat"]["numberFormat"] == {"type": "PERCENT", "pattern": "0.0%"}
+check("chance shown in percent without false 0 / 100 % (ChancePattern, 2.10.5), every cell", any(all(row["values"][0]["userEnteredFormat"]["numberFormat"] == {"type": "PERCENT", "pattern": CHANCE_RU}
       for row in f["rows"]) for f in fmt), fmt[:1])
 dung = table(200)
 dh = [text(v) for v in dung[0]]
@@ -102,7 +106,7 @@ OLD = [
     {"name": "Мировые боссы", "rows": [WH, ["Нет", "MoP", "Valley of the Four Winds", "Сын Галеона", "Галеон", "Еженедельно", "", "", 0.01, "", False, True]], "grid": 12},
 ]
 up = run({"catalog": None, "sheets": OLD, "mode": "upgrade", "properties": {"layout": "2"}})
-check("upgrade to the current layout (7) in one batch", up["changed"] is True and up["properties"].get("layout") == "7" and len(up["applied"]) == 1, up["structure"])
+check("upgrade to the current layout (8) in one batch", up["changed"] is True and up["properties"].get("layout") == "8" and len(up["applied"]) == 1, up["structure"])
 RARE_ROWS = [s for s in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "program", "catalog.json"), encoding="utf-8"))["sheets"] if s["key"] == "rare"][0]["rows"]
 ur6 = sheet(up, "Редкие монстры")
 check("layout 6: a 2.0 table without rares gets «Редкие монстры» with every rare of the catalog",
@@ -127,17 +131,20 @@ wf = [r["updateCells"] for r in batch if "updateCells" in r and r["updateCells"]
 fmt = [r["updateCells"] for r in batch if "updateCells" in r and "range" in r["updateCells"] and r["updateCells"]["range"]["sheetId"] == ids["Рейды"]]
 check("formats go cell by cell (updateCells), not repeatCell — repeatCell skips rows hidden by the filter",
       not any("repeatCell" in r and r["repeatCell"]["range"]["sheetId"] in ids.values() for r in batch) and any(f["fields"] == "userEnteredFormat.numberFormat" and f["range"]["startColumnIndex"] == 16
-      and len(f["rows"]) == f["range"]["endRowIndex"] - 1 and f["rows"][0]["values"][0]["userEnteredFormat"]["numberFormat"]["pattern"] == "0.0%" for f in fmt), fmt[:1])
+      and len(f["rows"]) == f["range"]["endRowIndex"] - 1 and f["rows"][0]["values"][0]["userEnteredFormat"]["numberFormat"]["pattern"] in (CHANCE, CHANCE_RU) for f in fmt), fmt[:1])
 check("…world chance formula from the number 0.01", wf and "1-(1-1/100)^J2" in wf[0]["rows"][1]["values"][1]["userEnteredValue"]["formulaValue"], wf)
 d = run({"catalog": None, "sheets": up["sheets"], "mode": "diff", "desired": [{"name": "Эйра", "raids": True, "dungeons": True, "world": True}]})
 check("characters of the upgraded table found where they are now", sorted((t["name"], t["world"]) for t in d["table"]) == [("Мирна", 13), ("Эйра", 12)], d["table"])
 again = run({"catalog": None, "sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "3"}})
 ab = again["applied"][0] if again["applied"] else []
-check("layout 3 (a 2.8 table): formats of both columns again, cell by cell, on the three sheets, no new columns",
-      again["changed"] is True and again["properties"].get("layout") == "7" and not any("insertDimension" in r for r in ab)
-      and sorted({r["updateCells"]["range"]["sheetId"] for r in ab if "updateCells" in r}) == sorted([ids["Рейды"], ids["Подземелья"], ids["Мировые боссы"]]), again)
-again = run({"catalog": None, "sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "7"}})
-check("layout 7: nothing more to do", again["changed"] is False)
+rare = [x for x in again["sheets"] if x["name"] == "Редкие монстры"]
+check("layout 3 (a 2.8 table): formats of both columns again, cell by cell, on the three sheets (and, layout 8, on «Редкие монстры» "
+      "the same upgrade adds), no new columns",
+      again["changed"] is True and again["properties"].get("layout") == "8" and not any("insertDimension" in r for r in ab) and len(rare) == 1
+      and sorted({r["updateCells"]["range"]["sheetId"] for r in ab if "updateCells" in r})
+      == sorted([ids["Рейды"], ids["Подземелья"], ids["Мировые боссы"], max(ids.values()) + 1]), again)   # the added sheet takes the next number
+again = run({"catalog": None, "sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "8"}})
+check("layout 8: nothing more to do", again["changed"] is False)
 # ---- layout 5: rares of the catalog move from «Мировые боссы» to their own sheet, with «Собрано?» and the counter
 moved = [s for s in json.loads(json.dumps(up["sheets"])) if s["name"] != "Редкие монстры"]   # a 2.8 table: no rare sheet yet
 w = [s for s in moved if s["name"] == "Мировые боссы"][0]
@@ -171,7 +178,7 @@ rs["formulas"] = [f for f in rs.get("formulas", []) if f[0] < 2]
 ad = run({"catalog": None, "sheets": old_rare, "mode": "upgrade", "properties": {"layout": "5"}})
 ar = {s["name"]: s for s in ad["sheets"]}["Редкие монстры"]
 areq = ad["applied"][0] if ad["applied"] else []
-check("layout 6: the new rares are added after Ishak, Ishak keeps his 4 attempts (layout 7 now)", ad["properties"].get("layout") == "7"
+check("layout 6: the new rares are added after Ishak, Ishak keeps his 4 attempts (layout 8 now)", ad["properties"].get("layout") == "8"
       and len(ar["rows"]) == len(RARE_ROWS) + 1 and ar["rows"][1][rh.index("Попыток")] == 4
       and all(r[rh.index("Попыток")] in (0, "") and r[0] == "Нет" for r in ar["rows"][2:]), ar["rows"][:3])
 # rows with a number for a chance get the counter; «Гарантированно» (rares with a sure drop) gets none
@@ -239,7 +246,7 @@ base = {s["name"]: s["rows"] for s in rare_sheets}["Редкие монстры"
 check("«Сброс недели» does not touch the rare sheet", rs == base, rs[:2])
 # a 2.0/2.1 table goes 0 → 3 in one go
 up0 = run({"catalog": None, "sheets": OLD, "mode": "upgrade"})
-check("2.0/2.1 table: colours, «Фармлю» and the counter in one batch, layout 7", up0["properties"].get("layout") == "7" and len(up0["applied"]) == 1
+check("2.0/2.1 table: colours, «Фармлю» and the counter in one batch, layout 8", up0["properties"].get("layout") == "8" and len(up0["applied"]) == 1
       and any("insertDimension" in r for r in up0["applied"][0]), up0["structure"])
 
 # ---------------------------------------------------------------- kills
