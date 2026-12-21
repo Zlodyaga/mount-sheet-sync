@@ -12,7 +12,8 @@
 | `Program.lua` | `MountSheetSyncProgram = { seen, sheet, version }` — «программа запущена»; **пишет программа** раз в минуту, в выпуске `= nil` |
 | `Locale.enUS.lua` … `Locale.ptBR.lua` | Тексты, по файлу на язык: `T.<код>` и слова для игрока без Google-таблицы `ns.LIST_WORDS.<код>`; новый ключ — во все шесть файлов (следит `test_locale.py`) |
 | `Locales.lua` | `ns.L`, выбор и смена языка (`ns.SetLanguage`, `ns.ApplyLanguage`); грузится после файлов языков |
-| `MountSheetSync.lua` | Ядро: события, запись убийств, сохранения подземелий, ручные отметки, `/mss`, `ns.ProgramState()` |
+| `Journal.lua` | Журнал убийств (с 3.0.15, MSS-05; было в ядре): `ns.Journal.Attach(db)` (из `Init`: заводит и чистит), `Add` (новая запись, номер не повторяется — `knownIds`), `Rebuild` («Очистить журнал»), `Prune` / `HandledTest` внутри, `ns.JournalState()`, `ns.UNSEEN_AGE`; чат и окно — через `ns.Print` / `ns.Changed` ядра. Грузится перед ядром |
+| `MountSheetSync.lua` | Ядро: события, запись убийств (через `Journal.Add`), сохранения подземелий, ручные отметки, `/mss`, `ns.ProgramState()` |
 | `Statistics.lua` | `ns.STATISTIC_IDS` — статистики убийств, которые читает аддон (**генерирует** `tools/catalog/statistic_ids.py`, не править руками) |
 | `Entrances.lua` | `ns.ENTRANCES` — запасная точка входа каждого рейда и подземелья каталога: `[journalInstanceID] = { map, x, y }`; `ns.RARE_SPOTS` — точка рара по mountID из колонки каталога «Точка» (`{ map, x, y }`, у раров с несколькими местами — `{ map }`) (**генерирует** `tools/catalog/entrances.py`, не править руками) |
 | `Access.lua` | `ns.ACCESS` — входы, закрытые сюжетом или фазой: задания (`quests`), достижения этого персонажа (`ach`), общий ли доступ на аккаунт (`account`), хватает ли взятого задания (`inlog`), шаги цепочки (`steps`: задание, фракция, место выдачи), подсказка (`hint` → `L.access_<hint>`) и пометка после доступа (`after`); `ns.AccessCheck(instance)`, `ns.RememberAccess()` (при входе в игру) |
@@ -50,7 +51,7 @@
 Регистрируются в `MountSheetSync.lua` после `ADDON_LOADED`: `PLAYER_LOGIN`, `ENCOUNTER_END`, `BOSS_KILL`,
 `UPDATE_INSTANCE_INFO`, `NEW_MOUNT_ADDED`, `LOOT_READY`, `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `NAME_PLATE_UNIT_ADDED` (рары), `BAG_UPDATE_DELAYED` (предмет маунта в сумке, 3.0.13). `Tooltip.lua` ждёт `ADDON_LOADED` для `Blizzard_EncounterJournal`.
 
-`MountSheetSyncDB.kills` — журнал. С 3.0.14 (MSS-02) `Prune` (вход в игру и `AddRecord`, когда записей стало больше
+`MountSheetSyncDB.kills` — журнал (код — `Journal.lua`). С 3.0.14 (MSS-02) `Prune` (вход в игру и `AddRecord`, когда записей стало больше
 `nextPrune` = после прошлой чистки + 50) делит записи на обработанные программой и нет (`HandledTest`): номер есть в
 `MountSheetSyncSheet.seen` (программа 2.10.4+), а у старой программы без `seen` — запись не новее `generated`.
 Обработанные — как раньше: `MAX_RECORDS = 400` последних и не старше `MAX_AGE` = 21 день. Остальные — до `UNSEEN_AGE` =
