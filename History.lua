@@ -116,7 +116,7 @@ function H.Summary(week)
   local lang=ns.CurrentLanguage()
   if cache and cache.week==week and cache.lang==lang and now<cache.untilTime then return cache end
   local s={week=week,lang=lang,untilTime=now+60,chars={},kills=0,secs=0,runs=0,drops=0,
-    current=0,recent=0,unknown=0,best=0,since=h.since}
+    mounts={},current=0,recent=0,unknown=0,best=0,since=h.since}
   local rows,classes={},{}
   for _,c in pairs(db.chars or {}) do if c.guid then classes[c.guid]=c.classFile end end
   if not week then merge(rows,h.total) end
@@ -147,14 +147,43 @@ function H.Summary(week)
       local day=H.Date(t)
       days[day]=(days[day] or 0)+1
       if days[day]>s.best then s.best,s.day=days[day],day end
+      local name=names[tonumber(id)] or ("#"..id)
+      if week then s.mounts[#s.mounts+1]=name end
       local n=tonumber(d.n)
       if n and n>0 then
-        local m={n=n,name=names[tonumber(id)] or ("#"..id)}
+        local m={n=n,name=name}
         if not s.fast or n<s.fast.n then s.fast=m end
         if not s.long or n>s.long.n then s.long=m end
       end
     end
   end
+  table.sort(s.mounts)
   cache=s
   return s
+end
+
+-- A sparse week may contain only an excluded run. Ignore zero balances.
+function H.Last(auto)
+  local db=ns.GetDB()
+  local h=db.history
+  local finish=rotate(h)
+  if not finish or auto and db.weeklyReport==false then return end
+  local latest
+  for w,list in pairs(h.weeks) do
+    if w<finish and (not latest or w>latest) then
+      for _,r in pairs(list) do
+        if r.kills+r.drops+r.runs>0 then latest=w break end
+      end
+    end
+  end
+  if latest and (not auto or latest>(h.shown or 0)) then return latest end
+end
+
+function H.Mounts(n,L)
+  local form=n==1 and L.hist_one or L.hist_many
+  if ns.CurrentLanguage()=="ruRU" and (n%100<11 or n%100>14) then
+    if n%10==1 then form=L.hist_one
+    elseif n%10>=2 and n%10<=4 then form=L.hist_few end
+  end
+  return n.." "..form
 end

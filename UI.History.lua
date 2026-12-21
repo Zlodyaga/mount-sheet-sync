@@ -42,7 +42,10 @@ function UI.History()
   local f=panel("history",458)
   local tabs=UI.DropTabs()
   local s=H.Summary()
-  D.text(tabs,260,6,560,string.format(L.hist_since,H.Date(s.since)).."   —   "..L.hist_unknown.."  "..s.unknown,"Dim",nil,"RIGHT")
+  if H.Last() then
+    D.button(tabs,228,2,188,L.hist_last,function() UI.Weekly(false) end)
+  end
+  D.text(tabs,422,6,398,string.format(L.hist_since,H.Date(s.since)).."   —   "..L.hist_unknown.."  "..s.unknown,"Dim",nil,"RIGHT")
   if #s.chars==0 then
     D.text(f,344,270,468,L.hist_empty,"Dim",nil,"CENTER")
   end
@@ -59,7 +62,7 @@ function UI.History()
   for i,k in ipairs({"best","fast","long"}) do
     local y=163+(i-1)*90
     D.text(f,16,y,296,L["hist_"..k],"Title")
-    D.text(f,16,y+26,296,k=="best" and (s.day and s.day.." — "..s.best or "—") or record(s[k]),"Strong")
+    D.text(f,16,y+26,296,k=="best" and (s.day and s.day.." — "..H.Mounts(s.best,L) or "—") or record(s[k]),"Strong")
   end
   local function line(parent,y,r)
     local cols=r and {P.ClassColored(r.name,r.class),r.kills,r.runs>0 and duration(r.secs) or "—",r.drops}
@@ -73,4 +76,91 @@ function UI.History()
   local rows={}
   for i,r in ipairs(s.chars) do rows[i]=function(parent) line(parent,6,r) end end
   if #rows>0 then D.list(f,"characters",344,194,472,246,30,rows) end
+end
+
+local function reportWindow()
+  if S.weekly then return S.weekly end
+  local f=P.Skin.Window("MountSheetSyncWeekly",550,354,"DIALOG",S.frame)
+  f:SetFrameLevel(S.groupParent:GetFrameLevel()+20)
+  f:SetPoint("CENTER",S.groupParent,"CENTER")
+  f.body=CreateFrame("Frame",nil,f)
+  f.body:SetAllPoints()
+  local scroll=CreateFrame("ScrollFrame",nil,f.body,"UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT",24,-82)
+  scroll:SetSize(470,204)
+  f.scroll=scroll
+  local box=CreateFrame("EditBox",nil,scroll)
+  box:SetWidth(470)
+  scroll:SetScrollChild(box)
+  box:SetMultiLine(true)
+  box:SetFontObject(MSSFontName)
+  box:SetAutoFocus(false)
+  box:SetScript("OnMouseUp",function(self) self:HighlightText() end)
+  box:SetScript("OnEscapePressed",function() f:Hide() end)
+  box:SetScript("OnTextChanged",function(self,user)
+    if user then self:SetText(f.text) self:HighlightText() end
+  end)
+  f.box=box
+  S.frame:HookScript("OnHide",function() f:Hide() end)
+  S.weekly=f
+  return f
+end
+
+function UI.Weekly(auto)
+  local w=H.Last(auto)
+  if not w then return end
+  local s=H.Summary(w)
+  local f=reportWindow()
+  local b=f.body
+  local dates=H.Date(w-604800).." — "..H.Date(w-1)
+  local items={
+    {L.hist_drops,H.Mounts(s.drops,L)},
+    {L.hist_kills,s.kills},
+    {L.hist_chars,#s.chars},
+    {L.hist_time,s.runs>0 and duration(s.secs).." ("..measured(s)..")" or "—"},
+    {L.hist_fast,record(s.fast)},
+    {L.hist_long,record(s.long)}
+  }
+  f.titleText:SetText(L.hist_report)
+  local function close() f:Hide() end
+  local function copy(names)
+    D.reset(b)
+    local lines={"**"..L.hist_report.."**  "..dates}
+    for _,v in ipairs(items) do lines[#lines+1]="- **"..v[1].."**  "..v[2] end
+    if #s.mounts>0 then lines[#lines+1]=table.concat(s.mounts,", ") end
+    if names then
+      local chars={}
+      for i,r in ipairs(s.chars) do chars[i]=r.name end
+      lines[#lines+1]=table.concat(chars,", ")
+    end
+    f.text=table.concat(lines,"\n")
+    D.text(b,22,44,500,L.hist_copyhint,"Gold")
+    D.fill(b,15,70,520,224,{.04,.035,.06,1})
+    f.names=D.check(b,20,309,L.hist_names,names,function(self) copy(self:GetChecked()) end)
+    D.button(b,399,309,134,L.hist_close,close)
+    f.scroll:Show()
+    f.box:SetText(f.text)
+    f.box:SetFocus()
+    f.box:HighlightText()
+  end
+  D.reset(b)
+  f.scroll:Hide()
+  D.text(b,20,42,510,dates,"Title",nil,"CENTER")
+  for i,v in ipairs(items) do
+    local y=73+(i-1)*37
+    if i%2==1 then D.fill(b,16,y,518,35,card) end
+    D.text(b,26,y+8,174,v[1],"Dim")
+    D.text(b,201,y+8,321,v[2],"Strong",i==1 and D.gold or nil,"RIGHT")
+  end
+  if #s.mounts>0 then
+    local rows={}
+    for i,name in ipairs(s.mounts) do
+      rows[i]=function(parent) D.text(parent,0,0,504,name,"Gold",nil,"CENTER") end
+    end
+    D.list(b,"weeklyDrops",20,286,510,19,19,rows)
+  end
+  f.copy=D.button(b,16,309,245,L.hist_copy,function() copy(false) end,"main")
+  D.button(b,399,309,134,L.hist_close,close)
+  f:Show()
+  ns.GetDB().history.shown=w
 end

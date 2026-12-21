@@ -254,7 +254,7 @@ function UI.Refresh()
   if S.dropTabs then S.dropTabs:Hide() end
   if S.history then S.history:Hide() S.listBox:Show() end
   if tab==TAB_DROPS and S.showHistory then
-    if S.group then S.group:Hide() end
+    if S.group and S.group:IsShown() then S.group:Hide() S.frame.ShowProgramState() end
     ApplyChrome({})
     S.shownList=nil
     S.listBox:Hide()
@@ -756,6 +756,7 @@ local function CreateWindow()
     self.ShowProgramState()
     UI.StartPlan()
     UI.Refresh()
+    UI.Weekly(true)
   end)
   local elapsedTotal = 0
   S.frame:SetScript("OnUpdate", function(_, elapsed)

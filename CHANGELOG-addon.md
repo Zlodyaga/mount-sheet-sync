@@ -4,6 +4,8 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.2.0
 
+- Weekly recap opens once after reset and can be reopened in History. Copy for Discord with optional character names.
+
 - Collection history shows measured farming time, records and character totals under Drops.
 
 - Attempts now shows the estimated probability of no drop in the tooltip.

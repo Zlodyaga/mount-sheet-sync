@@ -123,7 +123,8 @@ function rect(i) {
     if (x.parent === "UIParent") return null;
     const p = rect(x.parent);
     if (!p) return null;
-    if (x.checkedMark) res = { l: p.l, t: p.t, r: p.r, b: p.b };
+    if (x.type === "EditBox" && x.scrollChildOf) res = { l: p.l, t: p.t, r: p.r, b: p.b };
+    else if (x.checkedMark) res = { l: p.l, t: p.t, r: p.r, b: p.b };
     else if (x.type === "FontString") {
       const cx = (p.l + p.r) / 2, cy = (p.t + p.b) / 2;
       res = { l: cx - size.w / 2, r: cx + size.w / 2, t: cy - size.h / 2, b: cy + size.h / 2 };
@@ -252,6 +253,12 @@ function build(i) {
       thumb.className = "r";
       thumb.style.cssText += ";left:1px;right:1px;top:0;border-radius:3px;background:#8a7f68;height:" + Math.round(part * 100) + "%";
       el.appendChild(thumb);
+    }
+    if (x.type === "EditBox" && x.text && x.text.includes("\n")) {
+      el.style.whiteSpace = "pre-wrap";
+      el.style.color = "#e4dfd2";
+      el.style.fontSize = "13px";
+      el.textContent = x.text;
     }
     if (x.type === "Button" && x.text && !x.hasFontString) {
       el.classList.add("fs");

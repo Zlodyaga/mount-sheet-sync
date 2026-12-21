@@ -217,8 +217,8 @@ function Skin.EditBox(parent, width, height)
 end
 
 -- Окно: тень, рамка, полоса заголовка, крестик; перетаскивается и закрывается по Esc.
-function Skin.Window(name, width, height, strata)
-  local f = CreateFrame("Frame", name, UIParent)
+function Skin.Window(name, width, height, strata, parent)
+  local f = CreateFrame("Frame", name, parent or UIParent)
   f:SetSize(width, height)
   f:SetFrameStrata(strata)
   f:SetToplevel(true)

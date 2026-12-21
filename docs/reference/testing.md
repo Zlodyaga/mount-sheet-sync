@@ -209,4 +209,8 @@ test_addon_guild.py — две среды Lua с передачей пакето
 
 В test_addon_guild.py и test_addon_group.py проверяются задержка состава, разрешения, цели, поиск, кеш, обновления и запрет по сборке. Для снимков запустить test_addon_left.py - <каталог>/left.json с MSS_GROUP_LAYOUT=1 (для немецкого также MSS_SCREEN_LANG=deDE). В отдельном режиме dump_layout пишет all.json, guild.json, consent.json и plan.json. Для render.main задать render.SCREENS парами имён PNG и JSON. Без кеша значков можно указать icons_enabled=False.
 
-- test_addon_history.py — агрегаты, дубли, правки замеров, свёртка недель, 2000 записей.
+- test_addon_history.py — агрегаты, дубли, правки замеров, свёртка недель, 2000 записей, автопоказ и повторное открытие, имена в тексте Discord.
+- Для макетов задайте MSS_HISTORY_LAYOUT=1 и MSS_SCREEN_LANG=ruRU или deDE.
+  Запустите test_addon_left.py - <каталог>/base.json. В render.py передайте в SCREENS пары
+  имён PNG и JSON с основами tip, history, empty, weekly, copy. Текст подсказки рисуется по tip строки,
+  так как GameTooltip в имитации игры находится вне дерева окна.

@@ -473,15 +473,14 @@ def dump_layout(root, path):
         return False
     export = [x for x in regions() if under(x)]
 
+    indices = {region._uid: i for i, region in enumerate(export, 1)}
+
     def ref(x):
         if x is None:
             return None
         if x._uid == root._uid:
             return 0
-        for i, y in enumerate(export):
-            if x._uid == y._uid:
-                return i + 1
-        return "UIParent"
+        return indices.get(x._uid, "UIParent")
 
     def numbers(t, n=4):
         return [t[k] for k in range(1, n + 1)] if t is not None else None
@@ -778,6 +777,20 @@ if os.getenv("MSS_HISTORY_LAYOUT"):
     n.UI.Refresh(true)
     """)
     history_picture("history")
+    L.execute("MSS_NS.UI.Weekly(false)")
+    history_picture("weekly")
+    L.execute("local f=MSS_NS.UI.state.weekly f.copy:MockClick()")
+    history_picture("copy")
+    L.execute("""
+    local n=MSS_NS
+    local f=n.UI.state.weekly
+    assert(not f.text:find("Эйра") and not f.text:find("Элтара"))
+    f.names:MockClick()
+    assert(f.text:find("Эйра") and f.text:find("Элтара"))
+    f:Hide()
+    n.UI.Weekly(true)
+    assert(not f:IsShown())
+    """)
     L.execute("""
     local db=MountSheetSyncDB
     db.history,db.kills,db.runs,db.drops=nil,{},{},{}
