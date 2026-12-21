@@ -36,7 +36,7 @@
 ## Getting started
 
 1. Install the addon and log in. Kill a boss, or press **Find in lockouts** in the `/mss` window.
-2. Open `/mss` to see Remaining. Log in on each alt after reset. A (?) means its progress is still unknown.
+2. Open `/mss` to see Remaining. An alt appears after its first login with the addon.
 3. If you want the companion, install it from the project website and return to character selection to let it read your data.
 
 Use `/mss mode local` to play without the program, `/mss mode program` to use it or `/mss mode auto` for automatic selection. Switching modes reloads the interface.

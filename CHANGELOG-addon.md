@@ -3,7 +3,7 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.1.0
-- Standalone mode leaves weekly progress blank until an alt logs in after reset. The grid, attempt counts by character and boss tooltips exclude unknown availability.
+- Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.
 - Switching to standalone mode now uses realm-specific character keys when importing farming exclusions.
 - Manage standalone characters in Settings or with /mss chars. Right-click a name to hide it, or turn off automatic additions. Hidden characters still contribute to mount attempts.
 - The standalone log keeps up to 400 counted entries without losing attempt totals. Resolve differences in bulk or postpone the choice until your next login.

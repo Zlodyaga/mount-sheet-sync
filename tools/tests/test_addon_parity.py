@@ -21,9 +21,16 @@ end
 raid = find(s.CATALOG.items,168)
 world = find(s.CATALOG.mounts,473)
 """)
-check("boss hint counts only known progress", L.eval("s.BossHint(world.boss)[1].left == 1"))
-check("unknown alt has no count", L.eval("alt.r.left == nil"))
-check("unknown alt unavailable", not L.eval("available(alt.name)"))
+# Не заходил после сброса - значит, никого и не убил: цели доступны, как после сброса недели программой.
+L.execute("""
+for key, c in pairs(db.chars) do if key ~= s.GetPlayer().key then c.seen = time() - 8*86400 end end
+s.BuildStandalone()
+alt = s.GetAllRemaining()[2]
+""")
+check("boss hint counts an alt not seen since the reset", L.eval("s.BossHint(world.boss)[1].left == #s.ListCharacters()"),
+      L.eval("s.BossHint(world.boss)[1].left"))
+check("alt not seen since the reset has a full list", L.eval("(alt.r.left or 0) > 0"))
+check("alt not seen since the reset is available", L.eval("available(alt.name)"))
 L.execute("""
 db.chars = {["Example-Realm"]={name="Example",realm="Realm",seen=time(),guid="A"},
             ["Example-Other"]={name="Example",realm="Other",seen=time(),guid="B"}}

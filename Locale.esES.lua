@@ -13,7 +13,6 @@ local T = ns.TRANSLATIONS
 T.esES = {
   mode_title = "Modo (recarga la interfaz)",
   mode_auto = "Automático",
-  progress_unknown = "Progreso desconocido. Entra con este personaje después del reinicio.",
   mode_local = "Sin programa",
   mode_program = "Con programa",
   compare_title = "Los intentos no coinciden",

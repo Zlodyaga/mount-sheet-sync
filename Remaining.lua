@@ -311,11 +311,10 @@ function ns.GetAllRemaining()
       list[#list + 1] = {
         listKey = ch.listKey,
         who = who,
-        name = tostring(ch.name or who.name or "?") .. (ch.unknown and " (?)" or ""),
+        name = tostring(ch.name or who.name or "?"),
         classFile = known and known.classFile or nil,
         current = ch == current,
-        r = ch.unknown and ch ~= current and {state="unknown"}
-          or ns.BuildRemaining(data, who, weekEnd, kills, ch),
+        r = ns.BuildRemaining(data, who, weekEnd, kills, ch),
       }
     end
   end

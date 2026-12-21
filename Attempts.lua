@@ -405,7 +405,7 @@ local function MountIndex(data)
     local index = {}
     for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
       local seen = {}
-      for _, item in ipairs(type(ch) == "table" and not ch.unknown and type(ch.items) == "table" and ch.items or {}) do
+      for _, item in ipairs(type(ch) == "table" and type(ch.items) == "table" and ch.items or {}) do
         if type(item) == "table" then
           local k = tostring(item.kind) .. "|" .. Norm(item.mount)
           if not seen[k] then

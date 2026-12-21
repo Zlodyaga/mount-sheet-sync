@@ -13,7 +13,6 @@ local T = ns.TRANSLATIONS
 T.enUS = {
   mode_title = "Mode (reloads UI)",
   mode_auto = "Auto",
-  progress_unknown = "Progress unknown. Log in with this character after the reset.",
   mode_local = "Standalone",
   mode_program = "Companion",
   compare_title = "Attempt counts differ",

@@ -13,7 +13,6 @@ local T = ns.TRANSLATIONS
 T.ruRU = {
   mode_title = "Режим (перезагрузка интерфейса)",
   mode_auto = "Авто",
-  progress_unknown = "Прогресс неизвестен. Зайдите этим персонажем после сброса.",
   mode_local = "Без программы",
   mode_program = "С программой",
   compare_title = "Число попыток различается",

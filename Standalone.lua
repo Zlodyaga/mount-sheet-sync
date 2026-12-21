@@ -90,8 +90,7 @@ function ns.BuildStandalone()
     local saved = db.chars[c.key]
     local key = saved.guid or c.key
     local ch = {name=names[c.name] > 1 and c.key or c.name, listKey=c.key,
-                keys={ns.Norm(c.key), names[c.name] == 1 and ns.Norm(c.name) or nil}, items={}, off={},
-                unknown=(c.seen or 0) < week}
+                keys={ns.Norm(c.key), names[c.name] == 1 and ns.Norm(c.name) or nil}, items={}, off={}}
     local off = state.off[key] or {}
     for _, item in ipairs(catalog.items) do
       if not got[item.id] and (not item.faction or not saved.faction or saved.faction == item.faction

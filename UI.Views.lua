@@ -206,7 +206,6 @@ end
 -- Вкладка «Осталось» у персонажа: строки «Нет» из таблицы, убитые после обновления списка — с галочкой внизу группы.
 -- own — список текущего персонажа: только у него правый щелчок «Не фармлю».
 local function RemainingView(r, own)
-  if r.state == "unknown" then return { list = {}, empty = L.progress_unknown } end
   if r.state == "nodata" then
     return NoDataView()
   end
@@ -439,7 +438,7 @@ local function GridChars(all)
   local chars = {}
   for i, c in ipairs(all) do
     local color = c.classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[c.classFile]
-    chars[i] = { unknown = c.r.state == "unknown", name = c.name, classFile = c.classFile, colored = ClassColored(c.name, c.classFile),
+    chars[i] = { name = c.name, classFile = c.classFile, colored = ClassColored(c.name, c.classFile),
       hex = color and color.colorStr or "ffd9d9d9",
       r = color and color.r or 0.85, g = color and color.g or 0.85, b = color and color.b or 0.85 }
   end
