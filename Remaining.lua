@@ -309,6 +309,7 @@ function ns.GetAllRemaining()
         who = { name = ch.name, key = "?" }   -- персонаж с другого аккаунта: его записей здесь нет
       end
       list[#list + 1] = {
+        listKey = ch.listKey,
         who = who,
         name = tostring(ch.name or who.name or "?") .. (ch.unknown and " (?)" or ""),
         classFile = known and known.classFile or nil,

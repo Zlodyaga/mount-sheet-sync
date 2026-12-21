@@ -1166,6 +1166,7 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
       ns.ConfirmResetWeek()
     end
   elseif cmd == "chars" or cmd == "персонажи" then
+    if ns.UI and ns.UI.ShowRoster then ns.UI.ShowRoster() end
     if ns.PrintCharacters then
       ns.PrintCharacters()
     end

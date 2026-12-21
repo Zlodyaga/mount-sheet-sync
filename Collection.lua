@@ -96,6 +96,7 @@ function ns.RememberCharacter()
     db.chars = {}
   end
   local key = CharKey(name, realm)
+  if not db.chars[key] and ns.OnNewCharacter then ns.OnNewCharacter(key) end
   local c = type(db.chars[key]) == "table" and db.chars[key] or {}
   c.name = name
   c.realm = realm

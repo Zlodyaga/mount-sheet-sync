@@ -52,6 +52,23 @@ local function Seed(m)
   if total > 0 then state.attempts[Counter(m)] = total end
 end
 
+-- OnLoginCollection remembers the player before StartMode selects the source.
+local pendingCharacter
+function ns.OnNewCharacter(key)
+  if not state then
+    pendingCharacter = key
+  elseif ns.standalone and state.autoAdd == false then
+    state.skipped[key] = true
+  end
+end
+
+function ns.SetListed(key, listed)
+  if not ns.standalone or not db.chars[key] then return end
+  state.skipped[key] = not listed or nil
+  ns.BuildStandalone()
+  ns.UI.Refresh()
+end
+
 function ns.BuildStandalone()
   if not ns.standalone then return end
   local finish = ns.WeekEnd()
@@ -64,12 +81,16 @@ function ns.BuildStandalone()
     if ns.SIDE_TWINS[id] then got[ns.SIDE_TWINS[id]] = true end
   end
   local names = {}
-  local chars = ns.ListCharacters()
-  for _, c in ipairs(chars) do names[c.name] = (names[c.name] or 0) + 1 end
+  local chars = {}
+  for _, c in ipairs(ns.ListCharacters()) do
+    names[c.name] = (names[c.name] or 0) + 1
+    if not state.skipped[c.key] then chars[#chars+1] = c end
+  end
   for _, c in ipairs(chars) do
     local saved = db.chars[c.key]
     local key = saved.guid or c.key
-    local ch = {name=names[c.name] > 1 and c.key or c.name, keys={ns.Norm(c.key), ns.Norm(c.name)}, items={}, off={},
+    local ch = {name=names[c.name] > 1 and c.key or c.name, listKey=c.key,
+                keys={ns.Norm(c.key), names[c.name] == 1 and ns.Norm(c.name) or nil}, items={}, off={},
                 unknown=(c.seen or 0) < week}
     local off = state.off[key] or {}
     for _, item in ipairs(catalog.items) do
@@ -289,6 +310,11 @@ function ns.StartMode()
   local fresh = valid and (ns.ProgramState() == "online" or
     (tonumber(source.generated) or 0) >= (ns.WeekEnd() or time()) - WEEK)
   ns.standalone = db.mode == "local" or (db.mode == "auto" and not fresh)
+  if ns.standalone then
+    state.skipped = state.skipped or {}
+    if pendingCharacter then ns.OnNewCharacter(pendingCharacter) end
+  end
+  pendingCharacter = nil
   if not ns.standalone then
     if valid and state.active then
       RestorePlans()
