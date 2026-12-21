@@ -230,6 +230,7 @@ T.frFR = {
   journal_empty = "Rien d'enregistré pour l'instant.\nTuez un boss ou cliquez sur « Chercher dans les verrouillages ».",
   left_nodata = "Pas encore de liste.\nLe programme Mount Sheet Sync de la barre des tâches l'envoie depuis le tableau —\nelle apparaîtra après la prochaine connexion ou /reload.",
   left_getprogram = "Pas encore le programme ? Il est gratuit — sur le site du projet (sélectionnez l'adresse, Ctrl+C) :",
+  left_alone = "L'addon fonctionne aussi sans le programme : il note les boss tués, les nouvelles montures et les statistiques de victoires (onglet « Journal »). Le jeu écrit tout cela sur le disque quand vous revenez à la sélection de personnage, quittez ou faites /reload ; le programme le récupère et renvoie « Restant », les tentatives et les conseils de boss - l'addon les voit à la connexion suivante ou après /reload. Un tableau Google n'est pas obligatoire : le programme peut tout garder sur cet ordinateur. En cas de souci - /mss check.",
   left_nochar = "« %s » n'est pas dans le tableau.\nAjoutez-lui des feuilles — et la liste apparaîtra ici.",
   left_head = "Restant %d sur %d - liste du tableau %s",
   grid_tip_done = "Tué cette semaine : %s",

@@ -230,6 +230,7 @@ T.ptBR = {
   journal_empty = "Nada registrado ainda.\nMate um chefe ou clique em “Buscar nos bloqueios”.",
   left_nodata = "Ainda não há lista.\nO programa Mount Sheet Sync da bandeja do sistema a envia da planilha —\nela aparece depois da próxima entrada no jogo ou /reload.",
   left_getprogram = "Ainda não tem o programa? É gratuito — no site do projeto (selecione o endereço, Ctrl+C):",
+  left_alone = "O addon também funciona sem o programa: guarda chefes derrotados, montarias novas e estatísticas de vitórias (aba “Registro”). O jogo grava isso no disco ao voltar à seleção de personagem, ao sair ou com /reload; o programa recolhe e devolve “Restante”, as tentativas e as dicas de chefes - o addon os vê após o próximo login ou /reload. A planilha do Google não é obrigatória: o programa pode guardar tudo neste computador. Se algo estiver errado - /mss check.",
   left_nochar = "“%s” não está na planilha.\nAdicione abas para ele — e a lista aparece aqui.",
   left_head = "Restante %d de %d - lista da planilha %s",
   grid_tip_done = "Morto nesta semana: %s",

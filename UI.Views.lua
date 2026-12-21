@@ -127,7 +127,7 @@ local NO_DATA = {
 }
 
 local function NoDataView()
-  NO_DATA.empty = L.left_nodata .. "\n\n" .. L.left_getprogram
+  NO_DATA.empty = L.left_nodata .. "\n\n" .. L.left_alone .. "\n\n" .. L.left_getprogram   -- MSS-07: что уже работает, когда появятся данные
   return NO_DATA
 end
 

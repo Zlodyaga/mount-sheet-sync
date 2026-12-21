@@ -233,6 +233,7 @@ T.enUS = {
   journal_empty = "Nothing recorded yet.\nKill a boss or press “Find in lockouts”.",
   left_nodata = "No list yet.\nThe Mount Sheet Sync program in the system tray sends it from the sheet —\nit appears after the next login or /reload.",
   left_getprogram = "No program yet? It is free — get it on the project website (select the address, Ctrl+C):",
+  left_alone = "The addon works without the program too: it records boss kills, new mounts and kill statistics (the “Log” tab). The game writes this to disk when you log out to character select, quit or /reload; the program picks it up and sends back “Remaining”, attempts and boss tips - the addon sees them after your next login or /reload. A Google sheet is optional: the program can keep everything on this computer. If something looks wrong - /mss check.",
   left_nochar = "“%s” is not in the sheet.\nAdd the sheet for this character — and the list appears here.",
   left_head = "Left %d of %d - list from the sheet %s",
   grid_tip_done = "Killed this week: %s",

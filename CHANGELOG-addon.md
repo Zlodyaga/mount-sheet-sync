@@ -5,6 +5,7 @@ The addon and the Windows program are released separately; the program's changes
 ## 3.0.15
 - The attempt count in the game no longer misses a kill made in the same second as the program's list, or with the clock set back: with the program 2.10.5 it adds every kill the sheet has not got yet, never one it already has.
 - Two characters with the same name on different realms no longer share progress: a kill goes to the one with the realm in the sheet's name. Two bosses with the same name in different raids (Attumen in Karazhan and Return to Karazhan) are told apart by the encounter.
+- Without the program, the empty "Remaining" tab now says what the addon already does on its own, when the list will appear, that a Google sheet is optional, and how to check the setup (/mss check).
 - The tooltip of the "Chance" column says that the chance of each single attempt does not grow.
 
 ## 3.0.14

@@ -230,6 +230,7 @@ T.esES = {
   journal_empty = "Aún no hay nada guardado.\nMata a un jefe o pulsa «Buscar en bloqueos».",
   left_nodata = "Aún no hay lista.\nLa envía desde la tabla el programa Mount Sheet Sync de la bandeja del sistema —\naparecerá tras la próxima entrada al juego o /reload.",
   left_getprogram = "¿Aún no tiene el programa? Es gratuito: en el sitio del proyecto (seleccione la dirección, Ctrl+C):",
+  left_alone = "El addon también funciona sin el programa: guarda los jefes derrotados, las monturas nuevas y las estadísticas de victorias (pestaña «Registro»). El juego lo escribe en el disco al volver a la selección de personaje, al salir o con /reload; el programa lo recoge y devuelve «Pendiente», los intentos y los consejos de jefes - el addon los verá tras el siguiente inicio de sesión o /reload. La tabla de Google no es obligatoria: el programa puede guardarlo todo en este ordenador. Si algo falla - /mss check.",
   left_nochar = "«%s» no está en la tabla.\nAñádele hojas — y la lista aparecerá aquí.",
   left_head = "Pendiente %d de %d - lista de la tabla %s",
   grid_tip_done = "Matado esta semana: %s",

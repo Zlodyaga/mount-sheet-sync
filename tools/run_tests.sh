@@ -34,6 +34,7 @@ run test_addon_drops.py
 run test_addon_chance.py
 run test_addon_journal.py
 run test_addon_modules.py
+run test_addon_firstrun.py
 run test_addon_cache.py
 run test_addon_countnow.py
 run test_addon_matching.py

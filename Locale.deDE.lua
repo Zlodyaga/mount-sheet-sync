@@ -230,6 +230,7 @@ T.deDE = {
   journal_empty = "Noch nichts gespeichert.\nBesiege einen Boss oder klicke auf „In Sperren suchen“.",
   left_nodata = "Noch keine Liste.\nDas Programm Mount Sheet Sync im Infobereich schickt sie aus der Tabelle —\nsie erscheint nach dem nächsten Einloggen oder /reload.",
   left_getprogram = "Noch kein Programm? Es ist kostenlos — auf der Projektwebsite (Adresse markieren, Strg+C):",
+  left_alone = "Das Addon arbeitet auch ohne das Programm: Es merkt sich Boss-Kills, neue Reittiere und Kill-Statistiken (Reiter „Protokoll“). Das Spiel schreibt das beim Logout zur Charakterauswahl, beim Beenden und bei /reload auf die Festplatte; das Programm holt es ab und schickt „Übrig“, Versuche und Boss-Tipps zurück - das Addon sieht sie nach dem nächsten Login oder /reload. Eine Google-Tabelle ist nicht nötig: Das Programm kann alles auf diesem Computer speichern. Wenn etwas nicht stimmt - /mss check.",
   left_nochar = "„%s“ ist nicht in der Tabelle.\nLege für diesen Charakter Blätter an — dann erscheint die Liste hier.",
   left_head = "Übrig %d von %d - Liste aus der Tabelle %s",
   grid_tip_done = "Diese Woche getötet: %s",
