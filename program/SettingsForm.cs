@@ -54,6 +54,9 @@ namespace MountSheetSync
         readonly List<string> languageCodes = new List<string>();
         readonly ToolTip tips = new ToolTip();
         readonly Button checkButton = new Button();
+        readonly Button updateNowButton = new Button();
+        /// <summary>«Проверить обновления сейчас»: спросить GitHub, не дожидаясь суточной проверки (true — и пробные версии).</summary>
+        public Action<bool> CheckUpdatesNow;
         readonly Button saveButton = new Button();
         readonly Button cancelButton = new Button();
         readonly Button browseButton = new Button();
@@ -218,6 +221,17 @@ namespace MountSheetSync
                 Tr._("Пробные версии выходят раньше обычных, но могут быть с ошибками. Снимите галочку — программа снова будет предлагать только обычные выпуски."));
             testBox.Enabled = updatesBox.Checked;
             updatesBox.CheckedChanged += delegate { testBox.Enabled = updatesBox.Checked; };
+            UiStyle.Button(updateNowButton, Tr._("Проверить обновления сейчас"), unit);
+            updateNowButton.Margin = new Padding(3, 2, 3, 4);
+            tips.SetToolTip(updateNowButton, Tr._("Программа сама проверяет раз в сутки и при запуске. Галочка пробных версий учитывается сразу, сохранять не нужно."));
+            updateNowButton.Click += delegate
+            {
+                if (CheckUpdatesNow != null)
+                {
+                    CheckUpdatesNow(testBox.Checked);
+                }
+            };
+            AddWide(table, updateNowButton);
             Label languageLabel = new Label();
             // Alt+L — сразу в список языков на любом языке программы («&» — буква быстрого доступа)
             languageLabel.Text = Tr.Lang != "en" ? Tr._("Язык") + " / &Language" : "&" + Tr._("Язык");

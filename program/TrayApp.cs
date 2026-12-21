@@ -548,6 +548,7 @@ namespace MountSheetSync
             using (SettingsForm form = new SettingsForm(settings.Clone(), firstRun, firstRun || autostartNow, CommitGoogle))
             {
                 settingsForm = form;
+                form.CheckUpdatesNow = delegate(bool tests) { CheckForUpdate(true, tests); };
                 DialogResult result;
                 try
                 {
@@ -780,6 +781,12 @@ namespace MountSheetSync
         /// <summary>Фоном спросить GitHub. manual — по галочке в меню: ответ показывается всегда.</summary>
         void CheckForUpdate(bool manual)
         {
+            CheckForUpdate(manual, settings.TestVersions);
+        }
+
+        /// <summary>tests — спрашивать и пробные версии (кнопка в настройках берёт галочку окна, ещё не сохранённую).</summary>
+        void CheckForUpdate(bool manual, bool tests)
+        {
             if (!manual && !settings.CheckUpdates)
             {
                 return;
@@ -790,7 +797,7 @@ namespace MountSheetSync
                 string error = null;
                 try
                 {
-                    info = Updater.Check(settings.TestVersions);
+                    info = Updater.Check(tests);
                 }
                 catch (SyncException ex)
                 {
