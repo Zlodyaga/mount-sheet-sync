@@ -275,7 +275,7 @@ local function listings(f,t)
           D.text(row,211,8,84,P.Safe(public(v.leaderName) or "-"),"Small")
           local size=public(v.numMembers)
           D.text(row,299,8,56,size and (size..(capacity and capacity>0 and "/"..capacity or "")) or "-")
-          D.text(row,359,8,63,public(v.age) and math.floor(v.age/60).." "..L.col_min or "-","Small")
+          D.text(row,359,8,63,public(v.age) and math.floor(v.age/60).." "..L.unit_min or "-","Small")
           if not unknown then D.button(row,422,5,94,sent and L.gr_sent or L.gr_join,not sent and join or nil,sent and "sent" or nil) end
         end
       end

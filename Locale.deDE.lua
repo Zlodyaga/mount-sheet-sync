@@ -147,6 +147,7 @@ T.deDE = {
   holiday_left = "Fest: %s ist heute offen - Reittiere: %s. Dungeonbrowser, einmal am Tag.",
   holiday_done = "Fest: %s ist heute schon erledigt (Reittiere: %s). Morgen wieder.",
   col_min = "Min.",
+  unit_min = "Min.",
   tip_col_min = "Wie lange dein Durchlauf hier im Schnitt dauert (nach deinen eigenen). Sortierung: Chance pro Minute.",
   runs_tip = "~%d Min. pro Durchlauf (aus %d)",
   runs_menu = "Durchläufe (%d)",

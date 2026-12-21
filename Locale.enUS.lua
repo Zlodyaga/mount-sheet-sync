@@ -150,6 +150,7 @@ T.enUS = {
   holiday_left = "Holiday: %s is open today - mounts: %s. Dungeon Finder, once a day.",
   holiday_done = "Holiday: %s is done today (mounts: %s). Tomorrow again.",
   col_min = "Min",
+  unit_min = "min",
   tip_col_min = "How long your run here takes on average (from your own runs). Sorting: chance per minute.",
   runs_tip = "~%d min a run (from %d)",
   runs_menu = "Runs (%d)",

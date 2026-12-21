@@ -178,7 +178,8 @@ local function view(r,tick)
   }, S.listWidth)
   local avg = string.format("%.3f",r.expected):gsub("0$","")
   if r.expected > 0 and r.expected < 0.0005 then avg = "<0.001" end
-  if ns.CurrentLanguage() ~= "enUS" then avg = avg:gsub("%.",",") end
+  local function decimal(text) return ns.CurrentLanguage() ~= "enUS" and (text:gsub("%.",",")) or text end
+  avg = decimal(avg)
   local list = {P.Line(string.format(L.plan_total,math.ceil(r.seconds/60),avg,ns.FormatChance(1,r.chance)))}
   if #r.order == 0 then list[1] = P.Line(L.plan_empty) end
   local function rows(items, title)
@@ -199,17 +200,23 @@ local function view(r,tick)
       local diff = t.part and (GetDifficultyInfo(({N=14,H=15,M=16})[t.part]) or t.part) or P.ShortDiff(t.diff or t.item.diff)
       local tip = {place,boss,diff,mount,t.name}
       if not title and (i == 1 and not t.current or i > 1 and items[i-1].char ~= t.char) then
-        tip[#tip+1] = string.format(L.plan_switch, string.format("%.1f",(SWITCH+ALT_TRAVEL)/60))
+        tip[#tip+1] = string.format(L.plan_switch, decimal(string.format("%.1f",(SWITCH+ALT_TRAVEL)/60)))
       end
       list[#list+1] = P.PlanPlace({plan=true,cols=cols,stripe=i%2==0,tip=tip,
         values={num=not title and tostring(i) or "", boss=diff.." "..boss, mount=mount,char=t.name,
-          min=secs and string.format("~%.1f",secs/60) or "?",
+          min=secs and "~"..(secs<600 and decimal(string.format("%.1f",secs/60)) or math.floor(secs/60+0.5)) or "?",
           chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
     end
   end
   rows(r.order)
   rows(r.unknownTime,L.plan_time)
-  rows(r.unknownChance,L.plan_chance)
+  -- A target without a time and without a chance is listed once, under the time.
+  local shown, rest = {}, {}
+  for _,t in ipairs(r.unknownTime) do shown[t] = true end
+  for _,t in ipairs(r.unknownChance) do
+    if not shown[t] then rest[#rest+1] = t end
+  end
+  rows(rest,L.plan_chance)
   return {list=list,plan=true,cols=cols}
 end
 
@@ -247,7 +254,7 @@ function UI.PlanButtons()
     if prev then b:SetPoint("LEFT",prev,"RIGHT",6,0) else b:SetPoint("LEFT",4,0) end
     prev = b
     local function update()
-      b:SetText(type(v)=="string" and L[v] or v==0 and L.plan_free or tostring(v).." "..L.col_min)
+      b:SetText(type(v)=="string" and L[v] or v==0 and L.plan_free or tostring(v).." "..L.unit_min)
       b:SetWidth(b.label:GetStringWidth()+20)
       Skin.ChipState(b,v==minutes or v==(everyone and "plan_all" or "plan_one"))
     end

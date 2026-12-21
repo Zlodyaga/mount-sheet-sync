@@ -147,6 +147,7 @@ T.frFR = {
   holiday_left = "Fête : %s est ouvert aujourd'hui - montures : %s. Recherche de donjon, une fois par jour.",
   holiday_done = "Fête : %s est déjà fait aujourd'hui (montures : %s). Demain encore.",
   col_min = "Min",
+  unit_min = "min",
   tip_col_min = "Durée moyenne de ton passage ici (d'après les tiens). Tri : chance par minute.",
   runs_tip = "~%d min par passage (sur %d)",
   runs_menu = "Passages (%d)",

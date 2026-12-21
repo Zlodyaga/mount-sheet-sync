@@ -147,6 +147,7 @@ T.esES = {
   holiday_left = "Festividad: %s está abierto hoy - monturas: %s. Buscador de mazmorras, una vez al día.",
   holiday_done = "Festividad: %s ya está hecho hoy (monturas: %s). Mañana otra vez.",
   col_min = "Min",
+  unit_min = "min",
   tip_col_min = "Cuánto dura de media tu entrada aquí (según las tuyas). Orden: probabilidad por minuto.",
   runs_tip = "~%d min por entrada (de %d)",
   runs_menu = "Entradas (%d)",

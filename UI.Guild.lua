@@ -109,7 +109,7 @@ function UI.Guild(t,D,peers,online,classes)
           first=false
         end
         local detail=i==1 and (p.reason==1 and L.gg_run or L.gg_reason)
-        local remaining=i==1 and math.ceil((p.untilTime-time())/60).." "..L.col_min
+        local remaining=i==1 and math.ceil((p.untilTime-time())/60).." "..L.unit_min
         rows[#rows+1]=function(row) person(row,D,name,online[name],classes[name],detail,remaining) end
       end
     end

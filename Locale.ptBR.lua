@@ -147,6 +147,7 @@ T.ptBR = {
   holiday_left = "Evento: %s está aberto hoje - montarias: %s. Localizador de masmorras, uma vez por dia.",
   holiday_done = "Evento: %s já foi feito hoje (montarias: %s). Amanhã de novo.",
   col_min = "Min",
+  unit_min = "min",
   tip_col_min = "Quanto dura em média a sua entrada aqui (pelas suas). Ordenação: chance por minuto.",
   runs_tip = "~%d min por entrada (de %d)",
   runs_menu = "Entradas (%d)",
