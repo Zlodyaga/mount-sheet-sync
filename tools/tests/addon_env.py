@@ -126,6 +126,8 @@ RAID_CLASS_COLORS = { HUNTER = { colorStr = "ffaad372" }, MAGE = { colorStr = "f
         loader(src, name)("MountSheetSync", ns)
     L.eval("function(n) n.UsesListWords = function() return false end end")(ns)   # the texts of a player with a Google sheet
     L.execute("MSS_NS = ...", ns)
+    if with_sheet:
+        L.execute('MountSheetSyncDB.mode = "program"')  # archived snapshots can be years old
     if before:
         L.execute(before)
     g = L.globals()

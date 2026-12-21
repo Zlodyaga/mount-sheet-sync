@@ -11,6 +11,9 @@ ns.LIST_WORDS = ns.LIST_WORDS or {}
 local T = ns.TRANSLATIONS
 
 T.ruRU = {
+  mode_local = "Без программы",
+  mode_program = "С программой",
+  compare_counts = "(%d) %s\nБез программы %d / С программой %d",
   error = "ошибка:",
   desc_mount = "Новый маунт: %s",
   attempts_coins = "из них бонусных бросков (с тех пор, как аддон их считает): %d",

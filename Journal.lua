@@ -35,6 +35,7 @@ end
 -- 45 дней у всех, кто ещё не обновил программу, — списки в 5 раз медленнее). Без списка программы — ничего.
 local function HandledTest()
   local sheet = MountSheetSyncSheet
+  if ns.standalone then sheet = ns.programSheet end
   if type(sheet) == "table" and type(sheet.seen) == "table" then
     local seen = sheet.seen
     return function(rec) return seen[rec.id] == true end, true
@@ -129,6 +130,7 @@ local function Add(rec)
   end
   knownIds[rec.id] = true
   db.kills[#db.kills + 1] = rec
+  if ns.FoldLocal then ns.FoldLocal() end
   if #db.kills > nextPrune then
     Prune()
   end

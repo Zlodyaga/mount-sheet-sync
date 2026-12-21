@@ -214,6 +214,7 @@ function ns.ScanCollection()
     ids = got,
     mounts = mounts,
   }
+  if ns.BuildStandalone then ns.BuildStandalone() end
   return #got
 end
 
@@ -247,6 +248,7 @@ function ns.CollectionAdd(mountID, name)
   c.collected = #c.ids
   MarkGot(c.mounts, mountID)
   c.updated = time()
+  if ns.BuildStandalone then ns.BuildStandalone() end
   return true
 end
 

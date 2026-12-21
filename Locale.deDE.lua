@@ -11,6 +11,9 @@ ns.LIST_WORDS = ns.LIST_WORDS or {}
 local T = ns.TRANSLATIONS
 
 T.deDE = {
+  mode_local = "Ohne Programm",
+  mode_program = "Mit Programm",
+  compare_counts = "(%d) %s\nOhne Programm %d / Mit Programm %d",
   error = "Fehler:",
   desc_mount = "Neues Reittier: %s",
   attempts_coins = "davon Bonuswürfe (seit das Addon sie zählt): %d",

@@ -71,6 +71,7 @@ function ns.SelfCheck()
     end
   end
   out[1] = "Mount Sheet Sync self-check (/mss check)"
+  if ns.ModeText then out[2] = ns.ModeText() end
   local db = ns.GetDB and ns.GetDB() or {}
 
   try("secret values", function()

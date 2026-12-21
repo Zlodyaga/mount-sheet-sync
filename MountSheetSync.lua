@@ -26,7 +26,7 @@ SavedVariables. Игра сохраняет файл
 
 local ADDON_NAME, ns = ...
 
-local VERSION = "3.0.15"
+local VERSION = "3.1.0"
 local DUPLICATE_WINDOW = 120          -- ENCOUNTER_END и BOSS_KILL об одном бое, сек
 
 local PREFIX = "|cff4fc3f7Mount Sheet Sync:|r "
@@ -942,6 +942,7 @@ local function AddPlan(item, scope, farm, who)
   db.farmAgain = type(db.farmAgain) == "table" and db.farmAgain or {}
   DropPlans(db.notFarmed, player.key, rec)
   DropPlans(db.farmAgain, player.key, rec)
+  if ns.LocalPlan then ns.LocalPlan(player.key, rec) end
   local into = farm and db.farmAgain or db.notFarmed
   local mine = type(into[player.key]) == "table" and into[player.key] or {}
   into[player.key] = mine
@@ -967,6 +968,7 @@ local function SetAttempts(m, n)
     return false
   end
   n = math.floor(n)
+  if ns.standalone then return ns.LocalEdit(m, n) end
   local stamp = time()
   local rec = BaseRecord(player, stamp)
   rec.id = string.format("A-%s-%d-%d", player.key, stamp, #db.kills + 1)
@@ -1106,6 +1108,15 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
   end
   local cmd, rest = (msg or ""):match("^ *([^ ]*) *(.-) *$")
   cmd = (cmd or ""):lower()
+  if cmd == "mode" then
+    if rest == "local" or rest == "auto" or rest == "program" then
+      db.mode = rest
+      ReloadUI()
+    else
+      Print(ns.ModeText() .. " /mss mode auto|local|program")
+    end
+    return
+  end
   if cmd == "" then
     if ns.ToggleWindow then
       ns.ToggleWindow()
@@ -1235,6 +1246,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     end
     if ns.OnLoginCollection then
       SafeCall(ns.OnLoginCollection)
+      if ns.StartMode then ns.StartMode() end
     end
     if ns.RememberAccess then
       SafeCall(ns.RememberAccess)   -- доступ к входу, общий на аккаунт: запомнить у этого персонажа (Access.lua)
@@ -1252,6 +1264,10 @@ frame:SetScript("OnEvent", function(self, event, ...)
     local encounterID, encounterName = ...
     SafeCall(OnBossKilled, encounterID, encounterName)
   elseif event == "UPDATE_INSTANCE_INFO" then
+    if ns.standalone and WeekEnd() and MountSheetSyncSheet.generated ~= WeekEnd() - 604800 then
+      ns.RememberCharacter()
+      ns.BuildStandalone()
+    end
     QueueScan()
   elseif event == "CURRENCY_DISPLAY_UPDATE" then
     SafeCall(OnCurrency, ...)

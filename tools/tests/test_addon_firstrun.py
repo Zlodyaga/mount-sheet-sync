@@ -8,7 +8,7 @@ the program's state is in the window's bottom line. The same in English.
 from addon_env import start
 from window_helpers import Window
 
-env = start(with_sheet=False)
+env = start(with_sheet=False, before='MountSheetSyncDB.mode = "program"')
 L, g, check = env.L, env.g, env.check
 w = Window(env)
 FIND = "(function() for _, r in ipairs(ALL_REGIONS) do if r.GetText and type(r:GetText()) == 'string' and r:GetText():find('/mss check', 1, true) then return r:GetText() end end end)()"

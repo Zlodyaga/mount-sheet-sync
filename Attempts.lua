@@ -186,7 +186,7 @@ local function CountNow(m, data, kills, known)
   local edits = type(db) == "table" and type(db.attemptEdits) == "table" and db.attemptEdits or nil
   local key = edits and ns.AttemptKey(m)
   local edit = key and edits[key]
-  if type(edit) == "table" then
+  if type(edit) == "table" and not data.standalone then
     -- правка ещё не в таблице: с seen (3.0.15) — её запись не в seen, без seen или у правки до 3.0.15 — не старше списка
     local pending
     -- запись правки старше 45 дней журнал уже удалил (Prune): в seen она не появится — снова по времени (ревью Codex)
@@ -210,6 +210,7 @@ local function CountNow(m, data, kills, known)
   end
   return n
 end
+ns.CountNow = CountNow
 
 -- 1 − (1 − p)^n: «31%», «4,9%» (меньше 10 % — с десятой; десятичный знак — L.decimal языка аддона).
 -- Края не округляются в ложные 0 % и 100 % (MSS-01, 3.0.14): при 0 < p < 1 и n > 0 меньше 0,1 % — «<0,1%», больше

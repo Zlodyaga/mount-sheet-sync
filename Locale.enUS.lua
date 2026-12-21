@@ -11,6 +11,9 @@ ns.LIST_WORDS = ns.LIST_WORDS or {}
 local T = ns.TRANSLATIONS
 
 T.enUS = {
+  mode_local = "Standalone",
+  mode_program = "Companion",
+  compare_counts = "(%d) %s\nStandalone %d / Companion %d",
   error = "error:",
   -- records
   desc_mount = "New mount: %s",

@@ -30,6 +30,7 @@ run() {
   fi
 }
 run test_addon2.py
+run test_addon_standalone.py
 run test_addon_left.py
 run test_addon_drops.py
 run test_addon_chance.py

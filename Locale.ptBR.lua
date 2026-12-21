@@ -11,6 +11,9 @@ ns.LIST_WORDS = ns.LIST_WORDS or {}
 local T = ns.TRANSLATIONS
 
 T.ptBR = {
+  mode_local = "Sem programa",
+  mode_program = "Com programa",
+  compare_counts = "(%d) %s\nSem programa %d / Com programa %d",
   error = "erro:",
   desc_mount = "Montaria nova: %s",
   attempts_coins = "delas, rolagens bônus (desde que o addon as conta): %d",
