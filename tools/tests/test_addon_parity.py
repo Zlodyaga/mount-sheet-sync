@@ -83,6 +83,14 @@ L.execute('kill(1314,"world",0)')
 check("daily rare on cooldown", L.eval("entry(1314).again > 0"))
 L.execute('Advance(86401)')
 check("daily rare available", L.eval("not entry(1314).done"))
+L.execute("""
+CHAT = {}
+MOCK.inst = {name="Test", type="raid", diff=6, max=25, id=720}
+Fire("ENCOUNTER_END",1205,"Test",6,25,1)
+""")
+check("no companion prompt after standalone kill", L.eval("""
+#CHAT > 0 and not table.concat(CHAT):find(s.L.announce_offline,1,true)
+"""))
 L.execute('kill(473,"world",0); Fire("CURRENCY_DISPLAY_UPDATE",697,9,-1)')
 check("world bonus roll", L.eval("entry(473).done and db.standalone.attempts[473]==2"))
 L.execute('s.ToggleHidden("world")')

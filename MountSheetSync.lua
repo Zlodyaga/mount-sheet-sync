@@ -282,7 +282,7 @@ local function Announce(rec)
   end
   Print(string.format(L.announce, Describe(rec), rec.char))
   AnnounceAttempts(rec)
-  if not hintShown then
+  if not ns.standalone and not hintShown then
     hintShown = true
     if not ns.ProgramOffline() then
       Print(string.format(L.announce_hint, CMD .. "/mss|r"))
