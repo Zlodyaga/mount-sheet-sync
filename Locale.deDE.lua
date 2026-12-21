@@ -387,6 +387,7 @@ T.deDE = {
   decimal = ",",
   announce_attempt = "%s hätte droppen können: Versuch %d - Chance über alle Versuche %s",
   boss_hint = "Versuche: %d, Chance %s",
+  dry = "Nach so vielen Versuchen noch ohne Reittier: %s (Modellschätzung)",
   boss_hint_none = "noch keine Versuche",
   boss_hint_have = "bereits gesammelt",
   boss_hint_left = "Diese Woche noch nicht besiegt bei Charakteren: %d",

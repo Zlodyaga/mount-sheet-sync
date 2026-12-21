@@ -387,6 +387,7 @@ T.ptBR = {
   decimal = ",",
   announce_attempt = "%s podia cair: tentativa %d - chance em todas as tentativas %s",
   boss_hint = "tentativas: %d, chance %s",
+  dry = "Sem montaria após tantas tentativas: %s (estimativa do modelo)",
   boss_hint_none = "ainda sem tentativas",
   boss_hint_have = "já na coleção",
   boss_hint_left = "Nesta semana ainda não derrotado em personagens: %d",

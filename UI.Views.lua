@@ -586,6 +586,11 @@ local function AttemptsView(rows, chars)
   for i, m in ipairs(sorted) do
     local count = m.n > 0 and string.format(L.boss_hint, m.n, ns.FormatChance(m.n, m.p)) or L.boss_hint_none
     local tip = { Safe(m.name), BossAndDiff(m.boss, m.diff), count }
+    local p = tonumber(m.p)
+    if m.n > 0 and p and p > 0 and p <= 1 and ns.FormatChance(m.n, p) ~= "-" then
+      local dry = p == 1 and 0 or math.max(1e-100, (1 - p) ^ m.n)
+      tip[#tip + 1] = string.format(L.dry, ns.FormatChance(1, dry))
+    end
     if (m.coins or 0) > 0 then
       tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.attempts_coins, m.coins) .. "|r"
     end

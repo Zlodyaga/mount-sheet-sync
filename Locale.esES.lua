@@ -387,6 +387,7 @@ T.esES = {
   decimal = ",",
   announce_attempt = "%s podía caer: intento %d - probabilidad en todos los intentos %s",
   boss_hint = "intentos: %d, probabilidad %s",
+  dry = "Sin montura tras tantos intentos: %s (estimación del modelo)",
   boss_hint_none = "aún sin intentos",
   boss_hint_have = "ya en la colección",
   boss_hint_left = "Esta semana aún sin derrotar en personajes: %d",

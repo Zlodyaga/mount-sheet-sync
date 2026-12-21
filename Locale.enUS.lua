@@ -390,6 +390,7 @@ T.enUS = {
   decimal = ".",
   announce_attempt = "%s could drop: attempt %d - chance over all attempts %s",
   boss_hint = "%d attempts, chance %s",
+  dry = "Still without a mount after this many attempts: %s (model estimate)",
   boss_hint_none = "no attempts yet",
   boss_hint_have = "already collected",
   boss_hint_left = "Not killed this week on %d characters",

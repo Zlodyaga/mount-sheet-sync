@@ -387,6 +387,7 @@ T.frFR = {
   decimal = ",",
   announce_attempt = "%s pouvait tomber : tentative %d - chance sur toutes les tentatives %s",
   boss_hint = "tentatives : %d, chance %s",
+  dry = "Toujours sans monture après autant d’essais : %s (estimation du modèle)",
   boss_hint_none = "pas encore de tentative",
   boss_hint_have = "déjà dans la collection",
   boss_hint_left = "Pas encore vaincu cette semaine sur des personnages : %d",
