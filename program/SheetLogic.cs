@@ -741,6 +741,8 @@ namespace MountSheetSync
 
         static List<SheetEntry> OwnedBy(IBook book, string prefix, HashSet<string> charKeys)
         {
+            charKeys = PreferredOwners(charKeys, book.Entries.Select(e => SheetOwner(e.Name, prefix))
+                .Where(owner => owner != null).Select(owner => Norm(owner)));
             return book.Entries.Where(e =>
             {
                 string owner = SheetOwner(e.Name, prefix);

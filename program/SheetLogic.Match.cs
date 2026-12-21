@@ -238,6 +238,7 @@ namespace MountSheetSync
             object[] header = data[0];
             int cBoss = FindCol(header, "босс", 4);
             int cMount = FindCol(header, "маунт", 3);
+            charKeys = PreferredOwners(charKeys, header.Select(v => Norm(StripNote(v))));
             int cChar = -1;
             for (int i = 0; i < header.Length; i++)
             {
@@ -346,6 +347,48 @@ namespace MountSheetSync
         enum Match3 { No, Yes, Difficulty }
 
         /// <summary>Yes — строка подходит; Difficulty — босс тот, сложность другая; No — нет.</summary>
+        // У тёзок из разных инстансов (Аттумен, Кель'тас) имя даёт сразу несколько ID.
+        // Сужаем выбор по месту из каталога, не теряя пользовательские строки.
+        static readonly Lazy<Dictionary<string, HashSet<long>>> PlaceEncounters =
+            new Lazy<Dictionary<string, HashSet<long>>>(() =>
+            {
+                var index = new Dictionary<string, HashSet<long>>();
+                Catalog catalog = Catalog.Embedded();
+                foreach (CatalogSheet sheet in new[] { catalog.Raids, catalog.Dungeons })
+                {
+                    int column = sheet.Col("ID босса");
+                    if (column < 0)
+                    {
+                        continue;
+                    }
+                    foreach (object[] row in sheet.Rows)
+                    {
+                        string place = Norm(At(row, 1));
+                        HashSet<long> ids;
+                        if (!index.TryGetValue(place, out ids))
+                        {
+                            index[place] = ids = new HashSet<long>();
+                        }
+                        ids.UnionWith(Encounters.Ids(At(row, column)));
+                    }
+                }
+                return index;
+            });
+
+        static List<long> AtPlace(List<long> ids, object place)
+        {
+            HashSet<long> local;
+            if (ids.Count > 1 && PlaceEncounters.Value.TryGetValue(Norm(place), out local))
+            {
+                List<long> matches = ids.Where(local.Contains).ToList();
+                if (matches.Count > 0)
+                {
+                    return matches;
+                }
+            }
+            return ids;
+        }
+
         static Match3 RowMatch(Dictionary<string, object> kill, List<string> names, object bossCell, object diffCell, object placeCell)
         {
             string text = JsString(bossCell).Trim();
@@ -367,6 +410,15 @@ namespace MountSheetSync
                 }
                 else if (names.Any(n => NameMatches(n, alt, manual)))
                 {
+                    double id = Number(J.Get(kill, "encounterID"));
+                    if (!manual && id > 0)
+                    {
+                        List<long> ids = Encounters.IdsFor(new[] { alt });
+                        if (ids.Count > 1 && !AtPlace(ids, placeCell).Contains((long)id))
+                        {
+                            continue;
+                        }
+                    }
                     named = true;
                 }
             }
@@ -449,11 +501,23 @@ namespace MountSheetSync
             return names;
         }
 
+        // Полное имя имеет приоритет только среди доступных владельцев.
+        sealed class OwnerNames : HashSet<string>
+        {
+            public readonly HashSet<string> Full = new HashSet<string>();
+        }
+
+        static HashSet<string> PreferredOwners(HashSet<string> keys, IEnumerable<string> owners)
+        {
+            OwnerNames names = keys as OwnerNames;
+            return names != null && names.Full.Overlaps(owners) ? names.Full : keys;
+        }
+
         public static HashSet<string> CharacterKeys(Dictionary<string, object> kill)
         {
             string name = JsString(J.Get(kill, "char")).Trim();
             string realm = JsString(J.Get(kill, "realm")).Trim();
-            HashSet<string> keys = new HashSet<string>();
+            OwnerNames keys = new OwnerNames();
             Action<string> add = delegate(string v)
             {
                 string n = Norm(v);
@@ -462,17 +526,22 @@ namespace MountSheetSync
                     keys.Add(n);
                 }
             };
-            add(name);
             if (name.Length > 0 && realm.Length > 0)
             {
                 add(name + "-" + realm);
                 add(name + "-" + Spaces.Replace(realm, ""));
             }
+            keys.Full.UnionWith(keys);
+            add(name);
             foreach (KeyValuePair<string, string> kv in CharacterAliases)
             {
                 if (keys.Contains(Norm(kv.Key)))
                 {
                     add(kv.Value);
+                    if (keys.Full.Contains(Norm(kv.Key)))
+                    {
+                        keys.Full.Add(Norm(kv.Value));
+                    }
                 }
             }
             return keys;
