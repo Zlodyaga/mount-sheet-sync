@@ -347,6 +347,48 @@ namespace MountSheetSync
         enum Match3 { No, Yes, Difficulty }
 
         /// <summary>Yes — строка подходит; Difficulty — босс тот, сложность другая; No — нет.</summary>
+        // У тёзок из разных инстансов (Аттумен, Кель'тас) имя даёт сразу несколько ID.
+        // Сужаем выбор по месту из каталога, не теряя пользовательские строки.
+        static readonly Lazy<Dictionary<string, HashSet<long>>> PlaceEncounters =
+            new Lazy<Dictionary<string, HashSet<long>>>(() =>
+            {
+                var index = new Dictionary<string, HashSet<long>>();
+                Catalog catalog = Catalog.Embedded();
+                foreach (CatalogSheet sheet in new[] { catalog.Raids, catalog.Dungeons })
+                {
+                    int column = sheet.Col("ID босса");
+                    if (column < 0)
+                    {
+                        continue;
+                    }
+                    foreach (object[] row in sheet.Rows)
+                    {
+                        string place = Norm(At(row, 1));
+                        HashSet<long> ids;
+                        if (!index.TryGetValue(place, out ids))
+                        {
+                            index[place] = ids = new HashSet<long>();
+                        }
+                        ids.UnionWith(Encounters.Ids(At(row, column)));
+                    }
+                }
+                return index;
+            });
+
+        static List<long> AtPlace(List<long> ids, object place)
+        {
+            HashSet<long> local;
+            if (ids.Count > 1 && PlaceEncounters.Value.TryGetValue(Norm(place), out local))
+            {
+                List<long> matches = ids.Where(local.Contains).ToList();
+                if (matches.Count > 0)
+                {
+                    return matches;
+                }
+            }
+            return ids;
+        }
+
         static Match3 RowMatch(Dictionary<string, object> kill, List<string> names, object bossCell, object diffCell, object placeCell)
         {
             string text = JsString(bossCell).Trim();
@@ -368,6 +410,15 @@ namespace MountSheetSync
                 }
                 else if (names.Any(n => NameMatches(n, alt, manual)))
                 {
+                    double id = Number(J.Get(kill, "encounterID"));
+                    if (!manual && id > 0)
+                    {
+                        List<long> ids = Encounters.IdsFor(new[] { alt });
+                        if (ids.Count > 1 && !AtPlace(ids, placeCell).Contains((long)id))
+                        {
+                            continue;
+                        }
+                    }
                     named = true;
                 }
             }

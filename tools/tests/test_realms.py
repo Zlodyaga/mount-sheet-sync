@@ -17,14 +17,15 @@ def run(names, **body):
     return json.loads(subprocess.check_output(cmd, input=json.dumps(job).encode()))
 
 
-for names, realm, expected in [([short, full], "Гордунни", full), ([full, short], "Гордунни", full),
-                               ([full, short], "Азурегос", short), ([short], "Гордунни", short)]:
-    who = dict(char="Мирна", realm=realm)
-    for event in [dict(kind="raid", difficultyID=16), dict(kind="plan", scope="row", farm=False,
-                                                          list="raid", mount="Конь", diff="Mythic", place="Замок")]:
-        kill = dict(who, id="T07", time=1, boss="Страж", **event)
-        result = run(names, action="kills", client="exe-test", kills=[kill])
-        assert [w["sheet"] for w in result["writes"]] == [expected], result
-    checked = run(names, action="ping", chars=[who])["reply"]["checked"]
-    assert checked[0]["sheets"] == [expected], checked
-print("T07 OK")
+if __name__ == "__main__":
+    for names, realm, expected in [([short, full], "Гордунни", full), ([full, short], "Гордунни", full),
+                                   ([full, short], "Азурегос", short), ([short], "Гордунни", short)]:
+        who = dict(char="Мирна", realm=realm)
+        for event in [dict(kind="raid", difficultyID=16), dict(kind="plan", scope="row", farm=False,
+                                                              list="raid", mount="Конь", diff="Mythic", place="Замок")]:
+            kill = dict(who, id="T07", time=1, boss="Страж", **event)
+            result = run(names, action="kills", client="exe-test", kills=[kill])
+            assert [w["sheet"] for w in result["writes"]] == [expected], result
+        checked = run(names, action="ping", chars=[who])["reply"]["checked"]
+        assert checked[0]["sheets"] == [expected], checked
+    print("T07 OK")
