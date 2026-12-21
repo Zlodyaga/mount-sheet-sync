@@ -262,16 +262,20 @@ local function Fits(item, rec, recName, known)
   local named = false
   -- номер боя из игры (ENCOUNTER_END / BOSS_KILL) — надёжнее имени: Blizzard пишет имена по-разному («Галеон» / «Галлеон»)
   local enc = tonumber(rec.encounterID)
-  if enc and type(item.e) == "table" then
+  local other = false
+  if enc and type(item.e) == "table" and #item.e > 0 then
     for i = 1, #item.e do
       if tonumber(item.e[i]) == enc then
         named = true
         break
       end
     end
+    -- T05 (3.0.15): номер боя есть у другой строки списка — это её тёзка (Аттумен Каражана 652 и Возвращения 1960),
+    -- имя не засчитывает. Запись без номера и с номером, которого нет в списке, — по имени, как раньше.
+    other = not named and type(known) == "table" and type(known._enc) == "table" and known._enc[enc] == true
   end
   local names = type(item.names) == "table" and item.names or {}
-  for i = 1, not named and #names or 0 do
+  for i = 1, not named and not other and #names or 0 do
     if MatchPrepared(recName, Prepare(names[i]), manual) then
       named = true
       break
@@ -308,6 +312,7 @@ local function RecordName(rec)
   return n
 end
 
+-- known[ID сложности] = true; known._enc[номер боя] = true — номера боёв всех строк списка (Fits, T05)
 local function KnownIds(data)
   if not data._known then
     local known = {}
@@ -316,6 +321,25 @@ local function KnownIds(data)
         known[tonumber(id)] = true
       end
     end
+    local enc = {}
+    local function add(item)
+      if type(item) == "table" and type(item.e) == "table" then
+        for _, e in ipairs(item.e) do
+          if tonumber(e) then
+            enc[tonumber(e)] = true
+          end
+        end
+      end
+    end
+    for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
+      for _, item in ipairs(type(ch) == "table" and type(ch.items) == "table" and ch.items or {}) do
+        add(item)
+      end
+    end
+    for _, m in ipairs(type(data.mounts) == "table" and data.mounts or {}) do
+      add(m)
+    end
+    known._enc = enc
     data._known = known
   end
   return data._known
@@ -325,16 +349,19 @@ local function FindCharacter(data, player)
   if not player.name then
     return nil
   end
-  local keys = { [Norm(player.name)] = true }
+  -- T07 (3.0.15): сначала имя с сервером, потом короткое — у тёзок «Мирна» и «Мирна-Гордунни» своя строка у каждого
+  local full = {}
   if player.realm then
-    keys[Norm(player.name .. "-" .. player.realm)] = true
-    keys[Norm(player.name .. "-" .. player.realm:gsub(" ", ""))] = true
+    full[Norm(player.name .. "-" .. player.realm)] = true
+    full[Norm(player.name .. "-" .. player.realm:gsub(" ", ""))] = true
   end
-  for _, ch in ipairs(data.chars) do
-    if type(ch) == "table" then
-      for _, key in ipairs(type(ch.keys) == "table" and ch.keys or {}) do
-        if keys[key] then
-          return ch
+  for _, keys in ipairs({ full, { [Norm(player.name)] = true } }) do
+    for _, ch in ipairs(data.chars) do
+      if type(ch) == "table" then
+        for _, key in ipairs(type(ch.keys) == "table" and ch.keys or {}) do
+          if keys[key] then
+            return ch
+          end
         end
       end
     end

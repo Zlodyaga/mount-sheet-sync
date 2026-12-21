@@ -46,8 +46,10 @@ class Matching(unittest.TestCase):
             local r = ns.BuildRemaining({chars={ch}}, player, rec.weekEnd, {rec}, ch)
             return r.items[1].done, r.items[2].done
         end""")
+        # номер боя другой строки — не она (T05); номера нет или его нет в списке — по имени, как раньше:
+        # ручная отметка и запись без encounterID не должны теряться (решение Claude, docs/mss-work-log.md)
         for eid, name, expected in [(101, "Guardian", (True, False)), (102, "Страж", (False, True)),
-                                    (999, "Страж", (False, False)), (None, "Страж", (False, False))]:
+                                    (999, "Страж", (True, True)), (None, "Страж", (True, True))]:
             with self.subTest(eid=eid):
                 self.assertEqual(done(eid, name), expected)
 

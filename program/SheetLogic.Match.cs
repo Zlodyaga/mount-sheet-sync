@@ -346,7 +346,6 @@ namespace MountSheetSync
 
         enum Match3 { No, Yes, Difficulty }
 
-        /// <summary>Yes — строка подходит; Difficulty — босс тот, сложность другая; No — нет.</summary>
         // У тёзок из разных инстансов (Аттумен, Кель'тас) имя даёт сразу несколько ID.
         // Сужаем выбор по месту из каталога, не теряя пользовательские строки.
         static readonly Lazy<Dictionary<string, HashSet<long>>> PlaceEncounters =
@@ -389,6 +388,7 @@ namespace MountSheetSync
             return ids;
         }
 
+        /// <summary>Yes — строка подходит; Difficulty — босс тот, сложность другая; No — нет.</summary>
         static Match3 RowMatch(Dictionary<string, object> kill, List<string> names, object bossCell, object diffCell, object placeCell)
         {
             string text = JsString(bossCell).Trim();
