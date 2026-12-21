@@ -162,7 +162,7 @@ function Skin.TabState(b, on)
 end
 
 function Skin.TabWidth(b, minimum)
-  b:SetWidth(math.max(minimum, b.label:GetStringWidth() + 28))
+  b:SetWidth(math.max(minimum, b.label:GetStringWidth() + 14))
 end
 
 -- Галочка или круглый переключатель (radio = true): надпись справа — в c.Text, щелчок засчитывается и по ней.

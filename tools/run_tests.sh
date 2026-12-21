@@ -53,6 +53,7 @@ run test_addon_rarity.py
 run test_addon_extras.py
 run test_addon_runs.py
 run test_addon_planner.py
+run test_addon_group.py
 run test_addon_check.py
 run test_layout7.py
 run test_layout8.py

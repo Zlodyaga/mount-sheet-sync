@@ -219,6 +219,7 @@ function ns.SelfCheck()
       or "not seen this session")
   end
 
+  add(C_LFGList and "OK" or "--", "Group finder", "%s", C_LFGList and "API" or "-")
   if ns.BugReport then
     out[#out + 1] = ""
     local ok, text = pcall(ns.BugReport)

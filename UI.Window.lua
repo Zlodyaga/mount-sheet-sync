@@ -251,6 +251,15 @@ function UI.Refresh()
   UpdateTabTitle(sel and sel.r or own, showAll and TotalLeft(all) or nil)
 
   local tab = S.frame.selectedTab
+  if TAB_KEYS[tab]=="group" then
+    ApplyChrome({group=true})
+    S.shownList=nil
+    S.listBox:Hide()
+    S.emptyText:Hide()
+    S.urlBox:Hide()
+    return UI.Group(sel,all)
+  end
+  if S.group then S.group:Hide() S.listBox:Show() end
   local key, build
   if tab == TAB_LEFT and showAll then
     local rows = ns.GetSummary()
@@ -314,7 +323,7 @@ end
 -- Щелчок слева: «Осталось» персонажа (name = nil — текущий) или всех (ALL_CHARS).
 function UI.SelectChar(name)
   S.selectedChar = name
-  if S.frame.selectedTab ~= TAB_LEFT then
+  if S.frame.selectedTab ~= TAB_LEFT and TAB_KEYS[S.frame.selectedTab] ~= "group" then
     UI.SelectTab(TAB_LEFT)
     return
   end
@@ -576,7 +585,7 @@ local function CreateWindow()
   inset:SetPoint("TOPLEFT", side, "TOPRIGHT", 10, 0)
   inset:SetPoint("BOTTOMRIGHT", -12, 44)
 
-  S.frame.minTabWidth = 90
+  S.frame.minTabWidth = 65
   for i, key in ipairs(TAB_LABELS) do
     local tab = Skin.Tab(S.frame)
     tab:SetID(i)
@@ -610,6 +619,7 @@ local function CreateWindow()
   end
   ShowTabState(selected)
 
+  S.groupParent=inset
   CreateToolbar(inset)
 
   S.headRow = CreateFrame("Frame", nil, inset)
