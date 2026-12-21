@@ -735,6 +735,7 @@ local function CreateWindow()
     if elapsedTotal > 30 then   -- раз в 30 с — только шапка («до сброса недели»)
       elapsedTotal = 0
       UI.RefreshHeader()
+      if S.group and S.group:IsShown() then UI.Refresh() end
     end
   end)
   S.frame:Hide()

@@ -3,6 +3,7 @@ local UI=ns.UI
 local S,P=UI.state,UI.private
 local L=P.L
 local selected,guild,page,results,query,blocked=nil,false,0,{}
+local resultPage=0
 local function public(v)
   if not (issecretvalue and issecretvalue(v)) then return v end
 end
@@ -26,18 +27,33 @@ function ns.GroupGoals(c)
   local hidden=ns.NotFarmed(key,tonumber(data.generated))
   local faction
   for k,v in pairs(db.chars or {}) do if (v.guid or k)==key then faction=v.faction end end
-  local function add(m,section)
+  local locked={}
+  for _,e in ipairs(c.r.items or {}) do
+    local m=e.item
+    if m.im and m.sep and (e.done or e.killed and e.killed.M) then locked[m.im]=true end
+  end
+  for _,m in ipairs(c.r.off or {}) do if m.id then got[m.id]=true end end
+  local function add(m,section,place)
+    if m.got or section==2 and locked[m.im] then return end
+    if m.id and C_MountJournal and C_MountJournal.GetMountInfoByID then
+      local collected=select(11,C_MountJournal.GetMountInfoByID(m.id))
+      if public(collected) then return end
+    end
     local f=m.faction or side[m.id]
     if not m.id or got[m.id] or ns.IsNotFarmed(hidden,m) or
        (f and faction and f~=faction and not ns.SIDE_TWINS[m.id]) then return end
     local inst=ns.ItemInstance(m)
-    if m.ach and m.place then
+    if m.ach and place then
       for _,row in ipairs(ns.CATALOG.items) do
-        if row.place==m.place and row.kind==m.kind then inst=ns.ItemInstance(row) or inst end
+        if row.place==place and row.kind==m.kind then inst=ns.ItemInstance(row) or inst end
       end
-      for id,i in pairs(maps) do if i.name==m.place then inst=id end end
+      local label=ns.Shown({place=place},"place")
+      for id,i in pairs(maps) do
+        if i.name==place or i.name==label then inst=id break end
+      end
     end
     local i=maps[inst] or {}
+    if section==1 and locked[i.map] and m.diff=="Mythic" then return end
     if section==2 and not (i.currentRaid and contains(m.d,16)) then return end
     local gate=inst and ns.AccessCheck(inst)
     if gate and gate.open~=nil then
@@ -45,12 +61,17 @@ function ns.GroupGoals(c)
         if not ((db.personalAccess or {})[key] or {})[inst] then return end
       elseif not gate.open then return end
     end
-    out[#out+1]={m=m,section=section,map=m.im or i.map,d=section==2 and {16} or m.d}
+    out[#out+1]={m=m,section=section,map=m.im or i.map,d=section==2 and {16} or m.d,
+      key=m.id..":"..(place or ""),raid=place and m.place~=place and (i.name or place)}
   end
   for _,m in ipairs(ns.GetAchievementRows() or {}) do
     if m.ach and not m.via and GetAchievementInfo then
       local _,_,_,done=GetAchievementInfo(m.ach)
-      if public(done)==false then add(m,1) end
+      if public(done)==false then
+        if m.group=="raid" and m.place then
+          for place in m.place:gmatch("[^/]+") do add(m,1,place:match("^%s*(.-)%s*$")) end
+        else add(m,1,m.place) end
+      end
     end
   end
   for n,kind in ipairs({"raid","world"}) do
@@ -69,7 +90,7 @@ function ns.Activity(t)
       for _,id in ipairs(public(a.GetAvailableActivities(cat,nil,0)) or {}) do
         local v=public(id) and public(a.GetActivityInfoTable(id))
         if v and public(v.mapID)==t.map and (not t.d or #t.d==0 or contains(t.d,public(v.difficultyID))) then
-          return cat,id
+          return cat,id,public(v.maxNumPlayers)
         end
       end
     end
@@ -77,21 +98,23 @@ function ns.Activity(t)
 end
 
 local function finder()
-  if not InCombatLockdown or not InCombatLockdown() then pcall(PVEFrame_ToggleFrame,"GroupFinderFrame") end
+  if InCombatLockdown and InCombatLockdown() then return end
+  if PVEFrame and PVEFrame:IsShown() then return end
+  pcall(PVEFrame_ToggleFrame,"GroupFinderFrame")
 end
 local function action(fn,...)
   blocked=false
   local ok,value=pcall(fn,...)
-  if not ok or blocked or public(value)==false then query=nil finder() end
+  if not ok or blocked or public(value)==false then query=nil blocked=true finder() end
 end
 local function event(_,e,name)
   if e:find("^ADDON_") then
-    if public(name)==addon then blocked=true end
+    if public(name)==addon then blocked=true UI.RequestRefresh() end
   elseif query and not guild then
     if e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" then
       local ok,_,list=pcall(C_LFGList.GetFilteredSearchResults)
       results=ok and public(list) or {}
-    elseif e=="LFG_LIST_SEARCH_FAILED" then results={} query=nil end
+    elseif e=="LFG_LIST_SEARCH_FAILED" then results={} query=nil blocked=true end
     UI.RequestRefresh()
   end
 end
@@ -108,6 +131,9 @@ local function draw(x,y,w,text,fn,active)
   b.label:SetWidth(w-6)
   b.label:SetWordWrap(false)
   P.Skin.ChipState(b,active or false)
+  b.line:SetShown(fn~=nil)
+  b.fill:SetShown(fn~=nil)
+  if not fn then b.label:SetTextColor(1,0.82,0.42) end
   b:SetScript("OnClick",fn)
   b:EnableMouse(fn~=nil)
   b:Show()
@@ -115,41 +141,50 @@ end
 
 local function listings(t)
   local a=C_LFGList
-  local ok,cat,id=pcall(ns.Activity,t)
-  if not ok or not cat then
-    draw(295,94,510,L.gr_none)
+  local ok,cat,id,capacity=pcall(ns.Activity,t)
+  if blocked or not ok or not cat then
+    draw(295,94,510,blocked and L.gr_blocked or L.gr_none)
     draw(295,122,200,L.gr_open,finder)
     return
   end
   draw(295,94,180,L.gr_refresh,function()
-    results,query={},id
+    results,query,resultPage={},id,0
     action(a.Search,cat,0,0,nil,false,nil,{id})
     UI.Refresh()
   end)
   draw(485,94,200,L.gr_create,finder)
   draw(295,122,510,L.gr_head)
-  local y=150
+  local y,count=150,0
   if query==id then
     for _,rid in ipairs(results) do
-      local v=public(rid) and public(a.GetSearchResultInfo(rid))
+      local ok,v=false,nil
+      if public(rid) then ok,v=pcall(a.GetSearchResultInfo,rid) end
+      v=ok and public(v)
       if v and public(v.isDelisted)==false and contains(v.activityIDs,id) then
-        local _,status,pending=a.GetApplicationInfo(rid)
-        local sent=public(status)~="none" or (issecretvalue and issecretvalue(pending)) or public(pending)
-        draw(295,y,160,P.Safe(public(v.name) or "-"))
-        draw(457,y,120,P.Safe(public(v.leaderName) or "-"))
-        draw(579,y,44,tostring(public(v.numMembers) or "-"))
-        draw(625,y,62,public(v.age) and math.floor(v.age/60).." "..L.col_min or "-")
-        local function join()
-          local _,tank,heal,damage=GetLFGRoles()
-          action(a.ApplyToGroup,rid,tank,heal,damage)
+        count=count+1
+        if count>resultPage*8 and count<=resultPage*8+8 then
+          local _,_,status,pending=pcall(a.GetApplicationInfo,rid)
+          local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
+          local sent=unknown or status~="none" or public(pending)
+          draw(295,y,160,P.Safe(public(v.name) or "-"))
+          draw(457,y,120,P.Safe(public(v.leaderName) or "-"))
+          local size=public(v.numMembers)
+          draw(579,y,44,size and (size..(capacity and capacity>0 and "/"..capacity or "")) or "-")
+          draw(625,y,62,public(v.age) and math.floor(v.age/60).." "..L.col_min or "-")
+          local function join()
+            local ok,_,tank,heal,damage=pcall(GetLFGRoles)
+            if not ok or not (public(tank) or public(heal) or public(damage)) then return finder() end
+            action(a.ApplyToGroup,rid,public(tank) or false,public(heal) or false,public(damage) or false)
+          end
+          draw(689,y,125,unknown and "-" or sent and L.gr_sent or L.gr_join,not sent and join or nil)
+          y=y+25
         end
-        draw(689,y,125,sent and L.gr_sent or L.gr_join,not sent and join or nil)
-        y=y+25
-        if y>365 then break end
       end
     end
   end
-  if y==150 then draw(295,y,510,L.gr_empty) end
+  if resultPage>0 then draw(295,355,100,"- 8",function() resultPage=resultPage-1 UI.Refresh() end) end
+  if count>(resultPage+1)*8 then draw(690,355,100,"+ 8",function() resultPage=resultPage+1 UI.Refresh() end) end
+  if y==150 and query==id then draw(295,y,510,L.gr_empty) end
 end
 
 function UI.Group(sel,all)
@@ -174,7 +209,8 @@ function UI.Group(sel,all)
   for _,c in ipairs(all) do if not sel and c.current then sel=c end end
   local goals=ns.GroupGoals(sel)
   local t=goals[1]
-  for _,v in ipairs(goals) do if v.m.id==selected then t=v end end
+  for _,v in ipairs(goals) do if v.key==selected then t=v end end
+  local peers=guild and ns.Guild.People() or {}
   local rows,last={}
   for _,v in ipairs(goals) do
     if last~=v.section then
@@ -189,7 +225,12 @@ function UI.Group(sel,all)
     if type(v)=="string" then draw(6,8+n*32,280,v)
     elseif v then
       local m=v.m
-      draw(6,8+n*32,280,P.Safe(ns.Shown(m,"boss")),function() selected=m.id UI.Refresh() end,t==v)
+      local count=0
+      for _,p in pairs(peers) do
+        if p.goals[m.id] or p.search==m.id or p.help then count=count+1 end
+      end
+      local icon=ns.MountIcon(m.id) or 134400
+      draw(6,5+n*32,280,"|T"..icon..":18|t "..(guild and count.."  " or "")..P.Safe(v.raid or ns.Shown(m,"boss")),function() selected=v.key blocked=false UI.Refresh() end,t==v)
     end
   end
   if page>0 then draw(6,362,100,"- 10",function() page=page-1 UI.Refresh() end) end

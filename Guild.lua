@@ -1,0 +1,230 @@
+local _,ns=...
+local G={}
+ns.Guild=G
+local frame=CreateFrame("Frame")
+local prefix="MSSGroup1"
+local state,owner,tag,me,valid
+local pending,last,delay,rates=nil,0,1,{}
+local function safe(v)
+  if not (issecretvalue and issecretvalue(v)) then return v end
+end
+local function full(name)
+  if safe(name) then
+    if name:find("-",1,true) then return name end
+    local realm=safe(GetNormalizedRealmName())
+    if realm then return name.."-"..realm end
+  end
+end
+local function identity()
+  if not GetGuildInfo or not IsInGuild or not safe(IsInGuild()) then return end
+  local name,_,_,realm=GetGuildInfo("player")
+  if not safe(name) or (issecretvalue and issecretvalue(realm)) then return end
+  realm=realm or safe(GetNormalizedRealmName())
+  if realm then return name.."-"..realm end
+end
+local function roster()
+  local members={}
+  for i=1,safe(GetNumGuildMembers()) or 0 do
+    local name,_,_,_,_,_,_,_,online=GetGuildRosterInfo(i)
+    name=full(name)
+    if name and name~=me then members[name]=safe(online) or false end
+  end
+  return members
+end
+local function clean(s)
+  local now=time()
+  if now>=s.reset then s.goals={} s.reset=ns.WeekEnd() or now end
+  if (s.untilTime or 0)<=now then s.search=nil end
+  for name,p in pairs(s.peers) do
+    if p.reset<=now then p.goals={} p.help=nil end
+    if p.untilTime<=now then p.search=nil end
+    for id,d in pairs(p.drops) do if (d.day+7)*86400<=now then p.drops[id]=nil end end
+    if not (p.help or p.search or next(p.goals) or next(p.drops)) then s.peers[name]=nil end
+  end
+end
+local function catalog(id)
+  if not valid then
+    valid={}
+    for _,list in ipairs({ns.CATALOG.items,ns.CATALOG.rewards,ns.CATALOG.mounts}) do
+      for _,m in ipairs(list) do if m.id then valid[m.id]=m end end
+    end
+  end
+  return valid[id]
+end
+function G.Current()
+  if state and state.on and me and tag==identity() then return state end
+end
+local function packet(kind)
+  clean(state)
+  local s=state
+  local goals={}
+  if s[1] then
+    for id in pairs(s.goals) do
+      if catalog(id) and #goals<10 then goals[#goals+1]=id end
+    end
+  end
+  local search=s[2] and s.search and catalog(s.search)
+  local msg=table.concat({"1",kind,table.concat(goals,","),search and s.search or 0,
+    search and math.min(7200,s.untilTime-time()) or 0,search and s.reason or 0,s[3] and 1 or 0,""},":")
+  if s[4] then
+    local sep=""
+    for key,d in pairs(ns.GetDB().drops or {}) do
+      local day=math.floor((type(d)=="table" and tonumber(d.time) or 0)/86400)
+      local id=tonumber(key)
+      if type(d)=="table" and d.owner==owner and catalog(id) and day<=math.floor(time()/86400) and (day+7)*86400>time() then
+        local field=sep..id.."."..day..(s[5] and d.n and d.n>0 and "."..d.n or "")
+        if #msg+#field<=240 then msg=msg..field sep="," end
+      end
+    end
+  end
+  return msg
+end
+
+local function queue(kind,wait)
+  if pending then
+    if kind=="D" or pending.kind=="D" or kind=="Q" then pending.kind=kind end
+    return
+  end
+  local ticket={kind=kind}
+  pending=ticket
+  C_Timer.After(math.max(wait or 0,last+1-time(),0.1),function()
+    if pending~=ticket then return end
+    pending=nil
+    local k=ticket.kind
+    if not state or not me or identity()~=tag then return end
+    if k=="D" and state.on or k~="D" and not state.on then return end
+    if InCombatLockdown and InCombatLockdown() then queue(k,5) return end
+    local msg=k=="D" and "1:D" or packet(k)
+    last=time()
+    local ok,res=pcall(C_ChatInfo.SendAddonMessage,prefix,msg,"GUILD")
+    local e=(Enum or {}).SendAddonMessageResult or {}
+    if not ok or (issecretvalue and issecretvalue(res)) or res~=nil and
+       (res==e.AddonMessageThrottle or res==e.ChannelThrottle or res==e.AddOnMessageLockdown or res==e.InChatMessagingLockdown) then
+      delay=math.min(60,delay*2)
+      queue(k,delay)
+    else delay=1 end
+  end)
+end
+function G.Changed()
+  if G.Current() then queue("S",1) end
+end
+local function refresh()
+  local ui=ns.UI
+  if ui and ui.state.group and ui.state.group:IsShown() and ui.state.frame:IsShown() then ui.RequestRefresh() end
+end
+function G.Sync()
+  local db=ns.GetDB()
+  if not db or not GetGuildInfo or not UnitGUID then return end
+  local guid=safe(UnitGUID("player"))
+  if not guid then return end
+  local guild=identity()
+  if guild==tag and owner==guid and me then return end
+  frame:UnregisterEvent("CHAT_MSG_ADDON")
+  pending,state,tag,owner,rates=nil,nil,guild,guid,{}
+  me=full(UnitName("player"))
+  if db.guild then
+    for _,s in pairs(db.guild) do clean(s) end
+    state=db.guild[guid]
+    if state and state.tag~=tag then db.guild[guid]=nil state=nil end
+    if state and state.on and me then
+      C_ChatInfo.RegisterAddonMessagePrefix(prefix)
+      frame:RegisterEvent("CHAT_MSG_ADDON")
+      if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) end
+      queue("Q",1)
+    end
+  end
+end
+function G.Info()
+  G.Sync()
+  return tag,me,state
+end
+function G.Save(options)
+  G.Sync()
+  if not tag or not me or not C_ChatInfo then return end
+  local db=ns.GetDB()
+  db.guild=db.guild or {}
+  state=state or {tag=tag,peers={},goals={},reset=ns.WeekEnd() or time()}
+  db.guild[owner]=state
+  local active=state.on
+  state.on=options~=nil
+  for i=1,5 do state[i]=options and options[i] or false end
+  if not state[1] then state.goals={} end
+  if not state[2] then state.search=nil end
+  if state.on then
+    C_ChatInfo.RegisterAddonMessagePrefix(prefix)
+    frame:RegisterEvent("CHAT_MSG_ADDON")
+    if not active and C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) end
+    queue(active and "S" or "Q",1)
+  elseif active then
+    frame:UnregisterEvent("CHAT_MSG_ADDON")
+    state.peers={}
+    queue("D",1)
+  end
+end
+
+local function parse(msg)
+  local k,goals,id,ttl,reason,help,drops=msg:match("^1:([QS]):([%d,]*):(%d+):(%d+):(%d+):([01]):([%d.,]*)$")
+  if not k then return end
+  id,ttl,reason=tonumber(id),tonumber(ttl),tonumber(reason)
+  if id==0 then
+    if ttl~=0 or reason~=0 then return end
+  elseif not catalog(id) or ttl<1 or ttl>7200 or reason<1 or reason>2 then return end
+  local p={goals={},drops={},help=help=="1",search=id~=0 and id or nil,reason=reason,
+    untilTime=time()+ttl,reset=ns.WeekEnd() or time()}
+  local count=0
+  if goals~="" then
+    for v in (goals..","):gmatch("(.-),") do
+      local n=tonumber(v)
+      count=count+1
+      if not catalog(n) or p.goals[n] or count>10 then return end
+      p.goals[n]=true
+    end
+  end
+  if drops~="" then
+    for v in (drops..","):gmatch("(.-),") do
+      local n,d,a=v:match("^(%d+)%.(%d+)%.(%d+)$")
+      if not n then n,d=v:match("^(%d+)%.(%d+)$") end
+      n,d,a=tonumber(n),tonumber(d),tonumber(a)
+      if not catalog(n) or p.drops[n] or d>math.floor(time()/86400) or (d+7)*86400<=time() or a and a>100000 then return end
+      p.drops[n]={day=d,n=a}
+    end
+  end
+  return p,k
+end
+local function receive(pre,msg,channel,sender)
+  if safe(pre)~=prefix or safe(channel)~="GUILD" or not safe(msg) or #msg>240 or not G.Current() then return end
+  local name=full(sender)
+  if not name or name==me or (msg~="1:D" and rates[name]==time()) then return end
+  if msg=="1:D" and not state.peers[name] then return end
+  if roster()[name]==nil then return end
+  if msg=="1:D" then rates[name]=time() state.peers[name]=nil refresh() return end
+  rates[name]=time()
+  local p,k=parse(msg)
+  if not p then return end
+  clean(state)
+  local count=0
+  for _ in pairs(state.peers) do count=count+1 end
+  if count>=200 and not state.peers[name] then return end
+  state.peers[name]=p
+  if k=="Q" then queue("S",math.random(2,12)) end
+  refresh()
+end
+function G.People()
+  if not G.Current() then return {},{} end
+  clean(state)
+  local online,peers=roster(),{}
+  for name,p in pairs(state.peers) do
+    if online[name]~=nil then peers[name]=p end
+  end
+  return peers,online
+end
+frame:RegisterEvent("PLAYER_LOGIN")
+frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+frame:SetScript("OnEvent",function(_,event,...)
+  if event=="CHAT_MSG_ADDON" then
+    receive(...)
+  elseif owner or (ns.GetDB() or {}).guild then
+    G.Sync()
+    refresh()
+  end
+end)
