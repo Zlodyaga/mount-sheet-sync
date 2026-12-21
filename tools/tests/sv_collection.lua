@@ -2,7 +2,7 @@
 MountSheetSyncDB = {
 	["access"] = {
 	},
-	["addonVersion"] = "3.1.0",
+	["addonVersion"] = "3.2.0",
 	["chars"] = {
 		["Мирна-Ревущий фьорд"] = {
 			["class"] = "Жрица",

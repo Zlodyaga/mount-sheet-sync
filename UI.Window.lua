@@ -135,11 +135,12 @@ local function ApplyChrome(view)
   S.listBox:SetPoint("TOPLEFT", 6, -top)
   S.listBox:SetPoint("BOTTOMRIGHT", -22, useSlider and SLIDER_ROOM + 6 or 6)
   S.summaryText:SetText(view.summary or "")
-  S.summaryText:SetShown(not view.attempts and not view.log)
+  S.summaryText:SetShown(not view.plan and not view.attempts and not view.log)
   S.focusText:SetText("")
   S.focusText:SetShown(view.grid and true or false)
   S.columnGlow:Hide()
   S.attemptsBar:SetShown(view.attempts and true or false)
+  S.planBar:SetShown(view.plan or false)
   S.hideBar:SetShown(view.remaining and true or false)
   if view.remaining then
     local skip = ns.HiddenKinds()
@@ -268,6 +269,9 @@ function UI.Refresh()
     local st = AttemptsState()
     key = table.concat({ "attempts", tostring(rows), st.sort, tostring(st.desc), st.kind, tostring(st.hideZero) }, "|")
     build = function() return AttemptsView(rows, #all) end
+  elseif TAB_KEYS[tab] == "plan" then
+    key = S.planView or "planning"
+    build = function() return S.planView or {plan=true, list={}} end
   elseif tab == TAB_DROPS then
     local rows = ns.GetDrops()
     local newest = rows and rows[1]
@@ -301,6 +305,7 @@ function UI.SelectTab(id)
   ns.GetDB().tab = TAB_KEYS[id]
   ns.Count("tab_" .. tostring(TAB_KEYS[id]))
   ShowTabState(id)
+  UI.StartPlan()
   S.shownList = nil
   S.listBox:ScrollToBegin()
   UI.Refresh()
@@ -396,6 +401,7 @@ local function CreateToolbar(inset)
   S.toolbar:SetPoint("RIGHT", -6, 0)
   S.toolbar:SetHeight(TOOLBAR_HEIGHT - 4)
 
+  UI.PlanButtons()
   S.summaryText = S.toolbar:CreateFontString(nil, "OVERLAY", "MSSFontBody")
   S.summaryText:SetPoint("LEFT", 4, 0)
   S.summaryText:SetJustifyH("LEFT")
@@ -710,6 +716,7 @@ local function CreateWindow()
   S.frame:SetScript("OnShow", function(self)
     SnapToPixels(self)
     self.ShowProgramState()
+    UI.StartPlan()
     UI.Refresh()
   end)
   local elapsedTotal = 0

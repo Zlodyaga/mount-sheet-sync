@@ -171,7 +171,7 @@ local function ClickRow(button, mouse)
   if not elem then
     return
   end
-  if IsControlKeyDown() then
+  if elem.plan or IsControlKeyDown() then
     if elem.route then
       ShowRoute(elem)
     end

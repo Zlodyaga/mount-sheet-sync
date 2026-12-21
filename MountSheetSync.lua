@@ -26,7 +26,7 @@ SavedVariables. Игра сохраняет файл
 
 local ADDON_NAME, ns = ...
 
-local VERSION = "3.1.0"
+local VERSION = "3.2.0"
 local DUPLICATE_WINDOW = 120          -- ENCOUNTER_END и BOSS_KILL об одном бое, сек
 
 local PREFIX = "|cff4fc3f7Mount Sheet Sync:|r "

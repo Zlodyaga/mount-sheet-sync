@@ -612,3 +612,5 @@ end
 
 -- нужны следующим файлам окна
 P.JournalView, P.RemainingView, P.AchievementsView, P.GridView, P.AttemptsState, P.AttemptsView = JournalView, RemainingView, AchievementsView, GridView, AttemptsState, AttemptsView
+
+P.PlanColumns, P.PlanPlace = Columns, WithPlace

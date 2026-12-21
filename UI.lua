@@ -52,8 +52,8 @@ local KIND_COLOR = {
 
 -- Вкладки по порядку; в db.tab хранится ключ.
 local TAB_LEFT, TAB_ACH, TAB_ATTEMPTS, TAB_LOG, TAB_DROPS = 1, 2, 3, 4, 5
-local TAB_KEYS = { "left", "ach", "attempts", "log", "drops" }
-local TAB_LABELS = { "tab_left", "tab_ach", "tab_attempts", "tab_log", "tab_drops" }
+local TAB_KEYS = { "left", "ach", "attempts", "log", "drops", "plan" }
+local TAB_LABELS = { "tab_left", "tab_ach", "tab_attempts", "tab_log", "tab_drops", "tab_plan" }
 local ALL_CHARS = {}      -- selectedChar: первая строка слева, «Все персонажи»
 local FILTER_KINDS = { "all", "raid", "dungeon", "world", "rare" }
 

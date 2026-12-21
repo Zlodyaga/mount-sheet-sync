@@ -2,6 +2,10 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.2.0
+- The Plan tab suggests a farming route for 15, 30, 60 or 120 minutes, or with no time limit. Choose the current character or all listed characters. Click a row for directions.
+- Estimates include travel, character changes and your recorded run times. Repeat attempts count towards the chance of obtaining each distinct mount. Targets with unknown times or chances appear separately. Works with or without the desktop program.
+
 ## 3.1.0
 - Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.
 - Switching to standalone mode now uses realm-specific character keys when importing farming exclusions.
