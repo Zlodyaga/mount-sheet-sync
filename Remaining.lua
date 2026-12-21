@@ -314,7 +314,8 @@ function ns.GetAllRemaining()
         name = tostring(ch.name or who.name or "?") .. (ch.unknown and " (?)" or ""),
         classFile = known and known.classFile or nil,
         current = ch == current,
-        r = ns.BuildRemaining(data, who, weekEnd, kills, ch),
+        r = ch.unknown and ch ~= current and {state="unknown"}
+          or ns.BuildRemaining(data, who, weekEnd, kills, ch),
       }
     end
   end

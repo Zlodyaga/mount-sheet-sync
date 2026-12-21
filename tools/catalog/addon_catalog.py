@@ -9,7 +9,7 @@ from lupa import lua51
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def snapshot():
+def snapshot(*events):
     with tempfile.TemporaryDirectory() as folder:
         exe = str(Path(folder) / "catalog.exe")
         win = os.name == "nt"
@@ -21,7 +21,7 @@ def snapshot():
         args += ["-resource:" + x + ",MountSheetSync." + x for x in ("catalog.json", "i18n.json", "sheet-i18n.json")]
         subprocess.run(args + sorted(p.name for p in (ROOT / "program").glob("*.cs")) +
                        [str(Path("../tools/cs_host/CatalogHost.cs"))], cwd=ROOT / "program", check=True)
-        raw = subprocess.check_output(([] if win else ["mono"]) + [exe, str(Path(folder) / "book.json")])
+        raw = subprocess.check_output(([] if win else ["mono"]) + [exe, str(Path(folder) / "book.json"), *events])
         lua = lua51.LuaRuntime()
         lua.execute(raw.decode("utf-8-sig"))
         return lua.globals().MountSheetSyncSheet

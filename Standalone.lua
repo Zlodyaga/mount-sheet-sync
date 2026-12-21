@@ -346,13 +346,12 @@ function ns.StartMode()
   state.importEdits = entering and not valid or nil
   state.active = true
   if valid and entering then
-    for _, ch in ipairs(source.chars) do
-      for key, c in pairs(db.chars or {}) do
-        if c.name == ch.name or key == ch.name then
-          local id = c.guid or key
-          state.off[id] = {}
-          for _, item in ipairs(ch.off or {}) do state.off[id][ns.AttemptKey(item)] = true end
-        end
+    for key, c in pairs(db.chars or {}) do
+      local ch = ns.Match.FindCharacter(source, c)
+      if ch then
+        local id = c.guid or key
+        state.off[id] = {}
+        for _, item in ipairs(ch.off or {}) do state.off[id][ns.AttemptKey(item)] = true end
       end
     end
   end

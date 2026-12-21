@@ -198,3 +198,5 @@ Rarity на один маунт — одна правка с наибольши�
 python tools/catalog/addon_catalog.py --write собирает CatalogHost через csc или mcs, затем обновляет Catalog.lua. Без --write проверяет совпадение. python tools/tests/test_addon_standalone.py проверяет вход без снимка, окно, журнал, статистику, коллекцию, фракции, планы, 3000 убийств за месяц, возврат программы через неделю, отложенное и массовое разрешение расхождений. Архивные снимки в addon_env запускаются в режиме program.
 
 test_addon_standalone.py также проверяет галочки состава, повторную инициализацию режима, общий счётчик скрытого персонажа, отключение автодобавления и защиту состава в режиме program.
+
+`python tools/tests/test_addon_parity.py` запускает автономный режим через addon_env и lupa. При наличии Framework64 csc в Windows или mcs и mono в Linux также сравнивает персонажа Example-Realm, items, off, mounts с n, had и rewards с настоящим SheetData.Build из временного LocalBook. Без компилятора выводит SKIP только для этой части.

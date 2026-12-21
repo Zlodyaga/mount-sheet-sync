@@ -310,7 +310,10 @@ local function DrawGrid(button, elem)
       mark:SetText("")
     end
     local killed = c and elem.killed and elem.killed[c.name]
-    if killed then
+    if c and c.unknown then
+      dot:SetSize(1, 1)
+      dot:SetColorTexture(0, 0, 0, 0)
+    elseif killed then
       if not mark then
         mark = button:CreateFontString(nil, "OVERLAY", "MSSFontHead")
         button.marks[slot] = mark

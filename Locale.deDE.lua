@@ -13,6 +13,7 @@ local T = ns.TRANSLATIONS
 T.deDE = {
   mode_title = "Modus (lädt die Oberfläche neu)",
   mode_auto = "Automatisch",
+  progress_unknown = "Fortschritt unbekannt. Melde dich nach dem Reset mit diesem Charakter an.",
   mode_local = "Ohne Programm",
   mode_program = "Mit Programm",
   compare_title = "Unterschiedliche Versuchszahlen",
