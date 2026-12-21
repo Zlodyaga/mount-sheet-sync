@@ -232,7 +232,7 @@ local function CreateSettings()
     codes[#codes + 1] = code
   end
   local height = math.max(500, 62 + #codes * 24 + 98 + 44 + 162)   -- справа до -498 (галочка «при входе в подземелье», 3.0.8)
-  settingsFrame = Skin.Window(SETTINGS_NAME, 620, height, "DIALOG")
+  settingsFrame = Skin.Window(SETTINGS_NAME, 620, height + 66, "DIALOG")
   settingsFrame:SetPoint("CENTER", 0, 60)
   local function title()
     settingsFrame.titleText:SetText(L.settings_title)
@@ -273,6 +273,23 @@ local function CreateSettings()
   end
 
   -- «Все персонажи»: вид сетки и строки, которые никто не фармит
+  Head("mode_title", COLUMN_LEFT, -height)
+  for i, mode in ipairs({"auto", "local", "program"}) do
+    local button = Skin.Check(settingsFrame, true)
+    button:SetPoint("TOPLEFT", 26 + (i-1)*195, -height-24)
+    button.mode = mode
+    Label(button.Text, "mode_" .. mode)
+    button:SetChecked((ns.GetDB().mode or "auto") == mode)
+    button:SetScript("OnClick", function()
+      if ns.GetDB().mode ~= mode then
+        ns.GetDB().mode = mode
+        ReloadUI()
+      else
+        button:SetChecked(true)
+      end
+    end)
+  end
+
   Head("settings_grid", COLUMN_RIGHT, -40)
   for i, choice in ipairs({ { "scroll", "settings_grid_scroll", "tip_grid_scroll" }, { "all", "settings_grid_all", "tip_grid_all" } }) do
     local b = Skin.Check(settingsFrame, true)

@@ -11,6 +11,8 @@ ns.LIST_WORDS = ns.LIST_WORDS or {}
 local T = ns.TRANSLATIONS
 
 T.ptBR = {
+  mode_title = "Modo (recarrega a interface)",
+  mode_auto = "Automático",
   mode_local = "Sem programa",
   mode_program = "Com programa",
   compare_counts = "(%d) %s\nSem programa %d / Com programa %d",

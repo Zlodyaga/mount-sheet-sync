@@ -185,7 +185,9 @@ local function FillBrokerTooltip(tooltip)
     end
   end
   local state = ns.ProgramState()
-  if state == "oldaddon" or state == "oldprogram" then
+  if ns.standalone then
+    tooltip:AddLine(ns.ModeText(), 0.6, 0.6, 0.6)
+  elseif state == "oldaddon" or state == "oldprogram" then
     tooltip:AddLine(L["window_" .. state], 0.6, 0.6, 0.6, true)
   elseif state ~= "online" then
     tooltip:AddLine(L.tip_offline_short, 0.6, 0.6, 0.6, true)

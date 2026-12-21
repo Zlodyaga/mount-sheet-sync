@@ -11,6 +11,8 @@ ns.LIST_WORDS = ns.LIST_WORDS or {}
 local T = ns.TRANSLATIONS
 
 T.enUS = {
+  mode_title = "Mode (reloads UI)",
+  mode_auto = "Auto",
   mode_local = "Standalone",
   mode_program = "Companion",
   compare_counts = "(%d) %s\nStandalone %d / Companion %d",

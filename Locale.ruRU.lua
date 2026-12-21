@@ -11,6 +11,8 @@ ns.LIST_WORDS = ns.LIST_WORDS or {}
 local T = ns.TRANSLATIONS
 
 T.ruRU = {
+  mode_title = "Режим (перезагрузка интерфейса)",
+  mode_auto = "Авто",
   mode_local = "Без программы",
   mode_program = "С программой",
   compare_counts = "(%d) %s\nБез программы %d / С программой %d",

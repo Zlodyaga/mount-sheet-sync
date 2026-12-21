@@ -166,6 +166,7 @@ function ns.ForgetCharacter(text)
   for _, key in ipairs(removed) do
     db.chars[key] = nil
   end
+  if #removed > 0 and ns.BuildStandalone then ns.BuildStandalone() end
   return removed
 end
 

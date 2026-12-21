@@ -186,7 +186,7 @@ local function CountNow(m, data, kills, known)
   local edits = type(db) == "table" and type(db.attemptEdits) == "table" and db.attemptEdits or nil
   local key = edits and ns.AttemptKey(m)
   local edit = key and edits[key]
-  if type(edit) == "table" and not data.standalone then
+  if type(edit) == "table" and (not data.standalone or data.importEdits) then
     -- правка ещё не в таблице: с seen (3.0.15) — её запись не в seen, без seen или у правки до 3.0.15 — не старше списка
     local pending
     -- запись правки старше 45 дней журнал уже удалил (Prune): в seen она не появится — снова по времени (ревью Codex)
@@ -604,6 +604,12 @@ function ns.GetDrops()
     return nil
   end
   local byId = {}
+  if data.standalone then
+    for _, m in ipairs(data.had) do
+      byId[m.id] = m
+      if ns.SIDE_TWINS[m.id] then byId[ns.SIDE_TWINS[m.id]] = m end
+    end
+  end
   for _, m in ipairs(data.mounts) do
     local p = type(m) == "table" and tonumber(m.p)
     if p and p > 0 and p < 1 and tonumber(m.id) then
