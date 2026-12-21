@@ -395,6 +395,7 @@ T.esES = {
   hist_best = "Mejor día",
   hist_long = "Racha más larga",
   hist_fast = "Menos intentos",
+  hist_try = "intento %d — %s",
   hist_time = "Tiempo de farmeo",
   hist_avg = "Por montura",
   hist_runs = "Recorridos medidos: %d",

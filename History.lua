@@ -49,6 +49,13 @@ local function bucket(db,t,key,name,week)
   return row(rows,key or name or "?",name or "?")
 end
 
+-- Time per mount compares only what was counted since the history began: older drops have no
+-- measured runs behind them (Runs.lua keeps a limited list), so they would make the time too short.
+local function timed(db,t,k,n)
+  local h=db.history
+  if h.start and t>=h.start then h[k]=(h[k] or 0)+n end
+end
+
 local kinds={world=true,raid=true,party=true,scenario=true,manual=true}
 function H.Kill(db,r)
   if kinds[r.kind] and not r.coin and tonumber(r.time) then
@@ -62,6 +69,7 @@ function H.Run(db,r,sign)
     local v=bucket(db,r.start,r.owner,r.char)
     v.runs=v.runs+sign
     v.secs=v.secs+sign*r.secs
+    timed(db,r.start,"secs",sign*r.secs)
   end
 end
 
@@ -70,15 +78,17 @@ function H.Drop(db,id,t,key,name)
   if old and tonumber(old.time) and old.time>0 then
     local v=bucket(db,old.time,old.owner,old.char)
     v.drops=v.drops-1
+    timed(db,old.time,"drops",-1)
   end
   local v=bucket(db,t,key,name)
   v.drops=v.drops+1
+  timed(db,t,"drops",1)
 end
 
 function H.Init(db)
   cache=nil
   if db.history then rotate(db.history) return end
-  db.history={since=time(),weeks={},total={}}
+  db.history={since=time(),start=time(),weeks={},total={}}
   rotate(db.history)
   for _,r in ipairs(db.kills) do H.Kill(db,r) end
   -- Old runs carry only a name. Resolve it only when unambiguous and
@@ -116,7 +126,8 @@ function H.Summary(week)
   local lang=ns.CurrentLanguage()
   if cache and cache.week==week and cache.lang==lang and now<cache.untilTime then return cache end
   local s={week=week,lang=lang,untilTime=now+60,chars={},kills=0,secs=0,runs=0,drops=0,
-    mounts={},current=0,recent=0,unknown=0,best=0,since=h.since}
+    mounts={},current=0,recent=0,unknown=0,best=0,since=h.since,
+    avg=(h.secs or 0)>0 and (h.drops or 0)>0 and h.secs/h.drops or nil}
   local rows,classes={},{}
   for _,c in pairs(db.chars or {}) do if c.guid then classes[c.guid]=c.classFile end end
   if not week then merge(rows,h.total) end

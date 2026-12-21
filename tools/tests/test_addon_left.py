@@ -772,7 +772,9 @@ if os.getenv("MSS_HISTORY_LAYOUT"):
         db.runs[#db.runs+1]={{start=time()-7*86400,char=name,secs=90+i*64}}
       end
     end
+    db.drops["69"].time=time()-8*86400
     n.History.Init(db)
+    db.history.secs,db.history.drops=12600,2
     n.UI.state.showHistory=true
     n.UI.Refresh(true)
     """)

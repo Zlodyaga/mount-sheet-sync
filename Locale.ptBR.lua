@@ -395,6 +395,7 @@ T.ptBR = {
   hist_best = "Melhor dia",
   hist_long = "Maior sequência",
   hist_fast = "Menos tentativas",
+  hist_try = "tentativa %d — %s",
   hist_time = "Tempo de farm",
   hist_avg = "Por montaria",
   hist_runs = "Incursões medidas: %d",

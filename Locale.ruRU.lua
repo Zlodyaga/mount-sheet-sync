@@ -395,6 +395,7 @@ T.ruRU = {
   hist_best = "Лучший день",
   hist_long = "Длинная серия",
   hist_fast = "Удачная попытка",
+  hist_try = "попытка %d — %s",
   hist_time = "Время фарма",
   hist_avg = "На маунта",
   hist_runs = "По %d заходам",

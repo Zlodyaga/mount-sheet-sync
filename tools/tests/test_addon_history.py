@@ -37,6 +37,16 @@ assert(H.Summary().secs==9000 and H.Summary().runs==1)
 N.DeleteRun(1,1)
 assert(H.Summary().secs==0 and H.Summary().runs==0)
 db.drops={}
+db.history=nil
+H.Init(db)
+H.Drop(db,1,db.history.start-10,"a","A")
+assert(H.Summary().drops==1 and not H.Summary().avg)
+H.Run(db,{start=time(),secs=1200,char="A",kills=1},1)
+assert(H.Summary().runs==1 and not H.Summary().avg)
+H.Drop(db,2,time(),"a","A")
+assert(H.Summary().avg==1200)
+db.history=nil
+H.Init(db)
 for i=1,2 do
   H.Drop(db,425,time(),"a","A")
   db.drops["425"]={time=time(),owner="a",char="A",n=500}

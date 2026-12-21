@@ -395,6 +395,7 @@ T.deDE = {
   hist_best = "Bester Tag",
   hist_long = "Längste Serie",
   hist_fast = "Wenigste Versuche",
+  hist_try = "Versuch %d — %s",
   hist_time = "Farmzeit",
   hist_avg = "Pro Reittier",
   hist_runs = "Gemessene Läufe: %d",

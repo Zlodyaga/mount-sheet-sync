@@ -26,7 +26,9 @@ function UI.DropTabs()
 end
 
 local function duration(s)
-  return string.format("%d:%02d:%02d",math.floor(s/3600),math.floor(s/60)%60,s%60)
+  local m=ns.RunMinutes(s)
+  if m<60 then return string.format(L.duration_m,m) end
+  return string.format(L.duration_hm,math.floor(m/60),m%60)
 end
 local function measured(s)
   if ns.CurrentLanguage()=="ruRU" and s.runs%10==1 and s.runs%100~=11 then
@@ -35,7 +37,7 @@ local function measured(s)
   return string.format(L.hist_runs,s.runs)
 end
 local function record(m)
-  return m and (m.n.." — "..m.name) or "—"
+  return m and string.format(L.hist_try,m.n,m.name) or "—"
 end
 local card={.14,.12,.19,.7}
 function UI.History()
@@ -43,21 +45,22 @@ function UI.History()
   local tabs=UI.DropTabs()
   local s=H.Summary()
   if H.Last() then
-    D.button(tabs,228,2,188,L.hist_last,function() UI.Weekly(false) end)
+    D.button(tabs,228,4,188,L.hist_last,function() UI.Weekly(false) end)
   end
-  D.text(tabs,422,6,398,string.format(L.hist_since,H.Date(s.since)).."   —   "..L.hist_unknown.."  "..s.unknown,"Dim",nil,"RIGHT")
+  D.text(tabs,422,6,398,string.format(L.hist_since,H.Date(s.since))..(s.unknown>0 and "   —   "..L.hist_unknown..": "..s.unknown or ""),"Dim",nil,"RIGHT")
   if #s.chars==0 then
-    D.text(f,344,270,468,L.hist_empty,"Dim",nil,"CENTER")
+    D.text(f,9,215,817,L.hist_empty,"Dim",nil,"CENTER")
+    return
   end
   local labels={L.hist_week,L.hist_month,L.hist_time,L.hist_avg}
   for i,v in ipairs({s.current,s.recent,s.runs>0 and duration(s.secs) or "—",
-      s.runs*s.drops>0 and duration(math.floor(s.secs/s.drops+.5)) or "—"}) do
+      s.avg and duration(s.avg) or "—"}) do
     local x=9+(i-1)*206
     D.fill(f,x,44,199,76,card)
     D.text(f,x,52,199,v,"Number",nil,"CENTER",30)
     D.text(f,x,88,199,labels[i],"Dim",nil,"CENTER")
   end
-  D.text(f,12,128,805,measured(s),"Small",nil,"RIGHT")
+  if s.runs>0 then D.text(f,421,126,199,measured(s),"Small",nil,"CENTER") end
   D.fill(f,324,158,1,286)
   for i,k in ipairs({"best","fast","long"}) do
     local y=163+(i-1)*90
@@ -117,17 +120,25 @@ function UI.Weekly(auto)
     {L.hist_drops,H.Mounts(s.drops,L)},
     {L.hist_kills,s.kills},
     {L.hist_chars,#s.chars},
-    {L.hist_time,s.runs>0 and duration(s.secs).." ("..measured(s)..")" or "—"},
-    {L.hist_fast,record(s.fast)},
-    {L.hist_long,record(s.long)}
+    {L.hist_time,s.runs>0 and duration(s.secs).." ("..measured(s)..")" or "—"}
   }
+  -- One drop is a line of its own; the luckiest and the longest are told apart only among several.
+  local mounts=s.mounts
+  if #mounts==1 then
+    items[1][2]=s.fast and record(s.fast) or mounts[1]
+    mounts={}
+  elseif s.fast and s.fast.n~=s.long.n then
+    items[5]={L.hist_fast,record(s.fast)}
+    items[6]={L.hist_long,record(s.long)}
+  end
   f.titleText:SetText(L.hist_report)
   local function close() f:Hide() end
   local function copy(names)
     D.reset(b)
+    f:SetHeight(354)
     local lines={"**"..L.hist_report.."**  "..dates}
     for _,v in ipairs(items) do lines[#lines+1]="- **"..v[1].."**  "..v[2] end
-    if #s.mounts>0 then lines[#lines+1]=table.concat(s.mounts,", ") end
+    if #mounts>0 then table.insert(lines,3,table.concat(mounts,", ")) end
     if names then
       local chars={}
       for i,r in ipairs(s.chars) do chars[i]=r.name end
@@ -152,15 +163,19 @@ function UI.Weekly(auto)
     D.text(b,26,y+8,174,v[1],"Dim")
     D.text(b,201,y+8,321,v[2],"Strong",i==1 and D.gold or nil,"RIGHT")
   end
-  if #s.mounts>0 then
+  local y=73+#items*37
+  if #mounts>0 then
     local rows={}
-    for i,name in ipairs(s.mounts) do
+    for i,name in ipairs(mounts) do
       rows[i]=function(parent) D.text(parent,0,0,504,name,"Gold",nil,"CENTER") end
     end
-    D.list(b,"weeklyDrops",20,286,510,19,19,rows)
+    local h=math.min(5,#mounts)*21
+    D.list(b,"weeklyDrops",20,y+6,510,h,21,rows)
+    y=y+h+6
   end
-  f.copy=D.button(b,16,309,245,L.hist_copy,function() copy(false) end,"main")
-  D.button(b,399,309,134,L.hist_close,close)
+  f:SetHeight(y+56)
+  f.copy=D.button(b,16,y+14,245,L.hist_copy,function() copy(false) end,"main")
+  D.button(b,399,y+14,134,L.hist_close,close)
   f:Show()
   ns.GetDB().history.shown=w
 end

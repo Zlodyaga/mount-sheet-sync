@@ -395,6 +395,7 @@ T.frFR = {
   hist_best = "Meilleur jour",
   hist_long = "Plus longue série",
   hist_fast = "Minimum d’essais",
+  hist_try = "tentative %d — %s",
   hist_time = "Temps de farm",
   hist_avg = "Par monture",
   hist_runs = "Parcours mesurés : %d",

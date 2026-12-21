@@ -398,6 +398,7 @@ T.enUS = {
   hist_best = "Best day",
   hist_long = "Longest streak",
   hist_fast = "Fewest attempts",
+  hist_try = "attempt %d — %s",
   hist_time = "Farming time",
   hist_avg = "Per mount",
   hist_runs = "Runs measured: %d",
