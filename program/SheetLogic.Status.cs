@@ -71,7 +71,7 @@ namespace MountSheetSync
             foreach (object o in J.Arr(J.Get(req, "chars")))
             {
                 Dictionary<string, object> c = J.Obj(o) ?? new Dictionary<string, object>();
-                HashSet<string> keys = CharacterKeys(c);
+                HashSet<string> keys = PreferredOwners(CharacterKeys(c), order.Select(k => Norm(chars[k]["name"])));
                 List<object> sheets = new List<object>();
                 bool found = false;
                 foreach (string k in order)

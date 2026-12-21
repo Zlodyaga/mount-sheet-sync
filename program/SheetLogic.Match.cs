@@ -238,6 +238,7 @@ namespace MountSheetSync
             object[] header = data[0];
             int cBoss = FindCol(header, "босс", 4);
             int cMount = FindCol(header, "маунт", 3);
+            charKeys = PreferredOwners(charKeys, header.Select(v => Norm(StripNote(v))));
             int cChar = -1;
             for (int i = 0; i < header.Length; i++)
             {
@@ -449,11 +450,23 @@ namespace MountSheetSync
             return names;
         }
 
+        // Полное имя имеет приоритет только среди доступных владельцев.
+        sealed class OwnerNames : HashSet<string>
+        {
+            public readonly HashSet<string> Full = new HashSet<string>();
+        }
+
+        static HashSet<string> PreferredOwners(HashSet<string> keys, IEnumerable<string> owners)
+        {
+            OwnerNames names = keys as OwnerNames;
+            return names != null && names.Full.Overlaps(owners) ? names.Full : keys;
+        }
+
         public static HashSet<string> CharacterKeys(Dictionary<string, object> kill)
         {
             string name = JsString(J.Get(kill, "char")).Trim();
             string realm = JsString(J.Get(kill, "realm")).Trim();
-            HashSet<string> keys = new HashSet<string>();
+            OwnerNames keys = new OwnerNames();
             Action<string> add = delegate(string v)
             {
                 string n = Norm(v);
@@ -462,17 +475,22 @@ namespace MountSheetSync
                     keys.Add(n);
                 }
             };
-            add(name);
             if (name.Length > 0 && realm.Length > 0)
             {
                 add(name + "-" + realm);
                 add(name + "-" + Spaces.Replace(realm, ""));
             }
+            keys.Full.UnionWith(keys);
+            add(name);
             foreach (KeyValuePair<string, string> kv in CharacterAliases)
             {
                 if (keys.Contains(Norm(kv.Key)))
                 {
                     add(kv.Value);
+                    if (keys.Full.Contains(Norm(kv.Key)))
+                    {
+                        keys.Full.Add(Norm(kv.Value));
+                    }
                 }
             }
             return keys;

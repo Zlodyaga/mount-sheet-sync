@@ -333,15 +333,32 @@ local whoCache = setmetatable({}, { __mode = "k" })
 local function RecordBy(ch, rec)
   local keys = type(ch.keys) == "table" and ch.keys or {}
   local who = whoCache[rec]
-  if not who then
-    who = { [Norm(rec.char)] = true }
-    if rec.realm then
-      who[Norm(tostring(rec.char) .. "-" .. tostring(rec.realm))] = true
+  local data = MountSheetSyncSheet
+  if not who or who.data ~= data then
+    who = { data = data, names = {} }
+    -- Проверяем весь список, даже если тёзка исключил этого маунта.
+    if rec.realm and type(data) == "table" and type(data.chars) == "table" then
+      local prefix = tostring(rec.char) .. "-"
+      local realm = tostring(rec.realm)
+      local full = Norm(prefix .. realm)
+      local compact = Norm(prefix .. realm:gsub(" ", ""))
+      for _, owner in ipairs(data.chars) do
+        if type(owner) == "table" and type(owner.keys) == "table" then
+          for _, key in ipairs(owner.keys) do
+            if key == full or key == compact then
+              who.names[key] = true
+            end
+          end
+        end
+      end
+    end
+    if not next(who.names) then
+      who.names[Norm(rec.char)] = true
     end
     whoCache[rec] = who
   end
   for _, k in ipairs(keys) do
-    if who[k] then
+    if who.names[k] then
       return true
     end
   end
