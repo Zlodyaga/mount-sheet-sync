@@ -72,7 +72,7 @@ def font_faces():
     return "\n".join(css)
 
 
-def main(layouts=os.path.join(ROOT, "tools"), out=OUT, fix_text=None, names=None):
+def main(layouts=os.path.join(ROOT, "tools"), out=OUT, fix_text=None, names=None, icons_enabled=True):
     """layouts — folder with layout_*.json; fix_text — applied to the layout's JSON text (english.py: Latin names);
     names — the test's Russian > English names (english.py), so the icons find the fixture's own mount wording."""
     os.makedirs(out, exist_ok=True)
@@ -81,7 +81,7 @@ def main(layouts=os.path.join(ROOT, "tools"), out=OUT, fix_text=None, names=None
         text = open(os.path.join(layouts, layout_file), encoding="utf-8").read()
         texts[layout_file] = fix_text(text) if fix_text else text
     import icons   # real mount icons (game art: downloaded into tools/screens/.cache, not kept in the repository)
-    icon_uris = icons.for_layouts(texts.values(), names)
+    icon_uris = icons.for_layouts(texts.values(), names) if icons_enabled else {}
     print("icons:", len(icon_uris))
     masks = {}
     for path in glob.glob(os.path.join(MEDIA, "*.tga")):

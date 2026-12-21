@@ -568,6 +568,95 @@ win.ShowProgramState()   # the pictures show a running program: the quiet bottom
 tabs[0].MockClick(tabs[0]); g.RunTimers()
 dump_layout(win, OUT_LAYOUT)
 LAYOUT_DIR = os.path.dirname(os.path.abspath(OUT_LAYOUT))
+if os.getenv("MSS_GROUP_LAYOUT"):
+    # Run separately for each locale, using the same fixture window and export path.
+    def picture(key):
+        dump_layout(win, os.path.join(LAYOUT_DIR, key + ".json"))
+
+    L.execute("""
+    local n=MSS_NS
+    local instance,average=n.ItemInstance,n.RunAverage
+    local ids,nextId={},9000
+    n.ItemInstance=function(item)
+      item.p=item.p or 0.01
+      if not item.place then return instance(item) end
+      if not ids[item.place] then nextId=nextId+1 ids[item.place]=nextId end
+      return ids[item.place]
+    end
+    n.RunAverage=function() return 300,4 end
+    n.UI.SelectTab(6)
+    for i=1,100 do RunTimers() end
+    assert(n.UI.state.planView)
+    n.ItemInstance,n.RunAverage=instance,average
+    """)
+    picture("plan")
+    g.de = SCREEN_LANG == "deDE"
+    L.execute("""
+    local n=MSS_NS
+    ui=n.UI
+    l=ui.private.L
+    function press(label)
+      for _,b in ipairs(ALL_REGIONS) do
+        if b._type=="Button" and b:IsShown() and b:GetText()==label then b:GetScript("OnClick")() return end
+      end
+      error(label)
+    end
+    local goals={}
+    local function goal(section,id,title,mount)
+      table.insert(goals,{section=section,key=id,map=123,m={id=id,boss=title,mount=mount,ach=section==1 and 1}})
+    end
+    goal(1,117,de and "Ruhm des Schlachtzüglers" or "Слава рейдеру Полночи",de and "Zwielichtiger Verteidiger" or "Сумрачный броненосец")
+    goal(1,118,de and "Ruhm des Helden" or "Слава герою",de and "Roter Protodrache" or "Красный протодракон")
+    goal(2,119,"Dimensius",de and "Sternenverschlinger" or "Пожиратель звёзд")
+    goal(2,120,"Ulgrax",de and "Blutgebundener Schrecken" or "Доисторический доброзмей")
+    goal(3,121,de and "Sha des Zorns" or "Ша Злости",de and "Himmlische Wolkenschlange" or "Небесный облачный змей")
+    n.GroupGoals=function() return goals end
+    GetAchievementNumCriteria=function() return 9 end
+    GetAchievementCriteriaInfo=function(_,i) return nil,nil,i<=5 end
+    local titles=de and {"Alle Erfolge","Ruhm 5/9","Ruhige Runde","Noch zwei Erfolge"} or
+        {"Все ачивки","Слава рейдеру 5/9","Без спешки","Добиваем 2 ачивки"}
+    local names={"Torvin","Kaelia","Ellin","Eltara"}
+    C_LFGList={GetAvailableCategories=function() return {1} end,GetAvailableActivities=function() return {1} end,
+      GetActivityInfoTable=function() return {mapID=123,maxNumPlayers=30} end,Search=function() end,
+      GetFilteredSearchResults=function() return 4,{1,2,3,4} end,
+      GetSearchResultInfo=function(i) return {name=titles[i],leaderName=names[i],activityIDs={1},
+        numMembers=26-i*4,age=i*i*120,isDelisted=false} end,
+      GetApplicationInfo=function(i) return i,i==1 and "applied" or "none" end}
+    ui.SelectTab(7)
+    press(l.gr_refresh)
+    Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    ui.Refresh()
+    """)
+    picture("all")
+    L.execute("""
+    UnitName=function() return de and "Eira" or "Эйра" end
+    UnitGUID=function() return "EiraGUID" end
+    GetNormalizedRealmName=function() return "Fjord" end
+    IsInGuild=function() return true end
+    GetGuildInfo=function() return "Aurora" end
+    C_ChatInfo={RegisterAddonMessagePrefix=function() end,SendAddonMessage=function() end}
+    GetNumGuildMembers=function() return 4 end
+    GetGuildRosterInfo=function(i)
+      return ({"Torvin","Kaelia","Ellin","Eltara"})[i],nil,nil,nil,nil,nil,nil,nil,i~=3,nil,({"MAGE","DRUID","DRUID","MAGE"})[i]
+    end
+    for _,b in ipairs(ALL_REGIONS) do
+      if b._type=="Button" and b._parent==ui.state.group and b._points[1].x==121 then b:GetScript("OnClick")() break end
+    end
+    """)
+    picture("consent")
+    L.execute("""
+    MSS_NS.Guild.Save({true,true,true,true})
+    local s=MSS_NS.Guild.Current()
+    s.goals[117]=true
+    for i,name in ipairs({"Torvin","Kaelia","Ellin","Eltara"}) do
+      s.peers[name.."-Fjord"]={reset=time()+3600,untilTime=time()+2880,reason=2,search=i==1 and 117,
+        goals=i<4 and {[117]=true} or {},help=i==4,drops=i==4 and {[117]={day=math.floor(time()/86400),n=42}} or {}}
+    end
+    C_MountJournal.GetMountInfoByID=function() return de and "Onyxdrache" or "Ониксовый дракон" end
+    ui.Refresh()
+    """)
+    picture("guild")
+    sys.exit(0)
 click_all()
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_all.json"))
 eira_row = pool(CHAR)[1]

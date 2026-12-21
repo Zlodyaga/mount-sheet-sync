@@ -259,7 +259,7 @@ function UI.Refresh()
     S.urlBox:Hide()
     return UI.Group(sel,all)
   end
-  if S.group then S.group:Hide() S.listBox:Show() end
+  if S.group and S.group:IsShown() then S.group:Hide() S.listBox:Show() S.frame.ShowProgramState() end
   local key, build
   if tab == TAB_LEFT and showAll then
     local rows = ns.GetSummary()
@@ -619,6 +619,7 @@ local function CreateWindow()
   end
   ShowTabState(selected)
 
+  P.GroupList=CreateList
   S.groupParent=inset
   CreateToolbar(inset)
 
@@ -697,7 +698,22 @@ local function CreateWindow()
   hover:SetPoint("TOPLEFT", hint, "TOPLEFT", 0, 2)
   hover:SetPoint("BOTTOMRIGHT", hint, "BOTTOMRIGHT", 0, -2)
   hover:EnableMouse(true)
+  local footer=CreateFrame("Button",nil,S.frame)
+  footer:SetAllPoints(hint)
+  footer:Hide()
+  function P.GroupFooter(text,fn)
+    hint:SetFontObject(MSSFontSmall)
+    hint:ClearAllPoints()
+    hint:SetPoint("LEFT",syncButton,"RIGHT",10,0)
+    hint:SetPoint("RIGHT",gear,"LEFT",-10,0)
+    hint:SetText(text)
+    hover:Hide()
+    warn:Hide()
+    footer:SetScript("OnClick",fn)
+    footer:SetShown(fn~=nil)
+  end
   local function ShowProgramState()
+    footer:Hide()
     local state = ns.ProgramState()
     local online = ns.standalone or state == "online"
     hint:SetFontObject(online and MSSFontSmall or MSSFontWarn)

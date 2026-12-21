@@ -95,6 +95,18 @@ function Skin.Panel(parent)
 end
 
 -- Кнопка: красная с золотой рамкой.
+function Skin.Secondary(parent,width,height)
+  local b=CreateFrame("Button",nil,parent)
+  b:SetSize(width,height)
+  Fill(b,"Round3",COLOR.line,0,0)
+  Fill(b,"Round3",COLOR.raised,1,1)
+  Hover(b,"Round3")
+  local label=b:CreateFontString(nil,"OVERLAY","MSSFontStrong")
+  label:SetPoint("CENTER")
+  b:SetFontString(label)
+  return b
+end
+
 function Skin.Button(parent, width, height)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(width, height)

@@ -45,20 +45,8 @@ function ns.BossHintLines(name, maxLines, kind, npc)
       local tail = h.have and ("|cff8cff8c" .. L.boss_hint_have .. "|r")
         or n > 0 and string.format(L.boss_hint, n, ns.FormatChance(n, h.p)) or L.boss_hint_none
       lines[#lines + 1] = ICON .. mount .. " — " .. tail
-      if h.id and ns.Guild and ns.Guild.Current() then
-        for _,c in ipairs(ns.GetAllRemaining()) do
-          if c.current then
-            for _,v in ipairs(ns.GroupGoals(c)) do
-              if v.m.id==h.id then
-                local n=0
-                for _,p in pairs(ns.Guild.People()) do if p.search==h.id then n=n+1 end end
-                if n>0 then lines[#lines+1]=string.format(L.gg_hint,n) end
-                break
-              end
-            end
-          end
-        end
-      end
+      local seeking=h.id and ns.Guild and ns.Guild.SearchCount(h.id) or 0
+      if seeking>0 then lines[#lines+1]=string.format(L.gg_hint,seeking) end
     end
   end
   if left > 0 then

@@ -23,17 +23,22 @@ local function identity()
   if realm then return name.."-"..realm end
 end
 local function roster()
-  local members={}
+  local members,classes={},{}
   for i=1,safe(GetNumGuildMembers()) or 0 do
-    local name,_,_,_,_,_,_,_,online=GetGuildRosterInfo(i)
+    local name,_,_,_,_,_,_,_,online,_,class=GetGuildRosterInfo(i)
     name=full(name)
-    if name and name~=me then members[name]=safe(online) or false end
+    if name and name~=me then classes[name]=safe(class) members[name]=safe(online) or false end
   end
-  return members
+  return members,classes
 end
 local function clean(s)
   local now=time()
-  if now>=s.reset then s.goals={} s.reset=ns.WeekEnd() or now end
+  if now>=s.reset then s.reset=ns.WeekEnd() or now end
+  if C_MountJournal and C_MountJournal.GetMountInfoByID then
+    for id in pairs(s.goals) do
+      if safe(select(11,C_MountJournal.GetMountInfoByID(id))) then s.goals[id]=nil end
+    end
+  end
   if (s.untilTime or 0)<=now then s.search=nil end
   for name,p in pairs(s.peers) do
     if p.reset<=now then p.goals={} p.help=nil end
@@ -112,6 +117,13 @@ local function refresh()
   local ui=ns.UI
   if ui and ui.state.group and ui.state.group:IsShown() and ui.state.frame:IsShown() then ui.RequestRefresh() end
 end
+local waiting,scheduled
+local function request()
+  waiting=true
+  if C_GuildInfo and C_GuildInfo.GuildRoster then
+    pcall(C_GuildInfo.GuildRoster)
+  end
+end
 function G.Sync()
   local db=ns.GetDB()
   if not db or not GetGuildInfo or not UnitGUID then return end
@@ -120,17 +132,19 @@ function G.Sync()
   local guild=identity()
   if guild==tag and owner==guid and me then return end
   frame:UnregisterEvent("CHAT_MSG_ADDON")
+  waiting=false
   pending,state,tag,owner,rates=nil,nil,guild,guid,{}
   me=full(UnitName("player"))
+  if not tag then return end
   if db.guild then
     for _,s in pairs(db.guild) do clean(s) end
     state=db.guild[guid]
     if state and state.tag~=tag then db.guild[guid]=nil state=nil end
+    if state and state.on and not (state[1] or state[2] or state[3] or state[4]) then state.on=false end
     if state and state.on and me then
       C_ChatInfo.RegisterAddonMessagePrefix(prefix)
       frame:RegisterEvent("CHAT_MSG_ADDON")
-      if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) end
-      queue("Q",1)
+      request()
     end
   end
 end
@@ -139,6 +153,7 @@ function G.Info()
   return tag,me,state
 end
 function G.Save(options)
+  if options and not (options[1] or options[2] or options[3] or options[4]) then return false end
   G.Sync()
   if not tag or not me or not C_ChatInfo then return end
   local db=ns.GetDB()
@@ -148,14 +163,15 @@ function G.Save(options)
   local active=state.on
   state.on=options~=nil
   for i=1,5 do state[i]=options and options[i] or false end
+  state[5]=state[4] and state[5]
   if not state[1] then state.goals={} end
   if not state[2] then state.search=nil end
   if state.on then
     C_ChatInfo.RegisterAddonMessagePrefix(prefix)
     frame:RegisterEvent("CHAT_MSG_ADDON")
-    if not active and C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) end
-    queue(active and "S" or "Q",1)
+    if active then queue("S",1) else request() end
   elseif active then
+    waiting=false
     frame:UnregisterEvent("CHAT_MSG_ADDON")
     state.peers={}
     queue("D",1)
@@ -212,12 +228,42 @@ end
 function G.People()
   if not G.Current() then return {},{} end
   clean(state)
-  local online,peers=roster(),{}
+  local online,classes=roster()
+  local peers={}
   for name,p in pairs(state.peers) do
-    if online[name]~=nil then peers[name]=p end
+    if online[name] then peers[name]=p
+    elseif online[name]==false then peers[name]={goals=p.goals,help=p.help,drops=p.drops} end
   end
-  return peers,online
+  return peers,online,classes
 end
+function G.Count(id,peers,searchOnly)
+  local n=0
+  for _,p in pairs(peers or G.People()) do
+    if p.search==id or not searchOnly and p.goals[id] then n=n+1 end
+  end
+  return n
+end
+local expires,eligible=0,{}
+function G.SearchCount(id)
+  if not G.Current() then return 0 end
+  for _,p in pairs(state.peers) do
+    if p.search==id and p.untilTime>time() then
+      local n=G.Count(id,nil,true)
+      if n==0 then return 0 end
+      if time()>=expires then
+        expires,eligible=time()+5,{}
+        for _,c in ipairs(ns.GetAllRemaining()) do
+          if c.current then
+            for _,v in ipairs(ns.GroupGoals(c)) do eligible[v.m.id]=true end
+          end
+        end
+      end
+      return eligible[id] and n or 0
+    end
+  end
+  return 0
+end
+frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PLAYER_GUILD_UPDATE")
 frame:SetScript("OnEvent",function(_,event,...)
@@ -225,6 +271,15 @@ frame:SetScript("OnEvent",function(_,event,...)
     receive(...)
   elseif owner or (ns.GetDB() or {}).guild then
     G.Sync()
-    refresh()
+    if event=="GUILD_ROSTER_UPDATE" then
+      if waiting and G.Current() and (safe(GetNumGuildMembers()) or 0)>0 then
+        waiting=false
+        queue("Q",1)
+      end
+      if not scheduled then
+        scheduled=true
+        C_Timer.After(1,function() scheduled=false refresh() end)
+      end
+    else refresh() end
   end
 end)

@@ -206,3 +206,5 @@ test_addon_standalone.py также проверяет галочки соста
 test_addon_group.py — открытие вкладки, карта, сложность, секретные поля и экранирование.
 
 test_addon_guild.py — две среды Lua с передачей пакетов через CHAT_MSG_ADDON, разрешения, повторы, бой, лимиты, сроки, удаление, повторная загрузка модуля и смена гильдии. test_addon_left.py проверяет точный порядок семи вкладок. Ручные проверки — docs/ingame-check-3.2.0.md.
+
+В test_addon_guild.py и test_addon_group.py проверяются задержка состава, разрешения, цели, поиск, кеш, обновления и запрет по сборке. Для снимков запустить test_addon_left.py - <каталог>/left.json с MSS_GROUP_LAYOUT=1 (для немецкого также MSS_SCREEN_LANG=deDE). В отдельном режиме dump_layout пишет all.json, guild.json, consent.json и plan.json. Для render.main задать render.SCREENS парами имён PNG и JSON. Без кеша значков можно указать icons_enabled=False.

@@ -2,8 +2,7 @@ local addon,ns=...
 local UI=ns.UI
 local S,P=UI.state,UI.private
 local L=P.L
-local selected,guild,page,results,query,blocked=nil,false,0,{}
-local resultPage=0
+local selected,guild,results,query,blocked=nil,false,{}
 local function public(v)
   if not (issecretvalue and issecretvalue(v)) then return v end
 end
@@ -102,89 +101,207 @@ local function finder()
   if PVEFrame and PVEFrame:IsShown() then return end
   pcall(PVEFrame_ToggleFrame,"GroupFinderFrame")
 end
-local function action(fn,...)
+local activeAction,updated
+local counts={}
+local function action(key,fn,...)
+  local _,build=GetBuildInfo()
+  if (ns.GetDB().groupBlocked or {})[key]==build then
+    blocked=true
+    if key=="Search" then query=nil end
+    return finder()
+  end
+  activeAction=key
   blocked=false
   local ok,value=pcall(fn,...)
-  if not ok or blocked or public(value)==false then query=nil blocked=true finder() end
+  activeAction=nil
+  if not ok or blocked or public(value)==false then
+    if key=="Search" then query=nil end
+    finder()
+  end
 end
-local function event(_,e,name)
+local function event(_,e,name,what)
   if e:find("^ADDON_") then
-    if public(name)==addon then blocked=true UI.RequestRefresh() end
-  elseif query and not guild then
+    if public(name)~=addon then return end
+    local key=activeAction
+    if not key and type(public(what))=="string" then
+      key=what:match("ApplyToGroup") or what:match("Search")
+    end
+    if key then
+      if not activeAction then finder() end
+      local db=ns.GetDB()
+      db.groupBlocked=db.groupBlocked or {}
+      db.groupBlocked[key]=select(2,GetBuildInfo())
+      blocked=true
+      UI.RequestRefresh()
+    end
+  elseif query then
     if e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" then
       local ok,_,list=pcall(C_LFGList.GetFilteredSearchResults)
       results=ok and public(list) or {}
+      updated=time()
     elseif e=="LFG_LIST_SEARCH_FAILED" then results={} query=nil blocked=true end
     UI.RequestRefresh()
   end
 end
 
-local pool,used={},0
-local function draw(x,y,w,text,fn,active)
-  used=used+1
-  local b=pool[used] or P.Skin.Chip(S.group,22)
-  pool[used]=b
-  b:ClearAllPoints()
-  b:SetPoint("TOPLEFT",x,-y)
-  b:SetWidth(w)
-  b:SetText(text)
-  b.label:SetWidth(w-6)
-  b.label:SetWordWrap(false)
-  P.Skin.ChipState(b,active or false)
-  b.line:SetShown(fn~=nil)
-  b.fill:SetShown(fn~=nil)
-  if not fn then b.label:SetTextColor(1,0.82,0.42) end
+-- Each recycled ScrollBox row owns its regions, as does the static header.
+local skin=P.Skin
+local D={gold={1,.82,.29},purple={.79,.61,1},green={.36,.91,.53}}
+local function reset(parent)
+  local pool=parent._groupWidgets or {}
+  parent._groupWidgets=pool
+  for _,list in pairs(pool) do
+    for _,v in ipairs(list) do v:Hide() end
+    list.used=0
+  end
+end
+local function widget(f,key,x,y,make)
+  local pool=f._groupWidgets
+  local list=pool[key] or {used=0}
+  pool[key]=list
+  list.used=list.used+1
+  local v=list[list.used] or make(f)
+  list[list.used]=v
+  v:ClearAllPoints()
+  v:SetPoint("TOPLEFT",f,"TOPLEFT",x,-y)
+  v:Show()
+  return v
+end
+function D.text(f,x,y,w,str,font,color,align,h)
+  font="MSSFont"..(font or "Name")
+  local v=widget(f,font..tostring(color),x,y,function(p) return p:CreateFontString(nil,"OVERLAY",font) end)
+  v:SetSize(w,h or 18)
+  v:SetJustifyH(align or "LEFT")
+  v:SetWordWrap(false)
+  str=tostring(str)
+  v:SetText(str)
+  if font=="MSSFontTitle" or font=="MSSFontBold" or font=="MSSFontStrong" then
+    -- Keep whole words in long localized objective names.
+    while v:GetStringWidth()>w do
+      local prefix=str:match("^(.*)%s+%S+$")
+      if not prefix then break end
+      str=prefix.."…"
+      v:SetText(str)
+    end
+  end
+  if color then v:SetTextColor(unpack(color)) end
+  return v
+end
+function D.fill(f,x,y,w,h,color,tex)
+  local v=widget(f,tex and "icon" or "fill",x,y,function(p) return p:CreateTexture(nil,"BACKGROUND") end)
+  v:SetSize(w,h)
+  if tex then v:SetTexture(tex) v:SetVertexColor(1,1,1) else v:SetColorTexture(unpack(color or skin.COLOR.line)) end
+  return v
+end
+function D.button(f,x,y,w,str,fn,style)
+  local b=widget(f,style or "secondary",x,y,function(p)
+    if style=="tab" then return CreateFrame("Button",nil,p) end
+    if style=="sent" then return skin.Chip(p,22) end
+    return (style=="main" and skin.Button or skin.Secondary)(p,w,24)
+  end)
+  b:SetSize(w,style=="tab" and 30 or 24)
+  if style=="tab" then D.text(f,x,y+6,w,str,"Strong",(guild==(str==L.gr_guild)) and D.gold or skin.COLOR.control,"CENTER")
+  else b:SetText(str) end
+  if style=="sent" then skin.ChipState(b,true) end
   b:SetScript("OnClick",fn)
   b:EnableMouse(fn~=nil)
-  b:Show()
+  return b
 end
-
-local function listings(t)
+function D.check(f,x,y,str,on,fn)
+  local b=widget(f,"check",x,y,skin.Check)
+  b.Text:SetText(str)
+  b:SetChecked(on or false)
+  b:EnableMouse(fn~=nil)
+  b:SetAlpha(fn and 1 or .45)
+  b.Text:SetTextColor(unpack(fn and skin.COLOR.text or skin.COLOR.control))
+  b:SetScript("OnClick",fn)
+  return b
+end
+function D.list(f,key,x,y,w,h,extent,rows)
+  local holder=widget(f,key,x,y,function(p)
+    local frame=CreateFrame("Frame",nil,p)
+    frame.box=P.GroupList(frame,extent,function(row,paint)
+      reset(row)
+      row:SetHeight(extent)
+      row:SetScript("OnClick",nil)
+      paint(row)
+    end)
+    frame.box:SetAllPoints()
+    return frame
+  end)
+  holder:SetSize(w,h)
+  holder.box:SetDataProvider(CreateDataProvider(rows),ScrollBoxConstants.RetainScrollPosition)
+end
+function D.empty(f,str)
+  D.text(f,294,218,530,str,"Dim",nil,"CENTER")
+end
+local function listings(f,t)
   local a=C_LFGList
   local ok,cat,id,capacity=pcall(ns.Activity,t)
-  if blocked or not ok or not cat then
-    draw(295,94,510,blocked and L.gr_blocked or L.gr_none)
-    draw(295,122,200,L.gr_open,finder)
+  if not ok or not cat then
+    D.empty(f,L.gr_none)
+    D.button(f,683,54,130,L.gr_open,finder,"main")
     return
   end
-  draw(295,94,180,L.gr_refresh,function()
-    results,query,resultPage={},id,0
-    action(a.Search,cat,0,0,nil,false,nil,{id})
+  D.button(f,588,54,105,L.gr_refresh,function()
+    results,query,updated={},id,nil
+    action("Search",a.Search,cat,0,0,nil,false,nil,{id})
     UI.Refresh()
-  end)
-  draw(485,94,200,L.gr_create,finder)
-  draw(295,122,510,L.gr_head)
-  local y,count=150,0
-  if query==id then
+  end,"main")
+  D.button(f,701,54,125,L.gr_create,finder,"main")
+  for i,key in ipairs({"gr_head","gr_leader","gr_size","gr_age"}) do
+    D.text(f,({303,507,595,655})[i],105,({200,86,58,66})[i],L[key],"Bold",skin.COLOR.control)
+  end
+  D.fill(f,296,126,530,1)
+  local rows={}
+  if query==id and updated then
     for _,rid in ipairs(results) do
       local ok,v=false,nil
       if public(rid) then ok,v=pcall(a.GetSearchResultInfo,rid) end
       v=ok and public(v)
       if v and public(v.isDelisted)==false and contains(v.activityIDs,id) then
-        count=count+1
-        if count>resultPage*8 and count<=resultPage*8+8 then
-          local _,_,status,pending=pcall(a.GetApplicationInfo,rid)
-          local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
-          local sent=unknown or status~="none" or public(pending)
-          draw(295,y,160,P.Safe(public(v.name) or "-"))
-          draw(457,y,120,P.Safe(public(v.leaderName) or "-"))
+        local stripe=#rows%2==1
+        local _,_,status,pending=pcall(a.GetApplicationInfo,rid)
+        local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
+        local sent=unknown or status~="none" or public(pending)
+        local function join()
+          local ok,_,tank,heal,damage=pcall(GetLFGRoles)
+          if not ok or not (public(tank) or public(heal) or public(damage)) then return finder() end
+          action("ApplyToGroup",a.ApplyToGroup,rid,public(tank) or false,public(heal) or false,public(damage) or false)
+        end
+        rows[#rows+1]=function(row)
+          if stripe then D.fill(row,0,0,517,34,skin.COLOR.window) end
+          D.text(row,7,8,198,P.Safe(public(v.name) or "-"))
+          D.text(row,211,8,84,P.Safe(public(v.leaderName) or "-"),"Small")
           local size=public(v.numMembers)
-          draw(579,y,44,size and (size..(capacity and capacity>0 and "/"..capacity or "")) or "-")
-          draw(625,y,62,public(v.age) and math.floor(v.age/60).." "..L.col_min or "-")
-          local function join()
-            local ok,_,tank,heal,damage=pcall(GetLFGRoles)
-            if not ok or not (public(tank) or public(heal) or public(damage)) then return finder() end
-            action(a.ApplyToGroup,rid,public(tank) or false,public(heal) or false,public(damage) or false)
-          end
-          draw(689,y,125,unknown and "-" or sent and L.gr_sent or L.gr_join,not sent and join or nil)
-          y=y+25
+          D.text(row,299,8,56,size and (size..(capacity and capacity>0 and "/"..capacity or "")) or "-")
+          D.text(row,359,8,63,public(v.age) and math.floor(v.age/60).." "..L.col_min or "-","Small")
+          if not unknown then D.button(row,422,5,94,sent and L.gr_sent or L.gr_join,not sent and join or nil,sent and "sent" or nil) end
         end
       end
     end
+    counts[t.key]=#rows
+    D.text(f,298,428,510,string.format(L.gr_updated,date("%H:%M",updated)),"Small")
   end
-  if resultPage>0 then draw(295,355,100,"- 8",function() resultPage=resultPage-1 UI.Refresh() end) end
-  if count>(resultPage+1)*8 then draw(690,355,100,"+ 8",function() resultPage=resultPage+1 UI.Refresh() end) end
-  if y==150 and query==id then draw(295,y,510,L.gr_empty) end
+  if #rows>0 then D.list(f,"results",296,128,518,292,34,rows)
+  else D.empty(f,blocked and L.gr_blocked or query==id and updated and L.gr_empty or L.gr_start) end
+end
+local function title(v)
+  return P.Safe(v.raid or ns.Shown(v.m,"boss") or v.m.place or "-")
+end
+local function header(f,t)
+  local m=t.m
+  D.fill(f,298,43,48,48,nil,ns.MountIcon(m.id) or 134400)
+  D.text(f,356,39,230,title(t),"Title")
+  D.text(f,356,58,230,P.Safe(ns.Shown(m,"mount")),"Name",D.purple)
+  if m.ach and GetAchievementNumCriteria then
+    local total,done=public(GetAchievementNumCriteria(m.ach)) or 0,0
+    for i=1,total do
+      local _,_,yes=GetAchievementCriteriaInfo(m.ach,i)
+      if public(yes) then done=done+1 end
+    end
+    D.text(f,356,76,230,string.format(L.gr_done,done,total),"Small")
+  end
 end
 
 function UI.Group(sel,all)
@@ -202,55 +319,47 @@ function UI.Group(sel,all)
     f:Hide()
   end
   S.group:Show()
-  for _,b in ipairs(pool) do b:Hide() end
-  used=0
-  draw(6,3,140,L.gr_all,function() guild=false UI.Refresh() end,not guild)
-  draw(148,3,140,L.gr_guild,function() guild=true UI.Refresh() end,guild)
+  local f=S.group
+  reset(f)
+  D.fill(f,2,30,832,1)
+  D.button(f,6,0,115,L.gr_all,function() guild=false UI.Refresh() end,"tab")
+  D.button(f,121,0,95,L.gr_guild,function() guild=true UI.Refresh() end,"tab")
+  D.fill(f,guild and 121 or 6,29,guild and 95 or 115,2,D.gold)
+  D.text(f,300,6,526,L.gr_scope,"Dim",nil,"RIGHT")
+  D.fill(f,284,31,1,427)
   for _,c in ipairs(all) do if not sel and c.current then sel=c end end
   local goals=ns.GroupGoals(sel)
   local t=goals[1]
   for _,v in ipairs(goals) do if v.key==selected then t=v end end
-  local peers=guild and ns.Guild.People() or {}
+  local peers,online,classes={}
+  if guild then
+    ns.Guild.Sync()
+    peers,online,classes=ns.Guild.People()
+    if UI.Guild(t,D,peers,online,classes) and t then header(f,t) end
+  else
+    P.GroupFooter(L.gr_note)
+    if t then header(f,t) listings(f,t) else D.empty(f,L.gr_noGoals) end
+  end
   local rows,last={}
   for _,v in ipairs(goals) do
+    local section
     if last~=v.section then
       last=v.section
-      rows[#rows+1]=({L.gr_ach,L.gr_hard,L.kind_world})[last]
+      section=({L.gr_ach,L.gr_hard,L.kind_world})[last]
     end
-    rows[#rows+1]=v
-  end
-  page=math.min(page,math.max(0,math.floor((#rows-1)/10)))
-  for n=1,10 do
-    local v=rows[page*10+n]
-    if type(v)=="string" then draw(6,8+n*32,280,v)
-    elseif v then
+    if section then
+      rows[#rows+1]=function(row) D.text(row,6,15,254,section,"Strong",D.gold) end
+    end
+    rows[#rows+1]=function(row)
       local m=v.m
-      local count=0
-      for _,p in pairs(peers) do
-        if p.goals[m.id] or p.search==m.id or p.help then count=count+1 end
-      end
-      local icon=ns.MountIcon(m.id) or 134400
-      draw(6,5+n*32,280,"|T"..icon..":18|t "..(guild and count.."  " or "")..P.Safe(v.raid or ns.Shown(m,"boss")),function() selected=v.key blocked=false UI.Refresh() end,t==v)
+      local count=guild and ns.Guild.Count(m.id,peers) or counts[v.key]
+      if v==t then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
+      D.fill(row,6,6,30,30,nil,ns.MountIcon(m.id) or 134400)
+      D.text(row,43,3,190,title(v),"Bold")
+      D.text(row,43,20,190,P.Safe(ns.Shown(m,"mount")),"Body",D.purple)
+      if count then D.text(row,232,11,24,count,"Strong",D.green,"RIGHT") end
+      row:SetScript("OnClick",function() selected=v.key blocked=false UI.Refresh() end)
     end
   end
-  if page>0 then draw(6,362,100,"- 10",function() page=page-1 UI.Refresh() end) end
-  if #rows>(page+1)*10 then draw(166,362,110,"+ 10",function() page=page+1 UI.Refresh() end) end
-  draw(6,390,810,L.gr_note)
-  if t then
-    local m=t.m
-    local progress=""
-    if m.ach and GetAchievementNumCriteria then
-      local total,done=public(GetAchievementNumCriteria(m.ach)) or 0,0
-      for i=1,total do
-        local _,_,yes=GetAchievementCriteriaInfo(m.ach,i)
-        if public(yes) then done=done+1 end
-      end
-      progress=" "..done.."/"..total
-    end
-    draw(295,32,510,P.Safe(ns.Shown(m,"boss"))..progress)
-    draw(295,58,510,"|T"..(ns.MountIcon(m.id) or 134400)..":18|t "..P.Safe(ns.Shown(m,"mount")))
-  end
-  if guild and UI.Guild then UI.Guild(t,draw)
-  elseif t then listings(t)
-  else draw(295,96,510,L.gr_empty) end
+  D.list(f,"goals",5,32,260,418,42,rows)
 end

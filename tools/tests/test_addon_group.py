@@ -4,13 +4,7 @@ env = start()
 lua, check = env.L, env.check
 lua.execute("""
 local ns=MSS_NS
-buttons={}
-local chip=ns.UI.private.Skin.Chip
-ns.UI.private.Skin.Chip=function(...)
-  local b=chip(...)
-  table.insert(buttons,b)
-  return b
-end
+buttons=ALL_REGIONS
 ns.UI.Toggle()
 ns.UI.SelectTab(7)
 secret={}
@@ -48,7 +42,7 @@ PVEFrame_ToggleFrame=function() opened=opened+1 end
 ns.UI.Group(c,{c})
 assert(opened==0)
 for _,b in ipairs(buttons) do
- if b.label:GetText()==ns.UI.private.L.gr_refresh then b:GetScript("OnClick")() break end
+ if b._type=="Button" and b:GetText()==ns.UI.private.L.gr_refresh then b:GetScript("OnClick")() break end
 end
 
 """)
@@ -58,7 +52,7 @@ lua.execute("""
 local ui=MSS_NS.UI
 local function click(label)
  for _,b in ipairs(buttons) do
-   if b.label:GetText()==label and b:GetScript("OnClick") then b:GetScript("OnClick")() return end
+   if b._type=="Button" and b:GetText()==label and b:GetScript("OnClick") then b:GetScript("OnClick")() return end
  end
  error(label)
 end
@@ -76,22 +70,43 @@ local c={current=true,who={key="X"},r={items={{item=m}}}}
 MSS_NS.GetAllRemaining=function() return {c} end
 ui.Group(c,{c})
 for _,b in ipairs(buttons) do
- if (b.label:GetText() or ""):find("|t Test",1,true) and b:GetScript("OnClick") then
-   b:GetScript("OnClick")() break
+ if b._text=="Test" and b._parent:GetScript("OnClick") then
+   b._parent:GetScript("OnClick")() break
  end
 end
 click(l.gr_refresh)
 assert(args[7][1]==7)
 ui.state.group:GetScript("OnEvent")(nil,"LFG_LIST_SEARCH_RESULTS_RECEIVED")
 ui.Group(c,{c})
-for _,b in ipairs(buttons) do if b.label:GetText()=="||Hx" then escaped=true end end
+for _,b in ipairs(buttons) do if b._type=="FontString" and b:GetText()=="||Hx" then escaped=true end end
 assert(not applied)
 click(l.gr_join)
+attempts=0
+a.ApplyToGroup=function()
+  attempts=attempts+1
+  ui.state.group:GetScript("OnEvent")(nil,"ADDON_ACTION_FORBIDDEN","MountSheetSync","ApplyToGroup")
+end
+click(l.gr_join)
+click(l.gr_join)
+assert(attempts==1 and opened>=2)
+GetBuildInfo=function() return "12","65001" end
+click(l.gr_join)
+assert(attempts==2)
 removed=true
 ui.Group(c,{c})
 for _,b in ipairs(buttons) do
- if b.label:GetText()==l.gr_join then assert(not b:IsShown()) end
+ if b._type=="Button" and b:GetText()==l.gr_join then local p=b
+   while p and p:IsShown() do p=p._parent end
+   assert(p,"delisted group still visible") end
 end
+local searches=0
+a.Search=function()
+ searches=searches+1
+ ui.state.group:GetScript("OnEvent")(nil,"ADDON_ACTION_BLOCKED","MountSheetSync","Search")
+end
+click(l.gr_refresh)
+click(l.gr_refresh)
+assert(searches==1 and MSS_NS.GetDB().groupBlocked.Search=="65001")
 """)
 check("click only, secret, escaped, delisted",env.g.escaped and env.g.applied==99)
 check("map and difficulty", lua.eval("MSS_NS.Activity(target)") == (4,7,20))

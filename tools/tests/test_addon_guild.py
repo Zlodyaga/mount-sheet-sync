@@ -19,6 +19,7 @@ def client(name):
     end
     Enum=Enum or {}
     Enum.SendAddonMessageResult={AddonMessageThrottle=4,ChannelThrottle=5,AddOnMessageLockdown=6,InChatMessagingLockdown=7}
+    C_GuildInfo={GuildRoster=function() Fire("GUILD_ROSTER_UPDATE") end}
     sent={}
     InCombatLockdown=function() return combat end
     C_ChatInfo={RegisterAddonMessagePrefix=function(p) prefix=p end,
@@ -36,19 +37,48 @@ def client(name):
     return env
 
 
+regressions = []
+for issue, setup, assertion in [
+    (1, "G.Save({true}) s=G.Current() s.goals[117]=true guild=nil IsInGuild=function() return true end G.Sync() tick()",
+     "db.guild.BGUID==s and not G.Current() and #sent==0"),
+    (1, "C_GuildInfo={GuildRoster=function() end} G.Save({true}) tick() before=#sent local size=GetNumGuildMembers GetNumGuildMembers=function() return 0 end Fire('GUILD_ROSTER_UPDATE') tick() before=before+#sent GetNumGuildMembers=size Fire('GUILD_ROSTER_UPDATE') tick() receive('1:S:117:0:0:0:0:')",
+     "before==0 and #sent==1 and sent[1]:find('1:Q') and G.Count(117)==1"),
+    (2, "G.Save({true}) s=G.Current() s.goals={[117]=true,[118]=true} s.reset=0 C_MountJournal.GetMountInfoByID=function(id) return nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,id==118 end G.People()",
+     "s.goals[117] and not s.goals[118]"),
+    (3, "G.Save({[5]=true}) tick()", "#sent==0 and not G.Current()"),
+    (4, "G.Save({true}) receive('1:S::0:0:0:1:')", "G.Count(117)==0"),
+    (5, """G.Save({true}) N=MSS_NS calls=0 N.BossHint=function() return {{id=117,name='M'}} end
+      N.GetAllRemaining=function() calls=calls+1 return {{current=true}} end
+      N.GroupGoals=function() return {{m={id=117}}} end
+      N.BossHintLines('X') before=calls receive('1:S::117:120:1:0:')
+      lines=N.BossHintLines('X') N.BossHintLines('X')""", "before==0 and calls==1 and #lines==2"),
+    (7, """G.Save({true}) receive('1:S::117:120:1:0:')
+      GetGuildRosterInfo=function() return 'A-R',nil,nil,nil,nil,nil,nil,nil,false end""",
+     "G.Count(117)==0 and not G.People()['A-R'].search"),
+    (8, """G.Save({true}) tick() local u=MSS_NS.UI u.Toggle() u.SelectTab(7)
+      calls=0 u.RequestRefresh=function() calls=calls+1 end
+      for i=1,5 do Fire('GUILD_ROSTER_UPDATE') end tick()""", "calls==1"),
+]:
+    e = client("B")
+    regressions.append((issue,e.L.execute(setup+" return "+assertion)))
+
 a,b = client("A"),client("B")
 check = a.check
+for issue, passed in regressions:
+    check("guild regression A"+str(issue), passed)
 x,y = a.L.execute,b.L.execute
 A,B = a.g,b.g
 B.receive("1:Q:117:0:0:0:0:")
 B.tick()
 check("silent",len(B.sent)==0 and not B.db.guild)
 y("G.Save({}) tick()")
-check("empty query", B.sent[1]=="1:Q::0:0:0:0:")
+check("empty stays private",len(B.sent)==0 and not B.G.Current())
+y("G.Save({true}) tick()")
+check("initial query", B.sent[1]=="1:Q::0:0:0:0:")
 day = int(A.MOCK.now//86400)
 for i,expected in enumerate(["117:0:0:0:0:",":117:7199:1:0:",":0:0:0:1:",
-                             ":0:0:0:0:117."+str(day),":0:0:0:0:"],1):
-    x("G.Save({[%d]=true}) s=G.Current() s.goals[117]=true s.search=117 s.untilTime=time()+7200 s.reason=1 G.Changed() tick()"%i)
+                             ":0:0:0:0:117."+str(day),":0:0:0:0:117."+str(day)+".42"],1):
+    x("G.Save({[%d]=true,[4]=%s}) s=G.Current() s.goals[117]=true s.search=117 s.untilTime=time()+7200 s.reason=1 G.Changed() tick()"%(i,str(i>=4).lower()))
     check("single option "+str(i),A.sent[i]=="1:"+("Q" if i==1 else "S")+":"+expected,A.sent[i])
 x("G.Save({true,true,true,true,true}) s.goals[117]=true s.search=117 s.untilTime=time()+7200 G.Changed() G.Changed() tick()")
 msg=A.sent[6]
@@ -95,7 +125,7 @@ check("disabled",len(A.sent)==12)
 loader = b.L.eval("function(src) assert(loadstring(src,'@Guild.lua'))('MountSheetSync', MSS_NS) end")
 loader((Path(__file__).resolve().parents[2]/"Guild.lua").read_text(encoding="utf-8"))
 check("reload same guild",y("G=MSS_NS.Guild G.Sync() return G.Current().on"))
-y("MSS_NS.UI.Toggle() MSS_NS.UI.SelectTab(7) MSS_NS.UI.Guild(nil,function() end)")
+y("MSS_NS.UI.Toggle() MSS_NS.UI.SelectTab(7) for _,b in ipairs(ALL_REGIONS) do if b._type=='Button' and b:GetScript('OnClick') and b._parent==MSS_NS.UI.state.group and b._points[1].x==121 then b:GetScript('OnClick')() break end end")
 y("G.Changed() guild='New' G.Sync() tick()")
 check("guild change",not B.G.Current())
 a.finish()
