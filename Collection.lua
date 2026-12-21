@@ -35,7 +35,7 @@ local issecretvalue = issecretvalue or function() return false end
 local MAX_CHARS = 200          -- больше персонажей не храним (самые давние уходят)
 
 local function Text(value)
-  if value == nil or issecretvalue(value) then
+  if issecretvalue(value) or value == nil then
     return nil
   end
   local s = tostring(value):gsub("^%s+", ""):gsub("%s+$", "")
@@ -46,7 +46,7 @@ local function Text(value)
 end
 
 local function Num(value)
-  if value == nil or issecretvalue(value) then
+  if issecretvalue(value) or value == nil then
     return nil
   end
   return tonumber(value)
@@ -262,7 +262,7 @@ local function StatValue(id)
     return nil
   end
   local ok, value = pcall(GetStatistic, id)
-  if not ok or value == nil or issecretvalue(value) then
+  if not ok or issecretvalue(value) or value == nil then
     return nil
   end
   -- «--» — ни одного убийства; большие числа игра может писать с разделителем («1 234»)

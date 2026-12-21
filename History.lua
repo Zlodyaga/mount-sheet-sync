@@ -38,22 +38,36 @@ local function bucket(db,t,key,name,week)
   local finish=rotate(h)
   cache=nil
   h.since=math.min(h.since,t)
-  local rows=h.total
-  if finish then
+  local rows,used=h.total,false
+  if week and h.weeks[week] then
+    rows,used=h.weeks[week],week
+  elseif finish then
     week=week or finish+math.floor((t-finish)/WEEK+1)*WEEK
     if week>=finish-52*WEEK then
-      rows=h.weeks[week] or {}
+      rows,used=h.weeks[week] or {},week
       h.weeks[week]=rows
     end
   end
-  return row(rows,key or name or "?",name or "?")
+  return row(rows,key or name or "?",name or "?"),used
 end
 
 -- Time per mount compares only what was counted since the history began: older drops have no
 -- measured runs behind them (Runs.lua keeps a limited list), so they would make the time too short.
 local function timed(db,t,k,n)
   local h=db.history
-  if h.start and t>=h.start then h[k]=(h[k] or 0)+n end
+  if h.start and t>=h.start then h[k]=math.max(0,(h[k] or 0)+n) end
+end
+
+-- The row a run or a drop was counted in, to take it back: never below zero, whatever the
+-- week was when it was counted (no reset time yet) or since then (old weeks merge into total).
+local function counted(db,k,t,key,name,week)
+  local h=db.history
+  local v=week~=false and bucket(db,t,key,name,week)
+  if not v or v[k]<1 then
+    cache=nil
+    v=row(h.total,key or name or "?",name or "?")
+  end
+  return v
 end
 
 local kinds={world=true,raid=true,party=true,scenario=true,manual=true}
@@ -66,9 +80,14 @@ end
 
 function H.Run(db,r,sign)
   if ns.RunCounted(r) and tonumber(r.start) and tonumber(r.secs) then
-    local v=bucket(db,r.start,r.owner,r.char)
-    v.runs=v.runs+sign
-    v.secs=v.secs+sign*r.secs
+    local v
+    if sign<0 then
+      v=counted(db,"runs",r.start,r.owner,r.char,r.week)
+    else
+      v,r.week=bucket(db,r.start,r.owner,r.char)
+    end
+    v.runs=math.max(0,v.runs+sign)
+    v.secs=math.max(0,v.secs+sign*r.secs)
     timed(db,r.start,"secs",sign*r.secs)
   end
 end
@@ -76,8 +95,8 @@ end
 function H.Drop(db,id,t,key,name)
   local old=db.drops[tostring(id)]
   if old and tonumber(old.time) and old.time>0 then
-    local v=bucket(db,old.time,old.owner,old.char)
-    v.drops=v.drops-1
+    local v=counted(db,"drops",old.time,old.owner,old.char)
+    v.drops=math.max(0,v.drops-1)
     timed(db,old.time,"drops",-1)
   end
   local v=bucket(db,t,key,name)
@@ -105,7 +124,23 @@ function H.Init(db)
       H.Run(db,r,1)
     end
   end
-  for _,d in pairs(db.drops or {}) do
+  -- Drops from before db.drops live only in the log, which is trimmed: keep the ones «Dropped» shows.
+  local farmed={}
+  for _,m in ipairs(ns.CATALOG.mounts) do
+    if m.id and m.p and m.p>0 and m.p<1 then
+      farmed[m.id]=true
+      if ns.SIDE_TWINS[m.id] then farmed[ns.SIDE_TWINS[m.id]]=true end
+    end
+  end
+  db.drops=type(db.drops)=="table" and db.drops or {}
+  for i=#db.kills,1,-1 do
+    local r=db.kills[i]
+    local id=r.kind=="mount" and tonumber(r.mountID)
+    if id and farmed[id] and (tonumber(r.time) or 0)>0 and not db.drops[tostring(id)] then
+      db.drops[tostring(id)]={time=r.time,char=r.char,owner=r.charKey}
+    end
+  end
+  for _,d in pairs(db.drops) do
     if tonumber(d.time) and d.time>0 then
       local v=bucket(db,d.time,d.owner,d.char)
       v.drops=v.drops+1

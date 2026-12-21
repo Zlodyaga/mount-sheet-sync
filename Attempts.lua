@@ -203,8 +203,11 @@ local function CountNow(m, data, kills, known)
   end
   -- правка задаёт число на свой момент: после неё — только записи новее правки (и ещё не учтённые таблицей)
   local list, bySeen = Unseen(data, kills)
+  local after = false   -- в секунду самой правки решает порядок в журнале: записи после неё — новые попытки
   for _, rec in ipairs(list) do
-    if ((bySeen and not edited) or (tonumber(rec.time) or 0) > generated) and IsAttempt(m, rec, RecordName(rec), known) then
+    local t = tonumber(rec.time) or 0
+    after = after or (edited and edit.id ~= nil and rec.id == edit.id)
+    if ((bySeen and not edited) or t > generated or (after and t == generated)) and IsAttempt(m, rec, RecordName(rec), known) then
       n = n + 1
     end
   end

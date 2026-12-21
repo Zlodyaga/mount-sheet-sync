@@ -37,8 +37,27 @@ def client(name):
     return env
 
 
-regressions = []
+sender = client("A")
+sender.L.execute("G.Save({true}) combat=true G.Save(nil) tick()")
+reload = client("A")
+reload.g.saved = sender.g.db.guild.AGUID.pendingDelete
+restored = reload.L.execute("""
+guild=nil G.Sync()
+db.guild={AGUID={tag="Test-R",on=false,pendingDelete=saved,peers={},goals={},reset=time()+100}}
+guild="Test" combat=true G.Sync() tick()
+assert(#sent==0)
+combat=false tick(60)
+return sent[1]=="1:D" and not db.guild.AGUID.pendingDelete
+""")
+regressions = [("B1", restored)]
 for issue, setup, assertion in [
+    ("B3", """G.Save({true}) tick() guild=nil Fire('PLAYER_GUILD_UPDATE')
+      guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current() and #sent==1"),
+    ("B4", """G.Save({true}) tick()
+      for i=1,200 do G.Current().peers[i]={goals={[117]=true},drops={},reset=time()+999,untilTime=0} end
+      receive('1:Q:118:0:0:0:0:') tick(15)""", "G.Count(118)==0 and sent[2] and sent[2]:match('^1:S')~=nil"),
+    ("D", """G.Save({true}) receive('1:S:117:0:0:0:0:') receive('1:D')
+      receive('1:Q:118:0:0:0:0:')""", "G.Count(118)==1"),
     (1, "G.Save({true}) s=G.Current() s.goals[117]=true guild=nil IsInGuild=function() return true end G.Sync() tick()",
      "db.guild.BGUID==s and not G.Current() and #sent==0"),
     (1, "C_GuildInfo={GuildRoster=function() end} G.Save({true}) tick() before=#sent local size=GetNumGuildMembers GetNumGuildMembers=function() return 0 end Fire('GUILD_ROSTER_UPDATE') tick() before=before+#sent GetNumGuildMembers=size Fire('GUILD_ROSTER_UPDATE') tick() receive('1:S:117:0:0:0:0:')",

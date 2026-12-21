@@ -22,6 +22,42 @@ local db                  -- = MountSheetSyncDB (Attach)
 local knownIds = {}       -- номера записей журнала: повтор не записывается
 local nextPrune = MAX_RECORDS + 50
 local lostWarned = false
+local weekKept = 0        -- убийств этой недели в журнале после чистки: они сверх лимита
+
+-- Что убито на этой неделе: db.week = { finish, ids = { ["персонаж|вид|сложность|босс"] = { id, time } } }. Переживает
+-- чистку и «Очистить журнал»: сохранения игры снова покажут босса, и запись вернётся с прежним номером — его уже
+-- посчитали (аддон, программа, история), второй попытки не будет.
+local BOSS_KINDS = { raid = true, party = true, world = true, scenario = true }
+
+local function IsWeekKill(rec, finish)
+  return finish ~= nil and rec.weekEnd == finish and BOSS_KINDS[rec.kind] and not rec.coin
+end
+
+local function WeekKey(rec)
+  return table.concat({ tostring(rec.charKey), rec.kind, tostring(tonumber(rec.difficultyID) or 0), tostring(rec.boss) }, "|")
+end
+
+local function Remember(week, rec)
+  local key = WeekKey(rec)
+  if rec.id and not week.ids[key] then
+    week.ids[key] = { id = rec.id, time = rec.time }
+  end
+end
+
+local function Week()
+  local finish = ns.WeekEnd()
+  local week = type(db.week) == "table" and type(db.week.ids) == "table" and db.week or nil
+  if finish and (not week or week.finish ~= finish) then
+    week = { finish = finish, ids = {} }
+    db.week = week
+    for _, rec in ipairs(db.kills) do
+      if type(rec) == "table" and IsWeekKill(rec, finish) then
+        Remember(week, rec)
+      end
+    end
+  end
+  return week
+end
 
 local function RebuildIndex()
   knownIds = {}
@@ -65,6 +101,8 @@ local function Prune()
   local age = localHistory and 60 * 86400 or UNSEEN_AGE
   local seen = {}
   local kept, lost, seenCount = {}, {}, 0
+  -- убийства этой недели лимит не трогает: по ним «Осталось» знает, что у персонажей уже убито (но не больше 2000)
+  local week, finish, weekCount = {}, ns.WeekEnd(), 0
   for _, rec in ipairs(db.kills) do
     local t = type(rec) == "table" and tonumber(rec.time) or nil
     if t and t > 0 and rec.id then   -- без времени запись битая: удаляется молча, как раньше
@@ -73,6 +111,10 @@ local function Prune()
         if t >= now - MAX_AGE then
           kept[#kept + 1] = rec
           seenCount = seenCount + 1
+          if weekCount < UNSEEN_MAX and IsWeekKill(rec, finish) then
+            week[rec] = true
+            weekCount = weekCount + 1
+          end
         end
       elseif t >= now - age then
         kept[#kept + 1] = rec
@@ -82,10 +124,10 @@ local function Prune()
     end
   end
   -- сверх лимита — самые старые (журнал идёт по порядку записи)
-  local dropSeen, dropUnseen = math.max(0, seenCount - MAX_RECORDS), math.max(0, #kept - seenCount - UNSEEN_MAX)
+  local dropSeen, dropUnseen = math.max(0, seenCount - weekCount - MAX_RECORDS), math.max(0, #kept - seenCount - UNSEEN_MAX)
   local trimmed = {}
   for _, rec in ipairs(kept) do
-    if seen[rec] and dropSeen > 0 then
+    if seen[rec] and not week[rec] and dropSeen > 0 then
       dropSeen = dropSeen - 1
     elseif not seen[rec] and dropUnseen > 0 then
       dropUnseen = dropUnseen - 1
@@ -118,6 +160,7 @@ local function Prune()
   end
   db.kills = trimmed
   nextPrune = #trimmed + 50
+  weekKept = weekCount
   RebuildIndex()
 end
 
@@ -133,21 +176,53 @@ function ns.JournalState()
   return db and #db.kills or 0, unseen, hasSeen, db and type(db.journalLost) == "table" and db.journalLost or nil
 end
 
--- Новая запись: false — нет номера, босса или персонажа, или такой номер уже есть.
-local function Add(rec)
+-- Новая запись: false — нет номера, босса или персонажа, или такой номер уже есть. again — запись вернулась из сохранений
+-- игры с прежним номером и временем (AddSaved): она встаёт на своё место по времени, история её уже посчитала.
+local function Add(rec, again)
   if not rec.id or not rec.boss or not rec.char or knownIds[rec.id] then
     return false
   end
   knownIds[rec.id] = true
-  db.kills[#db.kills + 1] = rec
-  ns.History.Kill(db, rec)
+  local at = #db.kills + 1
+  while again and at > 1 and (tonumber(db.kills[at - 1].time) or 0) > (tonumber(rec.time) or 0) do
+    at = at - 1
+  end
+  table.insert(db.kills, at, rec)
+  local week = Week()
+  if week and IsWeekKill(rec, week.finish) then
+    Remember(week, rec)
+  end
+  if not again then
+    ns.History.Kill(db, rec)
+  end
   if ns.FoldLocal then ns.FoldLocal(rec) end
   local limit = ns.standalone and (db.standalone.hadProgram and UNSEEN_MAX or MAX_RECORDS)
-  if #db.kills > nextPrune or (limit and #db.kills > limit) then
+  if #db.kills > nextPrune or (limit and #db.kills > limit + weekKept) then
     Prune()
   end
   ns.Changed()
   return true
+end
+
+-- Босс из сохранений игры: был ли он уже записан на этой неделе. Возвращает «записано», «это прежняя запись».
+local function AddSaved(rec)
+  local week = Week()
+  local old = week and IsWeekKill(rec, week.finish) and week.ids[WeekKey(rec)]
+  if old then
+    rec.id, rec.time = old.id, old.time
+  end
+  return Add(rec, old ~= nil and old ~= false), old and true or false
+end
+
+-- Номер записи о действии игрока: повтора нет, даже если за секунду их несколько, а журнал полон.
+local serial = 0
+local function NewId(prefix, key, stamp)
+  local id
+  repeat
+    serial = serial + 1
+    id = string.format("%s-%s-%d-%d", prefix, key, stamp, serial)
+  until not knownIds[id]
+  return id
 end
 
 ns.Journal = {
@@ -158,9 +233,12 @@ ns.Journal = {
       db.kills = {}
     end
     ns.History.Init(db)
+    Week()
     Prune()
   end,
-  Add = Add,
+  Add = function(rec) return Add(rec) end,
+  AddSaved = AddSaved,
+  NewId = NewId,
   -- журнал заменили целиком («Очистить журнал»)
   Rebuild = RebuildIndex,
 }

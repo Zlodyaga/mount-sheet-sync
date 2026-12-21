@@ -107,7 +107,10 @@ local function queue(kind,wait)
        (res==e.AddonMessageThrottle or res==e.ChannelThrottle or res==e.AddOnMessageLockdown or res==e.InChatMessagingLockdown) then
       delay=math.min(60,delay*2)
       queue(k,delay)
-    else delay=1 end
+    else
+      delay=1
+      if k=="D" then state.pendingDelete=nil end
+    end
   end)
 end
 function G.Changed()
@@ -145,6 +148,9 @@ function G.Sync()
       C_ChatInfo.RegisterAddonMessagePrefix(prefix)
       frame:RegisterEvent("CHAT_MSG_ADDON")
       request()
+    elseif state and not state.on and state.pendingDelete and me then
+      C_ChatInfo.RegisterAddonMessagePrefix(prefix)
+      queue("D",1)   -- switched off, but /reload or logout came before the message
     end
   end
 end
@@ -162,6 +168,7 @@ function G.Save(options)
   db.guild[owner]=state
   local active=state.on
   state.on=options~=nil
+  if state.on then state.pendingDelete=nil elseif active then state.pendingDelete=true end
   for i=1,5 do state[i]=options and options[i] or false end
   state[5]=state[4] and state[5]
   if not state[1] then state.goals={} end
@@ -213,16 +220,16 @@ local function receive(pre,msg,channel,sender)
   if not name or name==me or (msg~="1:D" and rates[name]==time()) then return end
   if msg=="1:D" and not state.peers[name] then return end
   if roster()[name]==nil then return end
-  if msg=="1:D" then rates[name]=time() state.peers[name]=nil refresh() return end
+  if msg=="1:D" then rates[name]=nil state.peers[name]=nil refresh() return end
   rates[name]=time()
   local p,k=parse(msg)
   if not p then return end
+  if k=="Q" then queue("S",math.random(2,12)) end
   clean(state)
   local count=0
   for _ in pairs(state.peers) do count=count+1 end
   if count>=200 and not state.peers[name] then return end
   state.peers[name]=p
-  if k=="Q" then queue("S",math.random(2,12)) end
   refresh()
 end
 function G.People()
@@ -270,6 +277,10 @@ frame:SetScript("OnEvent",function(_,event,...)
   if event=="CHAT_MSG_ADDON" then
     receive(...)
   elseif owner or (ns.GetDB() or {}).guild then
+    -- Really left the guild (its name was known this session): consent does not come back with a new invite.
+    if event=="PLAYER_GUILD_UPDATE" and tag and IsInGuild and safe(IsInGuild())==false then
+      (ns.GetDB().guild or {})[owner]=nil
+    end
     G.Sync()
     if event=="GUILD_ROSTER_UPDATE" then
       if waiting and G.Current() and (safe(GetNumGuildMembers()) or 0)>0 then

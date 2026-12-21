@@ -10,6 +10,11 @@ The addon and the Windows program are released separately; the program's changes
 - "Dropped > History": drops this week and in 30 days, measured farming time, records and totals by character.
 - A recap of last week opens once after the reset (can be turned off in the settings). Its text can be copied for Discord; character names are left out unless you tick them.
 - The tooltip in "Attempts" shows how rare such a dry streak is (an estimate from the drop chance).
+- Fixed: with a long kill log, or after "Clear log", a boss already killed this week could be counted a second time.
+- Fixed without the program: a kill made this week before installing the addon was counted twice, and the kill statistics of characters that log in later were not added to the attempts.
+- Fixed: two manual marks or plan changes in the same second could merge into one, and a kill in the same second as an attempt correction was missed.
+- Fixed "History": older drops are included when it starts, and removing a run can no longer make a week negative.
+- Fixed "Group": the game's own group search no longer replaces the list in the addon; turning guild sharing off is remembered if you reload at once; sharing does not come back by itself after you leave and rejoin a guild; in large guilds newcomers get an answer.
 
 ## 3.1.0
 - Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.

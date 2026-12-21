@@ -80,6 +80,21 @@ ui.state.group:GetScript("OnEvent")(nil,"LFG_LIST_SEARCH_RESULTS_RECEIVED")
 ui.Group(c,{c})
 for _,b in ipairs(buttons) do if b._type=="FontString" and b:GetText()=="||Hx" then escaped=true end end
 assert(not applied)
+local previous=a.GetFilteredSearchResults
+a.GetFilteredSearchResults=function() error("foreign search") end
+for _,event in ipairs({"LFG_LIST_SEARCH_RESULTS_RECEIVED","LFG_LIST_SEARCH_FAILED"}) do
+  ui.state.group:GetScript("OnEvent")(nil,event)
+  ui.Refresh()
+  local visible=false
+  for _,b in ipairs(buttons) do
+    if b:IsShown() then
+      assert(b:GetText()~=l.gr_empty and b:GetText()~=l.gr_blocked,event)
+      if b:GetText()=="||Hx" then visible=true end
+    end
+  end
+  assert(visible,event)
+end
+a.GetFilteredSearchResults=previous
 click(l.gr_join)
 attempts=0
 a.ApplyToGroup=function()

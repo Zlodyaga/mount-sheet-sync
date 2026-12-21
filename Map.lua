@@ -40,7 +40,7 @@ end
 
 local function MountName(id)
   local ok, name = pcall(C_MountJournal.GetMountInfoByID, id)
-  if ok and type(name) == "string" and name ~= "" then
+  if ok and not (issecretvalue and issecretvalue(name)) and type(name) == "string" and name ~= "" then
     return name
   end
   return "#" .. tostring(id)

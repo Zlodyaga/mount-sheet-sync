@@ -158,7 +158,7 @@ ns.Changed = Changed
 -- Классы %s/%c намеренно не используются: они зависят от локали и
 -- могут задеть байты кириллицы в UTF-8.
 local function Clean(value)
-  if value == nil or issecretvalue(value) then
+  if issecretvalue(value) or value == nil then
     return nil
   end
   value = tostring(value)
@@ -172,7 +172,7 @@ local function Clean(value)
 end
 
 local function ToNumber(value)
-  if value == nil or issecretvalue(value) then
+  if issecretvalue(value) or value == nil then
     return nil
   end
   return tonumber(value)
@@ -378,11 +378,11 @@ local function RememberRare(unit)
     return
   end
   local class = UnitClassification(unit)
-  if not class or issecretvalue(class) or not RARE_CLASS[class] then
+  if issecretvalue(class) or not class or not RARE_CLASS[class] then
     return
   end
   local guid, name = UnitGUID(unit), UnitName(unit)
-  if not guid or issecretvalue(guid) or not name or issecretvalue(name) or rareNames[guid] then
+  if issecretvalue(guid) or not guid or issecretvalue(name) or not name or rareNames[guid] then
     return
   end
   if rareCount >= 100 then
@@ -395,9 +395,9 @@ end
 local function NameOfGuid(guid)
   for _, unit in ipairs({ "target", "mouseover" }) do
     local g = UnitGUID and UnitGUID(unit)
-    if g and not issecretvalue(g) and g == guid then
+    if not issecretvalue(g) and g and g == guid then
       local name = UnitName(unit)
-      if name and not issecretvalue(name) then
+      if not issecretvalue(name) and name then
         return name
       end
       break
@@ -580,7 +580,7 @@ local function ScanLockouts()
         local bossName, _, isKilled = GetSavedInstanceEncounterInfo(i, j)
         local boss = Clean(bossName)
         local key = boss and WeekKey(kind, difficultyID, boss)
-        if boss and isKilled and not issecretvalue(isKilled) and not seen[key] then
+        if boss and not issecretvalue(isKilled) and isKilled and not seen[key] then
           seen[key] = true
           local rec = BaseRecord(player, stamp)
           rec.id = string.format("L-%s-%s-%d-%d-%d", player.key, tostring(place),
@@ -591,9 +591,10 @@ local function ScanLockouts()
           rec.difficultyID = difficultyID
           rec.difficulty = Clean(difficultyName) or DifficultyName(difficultyID)
           rec.weekEnd = weekEnd or lockEnd
-          if AddRecord(rec) then
+          local new, again = ns.Journal.AddSaved(rec)
+          if new then
             added = added + 1
-            found[#found + 1] = rec
+            found[#found + 1] = not again and rec or nil
           end
         end
       end
@@ -615,9 +616,10 @@ local function ScanLockouts()
       rec.kind = "world"
       rec.difficultyID = 0
       rec.weekEnd = weekEnd or lockEnd
-      if AddRecord(rec) then
+      local new, again = ns.Journal.AddSaved(rec)
+      if new then
         added = added + 1
-        found[#found + 1] = rec
+        found[#found + 1] = not again and rec or nil
       end
     end
   end
@@ -627,6 +629,13 @@ end
 
 local function RunScan()
   local added, found = ScanLockouts()
+  if not ns.scanned then
+    -- первый скан за сеанс: убийства до входа записаны — теперь можно сверять попытки со статистикой игры (Standalone.lua)
+    ns.scanned = true
+    if ns.standalone then
+      ns.BuildStandalone()
+    end
+  end
   if added > 0 and not manualScanPending and GetTime() <= killScanUntil then
     -- босса только что убили, но событие пришло без имени (Midnight прячет его) или его не было вовсе
     -- (мировые боссы) — запись нашлась в сохранениях: про попытку говорим так же, как после обычного убийства
@@ -663,7 +672,7 @@ end
 ---------------------------------------------------------------------------
 -- Источник из журнала маунтов («|cFFFFD200Добыча:|r Скади…|n…») без кодов цвета и разметки.
 local function CleanSource(text)
-  if text == nil or issecretvalue(text) then
+  if issecretvalue(text) or text == nil then
     return nil
   end
   text = tostring(text)
@@ -835,7 +844,7 @@ local function AddManual(text)
   end
   local stamp = time()
   local rec = BaseRecord(player, stamp)
-  rec.id = string.format("M-%s-%d-%d", player.key, stamp, #db.kills + 1)
+  rec.id = ns.Journal.NewId("M", player.key, stamp)
   rec.kind = "manual"
   rec.boss = boss
   rec.weekEnd = WeekEnd()
@@ -927,7 +936,7 @@ local function AddPlan(item, scope, farm, who)
   end
   local stamp = time()
   local rec = BaseRecord(player, stamp)
-  rec.id = string.format("P-%s-%d-%d", player.key, stamp, #db.kills + 1)
+  rec.id = ns.Journal.NewId("P", player.key, stamp)
   rec.kind = "plan"
   rec.list = item.kind
   rec.scope = scope
@@ -973,7 +982,7 @@ local function SetAttempts(m, n)
   if ns.standalone then return ns.LocalEdit(m, n) end
   local stamp = time()
   local rec = BaseRecord(player, stamp)
-  rec.id = string.format("A-%s-%d-%d", player.key, stamp, #db.kills + 1)
+  rec.id = ns.Journal.NewId("A", player.key, stamp)
   rec.kind = "attempts"
   rec.list = m.kind
   rec.boss = Clean(m.boss)

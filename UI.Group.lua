@@ -101,7 +101,7 @@ local function finder()
   if PVEFrame and PVEFrame:IsShown() then return end
   pcall(PVEFrame_ToggleFrame,"GroupFinderFrame")
 end
-local activeAction,updated
+local activeAction,updated,searching
 local counts={}
 local function action(key,fn,...)
   local _,build=GetBuildInfo()
@@ -135,6 +135,10 @@ local function event(_,e,name,what)
       UI.RequestRefresh()
     end
   elseif query then
+    -- The game's own window uses the same search and the same events: take only the answer to ours.
+    local answer=e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" or e=="LFG_LIST_SEARCH_FAILED"
+    if answer and not searching then return end
+    if answer then searching=nil end
     if e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" then
       local ok,_,list=pcall(C_LFGList.GetFilteredSearchResults)
       results=ok and public(list) or {}
@@ -244,7 +248,7 @@ local function listings(f,t)
     return
   end
   D.button(f,588,54,105,L.gr_refresh,function()
-    results,query,updated={},id,nil
+    results,query,updated,searching={},id,nil,true
     action("Search",a.Search,cat,0,0,nil,false,nil,{id})
     UI.Refresh()
   end,"main")
