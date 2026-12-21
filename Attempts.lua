@@ -356,20 +356,30 @@ local function RecordBy(ch, rec)
   local data = MountSheetSyncSheet
   if not who or who.data ~= data then
     who = { data = data, names = {} }
-    -- Проверяем весь список, даже если тёзка исключил этого маунта.
+    -- Проверяем весь список, даже если тёзка исключил этого маунта. Ключи всех персонажей списка — один раз на список
+    -- (data._charKeys): перебор персонажей на каждую запись делал холодную подсказку в 6 раз медленнее (MSS-06).
     if rec.realm and type(data) == "table" and type(data.chars) == "table" then
+      local all = data._charKeys
+      if not all then
+        all = {}
+        for _, owner in ipairs(data.chars) do
+          if type(owner) == "table" and type(owner.keys) == "table" then
+            for _, key in ipairs(owner.keys) do
+              all[key] = true
+            end
+          end
+        end
+        data._charKeys = all
+      end
       local prefix = tostring(rec.char) .. "-"
       local realm = tostring(rec.realm)
       local full = Norm(prefix .. realm)
       local compact = Norm(prefix .. realm:gsub(" ", ""))
-      for _, owner in ipairs(data.chars) do
-        if type(owner) == "table" and type(owner.keys) == "table" then
-          for _, key in ipairs(owner.keys) do
-            if key == full or key == compact then
-              who.names[key] = true
-            end
-          end
-        end
+      if all[full] then
+        who.names[full] = true
+      end
+      if all[compact] then
+        who.names[compact] = true
       end
     end
     if not next(who.names) then
