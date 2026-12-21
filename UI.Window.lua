@@ -683,15 +683,17 @@ local function CreateWindow()
   hover:EnableMouse(true)
   local function ShowProgramState()
     local state = ns.ProgramState()
-    local online = state == "online"
+    local online = ns.standalone or state == "online"
     hint:SetFontObject(online and MSSFontSmall or MSSFontWarn)
     hint:ClearAllPoints()
     hint:SetPoint("LEFT", online and syncButton or warn, "RIGHT", online and 10 or 6, 0)
     hint:SetPoint("RIGHT", gear, "LEFT", -10, 0)
-    hint:SetText(L[online and "window_hint" or ("window_" .. state)])
+    hint:SetText(ns.standalone and ns.ModeText() or (L[online and "window_hint" or ("window_" .. state)] .. (ns.ModeText and " - " .. ns.ModeText() or "")))
     warn:SetShown(not online)
-    hover:SetShown(not online)
-    if not online then
+    hover:SetShown(ns.standalone or not online)
+    if ns.standalone then
+      AttachTooltip(hover, "mode_local", ns.ModeDetails)
+    elseif not online then
       local old = state == "oldaddon" or state == "oldprogram"
       AttachTooltip(hover, old and "update_title" or "offline_title", "tip_" .. state)
     end

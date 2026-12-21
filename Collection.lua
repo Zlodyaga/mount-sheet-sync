@@ -166,6 +166,7 @@ function ns.ForgetCharacter(text)
   for _, key in ipairs(removed) do
     db.chars[key] = nil
   end
+  if #removed > 0 and ns.BuildStandalone then ns.BuildStandalone() end
   return removed
 end
 
@@ -214,6 +215,7 @@ function ns.ScanCollection()
     ids = got,
     mounts = mounts,
   }
+  if ns.BuildStandalone then ns.BuildStandalone() end
   return #got
 end
 
@@ -247,6 +249,7 @@ function ns.CollectionAdd(mountID, name)
   c.collected = #c.ids
   MarkGot(c.mounts, mountID)
   c.updated = time()
+  if ns.BuildStandalone then ns.BuildStandalone() end
   return true
 end
 

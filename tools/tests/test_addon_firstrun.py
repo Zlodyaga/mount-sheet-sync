@@ -1,14 +1,8 @@
-"""MSS-07, the quick improvement before the prototype (3.0.15): a fresh install without the program. The empty «Осталось»
-says what the addon already does on its own (rares and run times need the program's list, so they are not promised), when the list appears (the game writes its files on logout / reload, the
-program answers, the addon reads it at the next login or /reload), that a Google sheet is optional, and /mss check;
-the program's state is in the window's bottom line. The same in English.
-
-    python3 test_addon_firstrun.py
-"""
+"""Only forced program mode waits for a missing list."""
 from addon_env import start
 from window_helpers import Window
 
-env = start(with_sheet=False)
+env = start(with_sheet=False, before='MountSheetSyncDB.mode = "program"')
 L, g, check = env.L, env.g, env.check
 w = Window(env)
 FIND = "(function() for _, r in ipairs(ALL_REGIONS) do if r.GetText and type(r:GetText()) == 'string' and r:GetText():find('/mss check', 1, true) then return r:GetText() end end end)()"
@@ -28,4 +22,7 @@ L.execute("MSS_NS.UI.Refresh(); RunTimers()")
 en = L.eval(FIND)
 check("in English too: “Log” tab, optional Google sheet, /mss check", en is not None and "“Log”" in en and "optional" in en, en)
 
+auto = start(with_sheet=False)
+Window(auto)
+check("auto shows the catalog without setup instructions", auto.ns.GetRemaining().state == "ok" and auto.L.eval(FIND) is None)
 env.finish()

@@ -2,6 +2,11 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.1.0
+- The standalone log keeps up to 400 counted entries without losing attempt totals. Resolve differences in bulk or postpone the choice until your next login.
+- Track mounts, weekly progress, attempts and rewards without the Windows companion. Log in with each character to update progress.
+- Use /mss mode auto, local or program to choose the data source. When reconnecting, choose which attempt counts to keep.
+
 ## 3.0.15
 - The attempt count in the game no longer misses a kill made in the same second as the program's list, or with the clock set back: with the program 2.10.5 it adds every kill the sheet has not got yet, never one it already has.
 - Two characters with the same name on different realms no longer share progress: a kill goes to the one with the realm in the sheet's name. Two bosses with the same name in different raids (Attumen in Karazhan and Return to Karazhan) are told apart by the encounter.

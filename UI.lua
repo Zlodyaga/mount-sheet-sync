@@ -100,7 +100,7 @@ local function AttachTooltip(widget, titleKey, textKey)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(L[titleKey], 1, 0.82, 0)
     if textKey then
-      GameTooltip:AddLine(L[textKey], 1, 1, 1, true)
+      GameTooltip:AddLine(type(textKey) == "function" and textKey() or L[textKey], 1, 1, 1, true)
     end
     GameTooltip:Show()
   end)
@@ -185,7 +185,9 @@ local function FillBrokerTooltip(tooltip)
     end
   end
   local state = ns.ProgramState()
-  if state == "oldaddon" or state == "oldprogram" then
+  if ns.standalone then
+    tooltip:AddLine(ns.ModeDetails(), 0.6, 0.6, 0.6, true)
+  elseif state == "oldaddon" or state == "oldprogram" then
     tooltip:AddLine(L["window_" .. state], 0.6, 0.6, 0.6, true)
   elseif state ~= "online" then
     tooltip:AddLine(L.tip_offline_short, 0.6, 0.6, 0.6, true)

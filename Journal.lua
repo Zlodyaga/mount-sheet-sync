@@ -35,6 +35,7 @@ end
 -- 45 дней у всех, кто ещё не обновил программу, — списки в 5 раз медленнее). Без списка программы — ничего.
 local function HandledTest()
   local sheet = MountSheetSyncSheet
+  if ns.standalone then sheet = ns.programSheet end
   if type(sheet) == "table" and type(sheet.seen) == "table" then
     local seen = sheet.seen
     return function(rec) return seen[rec.id] == true end, true
@@ -52,6 +53,16 @@ end
 local function Prune()
   local now = time()
   local handled = HandledTest()
+  -- Attach runs before StartMode. Remember a previous sheet even if its file disappears.
+  local sheet = MountSheetSyncSheet
+  if type(sheet) == "table" and sheet.standalone then sheet = ns.programSheet end
+  local program = type(sheet) == "table" and type(sheet.chars) == "table"
+  local state = db.standalone
+  local localHistory = state and state.active and (program or state.hadProgram)
+  if state and state.active and not localHistory then
+    handled = function(rec) return state.seen and state.seen[rec.id] end
+  end
+  local age = localHistory and 60 * 86400 or UNSEEN_AGE
   local seen = {}
   local kept, lost, seenCount = {}, {}, 0
   for _, rec in ipairs(db.kills) do
@@ -63,7 +74,7 @@ local function Prune()
           kept[#kept + 1] = rec
           seenCount = seenCount + 1
         end
-      elseif t >= now - UNSEEN_AGE then
+      elseif t >= now - age then
         kept[#kept + 1] = rec
       else
         lost[#lost + 1] = rec
@@ -97,7 +108,7 @@ local function Prune()
     end
     db.journalLost = jl
     -- предупредить, только если программа есть (она писала список); без неё журнал и так никто не забирает
-    if not lostWarned and type(MountSheetSyncSheet) == "table" then
+    if not lostWarned and (program or localHistory) then
       lostWarned = true
       local n = #lost
       C_Timer.After(10, function()
@@ -129,7 +140,9 @@ local function Add(rec)
   end
   knownIds[rec.id] = true
   db.kills[#db.kills + 1] = rec
-  if #db.kills > nextPrune then
+  if ns.FoldLocal then ns.FoldLocal(rec) end
+  local limit = ns.standalone and (db.standalone.hadProgram and UNSEEN_MAX or MAX_RECORDS)
+  if #db.kills > nextPrune or (limit and #db.kills > limit) then
     Prune()
   end
   ns.Changed()

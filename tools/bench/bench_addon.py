@@ -154,6 +154,32 @@ def write_tables(reports, out):
     (out / "tables.md").write_text("\n".join(lines), encoding="utf8")
 
 
+def standalone(folder):
+    """Measure the shipped catalog separately from the synthetic sheet."""
+    catalog = Path(folder) / "Catalog.lua"
+    if not catalog.exists():
+        return {}
+    raw = catalog.read_bytes()
+    samples = {"load": [], "build": [], "summary": [], "summary_cached": [],
+               "attempts": [], "attempts_cached": []}
+    for _ in range(20):
+        env = addon_env.start(with_sheet=False)
+        assert env.ns.standalone
+        for key, fn in [
+            ("load", lambda: env.L.execute(raw, "MountSheetSync", env.L.table())),
+            ("build", env.ns.BuildStandalone),
+            ("summary", env.ns.GetSummary), ("summary_cached", env.ns.GetSummary),
+            ("attempts", env.ns.GetAttemptsList), ("attempts_cached", env.ns.GetAttemptsList),
+        ]:
+            env.g.collectgarbage("collect")
+            start = time.perf_counter_ns()
+            fn()
+            samples[key].append((time.perf_counter_ns() - start) / 1e6)
+    print("Standalone ms (median, p95)", {k: (round(statistics.median(v), 4), round(sorted(v)[18], 4))
+                                          for k, v in samples.items()}, flush=True)
+    return samples
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("refs", nargs="*", default=["addon-v3.0.12", "addon-v3.0.13", "HEAD"])
@@ -170,6 +196,7 @@ def main():
         reports.append(report)
         with tempfile.TemporaryDirectory() as folder, patch.object(addon_env.paths, "ADDON_DIR", folder):
             zipfile.ZipFile(io.BytesIO(archive)).extractall(folder)
+            report["standalone_ms"] = standalone(folder)
             for name, data, n in [("Обычный", (20,400,20,False),20),
                                   ("Стресс", (50,10000,2000,False),5),
                                   ("Задержка", (50,2000,2000,True),5)]:
