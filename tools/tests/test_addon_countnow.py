@@ -81,5 +81,36 @@ check("without seen (program before 2.10.4) only records newer than the list cou
 # 7. records of other bosses are not attempts of this mount
 n7 = run('Journal({ { "H", G + 9, "Чужой босс" } }); List({})')
 check("a record of another boss adds nothing (10)", n7 == 10, n7)
+# 8. the edit's record is not in seen yet, the list is newer than the edit (clock / the program built it before sending):
+#    the edit stays (by time it was dropped and the old number came back until the next list)
+L.execute('''
+Journal({})
+List({})
+MSS_NS.SetAttempts(MountSheetSyncSheet.mounts[1], 30)
+''')
+n8 = L.eval('''(function()
+  local e = MountSheetSyncDB.attemptEdits
+  local id
+  for _, v in pairs(e) do id = v.id end
+  G = MOCK.now + 100            -- a list built after the edit
+  List({})                      -- …which has not got the edit's record
+  MountSheetSyncDB.attemptEdits = e
+  local before = N()
+  List({ [id] = true }, 30)     -- the next list has it: the sheet's own number
+  MountSheetSyncDB.attemptEdits = e
+  local after = N()
+  G = MOCK.now - 3600
+  return before * 1000 + after
+end)()''')
+check("an edit whose record is not in seen stays, even under a newer list (30); once in seen — the sheet's number (30)",
+      n8 == 30030, n8)
+# 9. program 2.10.5 marks a name with several encounters (amb): a record of the other encounter is not this row, even when
+#    the other row is not in the list (Attumen of Karazhan 652 / Return to Karazhan 1960)
+n9 = run('''Journal({ { "J1", G + 5 } }); MountSheetSyncDB.kills[1].encounterID = 1960
+List({}); MountSheetSyncSheet.mounts[1].e = { 652 }; MountSheetSyncSheet.mounts[1].amb = true''')
+check("amb: a record with another encounter of the same name is not counted (10)", n9 == 10, n9)
+n9b = run('''Journal({ { "J2", G + 5 } })
+List({}); MountSheetSyncSheet.mounts[1].e = { 652 }; MountSheetSyncSheet.mounts[1].amb = true''')
+check("…without an encounter (a manual mark) — by name, as before (11)", n9b == 11, n9b)
 
 env.finish()

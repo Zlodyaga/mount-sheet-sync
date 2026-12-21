@@ -593,6 +593,12 @@ namespace MountSheetSync
             return ids.ContainsKey(id);
         }
 
+        /// <summary>Все номера, которые реестр помнит (60 дней).</summary>
+        public IEnumerable<string> Ids
+        {
+            get { return ids.Keys; }
+        }
+
         public void Mark(string id, long when)
         {
             ids[id] = when;

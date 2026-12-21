@@ -183,10 +183,10 @@ namespace MountSheetSync
                 {
                     continue;
                 }
-                int at = SheetLogic.FindCol(e.Data[0], SheetLogic.AttemptsPattern, -1);
-                if (at >= 0)
+                int c = SheetLogic.FindCol(e.Data[0], "^шанс за все попытки$", -1);   // по заголовку: колонку могли переставить
+                if (c >= 0)
                 {
-                    req.Add(SheetBuilder.PercentFormat((int)e.SheetId, at + 1, e.Data.Count, SheetBuilder.ChancePattern));
+                    req.Add(SheetBuilder.PercentFormat((int)e.SheetId, c, e.Data.Count, SheetBuilder.ChancePattern));
                     count++;
                 }
             }

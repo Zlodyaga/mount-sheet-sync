@@ -187,7 +187,14 @@ local function CountNow(m, data, kills, known)
   local key = edits and ns.AttemptKey(m)
   local edit = key and edits[key]
   if type(edit) == "table" then
-    if (tonumber(edit.time) or 0) >= generated and tonumber(edit.n) then
+    -- правка ещё не в таблице: с seen (3.0.15) — её запись не в seen, без seen или у правки до 3.0.15 — не старше списка
+    local pending
+    if type(data.seen) == "table" and edit.id ~= nil then
+      pending = not data.seen[edit.id]
+    else
+      pending = (tonumber(edit.time) or 0) >= generated
+    end
+    if pending and tonumber(edit.n) then
       n, generated, edited = tonumber(edit.n), tonumber(edit.time), true
     else
       edits[key] = nil   -- список новее правки: в нём уже её число

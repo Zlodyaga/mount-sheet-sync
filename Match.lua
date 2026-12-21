@@ -272,7 +272,8 @@ local function Fits(item, rec, recName, known)
     end
     -- T05 (3.0.15): номер боя есть у другой строки списка — это её тёзка (Аттумен Каражана 652 и Возвращения 1960),
     -- имя не засчитывает. Запись без номера и с номером, которого нет в списке, — по имени, как раньше.
-    other = not named and type(known) == "table" and type(known._enc) == "table" and known._enc[enc] == true
+    -- То же по признаку программы 2.10.5: у имени несколько боёв (amb), а номер записи не этой строки — как RowMatch в C#.
+    other = not named and (item.amb == true or (type(known) == "table" and type(known._enc) == "table" and known._enc[enc] == true))
   end
   local names = type(item.names) == "table" and item.names or {}
   for i = 1, not named and not other and #names or 0 do

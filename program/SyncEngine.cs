@@ -271,10 +271,16 @@ namespace MountSheetSync
             {
                 return null;
             }
+            // все отправленные — из реестра, а не из прочитанных файлов: файл, прочитанный посреди записи игрой, дал бы
+            // неполный seen, и аддон посчитал бы его отправленные записи второй раз (ревью Codex, MSS-03)
+            foreach (string id in sent.Ids)
+            {
+                seen[id] = true;
+            }
             foreach (Dictionary<string, object> r in records)
             {
                 string id = Id(r);
-                if (id.Length > 0 && (sent.Contains(id) || TooOld(r, now)))
+                if (id.Length > 0 && TooOld(r, now))
                 {
                     seen[id] = true;
                 }

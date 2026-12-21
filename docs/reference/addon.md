@@ -17,7 +17,7 @@
 | `Entrances.lua` | `ns.ENTRANCES` — запасная точка входа каждого рейда и подземелья каталога: `[journalInstanceID] = { map, x, y }`; `ns.RARE_SPOTS` — точка рара по mountID из колонки каталога «Точка» (`{ map, x, y }`, у раров с несколькими местами — `{ map }`) (**генерирует** `tools/catalog/entrances.py`, не править руками) |
 | `Access.lua` | `ns.ACCESS` — входы, закрытые сюжетом или фазой: задания (`quests`), достижения этого персонажа (`ach`), общий ли доступ на аккаунт (`account`), хватает ли взятого задания (`inlog`), шаги цепочки (`steps`: задание, фракция, место выдачи), подсказка (`hint` → `L.access_<hint>`) и пометка после доступа (`after`); `ns.AccessCheck(instance)`, `ns.RememberAccess()` (при входе в игру) |
 | `Collection.lua` | Персонажи (`db.chars`), их статистика убийств (`ns.ScanStatistics`), коллекция маунтов (`db.collection`), снимок Атласа приключений для программы |
-| `Match.lua` | Сравнение имён/сложностей (порт `norm_`/`rowMatch_` из Code.gs: `Norm`, `Fits`), части N/H/M, откат раров, выборки журнала (`KillsWhere`); другим файлам — через `ns.Match` (вынесено из Remaining.lua в 3.0.13). С 3.0.15: `Fits` не засчитывает строке запись, чей `encounterID` есть у другой строки списка (`KnownIds(data)._enc`, тёзки-боссы, T05); `FindCharacter` и `RecordBy` (Attempts.lua) — сначала имя с сервером, потом короткое (тёзки, T07) |
+| `Match.lua` | Сравнение имён/сложностей (порт `norm_`/`rowMatch_` из Code.gs: `Norm`, `Fits`), части N/H/M, откат раров, выборки журнала (`KillsWhere`); другим файлам — через `ns.Match` (вынесено из Remaining.lua в 3.0.13). С 3.0.15: `Fits` не засчитывает строке запись, чей `encounterID` есть у другой строки списка (`KnownIds(data)._enc`) или не из `e` строки с `amb` (программа 2.10.5) — тёзки-боссы, T05; `FindCharacter` и `RecordBy` (Attempts.lua) — сначала имя с сервером, потом короткое (тёзки, T07) |
 | `Remaining.lua` | Список «Осталось» (`ns.BuildRemaining`), все персонажи (`ns.GetAllRemaining`, `ns.GetSummary`), «Скрыть» по видам, тексты для окна и чата (`ns.FormatRemaining`, `ns.GroupOf`) |
 | `Attempts.lua` | Счётчик попыток (`ns.AttemptsFor`, `ns.BossHint`, `ns.GetAttemptsList`), имена из игры (`ns.Shown`), строки раров (`ns.RareRow`), «Выпавшие» (`ns.GetDrops`), отметки «Фармлю / Не фармлю» (`ns.NotFarmed`, `ns.FarmAgain`) (вынесено из Remaining.lua в 3.0.13) |
 | `Skin.lua` | Своё оформление окон (не шаблоны Blizzard): шрифты `MSSFont…`, окно, панель, кнопка, «таблетка», вкладка, галочка и переключатель, поле ввода; белые текстуры `Media/*.tga` красятся `SetVertexColor`, делает их `tools/skin/make_media.py` |
@@ -199,7 +199,8 @@ Freesound, лицензия CC0: «cartoon_wink_magic_sparkle» (MLaudio, 511485
   с 3.0.15 (MSS-03) — которых нет в `MountSheetSyncSheet.seen` (`Unseen` / `CountNow` в `Attempts.lua`, выборка
   `KillsWhere(kills, "unseen", seen)`), в каком бы порядке ни шли часы; без `seen` (программа до 2.10.4 или не прочла
   какой-то файл игры) — по-старому, записи новее `generated`. Правка числа из игры (`attemptEdits`) задаёт число на свой
-  момент: после неё — только записи новее правки.
+  момент: после неё — только записи новее правки. Правка ждёт, пока её запись (`attemptEdits[…].id`) не появится в `seen`
+  (без `seen` или у правки до 3.0.15 — пока список не новее правки).
   `ns.FormatChance` (с 3.0.14, MSS-01): края не округляются в ложные 0 % / 100 % — при 0 < p < 1 меньше 0,1 % — «<0,1%»,
   больше 99,99 % — «>99,99%»; иначе до десятых, от 99 % — до сотых, конечные нули убраны; `n = 0` / `p = 0` — «0%», `p = 1` —
   «100%», неверные числа — «-»; десятичный знак — `L.decimal`. Столбцы шанса — 50 px (жирный «>99,99%» шрифтом окна — 47 px).

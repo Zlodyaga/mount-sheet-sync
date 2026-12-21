@@ -346,10 +346,15 @@ namespace MountSheetSync
             item["names"] = Unique(names.Where(n => n.Length > 0)).Cast<object>().ToList();
             item["d"] = DifficultyIds(diff);
             // номера боёв: аддон узнаёт убийство по encounterID, даже если игра пишет имя иначе («Галеон» / «Галлеон»)
-            List<long> encounters = AtPlace(Encounters.IdsFor(names), place);
+            List<long> all = Encounters.IdsFor(names);
+            List<long> encounters = AtPlace(all, place);
             if (encounters.Count > 0)
             {
                 item["e"] = encounters.Select(e => (object)(double)e).ToList();
+            }
+            if (all.Count > 1)
+            {
+                item["amb"] = true;   // у имени несколько боёв (Аттумен): чужой номер — не эта строка (аддон 3.0.15, как RowMatch)
             }
             if (yes)
             {

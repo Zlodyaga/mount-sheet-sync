@@ -887,6 +887,11 @@ namespace MountSheetSync
             statusUnsupported = false;
             nextStatusAt = now + StatusInterval;
             resp = ResetWeekIfDue(resp);
+            if (resp == null)
+            {
+                statusDirty = true;   // сброс ушёл в таблицу, а список после него не прочитан — старый с новым seen недосчитал бы
+                return;
+            }
             Dictionary<string, object> seenIds = engine.SeenIds(files);   // MSS-02: что из журнала аддона уже обработано
             if (seenIds != null)
             {
@@ -912,6 +917,7 @@ namespace MountSheetSync
         /// </summary>
         Dictionary<string, object> ResetWeekIfDue(Dictionary<string, object> resp)
         {
+            bool sentReset = false;
             try
             {
                 Dictionary<string, object> reset = engine.WeekResetRecord(resp, engine.ReadAllRecords(files), DateTime.UtcNow);
@@ -921,12 +927,13 @@ namespace MountSheetSync
                 }
                 Report(engine.SyncAll(files, reset), false);
                 SetIdle();
+                sentReset = true;
                 return engine.FetchStatus();
             }
             catch (SyncException ex)
             {
                 Log.Write(Tr.L("Автоматический сброс недели не прошёл: {0} Попробую позже.", TextUtil.Sentence(ex.Message)));
-                return resp;
+                return sentReset ? null : resp;   // null — сброс в таблице, списка после него нет: SheetData.lua не писать
             }
         }
 
