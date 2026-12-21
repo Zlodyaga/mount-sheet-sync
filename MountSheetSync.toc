@@ -40,6 +40,7 @@ Locale.frFR.lua
 Locale.esES.lua
 Locale.ptBR.lua
 Locales.lua
+History.lua
 Journal.lua
 MountSheetSync.lua
 Statistics.lua
@@ -62,6 +63,7 @@ UI.Plan.lua
 Guild.lua
 UI.Guild.lua
 UI.Group.lua
+UI.History.lua
 UI.Window.lua
 UI.Edit.lua
 UI.Settings.lua

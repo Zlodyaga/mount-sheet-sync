@@ -135,7 +135,7 @@ local function ApplyChrome(view)
   S.listBox:SetPoint("TOPLEFT", 6, -top)
   S.listBox:SetPoint("BOTTOMRIGHT", -22, useSlider and SLIDER_ROOM + 6 or 6)
   S.summaryText:SetText(view.summary or "")
-  S.summaryText:SetShown(not view.plan and not view.attempts and not view.log)
+  S.summaryText:SetShown(S.frame.selectedTab~=TAB_DROPS and not view.plan and not view.attempts and not view.log)
   S.focusText:SetText("")
   S.focusText:SetShown(view.grid and true or false)
   S.columnGlow:Hide()
@@ -251,6 +251,17 @@ function UI.Refresh()
   UpdateTabTitle(sel and sel.r or own, showAll and TotalLeft(all) or nil)
 
   local tab = S.frame.selectedTab
+  if S.dropTabs then S.dropTabs:Hide() end
+  if S.history then S.history:Hide() S.listBox:Show() end
+  if tab==TAB_DROPS and S.showHistory then
+    if S.group then S.group:Hide() end
+    ApplyChrome({})
+    S.shownList=nil
+    S.listBox:Hide()
+    S.emptyText:Hide()
+    S.urlBox:Hide()
+    return UI.History()
+  end
   if TAB_KEYS[tab]=="group" then
     ApplyChrome({group=true})
     S.shownList=nil
@@ -282,6 +293,7 @@ function UI.Refresh()
     key = S.planView or "planning"
     build = function() return S.planView or {plan=true, list={}} end
   elseif tab == TAB_DROPS then
+    UI.DropTabs()
     local rows = ns.GetDrops()
     local newest = rows and rows[1]
     key = "drops|" .. tostring(rows and #rows) .. "|" .. tostring(newest and newest.id) .. "|" .. ns.CurrentLanguage()

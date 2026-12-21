@@ -680,6 +680,7 @@ end
 -- (bag — замечен в сумке, ещё не изучен: когда изучат, второй раз не оповещать).
 local function AnnounceDrop(mountID, name, drop, stamp, player, bag)
   db.drops = type(db.drops) == "table" and db.drops or {}
+  ns.History.Drop(db, mountID, stamp, player.key, player.name)
   db.drops[tostring(mountID)] = { n = tonumber(drop.n) or 0, time = stamp, char = player.name, bag = bag or nil, owner = player.key }
   if ns.Guild and ns.Guild.Current() and ns.Guild.Current()[4] then ns.Guild.Changed() end
   local _, _, icon = C_MountJournal.GetMountInfoByID(mountID)

@@ -56,7 +56,9 @@ ns.RarityHint()
 ns.RarityHint()
 check("login hint once per account", env.chat().count("Перенести: кнопка «Из Rarity»") == 1 and g.MountSheetSyncDB.rarityHinted is True, env.chat()[-300:])
 
+history_before = ns.History.Summary().kills
 ns.RarityImport(True)
+check("Rarity edits do not add kills", ns.History.Summary().kills == history_before)
 last = g.MountSheetSyncDB.kills[g.Kills()]
 check("ok: one attempts record for the program, like a manual edit", g.Kills() == n0 + 1 and str(last.kind) == "attempts" and last.n == 25 and last.mountID == 473,
       (g.Kills() - n0, last.kind, last.n, last.mountID))

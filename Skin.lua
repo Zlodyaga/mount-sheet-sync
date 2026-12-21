@@ -55,6 +55,7 @@ MakeFont("MSSFontGold", "PTSans-Regular.ttf", 12, Hex("d8c98f"))
 MakeFont("MSSFontSmall", "PTSans-Regular.ttf", 12, Hex("b3aa95"))   -- 11 px в игре расплывался
 MakeFont("MSSFontHead", "PTSans-Bold.ttf", 11, Hex("a89f8b"))
 MakeFont("MSSFontDim", "PTSans-Regular.ttf", 13, Hex("a89f8b"))
+MakeFont("MSSFontNumber", "PTSans-Bold.ttf", 21, COLOR.gold, true)
 MakeFont("MSSFontTitle", "PTSans-Bold.ttf", 15, COLOR.gold, true)
 MakeFont("MSSFontButton", "PTSans-Bold.ttf", 14, COLOR.gold, true)
 MakeFont("MSSFontWarn", "PTSans-Bold.ttf", 12, Hex("ffa04d"), true)

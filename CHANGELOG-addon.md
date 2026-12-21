@@ -4,6 +4,8 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.2.0
 
+- Collection history shows measured farming time, records and character totals under Drops.
+
 - Attempts now shows the estimated probability of no drop in the tooltip.
 - Scroll through goals and groups. Your selected goals survive weekly resets. Guild searches only show online characters.
 - Optional guild sharing is off by default. Choose goals, a two-hour search, availability to help, recent drops and whether to share attempt counts separately for each character and guild.

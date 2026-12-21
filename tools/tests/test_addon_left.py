@@ -730,6 +730,21 @@ if not SCREEN_LANG:   # sorting and filters: the buttons are found by their Russ
 L.execute("MountSheetSyncDB.attemptsView = nil")
 tabs[0].MockClick(tabs[0]); tabs[2].MockClick(tabs[2]); g.RunTimers()
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_attempts.json"))
+if os.getenv("MSS_HISTORY_LAYOUT"):
+    # GameTooltip is a mock outside the frame tree. Paint its row text for export.
+    row = next(r for r in pool(ROW) if r.elem.attempt and r.elem.attempt.n > 0)
+    L.globals().historyTip = row.elem.tip
+    L.execute("""
+    local D=MSS_NS.UI.private.Draw
+    preview=CreateFrame("Frame",nil,MSS_NS.UI.state.groupParent)
+    preview:SetSize(490,176)
+    preview:SetPoint("TOPLEFT",290,-140)
+    D.reset(preview)
+    D.fill(preview,0,0,490,20+#historyTip*21,{.035,.03,.06,1})
+    for i,t in ipairs(historyTip) do D.text(preview,12,10+(i-1)*21,466,t) end
+    """)
+    dump_layout(win, os.path.join(LAYOUT_DIR, "tip.json"))
+    L.execute("preview:Hide()")
 # «Выпавшие» for the picture (3.0.7): three drops of the counter's mounts, with the attempt and the chance over all attempts
 L.execute(r"""MountSheetSyncDB.drops = { ["425"] = { n = 128, time = MOCK.now - 3 * 86400, char = "Эйра" },
   ["442"] = { n = 74, time = MOCK.now - 9 * 86400, char = "Элтара" }, ["69"] = { n = 31, time = MOCK.now - 20 * 86400, char = "Мирна" },
@@ -740,6 +755,37 @@ MSS_NS.OnChange()""")
 tabs[4].MockClick(tabs[4]); g.RunTimers()
 check("«Выпавшие» for the picture: three drops", len(pool(ROW)) >= 3, len(pool(ROW)))
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_drops.json"))
+if os.getenv("MSS_HISTORY_LAYOUT"):
+    def history_picture(name):
+        g.RunTimers()
+        dump_layout(win, os.path.join(LAYOUT_DIR, name + ".json"))
+
+    L.execute("""
+    local n,db=MSS_NS,MountSheetSyncDB
+    db.history=nil
+    db.kills={}
+    db.runs={}
+    db.chars={}
+    for i,name in ipairs({"Эйра","Элтара","Мирна","Эллин","Каэлия"}) do
+      db.chars[name]={name=name,guid=name,classFile=({"MAGE","ROGUE","PRIEST","HUNTER","DRUID"})[i]}
+      for j=1,10+i do
+        table.insert(db.kills,{kind="raid",time=time()-7*86400,char=name,charKey=name})
+        db.runs[#db.runs+1]={{start=time()-7*86400,char=name,secs=90+i*64}}
+      end
+    end
+    n.History.Init(db)
+    n.UI.state.showHistory=true
+    n.UI.Refresh(true)
+    """)
+    history_picture("history")
+    L.execute("""
+    local db=MountSheetSyncDB
+    db.history,db.kills,db.runs,db.drops=nil,{},{},{}
+    MSS_NS.History.Init(db)
+    MSS_NS.UI.Refresh(true)
+    """)
+    history_picture("empty")
+    sys.exit(0)
 L.execute("MountSheetSyncDB.drops = nil; MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1")
 L.execute("MountSheetSyncDB.journal, MountSheetSyncDB.runs, Rarity = SCREEN_JOURNAL, SCREEN_RUNS, nil")
 L.execute("MountSheetSyncSheet = SCREEN_OLD")

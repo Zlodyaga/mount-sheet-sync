@@ -123,6 +123,8 @@ function ns.SelfCheck()
   end)
 
   try("kill log", function()
+    local h = ns.GetDB().history
+    add(h and "OK" or "!!", "history", h and date("%Y-%m-%d", h.since) or "?")
     local n, unseen, hasSeen, lost = ns.JournalState()
     local lostText = ""
     if lost then
