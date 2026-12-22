@@ -130,7 +130,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
   if not tag or not me then scope=nil D.empty(f,L.gg_none) return end
   local on=s and s.on
   if scope~=tag then draft,editing,scope,errorText={},false,tag,nil end
-  if not on or editing then consent(f,D,tag,me,on) return end
+  if not UI.state.demo and (not on or editing) then consent(f,D,tag,me,on) return end
   P.GroupFooter(string.format(L.gg_visible,short(me)).." |cffffd24a"..L.gg_edit.."|r",function()
     for i=1,5 do draft[i]=s[i] end
     editing=true
@@ -146,9 +146,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
       G.Changed()
       UI.Refresh()
     end)
-    local w=goal.Text:GetStringWidth()
-    goal:SetHitRectInsets(0,-w-6,0,0)
-    D.help(f,336+w,105,"about_goal")
+    goal:SetHitRectInsets(0,-130,0,0)
   end
   if id and s[2] then
     local n=0
@@ -156,7 +154,6 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     if mine then reason=mine end
     -- Both reasons in sight: one button that changed its own name looked like an action.
     D.text(f,300,136,170,L.gg_why,"Small")
-    D.help(f,804,134,"about_why")
     for i,v in ipairs({"gg_run","gg_reason"}) do
       D.button(f,476+(i-1)*160,131,152,L[v],function()
         reason=i

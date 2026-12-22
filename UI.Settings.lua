@@ -16,7 +16,7 @@ local SETTINGS_NAME = "MountSheetSyncSettingsFrame"
 local settingsFrame
 local languageButtons = {}
 local settingsQuiet, settingsMinimap
-local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck
+local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck, guildOldCheck
 local defaultOn = {}   -- галочки «включено, пока не выключили»: { check, поле db }
 local gridButtons = {}
 local detailsButtons = {}
@@ -39,6 +39,7 @@ local function RefreshSettings()
   alertRarityCheck:SetChecked(db and db.alertRarity and true or false)
   tellGroupCheck:SetChecked(db and db.tellGroup and true or false)
   tellGuildCheck:SetChecked(db and db.tellGuild and true or false)
+  guildOldCheck:SetChecked(db and db.guildOld and true or false)
   showOffCheck:SetChecked(db and db.showOff and true or false)
   for _, b in ipairs(gridButtons) do
     b:SetChecked(b.view == (db and db.gridView or "scroll"))
@@ -231,7 +232,7 @@ local function CreateSettings()
   for _, code in ipairs(ns.LANGUAGES) do
     codes[#codes + 1] = code
   end
-  local height = math.max(526, 62 + #codes * 24 + 98 + 44 + 162)   -- справа до -498 (галочка «при входе в подземелье», 3.0.8)
+  local height = math.max(550, 62 + #codes * 24 + 98 + 44 + 162)   -- справа до -522 (старые маунты в гильдии, 3.2.0)
   settingsFrame = Skin.Window(SETTINGS_NAME, 620, height + 96, "DIALOG")
   settingsFrame:SetPoint("CENTER", 0, 60)
   local function title()
@@ -364,6 +365,17 @@ local function CreateSettings()
   AttachTooltip(tellGuildCheck, "settings_tell_guild", "tip_settings_tell")
   DefaultOnCheck(settingsFrame, -474, "settings_enter", "enterNote", "tip_settings_enter")   -- маунты подземелья при входе (Runs.lua)
   DefaultOnCheck(settingsFrame, -498, "hist_show", "weeklyReport", "hist_last")
+  -- старые рейды и подземелья среди целей «Группа > Гильдия» (ns.GroupGoals), по умолчанию выключено
+  guildOldCheck = SettingsCheck(settingsFrame, -522, "settings_guild_old", function(self)
+    local db = ns.GetDB()
+    if db then
+      db.guildOld = self:GetChecked() and true or nil
+      if S.frame and S.frame:IsShown() then
+        UI.Refresh()
+      end
+    end
+  end)
+  AttachTooltip(guildOldCheck, "settings_guild_old", "tip_settings_guild_old")
   tipsCheck:HookScript("OnClick", function()
     if S.frame and S.frame:IsShown() then
       UI.Refresh(true)

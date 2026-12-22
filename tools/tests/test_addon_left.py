@@ -691,6 +691,40 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     picture("card")
     L.execute("MSS_NS.UI.SelectTab(6) for i=1,60 do RunTimers() end")
     picture("plan")
+    # every step of the «?» tour of every tab: tour_<tab>_<step>.json
+    L.execute("""
+    function tour(view)
+      local s=ui.state
+      s.showHistory=view=="history"
+      s.selectedChar=view=="all" and ui.private.ALL_CHARS or nil
+      ui.SelectTab(({left=1,all=1,ach=2,attempts=3,log=4,drops=5,history=5,plan=6,group=7,guild=7})[view])
+      if (view=="guild")~=(s.groupGuild or false) then
+        for _,b in ipairs(ALL_REGIONS) do
+          if b._type=="Button" and b._parent==s.group and b._points[1].x==(view=="guild" and 121 or 6) then b:GetScript("OnClick")() break end
+        end
+      end
+      ui.Tour()
+      return #s.tour.steps
+    end
+    """)
+    for view in ("left", "all", "ach", "attempts", "log", "drops", "history", "plan", "group", "guild"):
+        for step in range(1, L.eval("tour('%s')" % view) + 1):
+            picture("tour_%s_%d" % (view, step))
+            L.execute("ui.TourStep(1)")
+    # a rare: its own card among all players' goals
+    L.execute("""
+    n=MSS_NS
+    local rare
+    for _,m in ipairs(n.CATALOG.items) do if m.id==265 then rare=m end end
+    local goals=n.GroupGoals()
+    for i=#goals,3,-1 do goals[i]=nil end
+    goals[3]={section=4,key="rare",m=rare}
+    tour("group") ui.TourStop()
+    for _,b in ipairs(ALL_REGIONS) do
+      if b._type=="FontString" and b:GetText()==n.Shown(rare,"mount") and b._parent:GetScript("OnClick") then b._parent:GetScript("OnClick")() break end
+    end
+    """)
+    picture("rare")
     sys.exit(0)
 click_all()
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_all.json"))

@@ -246,6 +246,8 @@ local function view(r, items, road, tick)
   return {list=list,plan=true,cols=cols}
 end
 
+P.PlanView = view   -- for the example of the tour
+
 -- What the plan was made from: after a kill or a new list it is made again.
 local function stamp()
   local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
@@ -289,10 +291,12 @@ function UI.PlanButtons()
   S.planBar = CreateFrame("Frame",nil,S.toolbar)
   S.planBar:SetAllPoints()
   local prev, updates = nil, {}
+  S.planChips = {}
   for _,v in ipairs({15,30,60,120,0,"plan_one","plan_all"}) do
     local b = Skin.Chip(S.planBar,22)
     if prev then b:SetPoint("LEFT",prev,"RIGHT",6,0) else b:SetPoint("LEFT",4,0) end
     prev = b
+    S.planChips[#S.planChips+1] = b
     local function update()
       b:SetText(type(v)=="string" and L[v] or v==0 and L.plan_free or tostring(v).." "..L.unit_min)
       b:SetWidth(b.label:GetStringWidth()+20)

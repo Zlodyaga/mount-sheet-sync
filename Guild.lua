@@ -291,7 +291,7 @@ function G.SearchCount(id)
         expires,eligible=time()+5,{}
         for _,c in ipairs(ns.GetAllRemaining()) do
           if c.current then
-            for _,v in ipairs(ns.GroupGoals(c)) do eligible[v.m.id]=true end
+            for _,v in ipairs(ns.GroupGoals(c,true)) do eligible[v.m.id]=true end
           end
         end
       end

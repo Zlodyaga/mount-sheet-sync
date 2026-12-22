@@ -167,13 +167,16 @@ modes = [r for r in (g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1))
          if r._type == "CheckButton" and rg(r, "mode") is not None]
 check("source selector", [rg(r, "mode") for r in modes] == ["auto", "local", "program"]
       and [rg(r, "mode") for r in modes if r._checked] == [g.MountSheetSyncDB.mode or "auto"])
-check("thirteen ticks, in the order of the window: rows nobody farms, the drop notice, its sound, not with Rarity, chat messages, minimap button, Mapzeroth, farming tips, the login line, tell the group, tell the guild (3.0.7), the instance's mounts on entering (3.0.8), weekly recap",
-      len(q) == 13, len(q))
+check("fourteen ticks, in the order of the window: rows nobody farms, the drop notice, its sound, not with Rarity, chat messages, minimap button, Mapzeroth, farming tips, the login line, tell the group, tell the guild (3.0.7), the instance's mounts on entering (3.0.8), weekly recap, old mounts in the guild (3.2.0)",
+      len(q) == 14, len(q))
 check("weekly recap defaults on", q[12].GetChecked(q[12]))
 q[12].MockClick(q[12])
 check("weekly recap disabled", g.MountSheetSyncDB.weeklyReport is False)
 q[12].MockClick(q[12])
 check("weekly recap back to default", g.MountSheetSyncDB.weeklyReport is None)
+q[13].MockClick(q[13])
+check("old mounts in the guild (3.2.0): off until ticked", g.MountSheetSyncDB.guildOld is True)
+q[13].MockClick(q[13])
 check("…the line on entering starts ticked", q[11].GetChecked(q[11]))
 check("…the drop is told to the group / guild only when turned on: both start unticked", not q[9].GetChecked(q[9]) and not q[10].GetChecked(q[10]))
 q[10].MockClick(q[10])

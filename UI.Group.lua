@@ -39,7 +39,26 @@ end
 -- The one raid whose achievement is split by size: 10 and 25 players, normal and heroic.
 local SIZE={[4602]={3,5},[4603]={4,6}}
 
-function ns.GroupGoals(c)
+-- Rares that appear in one of several places: a group watches them all. {[mount]=places}
+local spread
+local function Spread(id)
+  if not spread then
+    local n={}
+    spread={}
+    for _,list in pairs(ns.RARE_ROUTES or {}) do
+      for _,r in ipairs(list) do
+        if not r.faction then n[r.mount]=(n[r.mount] or 0)+#r.spawns/2 end
+      end
+    end
+    for mount,places in pairs(n) do spread[mount]=places>=3 and places or nil end
+    spread[400]=nil   -- Dormus: the figurine takes away only the one who clicks it
+  end
+  return spread[id]
+end
+
+-- Section 4 - such rares. guild with the setting guildOld: also the drops of old raids and dungeons (section 5),
+-- which are quicker alone.
+function ns.GroupGoals(c,guild)
   local db,data=ns.GetDB(),MountSheetSyncSheet or {}
   local got,side,maps,out={},{},{},{}
   for _,id in ipairs((db.collection or {}).ids or {}) do
@@ -83,7 +102,7 @@ function ns.GroupGoals(c)
     inst=raid or inst
     local i=maps[inst] or {}
     if section==1 and locked[i.map] and m.diff=="Mythic" then return end
-    if section==2 and not (i.currentRaid and contains(m.d,16)) then return end
+    if section==2 and not (i.currentRaid and contains(m.d,16)) or section==5 and i.currentRaid then return end
     local gate=inst and ns.AccessCheck(inst)
     if gate and gate.open~=nil then
       if not c.current and not (ns.ACCESS[inst] or {}).account then
@@ -116,6 +135,15 @@ function ns.GroupGoals(c)
   for n,kind in ipairs({"raid","world"}) do
     for _,e in ipairs(c.r.items or {}) do
       if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" then add(e.item,n+1) end
+    end
+  end
+  for _,kind in ipairs({"rare","raid","dungeon"}) do
+    if kind=="rare" or guild and db.guildOld then
+      for _,e in ipairs(c.r.items or {}) do
+        if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" and (kind~="rare" or Spread(e.item.id)) then
+          add(e.item,kind=="rare" and 4 or 5)
+        end
+      end
     end
   end
   return out
@@ -154,6 +182,7 @@ local function sections()
   return made
 end
 
+local CUSTOM={cat=6,activity=16}   -- "Custom": players gather for rares there, the finder has no section of its own
 local WANT={Heroic=2,Mythic=23}   -- "… Heroic Dungeons" and "… Mythic Dungeons" of the catalogue
 --- Finder sections of a goal: category, {ids}, {[id]=section}; nil - the finder has none.
 function ns.Activities(t)
@@ -184,6 +213,7 @@ function ns.Activities(t)
   end
   local world=t.m and t.m.kind=="world" and ns.WORLD_FINDER and all.ids[ns.WORLD_FINDER[t.m.je] or 0]
   if world then list[1]=world
+  elseif t.section==4 then list[1]=all.ids[CUSTOM.activity]
   elseif t.m and t.m.group=="mplus" then list=all.plus
   elseif t.map then take(t.map)
   elseif t.todo then
@@ -249,6 +279,7 @@ local function action(key,fn,...)
 end
 -- auto - a click on a card: the same search, but no game window and no second one within a minute.
 local function search(t,auto)
+  if t.section==4 then return end   -- everything is mixed in "Custom": only a search by title finds the group (byName)
   local ok,cat,ids=pcall(ns.Activities,t)
   if not ok or not cat then return end
   -- Clicking through the cards: one request at a time and not more often than every 3 seconds, or the game refuses.
@@ -370,7 +401,6 @@ function D.check(f,x,y,str,on,fn)
   b:SetScript("OnClick",fn)
   return b
 end
-function D.help(f,x,y,key) return P.Help(f,key,widget(f,"help",x,y,skin.Help)) end
 function D.list(f,key,x,y,w,h,extent,rows)
   local holder=widget(f,key,x,y,function(p)
     local frame=CreateFrame("Frame",nil,p)
@@ -426,7 +456,8 @@ local function listingTitle(t)
   end
   return out
 end
-local function titleWindow(t)
+-- hint - where to paste the text; other - a second name to try instead, with a button.
+local function titleWindow(text,hint,other)
   local f=S.groupTitle
   if not f then
     f=skin.Window("MountSheetSyncGroupTitle",420,112,"DIALOG")
@@ -446,16 +477,52 @@ local function titleWindow(t)
       if user then self:SetText(f.text) self:HighlightText() end
     end)
     f.box=box
+    f.swap=skin.Secondary(f,150,22)
+    f.swap:SetPoint("TOPRIGHT",-18,-74)
+    f.swap:SetScript("OnClick",function() f.show(f.other,f.text) end)
+    function f.show(now,second)
+      f.text,f.other=now,second
+      f.swap:SetShown(second~=nil)
+      f.swap:SetText(second or "")
+      box:SetWidth(second and 226 or 384)
+      box:SetText(now)
+      box:SetFocus()
+      box:HighlightText()
+    end
     S.groupTitle=f
   end
-  f.text=listingTitle(t)
-  f.hint:SetText(L.gr_paste)
+  f.hint:SetText(hint)
   f:ClearAllPoints()
   f:SetPoint("TOP",PVEFrame,"BOTTOM",0,-4)
   f:Show()
-  f.box:SetText(f.text)
-  f.box:SetFocus()
-  f.box:HighlightText()
+  f.show(text,other)
+end
+local function customName()
+  local ok,v=pcall(C_LFGList.GetLfgCategoryInfo,CUSTOM.cat)
+  return ok and public(v) and public(v.name) or "Custom"
+end
+-- What to look for: the name in the player's language and the one the whole world writes.
+local WORLDWIDE={[265]="TLPD"}
+local function words(m)
+  local function plain(s) return (tostring(s):gsub("%s+/.*$",""):gsub("%s+%S*%s*%d+$","")) end
+  local own=plain(ns.Shown(m,"boss"))
+  local other=WORLDWIDE[m.id] or plain((ns.CATALOG.names.en or {})[m.boss] or own)
+  return own,other~=own and other or nil
+end
+-- The game's own search in "Custom": an addon can neither type the words nor read the titles.
+local function byName(t)
+  if not finder() then return end
+  local frame=LFGListFrame
+  if (ns.GetDB().groupBlocked or {}).Search~=select(2,GetBuildInfo()) then
+    activeAction="Search"
+    pcall(function()
+      LFGListCategorySelection_SelectCategory(frame.CategorySelection,CUSTOM.cat,0)
+      LFGListCategorySelection_StartFindGroup(frame.CategorySelection)
+    end)
+    activeAction=nil
+  end
+  local own,other=words(t.m)
+  titleWindow(own,string.format(L.gr_pasteword,customName()),other)
 end
 -- The game's own form with the right section chosen; the player pastes the title and presses its button.
 local function create(t)
@@ -481,7 +548,7 @@ local function create(t)
   end
   -- Without an authenticator the game fills the title itself and takes no text.
   local got,locked=pcall(IsActivityLockedForCustomText or function() end,e.cat,e.id)
-  if not (got and public(locked)) then titleWindow(t) end
+  if not (got and public(locked)) then titleWindow(listingTitle(t),L.gr_paste) end
 end
 
 -- No groups on the right: what to do next, and what the achievement still asks for.
@@ -510,7 +577,26 @@ local function criteria(f,t,str,found)
     D.text(f,300+col*262,y+90+(i-1-col*9)*20,254,(i==18 and #left>18) and "..." or "- "..left[i])
   end
 end
+-- A rare: how such groups are found, how many places to watch and what is known about it.
+local function rare(f,t)
+  local function para(y,h,str,font)
+    local v=D.text(f,300,y,520,str,font,nil,nil,h)
+    v:SetWordWrap(true)
+    v:SetJustifyV("TOP")
+  end
+  para(116,54,string.format(L.gr_rare,customName()))
+  D.button(f,300,176,180,L.gr_byname,function() byName(t) end,"main")
+  D.button(f,490,176,150,L.gr_create,function() create(t) end)
+  if IsInGuild and public(IsInGuild()) then
+    D.button(f,650,176,176,L.gr_askguild,function() guild,whole=true,false UI.Refresh() end)
+  end
+  D.fill(f,296,216,530,1)
+  D.text(f,300,230,520,string.format(L.gr_spread,Spread(t.m.id) or 0),"Strong",D.gold)
+  local tip=ns.FarmTip(t.m.id)
+  if tip then para(254,90,P.Safe(tip)) end
+end
 local function listings(f,t)
+  if t.section==4 then return rare(f,t) end
   local a=C_LFGList
   local ok,cat,_,by=pcall(ns.Activities,t)
   if not ok or not cat then
@@ -526,7 +612,6 @@ local function listings(f,t)
   for i,key in ipairs({"gr_head","gr_leader","gr_size","gr_age"}) do
     D.text(f,({303,507,595,655})[i],105,({200,86,58,66})[i],L[key],"Bold",skin.COLOR.control)
   end
-  D.help(f,808,104,"about_search")
   D.fill(f,296,126,530,1)
   local rows={}
   if query==t.key and updated then
@@ -538,7 +623,8 @@ local function listings(f,t)
     end
     for n,r in ipairs(ns.GroupResults(read,by)) do
       local rid,v,section=r.id,r.info,r.section
-      local _,_,status,pending=pcall(a.GetApplicationInfo,rid)
+      local _,_,status,pending=nil,nil,r.status
+      if not status then _,_,status,pending=pcall(a.GetApplicationInfo,rid) end
       local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
       local sent=unknown or status~="none" or public(pending)
       local function join()
@@ -575,6 +661,9 @@ local function header(f,t)
       if public(yes) then done=done+1 end
     end
     D.text(f,356,76,230,v and P.Safe(ns.Shown(m,"boss"))..": "..done.."/"..total or string.format(L.gr_done,done,total),"Small")
+  elseif t.section>3 then
+    local diff=P.ShortDiff(m.diff)
+    D.text(f,356,76,290,P.Safe(ns.Shown(m,"place"))..(diff~="" and " - "..diff or ""),"Small")
   end
 end
 
@@ -612,7 +701,7 @@ function UI.Group(sel,chars)
   D.text(f,300,6,526,L.gr_scope,"Dim",nil,"RIGHT")
   D.fill(f,284,31,1,427)
   for _,c in ipairs(chars) do if not sel and c.current then sel=c end end
-  local goals=ns.GroupGoals(sel)
+  local goals=ns.GroupGoals(sel,guild)
   if guild then
     -- The guild shares mounts, not raids: an achievement of several raids is one card here.
     local one,seen={},{}
@@ -681,14 +770,14 @@ function UI.Group(sel,chars)
     local section
     if last~=v.section then
       last=v.section
-      section=({L.gr_ach,L.gr_hard,L.kind_world})[last]
+      section=({L.gr_ach,L.gr_hard,L.kind_world,L.kind_rare,L.gr_old})[last]
     end
     if section then
       rows[#rows+1]=function(row) D.text(row,6,15,254,section,"Strong",D.gold) end
     end
+    local count=guild and ns.Guild.Count(v.m.id,peers) or counts[v.key]
     rows[#rows+1]=function(row)
       local m=v.m
-      local count=guild and ns.Guild.Count(m.id,peers) or counts[v.key]
       if v==t and not all then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
       D.fill(row,6,6,30,30,nil,ns.MountIcon(m.id) or 134400)
       D.text(row,43,3,190,title(v),"Bold")
@@ -703,4 +792,16 @@ function UI.Group(sel,chars)
     end
   end
   D.list(f,"goals",5,32,260,418,42,rows)
+end
+
+-- The tour's example: the same drawing with its own search and card; the real ones come back untouched.
+local draw=UI.Group
+function UI.Group(sel,chars)
+  local d=S.demo and S.demo.group
+  if not d then return draw(sel,chars) end
+  local a,b,c,e,g,h,i,j=selected,whole,query,updated,results,counts,blocked,wait
+  selected,whole,query,updated,results,counts,blocked,wait=d.key,false,d.key,time(),{},d.counts,false,nil
+  local ok,err=pcall(draw,sel,chars)
+  selected,whole,query,updated,results,counts,blocked,wait=a,b,c,e,g,h,i,j
+  if not ok then error(err,0) end
 end

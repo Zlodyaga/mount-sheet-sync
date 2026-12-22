@@ -195,24 +195,6 @@ check("the guild tab opens on the common list: the person under both targets", z
       (z("seen(l.gg_reason)"), z("seen(l.gg_run)")))
 check("a card: search for it", z("card('Boss1') and press(l.gg_find) and G.Current().search[117]==1"))
 check("another card: its own button, a second search beside the first", z("card('Boss2') and press(l.gg_find) and G.Current().search[117] and G.Current().search[118] and true"))
-two.L.execute("""
-function inSight(r) while r and r:IsShown() and r._parent do r=r._parent end return r and r:IsShown() end
-function about(key)   -- hover the visible «?» with this text: its title and number of lines
-  for _,b in ipairs(ALL_REGIONS) do
-    local help=rawget(b,"help") if type(help)=="function" then help=help() end
-    if help==key and inSight(b) then
-      b:GetScript("OnEnter")(b)
-      local n=#GameTooltip.lines
-      local first=GameTooltip.lines[1]
-      b:GetScript("OnLeave")(b)
-      return n>2 and L_first(key)==first and not GameTooltip.shown
-    end
-  end
-end
-function L_first(key) return l[key]:match("[^\\n]+") end
-""")
-check("«?»: my goal, what the guild will see, the week, the tab itself", z("about('about_goal') and about('about_why') and about('about_week') and about('about_guild')"))
-check("«?» after the tabs follows the open tab", z("(function() local ok=true for i,k in ipairs({'left','ach','attempts','log','drops','plan'}) do MSS_NS.UI.SelectTab(i) ok=ok and about('about_'..k) end MSS_NS.UI.SelectTab(7) return ok end)()"))
 check("cancelling one keeps the other", z("press(l.gg_cancel) and G.Current().search[117] and not G.Current().search[118]"))
 check("the common list shows my own search; cancel all", z("card(l.gg_who) and seen(l.gg_you)>0 and press(l.gg_stopall) and not G.Current().search"))
 two.L.execute("""
