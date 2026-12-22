@@ -615,8 +615,8 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     local titles=de and {"Alle Erfolge","Ruhm 5/9","Ruhige Runde","Noch zwei Erfolge"} or
         {"Все ачивки","Слава рейдеру 5/9","Без спешки","Добиваем 2 ачивки"}
     local names={"Torvin","Kaelia","Ellin","Eltara"}
-    C_LFGList={GetAvailableCategories=function() return {1} end,GetAvailableActivities=function() return {1} end,
-      GetActivityInfoTable=function() return {mapID=123,maxNumPlayers=30} end,Search=function() end,
+    C_LFGList={GetAvailableCategories=function() return {3} end,GetAvailableActivities=function() return {1} end,
+      GetActivityInfoTable=function() return {mapID=123,maxNumPlayers=30,fullName=de and "Der Traumriss (Heroisch)" or "Разлом Снов (героический)"} end,Search=function() end,
       GetFilteredSearchResults=function() return 4,{1,2,3,4} end,
       GetSearchResultInfo=function(i) return {name=titles[i],leaderName=names[i],activityIDs={1},
         numMembers=26-i*4,age=i*i*120,isDelisted=false} end,
@@ -626,7 +626,31 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
     ui.Refresh()
     """)
+    picture("every")
+    L.execute("""
+    local function card(title)
+      for _,b in ipairs(ALL_REGIONS) do
+        local r=b._type=="FontString" and b:GetText()==title and b._parent:GetScript("OnClick") and b
+        while r and r:IsShown() and r._parent do r=r._parent end
+        if r and r:IsShown() then b._parent:GetScript("OnClick")() return end
+      end
+    end
+    card(goals and goals[1].m.boss or de and "Ruhm des Schlachtzüglers" or "Слава рейдеру Полночи")
+    Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    ui.Refresh()
+    """)
     picture("all")
+    L.execute("""
+    local results,criteria,maps=C_LFGList.GetFilteredSearchResults,GetAchievementCriteriaInfo,MSS_NS.ACH_MAPS
+    IsInGuild=function() return true end
+    C_LFGList.GetFilteredSearchResults=function() return 0,{} end
+    GetAchievementCriteriaInfo=function(_,i) return "Glory part "..i,nil,i<=5 end
+    press(l.gr_refresh)
+    Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    ui.Refresh()
+    C_LFGList.GetFilteredSearchResults,GetAchievementCriteriaInfo=results,criteria
+    """)
+    picture("nobody")
     L.execute("""
     UnitName=function() return de and "Eira" or "Эйра" end
     UnitGUID=function() return "EiraGUID" end

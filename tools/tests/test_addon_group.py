@@ -112,7 +112,8 @@ for _,b in ipairs(buttons) do
 end
 click(l.gr_refresh)
 assert(args[7][1]==7)
-ui.state.group:GetScript("OnEvent")(nil,"LFG_LIST_SEARCH_RESULTS_RECEIVED")
+-- two searches of ours: the click on the card and Refresh
+for _=1,2 do ui.state.group:GetScript("OnEvent")(nil,"LFG_LIST_SEARCH_RESULTS_RECEIVED") end
 ui.Group(c,{c})
 for _,b in ipairs(buttons) do if b._type=="FontString" and b:GetText()=="||Hx" then escaped=true end end
 assert(not applied)
@@ -160,8 +161,125 @@ click(l.gr_refresh)
 assert(searches==1 and MSS_NS.GetDB().groupBlocked.Search=="65001")
 """)
 check("click only, secret, escaped, delisted",env.g.escaped and env.g.applied==99)
-check("map and difficulty", lua.eval("MSS_NS.Activity(target)") == (4,7,20))
-check("unknown map", not lua.eval("MSS_NS.Activity({map=124})"))
+check("map and difficulty", lua.eval("(function() local c,ids,by=MSS_NS.Activities(target) return c==4 and #ids==1 and ids[1]==7 and by[7].max==20 end)()"))
+check("unknown map", not lua.eval("MSS_NS.Activities({map=124})"))
 check("escape", lua.eval("MSS_NS.UI.private.Safe('|H')") == '||H')
+lua.execute("""
+-- every section of the finder that fits a goal, not the first one
+local ns,ui=MSS_NS,MSS_NS.UI
+local l=ui.private.L
+local F={ [331]={3,967,3}, [332]={3,967,5}, [333]={3,967,6}, [334]={3,967,4}, [335]={3,967,7},
+  [1]={2,576,1}, [2]={2,576,2}, [3]={2,600,2}, [4]={2,600,1}, [5]={2,999,8,true}, [397]={3,870,0} }
+C_LFGList={GetAvailableCategories=function() return {2,3} end,
+  GetAvailableActivities=function(cat,_,filter)
+    if filter==64 then return {5} end
+    local out={} for id,v in pairs(F) do if v[1]==cat then out[#out+1]=id end end return out end,
+  GetActivityInfoTable=function(id) local v=F[id] return v and {mapID=v[2],difficultyID=v[3],maxNumPlayers=25,fullName="S"..id,
+    isMythicPlusActivity=v[4],filters=4,groupFinderActivityGroupID=79} end,
+  Search=function(...) calls=(calls or 0)+1 sent={...} end,
+  GetFilteredSearchResults=function() return 3,{1,2,3} end,
+  GetSearchResultInfo=function(i) return {activityIDs={({333,397,1})[i]},name="g"..i,leaderName="x",numMembers=2,age=60,isDelisted=false} end,
+  GetApplicationInfo=function() return 1,"none" end}
+Enum={LFGListFilter={CurrentSeason=64}}
+Fire("LFG_LIST_AVAILABILITY_UPDATE")
+ui.state.group:GetScript("OnEvent")(nil,"LFG_LIST_AVAILABILITY_UPDATE")
+ns.GetDB().groupBlocked=nil
+local function ids(t) local _,i=ns.Activities(t) return i and table.concat(i,",") end
+raids=ids({map=967,m={ach=1}})
+world=ids({m={kind="world",je=826}})
+plus=ids({m={group="mplus"}})
+ns.ACH_MAPS={[50]={[11]=576,[12]=600,[13]=601},[60]={[21]=1,[22]=2}}
+GetAchievementNumCriteria=function(a) return a==50 and 3 or 2 end
+GetAchievementCriteriaInfo=function(a,i) return "part"..i,8,a==50 and i~=2 or a==60 and i==1,0,0,nil,0,(a==50 and 10 or 20)+i end
+glory={m={ach=50,group="dungeon",place="WotLK Heroic Dungeons"},todo=ns.AchievementMaps(50)}
+dungeons=ids(glory)
+glory.todo=nil
+allDungeons=ids(glory)
+-- a raid of an achievement with nothing left there is not a card
+ns.GetDB().journal={instances={{id=1,map=1,name="One"},{id=2,map=2,name="Two"}}}
+ns.GetAchievementRows=function() return {{id=99995,group="raid",kind="raid",ach=60,place="One / Two",mount="R"}} end
+GetAchievementInfo=function() return 60,"n",0,false end
+open=ns.GroupGoals({current=true,who={key="X"},r={items={}}})
+-- a click on a card searches at once; the common line counts groups of every card
+local g1={section=1,key="ds",map=967,m={id=1,boss="Dragons",mount="A"}}
+local g2={section=3,key="wb",m={id=2,boss="Oondasta",mount="B",kind="world",je=826}}
+ns.GroupGoals=function() return {g1,g2} end
+PVEFrame:Hide()
+local c={current=true,who={key="X"},r={items={}}}
+ns.GetAllRemaining=function() return {c} end
+ui.SelectTab(7)
+function clickText(text)
+  for _,b in ipairs(buttons) do
+    if b._type=="FontString" and b._text==text and b:IsShown() and b._parent:IsShown() and b._parent:GetScript("OnClick") then b._parent:GetScript("OnClick")() return true end
+  end
+end
+function answer() ui.state.group:GetScript("OnEvent")(nil,"LFG_LIST_SEARCH_RESULTS_RECEIVED") ui.Refresh() end
+function shown(text) for _,b in ipairs(buttons) do if b._type=="FontString" and b._text==text then
+  local r=b while r and r:IsShown() and r._parent do r=r._parent end if r and r:IsShown() then return true end end end return false end
+calls=0
+clickText("Oondasta")
+one=calls==1 and sent[1]==3 and table.concat(sent[7],",")
+answer()
+oneRow=shown("g2") and shown("S397") and not shown("g1")
+clickText("Oondasta")
+again=calls
+clickText(l.gr_everything)
+every=table.concat(sent[7],",")
+answer()
+everyRow=shown("g1") and shown("g2") and not shown("g3")
+""")
+check("all difficulties of a raid but LFR, not the first one", lua.eval("raids")=="331,332,333,334", lua.eval("raids"))
+check("world bosses: the finder's own section", lua.eval("world")=="397", lua.eval("world"))
+check("keystone achievements: this season's keys", lua.eval("plus")=="5", lua.eval("plus"))
+check("a dungeon achievement: only the dungeons with something left, heroic", lua.eval("dungeons")=="3" and lua.eval("allDungeons")=="2,3", (lua.eval("dungeons"),lua.eval("allDungeons")))
+check("a raid with every part done is no card", lua.eval("#open==1 and open[1].map==2"), lua.eval("#open"))
+check("a click on a card searches its sections at once", lua.eval("one")=="397" and lua.eval("oneRow"), (lua.eval("one"),lua.eval("oneRow")))
+check("...not again within a minute", lua.eval("again")==1)
+check("one search for all raids and world bosses", lua.eval("every")=="331,332,333,334,397" and lua.eval("everyRow"), lua.eval("every"))
+lua.execute("""
+local ns,ui=MSS_NS,MSS_NS.UI
+local l=ui.private.L
+clickText("Dragons") answer()
+made={}
+LFGListFrame={baseFilters=4,EntryCreation={},CategorySelection={}}
+LFGListEntryCreation_Show=function(p,base,cat) made.cat=cat end
+LFGListEntryCreation_Select=function(p,filters,cat,group,id) made.id,made.group=id,group end
+function press(label) for _,b in ipairs(buttons) do if b._type=="Button" and b:IsShown() and b:GetText()==label and b:GetScript("OnClick") then b:GetScript("OnClick")(b) return true end end end
+press(l.gr_create)
+title=ui.state.groupTitle and ui.state.groupTitle:IsShown() and ui.state.groupTitle.box:GetText()
+""")
+check("create: the game's form with the right section and our title to paste", lua.eval("made.cat==3 and made.id==334 and made.group==79") and lua.eval("title")=="MSS: Dragons",
+      (lua.eval("made.id"), lua.eval("title")))
+lua.execute("""
+PVEFrame:GetScript("OnHide")(PVEFrame) PVEFrame:Hide()
+titleGone=not MSS_NS.UI.state.groupTitle:IsShown()
+MSS_NS.UI.state.groupTitle:Show()
+IsInGroup=function() return true end UnitIsGroupLeader=function() return false end
+made={}
+press(MSS_NS.UI.private.L.gr_create)
+""")
+check("...closed with the game's window; not the leader: said so, nothing opened", lua.eval("titleGone and not made.id") and "лидер" in env.chat().split(chr(10))[-1], env.chat()[-200:])
+lua.execute("""
+local ns=MSS_NS
+local l=ns.UI.private.L
+IsInGroup=nil
+ns.UI.state.groupTitle:Hide()
+IsActivityLockedForCustomText=function() return true end
+made={}
+press(l.gr_create)
+lockedOk=made.id==334 and not ns.UI.state.groupTitle:IsShown()
+-- the game forbids the form: remembered for this build, next time only its window
+IsActivityLockedForCustomText=nil
+LFGListEntryCreation_Select=function() ns.UI.state.group:GetScript("OnEvent")(nil,"ADDON_ACTION_FORBIDDEN","MountSheetSync","SetEntryTitle()") end
+LFGListFrame_SetActivePanel=function(f,p) back=p==f.CategorySelection end
+press(l.gr_create)
+local _,build=GetBuildInfo()
+forbidden=back and ns.GetDB().groupBlocked.CreateListing==build and not ns.UI.state.groupTitle:IsShown()
+made={}
+press(l.gr_create)
+later=made.cat==nil
+""")
+check("no authenticator: the form without our title", lua.eval("lockedOk"))
+check("the game forbids the form: no title window, not tried again on this build", lua.eval("forbidden and later"), (lua.eval("forbidden"),lua.eval("later")))
 check("group tab", env.ns.UI.state.group is not None)
 env.finish()

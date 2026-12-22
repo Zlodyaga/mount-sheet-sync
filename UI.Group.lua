@@ -2,7 +2,7 @@ local addon,ns=...
 local UI=ns.UI
 local S,P=UI.state,UI.private
 local L=P.L
-local selected,guild,results,query,blocked=nil,false,{}
+local selected,guild,results,query,blocked,wait=nil,false,{}
 local function public(v)
   if not (issecretvalue and issecretvalue(v)) then return v end
 end
@@ -18,6 +18,23 @@ local RAIDS={
   ["Castle Nathria"]=1190, ["Vault of the Incarnates"]=1200, ["Aberrus, the Shadowed Crucible"]=1208,
   ["The Dreamrift"]=1314, ["The Voidspire"]=1307,
 }
+
+-- Instance maps where the achievement still has open parts: {[map]=how many, known={[map]=true}}; nil - nothing known.
+function ns.AchievementMaps(ach)
+  local parts=ns.ACH_MAPS and ns.ACH_MAPS[ach]
+  if not parts or not GetAchievementNumCriteria then return end
+  local out,any={known={}},false
+  for _,map in pairs(parts) do out.known[map]=true end
+  for i=1,public(GetAchievementNumCriteria(ach)) or 0 do
+    local _,_,done,_,_,_,_,part=GetAchievementCriteriaInfo(ach,i)
+    local map=parts[public(part) or 0]
+    if map and public(done)==false then
+      out[map]=(out[map] or 0)+1
+      any=true
+    end
+  end
+  return any and out or nil
+end
 
 function ns.GroupGoals(c)
   local db,data=ns.GetDB(),MountSheetSyncSheet or {}
@@ -70,7 +87,11 @@ function ns.GroupGoals(c)
         if not ((db.personalAccess or {})[key] or {})[inst] then return end
       elseif not gate.open then return end
     end
-    out[#out+1]={m=m,section=section,map=m.im or i.map,d=section==2 and {16} or m.d,
+    local map=m.im or i.map
+    local todo=section==1 and ns.AchievementMaps(m.ach)
+    -- One raid of several: nothing left there, nothing to look for.
+    if todo and (raid or m.place~=place) and map and todo.known[map] and not todo[map] then return end
+    out[#out+1]={m=m,section=section,map=map,d=section==2 and {16} or m.d,todo=todo or nil,
       key=m.id..":"..(raid or place or ""),raid=place and (m.place~=place or type(RAIDS[place])=="table") and (i.name or place)}
   end
   for _,m in ipairs(ns.GetAchievementRows() or {}) do
@@ -97,19 +118,86 @@ function ns.GroupGoals(c)
   return out
 end
 
-function ns.Activity(t)
+-- The game's finder sections by instance map. A thousand of calls, so once; again when the game says they changed.
+local index
+local function sections()
+  if index then return index end
   local a=C_LFGList
-  if not t.map or not a then return end
-  for _,cat in ipairs(public(a.GetAvailableCategories(0)) or {}) do
+  local made,any={maps={},ids={},plus={}},false
+  for _,cat in ipairs(a and public(a.GetAvailableCategories(0)) or {}) do
     if public(cat) then
       for _,id in ipairs(public(a.GetAvailableActivities(cat,nil,0)) or {}) do
         local v=public(id) and public(a.GetActivityInfoTable(id))
-        if v and public(v.mapID)==t.map and (not t.d or #t.d==0 or contains(t.d,public(v.difficultyID))) then
-          return cat,id,public(v.maxNumPlayers)
+        if v then
+          local e={id=id,cat=cat,map=public(v.mapID),diff=public(v.difficultyID),max=public(v.maxNumPlayers),
+            name=public(v.fullName),plus=public(v.isMythicPlusActivity)}
+          made.ids[id],any=e,true
+          if e.map then
+            made.maps[e.map]=made.maps[e.map] or {}
+            table.insert(made.maps[e.map],e)
+          end
         end
       end
     end
   end
+  if any then
+    local season=((Enum or {}).LFGListFilter or {}).CurrentSeason
+    for _,id in ipairs(season and public(a.GetAvailableActivities(2,nil,season)) or {}) do
+      local e=made.ids[public(id) or 0]
+      if e and e.plus then table.insert(made.plus,e) end
+    end
+    index=made
+  end
+  return made
+end
+
+local WANT={Heroic=2,Mythic=23}   -- "… Heroic Dungeons" and "… Mythic Dungeons" of the catalogue
+--- Finder sections of a goal: category, {ids}, {[id]=section}; nil - the finder has none.
+function ns.Activities(t)
+  local all=sections()
+  local list={}
+  if t.goals then
+    local ids,by={},{}
+    for _,v in ipairs(t.goals) do
+      local cat,_,own=ns.Activities(v)
+      v.cat=cat
+      for id,e in pairs(cat==3 and own or {}) do
+        if not by[id] then ids[#ids+1],by[id]=id,e end
+      end
+    end
+    table.sort(ids)
+    if #ids>0 then return 3,ids,by end
+    return
+  end
+  local function take(map)
+    local want=t.m and t.m.group=="dungeon" and WANT[tostring(t.m.place):match("(%a+) Dungeons") or ""]
+    for _,e in ipairs(all.maps[map] or {}) do
+      local fits
+      if t.d and #t.d>0 then fits=contains(t.d,e.diff)
+      elseif want then fits=e.diff==want
+      else fits=e.diff~=7 and e.diff~=17 and e.diff~=8 and not e.plus end
+      if fits then list[#list+1]=e end
+    end
+  end
+  local world=t.m and t.m.kind=="world" and ns.WORLD_FINDER and all.ids[ns.WORLD_FINDER[t.m.je] or 0]
+  if world then list[1]=world
+  elseif t.m and t.m.group=="mplus" then list=all.plus
+  elseif t.map then take(t.map)
+  elseif t.todo then
+    for map in pairs(t.todo) do if map~="known" then take(map) end end
+  else   -- the open parts are not known yet: every place of the achievement
+    local seen={}
+    for _,map in pairs(t.m and ns.ACH_MAPS and ns.ACH_MAPS[t.m.ach] or {}) do
+      if not seen[map] then seen[map]=true take(map) end
+    end
+  end
+  if #list==0 then return end
+  table.sort(list,function(x,y) return x.id<y.id end)
+  local cat,ids,by=list[1].cat,{},{}
+  for _,e in ipairs(list) do
+    if e.cat==cat and not by[e.id] then ids[#ids+1],by[e.id]=e.id,e end
+  end
+  return cat,ids,by
 end
 
 local hooked
@@ -124,35 +212,58 @@ local function finder()
   -- Our window sits one layer above the game's panels, so theirs would open behind it.
   if not hooked then
     hooked=true
-    PVEFrame:HookScript("OnHide",function() S.frame:SetFrameStrata("HIGH") end)
+    PVEFrame:HookScript("OnHide",function()
+      S.frame:SetFrameStrata("HIGH")
+      if S.groupTitle then S.groupTitle:Hide() end
+    end)
   end
   S.frame:SetFrameStrata("MEDIUM")
   PVEFrame:Raise()
+  return true
 end
-local activeAction,updated,searching
+local activeAction,updated,searching,quiet,asked
+local whole=true   -- the common list instead of one card: all searches of the guild, all raids of the finder
 local counts={}
+-- One of our searches is over (or never left): the next answers are not ours.
+local function settled() searching=searching and searching>1 and searching-1 or nil end
+local function unsent() query=nil settled() end
 local function action(key,fn,...)
   local _,build=GetBuildInfo()
   if (ns.GetDB().groupBlocked or {})[key]==build then
     blocked=true
-    if key=="Search" then query=nil end
-    return finder()
+    if key=="Search" then unsent() end
+    if not quiet then finder() end
+    return
   end
   activeAction=key
   blocked=false
   local ok,value=pcall(fn,...)
   activeAction=nil
   if not ok or blocked or public(value)==false then
-    if key=="Search" then query=nil end
-    finder()
+    if key=="Search" then unsent() end
+    if not quiet then finder() end
   end
 end
+-- auto - a click on a card: the same search, but no game window and no second one within a minute.
+local function search(t,auto)
+  local ok,cat,ids=pcall(ns.Activities,t)
+  if not ok or not cat then return end
+  if auto and (query==t.key and updated and time()-updated<60 or PVEFrame and PVEFrame:IsShown()
+     or (ns.GetDB().groupBlocked or {}).Search==select(2,GetBuildInfo())) then return end
+  results,query,updated,wait={},t.key,nil,nil
+  searching=math.min((searching or 0)+1,3)
+  asked,quiet=t,auto
+  action("Search",C_LFGList.Search,cat,0,0,nil,false,nil,ids)
+  quiet=nil
+end
 local function event(_,e,name,what)
+  if e=="LFG_LIST_AVAILABILITY_UPDATE" then index=nil return UI.RequestRefresh() end
   if e:find("^ADDON_") then
     if public(name)~=addon then return end
     local key=activeAction
     if not key and type(public(what))=="string" then
-      key=what:match("ApplyToGroup") or what:match("Search")
+      key=what:match("ApplyToGroup") or what:match("CreateListing") or what:match("Search")
+      if what:match("SetEntryTitle") or what:match("ClearCreationTextFields") then key="CreateListing" end
     end
     if key then
       if not activeAction then finder() end
@@ -166,12 +277,22 @@ local function event(_,e,name,what)
     -- The game's own window uses the same search and the same events: take only the answer to ours.
     local answer=e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" or e=="LFG_LIST_SEARCH_FAILED"
     if answer and not searching then return end
-    if answer then searching=nil end
+    if answer then settled() end
     if e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" then
       local ok,_,list=pcall(C_LFGList.GetFilteredSearchResults)
       results=ok and public(list) or {}
       updated=time()
-    elseif e=="LFG_LIST_SEARCH_FAILED" then results={} query=nil blocked=true end
+      -- Groups of every card at once: the numbers on the left.
+      if asked and asked.goals then
+        for _,v in ipairs(asked.goals) do
+          local _,_,by=ns.Activities(v)
+          counts[v.key]=by and v.cat==3 and #ns.GroupResults(results,by) or nil
+        end
+      end
+    elseif e=="LFG_LIST_SEARCH_FAILED" then
+      results,query={},nil
+      if public(name)=="throttled" then wait=true else blocked=true end
+    end
     UI.RequestRefresh()
   end
 end
@@ -268,77 +389,164 @@ end
 function D.empty(f,str,y)
   D.text(f,294,y or 218,530,str,"Dim",nil,"CENTER")
 end
--- No groups on the right: say what the achievement still asks for instead of an empty panel.
-local function criteria(f,t,str)
-  local left={}
-  if t.m.ach and GetAchievementNumCriteria then
-    for i=1,public(GetAchievementNumCriteria(t.m.ach)) or 0 do
-      local name,_,yes=GetAchievementCriteriaInfo(t.m.ach,i)
-      name=public(name)
-      if public(yes)==false and type(name)=="string" and name~="" then left[#left+1]=P.Safe(name) end
+-- Groups of the last answer that belong to these finder sections: { {id, info, section}, … }.
+function ns.GroupResults(list,by)
+  local out={}
+  for _,rid in ipairs(list) do
+    local ok,v=false,nil
+    if public(rid) then ok,v=pcall(C_LFGList.GetSearchResultInfo,rid) end
+    v=ok and public(v)
+    if v and public(v.isDelisted)==false then
+      for _,id in ipairs(public(v.activityIDs) or {}) do
+        local e=by[public(id) or 0]
+        if e then out[#out+1]={id=rid,info=v,section=e} break end
+      end
     end
   end
-  D.empty(f,str,#left>0 and 142 or nil)
+  return out
+end
+local function title(v)
+  return P.Safe(v.raid or ns.Shown(v.m,"boss") or v.m.place or "-")
+end
+-- The title of a listing: 31 letters at most, only the player can put it into the game's field.
+local function listingTitle(t)
+  local str="MSS: "..(ns.Shown(t.m,"boss") or t.m.place or "")
+  local out,n="",0
+  for c in str:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+    if n==31 then break end
+    out,n=out..c,n+1
+  end
+  return out
+end
+local function titleWindow(t)
+  local f=S.groupTitle
+  if not f then
+    f=skin.Window("MountSheetSyncGroupTitle",420,112,"DIALOG")
+    f.titleText:SetText("Mount Sheet Sync")
+    f.hint=f:CreateFontString(nil,"OVERLAY","MSSFontSmall")
+    f.hint:SetPoint("TOPLEFT",18,-40)
+    f.hint:SetWidth(384)
+    f.hint:SetJustifyH("LEFT")
+    local box=CreateFrame("EditBox",nil,f)
+    box:SetPoint("TOPLEFT",18,-74)
+    box:SetSize(384,22)
+    box:SetFontObject(MSSFontName)
+    box:SetAutoFocus(false)
+    box:SetScript("OnEscapePressed",function() f:Hide() end)
+    box:SetScript("OnMouseUp",function(self) self:HighlightText() end)
+    box:SetScript("OnTextChanged",function(self,user)
+      if user then self:SetText(f.text) self:HighlightText() end
+    end)
+    f.box=box
+    S.groupTitle=f
+  end
+  f.text=listingTitle(t)
+  f.hint:SetText(L.gr_paste)
+  f:ClearAllPoints()
+  f:SetPoint("TOP",PVEFrame,"BOTTOM",0,-4)
+  f:Show()
+  f.box:SetText(f.text)
+  f.box:SetFocus()
+  f.box:HighlightText()
+end
+-- The game's own form with the right section chosen; the player pastes the title and presses its button.
+local function create(t)
+  if IsInGroup and IsInGroup() and UnitIsGroupLeader and not UnitIsGroupLeader("player") then
+    return ns.Print(L.gr_leaderonly)
+  end
+  if not finder() then return end
+  local _,ids,by=ns.Activities(t)
+  local e=ids and by[ids[#ids]]
+  local info=e and public(C_LFGList.GetActivityInfoTable(e.id))
+  if not info or C_LFGList.HasActiveEntryInfo and public(C_LFGList.HasActiveEntryInfo())
+     or (ns.GetDB().groupBlocked or {}).CreateListing==select(2,GetBuildInfo()) then return end
+  local frame=LFGListFrame
+  activeAction="CreateListing"
+  local ok=pcall(function()
+    LFGListEntryCreation_Show(frame.EntryCreation,frame.baseFilters,e.cat,public(info.filters) or 0)
+    LFGListEntryCreation_Select(frame.EntryCreation,public(info.filters) or 0,e.cat,public(info.groupFinderActivityGroupID),e.id)
+  end)
+  activeAction=nil
+  if not ok or (ns.GetDB().groupBlocked or {}).CreateListing==select(2,GetBuildInfo()) then
+    pcall(function() LFGListFrame_SetActivePanel(frame,frame.CategorySelection) end)
+    return
+  end
+  -- Without an authenticator the game fills the title itself and takes no text.
+  local got,locked=pcall(IsActivityLockedForCustomText or function() end,e.cat,e.id)
+  if not (got and public(locked)) then titleWindow(t) end
+end
+
+-- No groups on the right: what to do next, and what the achievement still asks for.
+local function criteria(f,t,str,found)
+  local left={}
+  local parts=t.m and ns.ACH_MAPS and ns.ACH_MAPS[t.m.ach]
+  if t.m and t.m.ach and GetAchievementNumCriteria then
+    for i=1,public(GetAchievementNumCriteria(t.m.ach)) or 0 do
+      local name,_,yes,_,_,_,_,part=GetAchievementCriteriaInfo(t.m.ach,i)
+      name=public(name)
+      local map=parts and parts[public(part) or 0]
+      if public(yes)==false and type(name)=="string" and name~="" and (not t.raid or not map or map==t.map) then
+        left[#left+1]=P.Safe(name)
+      end
+    end
+  end
+  local y=#left>0 and 142 or 200
+  D.empty(f,str,y)
+  if t.m and IsInGuild and public(IsInGuild()) then
+    D.button(f,454,y+26,210,L.gr_askguild,function() guild,whole=true,false UI.Refresh() end)
+  end
   if #left==0 then return end
-  D.text(f,300,182,500,L.gr_todo,"Strong",D.gold)
-  for i=1,math.min(#left,20) do
-    local col=i>10 and 1 or 0
-    D.text(f,300+col*262,206+(i-1-col*10)*20,254,(i==20 and #left>20) and "..." or "- "..left[i])
+  D.text(f,300,y+66,500,L.gr_todo,"Strong",D.gold)
+  for i=1,math.min(#left,18) do
+    local col=i>9 and 1 or 0
+    D.text(f,300+col*262,y+90+(i-1-col*9)*20,254,(i==18 and #left>18) and "..." or "- "..left[i])
   end
 end
 local function listings(f,t)
   local a=C_LFGList
-  local ok,cat,id,capacity=pcall(ns.Activity,t)
+  local ok,cat,_,by=pcall(ns.Activities,t)
   if not ok or not cat then
-    criteria(f,t,L.gr_none)
+    if t.m then criteria(f,t,L.gr_none) else D.empty(f,L.gr_none) end
     D.button(f,666,54,160,L.gr_open,finder,"main")
     return
   end
-  D.button(f,588,54,105,L.gr_refresh,function()
-    results,query,updated,searching={},id,nil,true
-    action("Search",a.Search,cat,0,0,nil,false,nil,{id})
+  D.button(f,t.m and 588 or 721,54,105,L.gr_refresh,function()
+    search(t)
     UI.Refresh()
   end,"main")
-  D.button(f,701,54,125,L.gr_create,finder,"main")
+  if t.m then D.button(f,701,54,125,L.gr_create,function() create(t) end,"main") end
   for i,key in ipairs({"gr_head","gr_leader","gr_size","gr_age"}) do
     D.text(f,({303,507,595,655})[i],105,({200,86,58,66})[i],L[key],"Bold",skin.COLOR.control)
   end
   D.fill(f,296,126,530,1)
   local rows={}
-  if query==id and updated then
-    for _,rid in ipairs(results) do
-      local ok,v=false,nil
-      if public(rid) then ok,v=pcall(a.GetSearchResultInfo,rid) end
-      v=ok and public(v)
-      if v and public(v.isDelisted)==false and contains(v.activityIDs,id) then
-        local stripe=#rows%2==1
-        local _,_,status,pending=pcall(a.GetApplicationInfo,rid)
-        local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
-        local sent=unknown or status~="none" or public(pending)
-        local function join()
-          local ok,_,tank,heal,damage=pcall(GetLFGRoles)
-          if not ok or not (public(tank) or public(heal) or public(damage)) then return finder() end
-          action("ApplyToGroup",a.ApplyToGroup,rid,public(tank) or false,public(heal) or false,public(damage) or false)
-        end
-        rows[#rows+1]=function(row)
-          if stripe then D.fill(row,0,0,517,34,skin.COLOR.window) end
-          D.text(row,7,8,198,P.Safe(public(v.name) or "-"))
-          D.text(row,211,8,84,P.Safe(public(v.leaderName) or "-"),"Small")
-          local size=public(v.numMembers)
-          D.text(row,299,8,56,size and (size..(capacity and capacity>0 and "/"..capacity or "")) or "-")
-          D.text(row,359,8,63,public(v.age) and math.floor(v.age/60).." "..L.unit_min or "-","Small")
-          if not unknown then D.button(row,422,5,94,sent and L.gr_sent or L.gr_join,not sent and join or nil,sent and "sent" or nil) end
-        end
+  if query==t.key and updated then
+    for n,r in ipairs(ns.GroupResults(results,by)) do
+      local rid,v,section=r.id,r.info,r.section
+      local _,_,status,pending=pcall(a.GetApplicationInfo,rid)
+      local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
+      local sent=unknown or status~="none" or public(pending)
+      local function join()
+        local ok,_,tank,heal,damage=pcall(GetLFGRoles)
+        if not ok or not (public(tank) or public(heal) or public(damage)) then return finder() end
+        action("ApplyToGroup",a.ApplyToGroup,rid,public(tank) or false,public(heal) or false,public(damage) or false)
+      end
+      rows[#rows+1]=function(row)
+        if n%2==0 then D.fill(row,0,0,517,38,skin.COLOR.window) end
+        D.text(row,7,3,198,P.Safe(public(v.name) or "-"))
+        D.text(row,7,20,198,P.Safe(section.name or ""),"Small")
+        D.text(row,211,10,84,P.Safe(public(v.leaderName) or "-"),"Small")
+        local size=public(v.numMembers)
+        D.text(row,299,10,56,size and (size..(section.max and section.max>0 and "/"..section.max or "")) or "-")
+        D.text(row,359,10,63,public(v.age) and math.floor(v.age/60).." "..L.unit_min or "-","Small")
+        if not unknown then D.button(row,422,7,94,sent and L.gr_sent or L.gr_join,not sent and join or nil,sent and "sent" or nil) end
       end
     end
-    counts[t.key]=#rows
+    if t.m then counts[t.key]=#rows end
     D.text(f,298,428,510,string.format(L.gr_updated,date("%H:%M",updated)),"Small")
   end
-  if #rows>0 then D.list(f,"results",296,128,518,292,34,rows)
-  else criteria(f,t,blocked and L.gr_blocked or query==id and updated and L.gr_empty or L.gr_start) end
-end
-local function title(v)
-  return P.Safe(v.raid or ns.Shown(v.m,"boss") or v.m.place or "-")
+  if #rows>0 then D.list(f,"results",296,128,518,292,38,rows)
+  else criteria(f,t,wait and L.gr_wait or blocked and L.gr_blocked or query==t.key and (updated and L.gr_empty or L.gr_looking) or L.gr_start) end
 end
 local function header(f,t)
   local m,v=t.m,t.raid
@@ -364,19 +572,21 @@ function D.tabs(f,a,b,second,choose)
   D.fill(f,second and 121 or 6,29,second and 95 or 115,2,D.gold)
 end
 
-local whole=true   -- guild: the common list of searches instead of one card
-function UI.Group(sel,all)
+function UI.Group(sel,chars)
   if not S.group then
     local f=CreateFrame("Frame",nil,S.groupParent)
     S.group=f
     f:SetAllPoints()
     f:SetScript("OnEvent",event)
     local events={"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","LFG_LIST_SEARCH_RESULTS_RECEIVED",
-        "LFG_LIST_SEARCH_RESULT_UPDATED","LFG_LIST_APPLICATION_STATUS_UPDATED","LFG_LIST_SEARCH_FAILED"}
+        "LFG_LIST_SEARCH_RESULT_UPDATED","LFG_LIST_APPLICATION_STATUS_UPDATED","LFG_LIST_SEARCH_FAILED","LFG_LIST_AVAILABILITY_UPDATE"}
     f:SetScript("OnShow",function()
       for _,e in ipairs(events) do f:RegisterEvent(e) end
     end)
-    f:SetScript("OnHide",function() for _,e in ipairs(events) do f:UnregisterEvent(e) end query=nil results={} end)
+    f:SetScript("OnHide",function() for _,e in ipairs(events) do f:UnregisterEvent(e) end
+      query,searching,results=nil,nil,{}
+      if S.groupTitle then S.groupTitle:Hide() end
+    end)
     f:Hide()
   end
   S.group:Show()
@@ -385,21 +595,26 @@ function UI.Group(sel,all)
   D.tabs(f,L.gr_all,L.gr_guild,guild,function(on) guild=on UI.Refresh() end)
   D.text(f,300,6,526,L.gr_scope,"Dim",nil,"RIGHT")
   D.fill(f,284,31,1,427)
-  for _,c in ipairs(all) do if not sel and c.current then sel=c end end
+  for _,c in ipairs(chars) do if not sel and c.current then sel=c end end
   local goals=ns.GroupGoals(sel)
   if guild then
     -- The guild shares mounts, not raids: an achievement of several raids is one card here.
     local one,seen={},{}
     for _,v in ipairs(goals) do
-      if not seen[v.m.id] then
-        seen[v.m.id]=true
-        one[#one+1]={m=v.m,section=v.section,key=v.key,map=v.map,d=v.d}
-      end
+      local card=seen[v.m.id]
+      if not card then
+        card={m=v.m,section=v.section,key=v.key,map=v.map,d=v.d}
+        seen[v.m.id],one[#one+1]=card,card
+      elseif v.key==selected then card.key=v.key end
     end
     goals=one
   end
   local t=goals[1]
   for _,v in ipairs(goals) do if v.key==selected then t=v end end
+  -- One search for every raid and world boss of the list: the game looks in one category at a time.
+  local every={key="*",goals=goals}
+  local joint=not guild and ns.Activities(every)   -- nil: nothing of the list is in the finder's raids
+  local all=whole and (guild or joint)
   local peers,online,classes={}
   local function known(id)
     for _,v in ipairs(goals) do if v.m.id==id then return v.m,v.key end end
@@ -416,10 +631,26 @@ function UI.Group(sel,all)
     if active and t and not whole then header(f,t) end
   else
     P.GroupFooter(L.gr_note)
-    if t then header(f,t) listings(f,t) else D.empty(f,L.gr_noGoals) end
+    if #goals==0 then D.empty(f,L.gr_noGoals)
+    elseif all then
+      D.text(f,300,43,400,L.gr_everything,"Title")
+      D.text(f,300,66,400,L.gr_everyhint,"Small")
+      listings(f,every)
+    else header(f,t) listings(f,t) end
   end
   local rows,last={}
   local mine=active and select(3,ns.Guild.Info()).search or {}
+  if joint then
+    rows[1]=function(row)
+      if all then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
+      D.text(row,6,12,248,L.gr_everything,"Bold")
+      row:SetScript("OnClick",function()
+        whole=true
+        search(every,true)
+        UI.Refresh()
+      end)
+    end
+  end
   if active then
     rows[1]=function(row)
       local n=0
@@ -442,13 +673,17 @@ function UI.Group(sel,all)
     rows[#rows+1]=function(row)
       local m=v.m
       local count=guild and ns.Guild.Count(m.id,peers) or counts[v.key]
-      if v==t and not (active and whole) then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
+      if v==t and not all then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
       D.fill(row,6,6,30,30,nil,ns.MountIcon(m.id) or 134400)
       D.text(row,43,3,190,title(v),"Bold")
       D.text(row,43,20,190,P.Safe(ns.Shown(m,"mount")),"Body",D.purple)
       if count then D.text(row,232,11,24,count,"Strong",D.green,"RIGHT") end
       if mine[m.id] then D.fill(row,0,0,3,41,D.gold) end
-      row:SetScript("OnClick",function() selected,whole,blocked=v.key,false,false UI.Refresh() end)
+      row:SetScript("OnClick",function()
+        selected,whole,blocked,wait=v.key,false,false,nil
+        if not guild then search(v,true) end
+        UI.Refresh()
+      end)
     end
   end
   D.list(f,"goals",5,32,260,418,42,rows)

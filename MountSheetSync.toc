@@ -46,6 +46,7 @@ MountSheetSync.lua
 Statistics.lua
 Entrances.lua
 Tips.lua
+GroupMaps.lua
 Access.lua
 Collection.lua
 Match.lua
