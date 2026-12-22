@@ -19,7 +19,7 @@ The addon now works fully without the Windows program (see 3.1.0 below), and the
 **Dropped > History**
 - Drops this week and in 30 days, measured farming time, records and totals by character. A recap of last week opens once after the reset (can be turned off) and can be copied for Discord.
 
-**Left**
+**Remaining**
 - Normal dungeons can be repeated as often as you like, so they have their own section "Repeatable" and are not part of the week's number.
 - Heroic dungeons (Anzu, Kael'thas and others) come back every day. The addon used to hide them until the weekly reset.
 - "Hide" is now "Show": a gold button means the kind is shown. The buttons are in the all-characters grid too, and while something is hidden the first line says so - a click brings everything back.

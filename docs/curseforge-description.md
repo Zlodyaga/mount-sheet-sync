@@ -1,54 +1,57 @@
 # Mount Sheet Sync
 
-**All your alts in one table.** See which bosses are still worth killing this week on each character. From 3.1.0 the addon builds the Remaining list on its own. The optional Windows program adds data backups, a list outside the game and Google Sheets sync.
+**All your alts in one table, and a plan for the 30 minutes you have.** See which bosses are still worth killing this week on each character, count every attempt, and let the addon pick the next raids and dungeons. It works entirely in WoW: no Windows program and no Google account needed.
 
 ![All your characters in one table: what is still to kill this week](https://media.forgecdn.net/attachments/2227/159/addon-all-png.png)
 
-## What it does
+## All your alts in one table
 
-![What it does: all your alts in one table, an attempt counter, a reminder at the door, the way there, rare routes, the drop notice, run times, Rarity import](https://media.forgecdn.net/attachments/2291/667/features-png.png)
+- Every boss still worth a run this week and who still needs it, for about 250 mounts from raids, dungeons, world bosses, rares and mob farming.
+- N, H and M lockouts apart. Heroic dungeons come back every day; normal dungeons you can repeat have their own section.
+- Kills are recorded by themselves, with difficulty. Buttons show or hide raids, dungeons, world bosses or rares, and you choose which characters farm what.
 
-**Track**
-- **All your alts in one table** - every boss still worth a run this week and who still needs it; N, H and M lockouts apart. Kills are recorded by themselves, with difficulty.
-- **Attempt counter** - after a kill, the attempt and the chance over all of them; also in the Adventure Guide and on a rare's tooltip. Older kills come from the game's statistics, bonus rolls count too.
-- **When it drops** - a notice in the game; the Dropped tab keeps the attempt and the chance. One line to your group or guild if you want (off by default).
+![The list of any character](https://media.forgecdn.net/attachments/2227/160/addon-remaining-png.png)
 
-**Farm**
-- **A list that fills itself** - with the free Windows program: about 250 mounts from raids, dungeons, world bosses, rares and mob farming. Kept on your computer, or in a Google Sheet if you want one.
-- **A reminder at the door** - entering a raid or dungeon, its mounts from your list on this difficulty.
-- **Only what matters this week** - hide dungeons, world bosses or rares with one click; holidays with a mount are reminded.
-- **Your own run times** and **Rarity import** - farm by chance per minute; copy your counts where Rarity has more.
+## Plan: what fits into your time
 
-**Find**
-- **The way there** - Ctrl + click a row: the entrance, the rare or the world boss is pinned; story-locked entrances lead to the next quest; with [Mapzeroth](https://www.curseforge.com/wow/addons/mapzeroth), through portals and flights.
-- **Rare routes on the map** - where a rare spawns and how it moves; Alani, Huolon and Breezebiter as a cloud of sightings.
+- Pick 15, 30, 60 or 120 minutes, or no limit, for this character or all of them. Each row is one stop with travel included.
+- Press **Start**, and after every boss the plan fits into the time that is left, on your other characters too.
+- Until the addon has your own run times, the time is an estimate. World bosses, rares and current raids are not planned.
 
-**Six languages, light and private.** English, Russian, German, French, Spanish, Portuguese. The addon never sends anything (WoW addons can't); the data stays on your computer, and the program sends anonymous statistics only if you agree.
+## Group: when a mount needs company
 
-![The "Remaining" list of any character](https://media.forgecdn.net/attachments/2227/160/addon-remaining-png.png)
+- Achievement mounts with what is still missing, current mythic raids, world bosses and rares with several spawn points.
+- Click a goal to search the game's premade groups, or open the game's own form to list yours.
+- **Guild sharing**, off by default: see which guildmates who have the addon look for the same mount or could use a hand, then whisper or invite.
 
-![Attempts and chance for every mount you still need](https://media.forgecdn.net/attachments/2227/161/addon-attempts-png.png)
+This part is new in 3.2.0, so please report anything odd.
 
-![Mounts that dropped: on which attempt, and the chance it took](https://media.forgecdn.net/attachments/2288/260/addon-drops-png.png)
+## Attempts and history
 
-![The spreadsheet the program keeps](https://media.forgecdn.net/attachments/2289/165/sheet-png.png)
+- After a kill, the attempt and the chance to have seen the drop by now (the next kill has the same chance as before); also in the Adventure Guide and on a rare's tooltip. Older kills come from the game's statistics, bonus rolls count too, and you can copy counts from Rarity.
+- A notice when a mount drops, and the **Dropped** tab with what dropped, on which attempt, and how much time you spent. A recap of last week can be copied for Discord.
+
+## The way there
+
+- Ctrl + click a row: the entrance, the rare or the world boss is pinned. Story-locked entrances lead to the next quest; with [Mapzeroth](https://www.curseforge.com/wow/addons/mapzeroth), through portals and flights.
+- Rare routes on the world map, and a reminder at the door: entering a raid or dungeon, its mounts from your list on this difficulty.
 
 ## Getting started
 
-1. Install the addon and log in. Kill a boss, or press **Find in lockouts** in the `/mss` window.
-2. Open `/mss` to see Remaining. An alt appears after its first login with the addon.
-3. If you want the companion, install it from the project website and return to character selection to let it read your data.
+1. Install the addon, log in and type `/mss`. The list is already there.
+2. Killed bosses this week before installing? Open **Log** and press **Find in lockouts**.
+3. Log in once with each alt, and it joins the table. The **?** in the corner explains the open tab.
 
-Use `/mss mode local` to play without the program, `/mss mode program` to use it or `/mss mode auto` for automatic selection. Switching modes reloads the interface.
+`/mss help` lists the commands. Something not working? `/mss check` and `/mss test` make a report you can copy and send to the author.
 
-![The companion program in the tray](https://media.forgecdn.net/attachments/2288/265/program-menu-png.png)
+## Your data
 
-![Every kill in the log](https://media.forgecdn.net/attachments/2227/163/addon-log-png.png)
+Your list stays on your computer. Addons have no access to the internet. Two things go to other players through the game, and both are off until you turn them on: sharing your goals with your guild, and a line in the group or guild chat when a mount drops. Details: [privacy policy](https://zlodyaga.github.io/privacy.html#addon).
 
-## Commands
+## Optional: the Windows program
 
-`/mss` opens the window, `/mss help` lists the commands. Something not working? `/mss check` checks everything the addon relies on in your game; copy the text and send it to the author. Right-click the minimap or Data Broker button (or the gear in the window) for the settings: language, chat messages, the minimap button, clearing the log.
+A free tray program adds daily copies of your list, the list outside the game and a Google Sheet if you want one. The addon does not need it. [Project website](https://zlodyaga.github.io/)
 
 ---
 
-Open source, MIT license · [Get the Windows program — project website](https://zlodyaga.github.io/) · [Privacy policy](https://zlodyaga.github.io/privacy.html) · [Source code](https://github.com/Zlodyaga/mount-sheet-sync)
+English, Russian, German, French, Spanish, Portuguese · Open source, MIT license · [Source code](https://github.com/Zlodyaga/mount-sheet-sync)
