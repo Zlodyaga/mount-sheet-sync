@@ -284,6 +284,7 @@ T.enUS = {
   gg_goal = "My goal",
   gg_reason = "Need help",
   gg_run = "Joint run",
+  gg_why = "The guild will see:",
   gg_offline = "Offline",
   gg_drop = "Dropped",
   gr_blocked = "Search unavailable. Open the finder.",

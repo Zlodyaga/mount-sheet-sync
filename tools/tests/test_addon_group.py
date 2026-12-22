@@ -203,6 +203,7 @@ open=ns.GroupGoals({current=true,who={key="X"},r={items={}}})
 -- a click on a card searches at once; the common line counts groups of every card
 local g1={section=1,key="ds",map=967,m={id=1,boss="Dragons",mount="A"}}
 local g2={section=3,key="wb",m={id=2,boss="Oondasta",mount="B",kind="world",je=826}}
+realGoals=ns.GroupGoals
 ns.GroupGoals=function() return {g1,g2} end
 PVEFrame:Hide()
 local c={current=true,who={key="X"},r={items={}}}
@@ -216,11 +217,15 @@ end
 function answer() ui.state.group:GetScript("OnEvent")(nil,"LFG_LIST_SEARCH_RESULTS_RECEIVED") ui.Refresh() end
 function shown(text) for _,b in ipairs(buttons) do if b._type=="FontString" and b._text==text then
   local r=b while r and r:IsShown() and r._parent do r=r._parent end if r and r:IsShown() then return true end end end return false end
+-- the clock is ours: searches by a click keep 3 seconds between them
+realTime,clock=time,time()+500
+time=function(t) if t then return realTime(t) end return clock end
 calls=0
 clickText("Oondasta")
 one=calls==1 and sent[1]==3 and table.concat(sent[7],",")
 answer()
 oneRow=shown("g2") and shown("S397") and not shown("g1")
+clock=clock+10
 clickText("Oondasta")
 again=calls
 clickText(l.gr_everything)
@@ -239,6 +244,7 @@ check("one search for all raids and world bosses", lua.eval("every")=="331,332,3
 lua.execute("""
 local ns,ui=MSS_NS,MSS_NS.UI
 local l=ui.private.L
+clock=clock+10
 clickText("Dragons") answer()
 made={}
 LFGListFrame={baseFilters=4,EntryCreation={},CategorySelection={}}
@@ -279,6 +285,50 @@ made={}
 press(l.gr_create)
 later=made.cat==nil
 """)
+lua.execute("""
+local ns,ui=MSS_NS,MSS_NS.UI
+local l=ui.private.L
+clock=clock+100
+local function event(e,why) ui.state.group:GetScript("OnEvent")(nil,e,why) end
+PVEFrame:Hide()
+ns.GetDB().groupBlocked=nil
+for _=1,3 do event("LFG_LIST_SEARCH_RESULTS_RECEIVED") end
+clickText(l.gr_everything) answer()
+clock=clock+100
+calls=0
+clickText("Dragons") clickText("Oondasta") clickText("Dragons") clickText("Oondasta")
+fast=calls
+event("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+clock=clock+4
+clickText("Dragons") clickText("Oondasta")
+slow=calls
+-- Refresh while another is on its way: the refusal of the first does not lose the second
+press(l.gr_refresh)
+event("LFG_LIST_SEARCH_FAILED","throttled") answer()
+kept=shown("g2")
+-- a group leaves the list: gone from the number on the left too
+clock=clock+100
+clickText(l.gr_everything) answer()
+local old=C_LFGList.GetSearchResultInfo
+reads=0
+C_LFGList.GetSearchResultInfo=function(i) reads=reads+1 local v=old(i) v.isDelisted=i==2 return v end
+event("LFG_LIST_SEARCH_RESULT_UPDATED") reads=0 ui.Refresh()
+once=reads
+left={}
+for _,b in ipairs(buttons) do if b._type=="FontString" and b:IsShown() and b._parent:IsShown() and tonumber(b._text) and b._parent:GetScript("OnClick") then left[#left+1]=b._text end end
+left=table.concat(left,",")
+C_LFGList.GetSearchResultInfo=old
+time=realTime
+""")
+check("clicking through cards fast: one search, the next one later", lua.eval("fast")==1 and lua.eval("slow")==2, (lua.eval("fast"),lua.eval("slow")))
+check("a refused search does not lose the answer to the next one", lua.eval("kept"))
+check("a group taken off the list leaves the number on the left, each group read once", "0" in lua.eval("left").split(",") and lua.eval("once")<=3, (lua.eval("left"),lua.eval("once")))
+lua.execute("""
+MSS_NS.GetAchievementRows=function() return {{id=99994,group="raid",kind="raid",ach=4602,place="One",mount="A"},{id=99993,group="raid",kind="raid",ach=4603,place="One",mount="B"}} end
+MSS_NS.ACH_MAPS={}
+sizes=MSS_NS.AchievementMaps and realGoals({current=true,who={key="X"},r={items={}}})
+""")
+check("10 and 25 players of one raid: each card its own difficulties", lua.eval("#sizes==2 and table.concat(sizes[1].d,',')..';'..table.concat(sizes[2].d,',')")=="3,5;4,6")
 check("no authenticator: the form without our title", lua.eval("lockedOk"))
 check("the game forbids the form: no title window, not tried again on this build", lua.eval("forbidden and later"), (lua.eval("forbidden"),lua.eval("later")))
 check("group tab", env.ns.UI.state.group is not None)

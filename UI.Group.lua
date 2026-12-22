@@ -36,6 +36,9 @@ function ns.AchievementMaps(ach)
   return any and out or nil
 end
 
+-- The one raid whose achievement is split by size: 10 and 25 players, normal and heroic.
+local SIZE={[4602]={3,5},[4603]={4,6}}
+
 function ns.GroupGoals(c)
   local db,data=ns.GetDB(),MountSheetSyncSheet or {}
   local got,side,maps,out={},{},{},{}
@@ -91,7 +94,7 @@ function ns.GroupGoals(c)
     local todo=section==1 and ns.AchievementMaps(m.ach)
     -- One raid of several: nothing left there, nothing to look for.
     if todo and (raid or m.place~=place) and map and todo.known[map] and not todo[map] then return end
-    out[#out+1]={m=m,section=section,map=map,d=section==2 and {16} or m.d,todo=todo or nil,
+    out[#out+1]={m=m,section=section,map=map,d=section==2 and {16} or m.d or SIZE[m.ach],todo=todo or nil,
       key=m.id..":"..(raid or place or ""),raid=place and (m.place~=place or type(RAIDS[place])=="table") and (i.name or place)}
   end
   for _,m in ipairs(ns.GetAchievementRows() or {}) do
@@ -223,7 +226,7 @@ local function finder()
 end
 local activeAction,updated,searching,quiet,asked
 local whole=true   -- the common list instead of one card: all searches of the guild, all raids of the finder
-local counts={}
+local counts,sentAt={},0
 -- One of our searches is over (or never left): the next answers are not ours.
 local function settled() searching=searching and searching>1 and searching-1 or nil end
 local function unsent() query=nil settled() end
@@ -248,11 +251,13 @@ end
 local function search(t,auto)
   local ok,cat,ids=pcall(ns.Activities,t)
   if not ok or not cat then return end
-  if auto and (query==t.key and updated and time()-updated<60 or PVEFrame and PVEFrame:IsShown()
+  -- Clicking through the cards: one request at a time and not more often than every 3 seconds, or the game refuses.
+  local since=time()-sentAt
+  if auto and (query==t.key and updated and time()-updated<60 or since<3 or searching and since<10 or PVEFrame and PVEFrame:IsShown()
      or (ns.GetDB().groupBlocked or {}).Search==select(2,GetBuildInfo())) then return end
   results,query,updated,wait={},t.key,nil,nil
   searching=math.min((searching or 0)+1,3)
-  asked,quiet=t,auto
+  asked,quiet,sentAt=t,auto,time()
   action("Search",C_LFGList.Search,cat,0,0,nil,false,nil,ids)
   quiet=nil
 end
@@ -282,15 +287,9 @@ local function event(_,e,name,what)
       local ok,_,list=pcall(C_LFGList.GetFilteredSearchResults)
       results=ok and public(list) or {}
       updated=time()
-      -- Groups of every card at once: the numbers on the left.
-      if asked and asked.goals then
-        for _,v in ipairs(asked.goals) do
-          local _,_,by=ns.Activities(v)
-          counts[v.key]=by and v.cat==3 and #ns.GroupResults(results,by) or nil
-        end
-      end
     elseif e=="LFG_LIST_SEARCH_FAILED" then
-      results,query={},nil
+      -- Two were on their way: the answer to the other one is still to come.
+      if not searching then results,query={},nil end
       if public(name)=="throttled" then wait=true else blocked=true end
     end
     UI.RequestRefresh()
@@ -349,13 +348,13 @@ end
 function D.button(f,x,y,w,str,fn,style,active)
   local b=widget(f,style or "secondary",x,y,function(p)
     if style=="tab" then return CreateFrame("Button",nil,p) end
-    if style=="sent" then return skin.Chip(p,22) end
+    if style=="sent" or style=="chip" then return skin.Chip(p,22) end
     return (style=="main" and skin.Button or skin.Secondary)(p,w,24)
   end)
   b:SetSize(w,style=="tab" and 30 or 24)
   if style=="tab" then D.text(f,x,y+6,w,str,"Strong",active and D.gold or skin.COLOR.control,"CENTER")
   else b:SetText(str) end
-  if style=="sent" then skin.ChipState(b,true) end
+  if style=="sent" or style=="chip" then skin.ChipState(b,style=="sent" or active) end
   b:SetScript("OnClick",fn)
   b:EnableMouse(fn~=nil)
   b:SetAlpha((fn or style=="sent") and 1 or .45)
@@ -389,18 +388,26 @@ end
 function D.empty(f,str,y)
   D.text(f,294,y or 218,530,str,"Dim",nil,"CENTER")
 end
--- Groups of the last answer that belong to these finder sections: { {id, info, section}, … }.
-function ns.GroupResults(list,by)
+-- Groups of the last answer still listed: { {id, info, ids}, … }; then those of the given finder sections, with the section.
+function ns.GroupRead(list)
   local out={}
   for _,rid in ipairs(list) do
     local ok,v=false,nil
     if public(rid) then ok,v=pcall(C_LFGList.GetSearchResultInfo,rid) end
     v=ok and public(v)
     if v and public(v.isDelisted)==false then
-      for _,id in ipairs(public(v.activityIDs) or {}) do
-        local e=by[public(id) or 0]
-        if e then out[#out+1]={id=rid,info=v,section=e} break end
-      end
+      local ids={}
+      for _,id in ipairs(public(v.activityIDs) or {}) do ids[#ids+1]=public(id) end
+      out[#out+1]={id=rid,info=v,ids=ids}
+    end
+  end
+  return out
+end
+function ns.GroupResults(read,by)
+  local out={}
+  for _,r in ipairs(read) do
+    for _,id in ipairs(r.ids) do
+      if by[id] then out[#out+1]={id=r.id,info=r.info,section=by[id]} break end
     end
   end
   return out
@@ -521,7 +528,13 @@ local function listings(f,t)
   D.fill(f,296,126,530,1)
   local rows={}
   if query==t.key and updated then
-    for n,r in ipairs(ns.GroupResults(results,by)) do
+    local read=ns.GroupRead(results)
+    -- Groups of every card at once: the numbers on the left, again after each change of the list.
+    for _,v in ipairs(t.goals or {}) do
+      local _,_,own=ns.Activities(v)
+      counts[v.key]=own and v.cat==3 and #ns.GroupResults(read,own) or nil
+    end
+    for n,r in ipairs(ns.GroupResults(read,by)) do
       local rid,v,section=r.id,r.info,r.section
       local _,_,status,pending=pcall(a.GetApplicationInfo,rid)
       local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
@@ -584,7 +597,7 @@ function UI.Group(sel,chars)
       for _,e in ipairs(events) do f:RegisterEvent(e) end
     end)
     f:SetScript("OnHide",function() for _,e in ipairs(events) do f:UnregisterEvent(e) end
-      query,searching,results=nil,nil,{}
+      query,searching,results,counts=nil,nil,{},{}
       if S.groupTitle then S.groupTitle:Hide() end
     end)
     f:Hide()

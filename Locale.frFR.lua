@@ -281,6 +281,7 @@ T.frFR = {
   gg_goal = "Mon objectif",
   gg_reason = "Besoin d’aide",
   gg_run = "Sortie ensemble",
+  gg_why = "La guilde verra :",
   gg_offline = "Hors ligne",
   gg_drop = "Obtenu",
   gr_blocked = "Recherche indisponible. Ouvrez l’outil du jeu.",

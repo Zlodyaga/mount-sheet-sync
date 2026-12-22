@@ -281,6 +281,7 @@ T.ptBR = {
   gg_goal = "Meu objetivo",
   gg_reason = "Preciso de ajuda",
   gg_run = "Ir juntos",
+  gg_why = "A guilda verá:",
   gg_offline = "Offline",
   gg_drop = "Obtido",
   gr_blocked = "Busca indisponível. Abra o localizador.",

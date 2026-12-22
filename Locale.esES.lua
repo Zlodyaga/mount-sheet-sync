@@ -281,6 +281,7 @@ T.esES = {
   gg_goal = "Mi objetivo",
   gg_reason = "Necesito ayuda",
   gg_run = "Ir juntos",
+  gg_why = "La hermandad verá:",
   gg_offline = "Desconectado",
   gg_drop = "Obtenido",
   gr_blocked = "Búsqueda no disponible. Abre el buscador.",

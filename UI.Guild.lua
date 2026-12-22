@@ -151,11 +151,15 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     local n=0
     for _ in pairs(s.search or {}) do n=n+1 end
     if mine then reason=mine end
-    D.button(f,459,100,168,reason==1 and L.gg_run or L.gg_reason,function()
-      reason=3-reason
-      if mine then s.search[id]=reason G.Changed() end
-      UI.Refresh()
-    end)
+    -- Both reasons in sight: one button that changed its own name looked like an action.
+    D.text(f,300,136,170,L.gg_why,"Small")
+    for i,v in ipairs({"gg_run","gg_reason"}) do
+      D.button(f,476+(i-1)*160,131,152,L[v],function()
+        reason=i
+        if mine then s.search[id]=i G.Changed() end
+        UI.Refresh()
+      end,"chip",reason==i)
+    end
     D.button(f,666,54,160,mine and L.gg_cancel or L.gg_find,(mine or n<10) and function()
       s.search=s.search or {}
       if mine then s.search[id]=nil else s.search[id],s.untilTime=reason,time()+7200 end
@@ -168,6 +172,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     end
   end
   local rows,drops,names={},{},{}
+  local top=whole and 96 or id and s[2] and 162 or 130
   for name in pairs(peers) do names[#names+1]=name end
   table.sort(names)
   if whole then
@@ -211,7 +216,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
       end
     end
   end
-  if #rows>0 then D.list(f,"people",298,whole and 96 or 130,518,(#drops>0 and 275 or 310)+(whole and 34 or 0),30,rows)
+  if #rows>0 then D.list(f,"people",298,top,518,(#drops>0 and 405 or 440)-top,30,rows)
   else D.empty(f,whole and L.gg_nobody or L.gg_empty) end
   if #drops>0 then
     D.fill(f,298,412,528,1)
