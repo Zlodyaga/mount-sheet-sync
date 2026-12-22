@@ -331,6 +331,7 @@ T.deDE = {
   tour_week = "Woche\nWie viele Siege alle Charaktere diese Woche haben und wann der Reset ist.\nDanach sind die Bosse wieder da und die Listen füllen sich neu.",
   tour_save = "Markierungen speichern\nDas Spiel schreibt Addon-Daten nur beim Ausloggen oder Neuladen der Oberfläche.\nDer Knopf macht das sofort: der Bildschirm ist ein paar Sekunden weg.",
   tour_grid = "Wer muss wen noch besiegen\nEine Zeile ist ein Boss, eine Spalte ein Charakter.\nKreis - noch zu besiegen. Strich - diese Woche besiegt. Blasses Kreuz - dieser Charakter farmt ihn nicht.\nRechtsklick auf eine Zeile - wählen, wer farmt.",
+  tour_parts = "Buchstaben statt Kreis\nSo ein Boss lässt sich auf jeder Stufe einmal pro Woche besiegen: N, H und M sind drei eigene Versuche.\nHeller Buchstabe - noch offen, blasser - diese Woche besiegt. Die Summe zählt jeden Buchstaben.\nSchmale Spalten zeigen stattdessen eine Zahl: so viele Stufen sind offen.",
   tour_total = "Gesamt\nWie viele Charaktere diesen Boss diese Woche noch besiegen müssen.",
   tour_ach = "Reittiere für Erfolge\nHier braucht es kein Glück: Bedingung erfüllt, Reittier erhalten. Erhaltene werden grau.\nKlick auf eine Zeile öffnet den Erfolg im Spiel.",
   tour_cond = "Bedingung\nWas zu tun ist. Der ganze Text erscheint, wenn du auf die Zeile zeigst.",

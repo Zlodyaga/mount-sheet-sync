@@ -331,6 +331,7 @@ T.frFR = {
   tour_week = "Semaine\nCombien de victoires tous les personnages ont cette semaine, et quand a lieu la réinitialisation.\nEnsuite les boss reviennent et les listes se remplissent.",
   tour_save = "Enregistrer\nLe jeu n'écrit les données des addons qu'à la déconnexion ou au rechargement de l'interface.\nCe bouton le fait tout de suite : l'écran disparaît quelques secondes.",
   tour_grid = "Qui doit encore tuer quoi\nUne ligne est un boss, une colonne un personnage.\nCercle : à tuer. Tiret : tué cette semaine. Croix pâle : ce personnage ne le farme pas.\nClic droit sur une ligne : choisir qui le farme.",
+  tour_parts = "Des lettres au lieu du cercle\nCe boss peut être tué une fois par semaine dans chaque difficulté : N, H et M sont trois essais distincts.\nLettre vive : à tuer ; pâle : déjà tué cette semaine. Le total compte chaque lettre.\nLes colonnes étroites montrent un nombre : les difficultés restantes.",
   tour_total = "Total\nCombien de personnages doivent encore tuer ce boss cette semaine.",
   tour_ach = "Montures de hauts faits\nPas besoin de chance : remplissez la condition et la monture est à vous. Celles obtenues deviennent grises.\nCliquez sur une ligne pour ouvrir le haut fait dans le jeu.",
   tour_cond = "Condition\nCe qu'il faut faire. Survolez la ligne pour lire le texte entier.",

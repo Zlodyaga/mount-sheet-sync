@@ -331,6 +331,7 @@ T.ptBR = {
   tour_week = "Semana\nQuantas mortes todos os personagens têm nesta semana e quando é o reinício.\nDepois os chefes voltam e as listas se enchem de novo.",
   tour_save = "Salvar marcas\nO jogo só grava os dados dos addons ao sair ou ao recarregar a interface.\nEste botão faz isso na hora: a tela some por alguns segundos.",
   tour_grid = "Quem ainda precisa matar quem\nUma linha é um chefe, uma coluna um personagem.\nCírculo: falta matar. Traço: morto nesta semana. Cruz apagada: este personagem não farma.\nClique direito em uma linha: escolher quem farma.",
+  tour_parts = "Letras no lugar do círculo\nEsse chefe pode ser morto uma vez por semana em cada dificuldade: N, H e M são três tentativas separadas.\nLetra viva: falta matar; apagada: já morto nesta semana. O total conta cada letra.\nEm colunas estreitas aparece um número: quantas dificuldades restam.",
   tour_total = "Total\nQuantos personagens ainda precisam matar este chefe nesta semana.",
   tour_ach = "Montarias por conquistas\nNão precisa de sorte: cumpriu a condição, a montaria é sua. As obtidas ficam cinza.\nClique em uma linha para abrir a conquista no jogo.",
   tour_cond = "Condição\nO que é preciso fazer. Passe o mouse na linha para ler o texto completo.",

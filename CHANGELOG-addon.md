@@ -38,7 +38,7 @@ The addon and the Windows program are released separately; the program's changes
 - Fixed: pointing at a character on the left lit a yellow column on tabs without the table.
 - The list of characters now stands beside "Left" only; every other tab uses the whole width. In "Group > All players" a button picks whose goals to show.
 - Fixed "Dropped > History": a character with an older drop was listed twice (once in white); a long mount name was cut; a second scroll bar was left at the edge. While there is no average time per mount yet, the page says when it comes.
-- The "?" guide and the hint of the difficulty column explain N, H, M, M+, 10 and 25.
+- The "?" guide and the hint of the difficulty column explain N, H, M, M+, 10 and 25, and the letters some bosses have in "All characters" instead of a circle.
 
 ## 3.1.0
 - Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.

@@ -17,6 +17,7 @@ local L,Skin=P.L,P.Skin
 local MOUNTS={
   {363,42,.01},{304,57,.01},{183,118,.017},{349,23,.01},{445,9,.01},
   {69,64,.008},{185,31,.01},{213,76,.03},{473,28,.0005},{515,15,.0005},{1314,12,.01},
+  {1500,18,.03},   -- each difficulty has its own save: letters instead of a circle
 }
 local CLASSES={"DRUID","MAGE","PALADIN","SHAMAN","DEATHKNIGHT"}
 
@@ -47,12 +48,14 @@ local function Example()
   for i,name in ipairs(names) do
     local r={state="ok",left=0,total=0,generated=now-3600,items={},off={},marked={}}
     for j,m in ipairs(items) do
-      if i>1 and (i*3+j)%7==0 then r.off[#r.off+1]=m
+      if i>1 and not m.sep and (i*3+j)%7==0 then r.off[#r.off+1]=m
       else
-        local done=(i+j)%4==0
-        r.items[#r.items+1]={item=m,done=done,partsLeft=1}
-        r.total=r.total+1
-        if not done then r.left=r.left+1 end
+        local killed=m.sep and {N=i<4 or nil,H=i==2 or nil} or nil
+        local parts=killed and 3-(killed.N and 1 or 0)-(killed.H and 1 or 0) or 1
+        local done=not killed and (i+j)%4==0
+        r.items[#r.items+1]={item=m,done=done,killed=killed,partsLeft=parts}
+        r.total=r.total+(killed and 3 or 1)
+        if not done then r.left=r.left+parts end
       end
     end
     all[i]={name=name,listKey="demo"..i,classFile=CLASSES[i],current=i==1,who={key="demo"..i,name=name},r=r}
@@ -199,6 +202,17 @@ local function column(key,side,first,last)
   local a,b=head(first),head(last or first)
   return a and b and {key,side,a,b,a,S.listBox} or false
 end
+-- The row of the grid with N H M: from the first character to the last.
+local function letters(key,side)
+  local row,first,last
+  S.listBox:ForEachFrame(function(b)
+    if b.elem and b.elem.killed and next(b.elem.killed) then row=row or b end
+  end)
+  for _,c in ipairs(P.headCells) do
+    if c:IsShown() and c.charIndex then first,last=first or c,c end
+  end
+  return row and first and {key,side,first,last,row,row} or false
+end
 local function box(key,side,a,b) return {key,side,a,b or a,a,b or a} end
 -- The pages of "Group" and "History" grow with the window (UI.Group.lua, D.fit): the frame around a part grows with them.
 local function rect(key,side,x,y,w,h) return {key,side,{x,y,w,h}} end
@@ -222,6 +236,7 @@ local STEPS={
   all=function() return {
     box("tour_grid","in",S.listBox),
     column("tour_diff","right","col_diff"),
+    letters("tour_parts","below"),
     column("tour_total","left","col_total"),
     box("tour_side","right",S.charBox),
   } end,

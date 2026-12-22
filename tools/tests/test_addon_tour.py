@@ -36,7 +36,7 @@ function open(view)
   for i=1,60 do RunTimers() end
 end
 """)
-VIEWS = {"left": 7, "all": 4, "ach": 2, "attempts": 7, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 6, "guild": 7, "help": 4}
+VIEWS = {"left": 7, "all": 5, "ach": 2, "attempts": 7, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 6, "guild": 7, "help": 4}
 first = {}
 for view, count in VIEWS.items():
     L.execute("open('%s') before=text(ns.GetDB()) S.help:GetScript('OnClick')(S.help) RunTimers()" % view)

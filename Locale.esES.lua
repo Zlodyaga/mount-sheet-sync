@@ -331,6 +331,7 @@ T.esES = {
   tour_week = "Semana\nCuántas muertes tienen todos los personajes esta semana y cuándo es el reinicio.\nDespués los jefes vuelven y las listas se llenan de nuevo.",
   tour_save = "Guardar marcas\nEl juego solo escribe los datos de los addons al salir o al recargar la interfaz.\nEste botón lo hace al momento: la pantalla desaparece un par de segundos.",
   tour_grid = "Quién debe matar a quién\nUna fila es un jefe, una columna un personaje.\nCírculo: falta matarlo. Raya: muerto esta semana. Cruz tenue: este personaje no lo farmea.\nClic derecho en una fila: elegir quién lo farmea.",
+  tour_parts = "Letras en lugar del círculo\nA este jefe se le puede matar una vez por semana en cada dificultad: N, H y M son tres intentos distintos.\nLetra viva: falta matarlo; apagada: ya muerto esta semana. El total cuenta cada letra.\nEn columnas estrechas hay un número: cuántas dificultades quedan.",
   tour_total = "Total\nCuántos personajes deben matar aún a este jefe esta semana.",
   tour_ach = "Monturas por logros\nNo hace falta suerte: cumples la condición y la montura es tuya. Las conseguidas se vuelven grises.\nHaz clic en una fila para abrir el logro en el juego.",
   tour_cond = "Condición\nLo que hay que hacer. Pasa el cursor por la fila para leer el texto completo.",

@@ -334,6 +334,7 @@ T.enUS = {
   tour_week = "Week\nHow many kills all characters have this week, and when the reset is.\nAfter the reset the bosses can be killed again and the lists fill up.",
   tour_save = "Save marks\nThe game writes addon data only when you log out or reload the interface.\nThis button does it at once: the screen goes away for a couple of seconds.",
   tour_grid = "Who still has to kill what\nA row is a boss, a column is a character.\nCircle - still to kill. Dash - killed this week. Faint cross - this character does not farm it.\nRight-click a row to choose who farms it.",
+  tour_parts = "Letters instead of a circle\nSuch a boss can be killed once a week on each difficulty: N, H and M are three separate attempts.\nA bright letter - still to kill, a dimmed one - killed this week. \"Total\" counts every letter.\nNarrow columns show a number instead: how many difficulties are left.",
   tour_total = "Total\nHow many characters still have to kill this boss this week.",
   tour_ach = "Mounts for achievements\nNo luck needed: meet the condition and the mount is yours. Earned ones turn grey.\nClick a row to open the achievement in the game.",
   tour_cond = "Condition\nWhat has to be done. Hover over the row for the full text.",
