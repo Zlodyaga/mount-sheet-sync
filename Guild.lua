@@ -7,15 +7,17 @@ local state,owner,tag,me,valid
 local joined   -- the guild was seen this session: "not in a guild" is then true, not a login that has not loaded yet
 local pending,last,delay,rates=nil,0,1,{}
 -- The game's guild list is old until it is asked for, so it cannot say who is here. A message can: it comes from a member who
--- is online. heard[name] - when; met[name] - has written this session.
+-- is online. heard[name] - when; met[name] - has written this session; listAt - when the game last gave a fresh list:
+-- one older than the message knows nothing about the sender.
 local HEARD=60
-local heard,met={},{}
+local heard,met,listAt={},{},0
 local function safe(v)
   if not (issecretvalue and issecretvalue(v)) then return v end
 end
 local function full(name)
   if safe(name) then
-    if name:find("-",1,true) then return name end
+    local nick,realm=name:match("^([^-]+)%-(.+)$")
+    if nick then return nick.."-"..realm:gsub("[%s%-]","") end   -- the list and the messages may write the realm differently
     local realm=safe(GetNormalizedRealmName())
     if realm then return name.."-"..realm end
   end
@@ -35,7 +37,7 @@ local function roster()
     if name and name~=me then classes[name]=safe(class) members[name]=safe(online) or false end
   end
   for name,at in pairs(heard) do
-    if time()-at<HEARD then members[name]=true else heard[name]=nil end
+    if time()-at<HEARD or at>=listAt then members[name]=true else heard[name]=nil end
   end
   return members,classes
 end
@@ -349,9 +351,12 @@ end
 frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+frame:RegisterEvent("GROUP_ROSTER_UPDATE")   -- "Invite" turns into "In group"
 frame:SetScript("OnEvent",function(_,event,...)
   if event=="CHAT_MSG_ADDON" then
     receive(...)
+  elseif event=="GROUP_ROSTER_UPDATE" then
+    refresh()
   elseif owner or (ns.GetDB() or {}).guild then
     -- Really left the guild (its name was known this session): consent does not come back with a new invite.
     if event=="PLAYER_GUILD_UPDATE" and joined and IsInGuild and safe(IsInGuild())==false then
@@ -361,7 +366,7 @@ frame:SetScript("OnEvent",function(_,event,...)
     G.Sync()
     if event=="GUILD_ROSTER_UPDATE" then
       -- true - the game only says that something has changed, the list itself is still old
-      if not safe((...)) then stale=nil
+      if not safe((...)) then stale,listAt=nil,time()
       elseif shown() and G.Current() then request() end
       if not scheduled then
         scheduled=true

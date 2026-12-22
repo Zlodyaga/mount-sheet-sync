@@ -156,6 +156,19 @@ for notice in (True, False):
     w.run(15)
     check("%s: B logged off - no search a minute later" % how, not w.sees("A", "B", 118), w.p["A"].view)
 
+# A's list is stale for minutes (the game does not answer): a search that has come must not vanish after a minute
+w = World()
+a = w.login("A")
+a.L.execute("G.Save({true,true})")
+w.run(20)
+a.deaf = w.now + 300
+b = w.login("B")
+b.L.execute("G.Save({true,true})")
+w.run(3)
+b.g.find(118)
+w.run(200)
+check("the list is stale for minutes: B's search stays", w.sees("A", "B", 118), w.p["A"].view)
+
 # "Refresh": what got lost is asked for again, one question for any number of clicks
 w = World()
 a, b = w.login("A"), w.login("B")

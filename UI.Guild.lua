@@ -42,6 +42,26 @@ local function consent(f,D,tag,me,on)
     update()
   end) end
 end
+-- Already in my group? The names of the game's list are full, its functions want them short on the same realm.
+local function grouped(name)
+  local n=Ambiguate and Ambiguate(name,"none") or name
+  for _,fn in ipairs({UnitInParty or false,UnitInRaid or false}) do
+    local ok,v=pcall(fn or type,n)
+    if fn and ok and not (issecretvalue and issecretvalue(v)) and v then return true end
+  end
+end
+local invited={}   -- [name]=when: the button rests for 10 seconds
+local function invite(row,D,name)
+  local fn=C_PartyInfo and C_PartyInfo.InviteUnit
+  local inside=not UI.state.demo and grouped(name)
+  local sent=not inside and time()-(invited[name] or 0)<10
+  D.button(row,424,3,92,inside and L.gg_ingroup or sent and L.gg_invited or L.gg_invite,fn and not inside and not sent and function()
+    invited[name]=time()
+    pcall(fn,name)   -- the game itself says why not: a full group, not the leader, already elsewhere
+    C_Timer.After(10,function() UI.RequestRefresh() end)
+    UI.Refresh()
+  end or nil)
+end
 local function person(row,D,name,online,class,detail,remaining)
   local c=(RAID_CLASS_COLORS or {})[class]
   local color=c and c.colorStr
@@ -49,11 +69,12 @@ local function person(row,D,name,online,class,detail,remaining)
   if color then label="|c"..color..label.."|r" end
   D.fill(row,5,11,9,9,nil,P.Skin.DOT):SetVertexColor(unpack(online and D.green or P.Skin.COLOR.control))
   if not online then D.fill(row,7,13,5,5,nil,P.Skin.DOT):SetVertexColor(unpack(P.Skin.COLOR.panel)) end
-  D.text(row,20,6,150,label)
-  D.text(row,174,6,143,detail or "")
-  D.text(row,320,6,96,remaining or (online and L.gg_online or L.gg_offline),"Small",nil,"RIGHT")
+  D.text(row,20,6,128,label)
+  D.text(row,150,6,104,detail or "")
+  D.text(row,252,6,70,remaining or (online and L.gg_online or L.gg_offline),"Small",nil,"RIGHT")
   if online then
-    D.button(row,424,3,92,L.gg_msg,function()
+    invite(row,D,name)
+    D.button(row,328,3,92,L.gg_msg,function()
       if ChatFrameUtil and ChatFrameUtil.SendTell then pcall(ChatFrameUtil.SendTell,name)
       elseif ChatFrame_SendTell then pcall(ChatFrame_SendTell,name) end
     end)
@@ -90,9 +111,9 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
       end
       if mine and mine[id] then
         rows[#rows+1]=function(row)
-          D.text(row,20,6,150,L.gg_you)
-          D.text(row,174,6,143,mine[id]==1 and L.gg_run or L.gg_reason)
-          D.text(row,320,6,96,minutes(s.untilTime).." "..L.unit_min,"Small",nil,"RIGHT")
+          D.text(row,20,6,128,L.gg_you)
+          D.text(row,150,6,104,mine[id]==1 and L.gg_run or L.gg_reason)
+          D.text(row,252,6,70,minutes(s.untilTime).." "..L.unit_min,"Small",nil,"RIGHT")
           D.button(row,424,3,92,L.gg_stopone,function()
             mine[id]=nil
             G.Changed()
@@ -125,8 +146,8 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
   end
   return rows
 end
-function UI.Guild(t,D,peers,online,classes,whole,open,known)
-  local f=UI.state.group
+-- The common part of both guild pages: no guild, the consent form, whom the guild sees. nil - there is no page to draw.
+local function ready(f,D)
   local tag,me,s=G.Info()
   P.GroupFooter("")
   if not tag or not me then scope=nil D.empty(f,L.gg_none) return end
@@ -139,6 +160,100 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     UI.Refresh()
   end)
   if not UI.state.demo and not UI.state.testing then G.Open() end
+  return s
+end
+-- "Help": whatever the others look for or need, also what I have already or do not farm.
+local helpId
+function UI.GuildHelp(D,peers,online,classes)
+  local f=UI.state.group
+  local s=ready(f,D)
+  if not s then return {} end
+  local cards,by={},{}
+  local function put(id,name,kind)
+    local item=G.Item(id)
+    if not item then return end
+    local c=by[id]
+    if not c then
+      c={id=id,item=item,seek={},need={},here=0}
+      by[id],cards[#cards+1]=c,c
+    end
+    table.insert(c[kind],name)
+    if online[name] then c.here=c.here+1 end
+  end
+  for name,p in pairs(peers) do
+    for id in pairs(p.search or {}) do put(id,name,"seek") end
+    for id in pairs(p.goals) do if not (p.search and p.search[id]) then put(id,name,"need") end end
+  end
+  table.sort(cards,function(a,b)
+    if (#a.seek>0)~=(#b.seek>0) then return #a.seek>0 end
+    if a.here~=b.here then return a.here>b.here end
+    return a.id<b.id
+  end)
+  local function heading(m)   -- the raid first: that is where to go
+    return P.Safe((not m.ach and (m.kind=="raid" or m.kind=="dungeon") and ns.Shown(m,"place")) or ns.Shown(m,"boss") or "-")
+  end
+  local t=by[helpId] or cards[1]
+  local asking=not UI.state.demo and G.Asking()
+  D.button(f,721,54,105,L.gr_refresh,not asking and G.Refresh or nil)
+  if t then
+    local m=t.item
+    local diff=P.ShortDiff(m.diff)
+    D.fill(f,298,43,48,48,nil,ns.MountIcon(t.id) or 134400)
+    D.text(f,356,39,355,heading(m),"Title")
+    D.text(f,356,58,355,P.Safe(ns.Shown(m,"mount") or ""),"Name",D.purple)
+    D.text(f,356,76,355,P.Safe(ns.Shown(m,m.ach and "place" or "boss") or "")..(not m.ach and diff~="" and " - "..diff or ""),"Small")
+    local rows={}
+    for _,kind in ipairs({"seek","need"}) do
+      local list=t[kind]
+      table.sort(list,function(a,b)
+        if (online[a] or false)~=(online[b] or false) then return online[a] or false end
+        return a<b
+      end)
+      if #list>0 then
+        rows[#rows+1]=function(row) D.text(row,0,7,510,kind=="seek" and L.gg_seek or L.gh_need,"Strong",D.gold) end
+      end
+      for _,name in ipairs(list) do
+        local p=peers[name]
+        local why=kind=="seek" and p.search[t.id]
+        rows[#rows+1]=function(row)
+          person(row,D,name,online[name],classes[name],why and (why==1 and L.gg_run or L.gg_reason),why and minutes(p.untilTime).." "..L.unit_min or nil)
+        end
+      end
+    end
+    D.list(f,"people",298,122,518,282,30,rows)
+  else
+    local first,rest=L.gh_empty:match("^(.-%.)%s+(.+)$")
+    D.empty(f,first or L.gh_empty)
+    if rest then D.text(f,294,242,530,rest,"Small",nil,"CENTER") end
+  end
+  D.text(f,298,99,518,asking and L.gg_asking or t and L.gh_how or "","Small")
+  D.fill(f,298,412,528,1)
+  D.check(f,300,419,L.gg_3,s[3],(s[1] or s[2] or s[4] or not s[3]) and function()
+    G.Save({s[1],s[2],not s[3],s[4],s[5]})
+    UI.Refresh()
+  end or nil)
+  local left,last={},nil
+  for _,c in ipairs(cards) do
+    local section=#c.seek>0 and L.gg_seek or L.gh_need
+    if section~=last then
+      last=section
+      left[#left+1]=function(row) D.text(row,6,15,254,section,"Strong",D.gold) end
+    end
+    left[#left+1]=function(row)
+      if c==t then D.fill(row,0,0,260,41,P.Skin.COLOR.activeFill) end
+      D.fill(row,6,6,30,30,nil,ns.MountIcon(c.id) or 134400)
+      D.text(row,43,3,190,heading(c.item),"Bold")
+      D.text(row,43,20,190,P.Safe(ns.Shown(c.item,"mount") or ""),"Body",D.purple)
+      D.text(row,232,11,24,#c.seek+#c.need,"Strong",c.here>0 and D.green or P.Skin.COLOR.control,"RIGHT")
+      row:SetScript("OnClick",function() helpId=c.id UI.Refresh() end)
+    end
+  end
+  return left
+end
+function UI.Guild(t,D,peers,online,classes,whole,open,known)
+  local f=UI.state.group
+  local s=ready(f,D)
+  if not s then return end
   local id=not whole and t and t.m.id
   local mine=id and s.search and s.search[id]
   if id and s[1] then

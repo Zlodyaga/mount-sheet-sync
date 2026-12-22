@@ -265,6 +265,12 @@ local STEPS={
     box("tour_old","corner",S.gear),
     box("tour_me","above",S.footerHint),
   } end,
+  help=function() return {
+    rect("tour_helplist","right",3,32,276,422),
+    rect("tour_helppeople","in",292,116,540,292),
+    rect("tour_helpask","left",715,48,115,36),
+    rect("tour_helpready","above",294,413,200,34),
+  } end,
 }
 
 ---------------------------------------------------------------------------
@@ -376,7 +382,7 @@ function UI.Tour()
   if S.demo or not S.frame or not S.frame:IsShown() then return end
   local key=P.TAB_KEYS[S.frame.selectedTab] or "left"
   if key=="left" and S.selectedChar==P.ALL_CHARS then key="all"
-  elseif key=="group" and S.groupGuild then key="guild"
+  elseif key=="group" and S.groupGuild then key=S.groupGuild=="help" and "help" or "guild"
   elseif key=="drops" and S.showHistory then key="history" end
   local d=Example()
   d.planView=P.PlanView(d.plan,{},function() return 0 end,function() end)

@@ -15,7 +15,7 @@ local L=P.L
 local FUNCTIONS={"PVEFrame_ShowFrame","LFGListCategorySelection_SelectCategory","LFGListCategorySelection_StartFindGroup",
   "LFGListEntryCreation_Show","LFGListEntryCreation_Select","LFGListFrame_SetActivePanel","IsActivityLockedForCustomText"}
 -- вид окна: вкладка, что ещё выбрать на ней
-local VIEWS={{"left"},{"all","left"},{"ach"},{"attempts"},{"log"},{"drops"},{"history","drops"},{"plan"},{"group"},{"guild","group"}}
+local VIEWS={{"left"},{"all","left"},{"ach"},{"attempts"},{"log"},{"drops"},{"history","drops"},{"plan"},{"group"},{"guild","group"},{"help","group"}}
 local EVENTS={"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","LFG_LIST_SEARCH_RESULTS_RECEIVED","LFG_LIST_SEARCH_FAILED"}
 local run,watch
 
@@ -134,7 +134,7 @@ local function show(v)
   for i,key in ipairs(P.TAB_KEYS) do if key==(v[2] or v[1]) then tab=i end end
   S.selectedChar=v[1]=="all" and P.ALL_CHARS or nil
   S.showHistory=v[1]=="history"
-  UI.GroupProbe.show(v[1]=="guild",true)
+  UI.GroupProbe.show(v[1]=="guild",true,v[1]=="help")
   UI.SelectTab(tab)
 end
 local function guide(name)
@@ -173,7 +173,7 @@ local function finish()
   ns.Count=r.count
   if S.demo then UI.TourStop() end
   S.selectedChar,S.showHistory=r.char,r.history
-  UI.GroupProbe.show(r.guild,r.every)
+  UI.GroupProbe.show(r.guild,r.every,r.help)
   ns.GetDB().tab=r.tab
   for i,key in ipairs(P.TAB_KEYS) do if key==r.tab or i==1 and not r.tab then r.id=i end end
   local wasOpen=r.open
@@ -213,9 +213,9 @@ function ns.SelfTest()
   if not open then ns.ToggleWindow() end
   if not (S.frame and S.frame:IsShown()) then return end
   if S.demo then UI.TourStop() end
-  local guild,every=UI.GroupProbe.state()
+  local guild,every,help=UI.GroupProbe.state()
   run={out={},bad=0,blocked={},i=0,at=GetTime(),open=open,tab=ns.GetDB().tab,char=S.selectedChar,history=S.showHistory,
-    guild=guild,every=every,count=ns.Count,finderWas=PVEFrame and PVEFrame:IsShown()}
+    guild=guild,every=every,help=help,count=ns.Count,finderWas=PVEFrame and PVEFrame:IsShown()}
   S.testing=true   -- страница гильдии не шлёт запрос
   ns.Count=function() end   -- проверка — не использование вкладок
   watch=watch or CreateFrame("Frame")

@@ -30,17 +30,13 @@ end
 function open(view)
   S.showHistory=view=="history"
   if view=="all" then S.selectedChar=ui.private.ALL_CHARS elseif view=="left" then S.selectedChar=nil end
-  local tab=({left=1,all=1,ach=2,attempts=3,log=4,drops=5,history=5,plan=6,group=7,guild=7})[view]
+  local tab=({left=1,all=1,ach=2,attempts=3,log=4,drops=5,history=5,plan=6,group=7,guild=7,help=7})[view]
   ui.SelectTab(tab)
-  if (view=="guild")~=(S.groupGuild or false) and tab==7 then
-    for _,b in ipairs(ALL_REGIONS) do
-      if b._type=="Button" and b._parent==S.group and b._points[1] and b._points[1].x==(view=="guild" and 121 or 6) and b:GetScript("OnClick") then b:GetScript("OnClick")() break end
-    end
-  end
+  if tab==7 then ui.GroupProbe.show(view=="guild",true,view=="help") ui.Refresh() end
   for i=1,60 do RunTimers() end
 end
 """)
-VIEWS = {"left": 6, "all": 3, "ach": 2, "attempts": 6, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 5, "guild": 7}
+VIEWS = {"left": 6, "all": 3, "ach": 2, "attempts": 6, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 5, "guild": 7, "help": 4}
 first = {}
 for view, count in VIEWS.items():
     L.execute("open('%s') before=text(ns.GetDB()) S.help:GetScript('OnClick')(S.help) RunTimers()" % view)

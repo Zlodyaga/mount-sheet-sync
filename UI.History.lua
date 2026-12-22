@@ -18,7 +18,8 @@ end
 
 function UI.DropTabs()
   local f=panel("dropTabs",32)
-  D.tabs(f,L.hist_list,L.hist_history,S.showHistory,function(on)
+  D.tabs(f,{L.hist_list,L.hist_history},S.showHistory and 2 or 1,function(i)
+    local on=i==2
     S.showHistory=on
     UI.Refresh(true)
   end)

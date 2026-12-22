@@ -718,17 +718,13 @@ if os.getenv("MSS_GROUP_LAYOUT"):
       local s=ui.state
       s.showHistory=view=="history"
       s.selectedChar=view=="all" and ui.private.ALL_CHARS or nil
-      ui.SelectTab(({left=1,all=1,ach=2,attempts=3,log=4,drops=5,history=5,plan=6,group=7,guild=7})[view])
-      if (view=="guild")~=(s.groupGuild or false) then
-        for _,b in ipairs(ALL_REGIONS) do
-          if b._type=="Button" and b._parent==s.group and b._points[1].x==(view=="guild" and 121 or 6) then b:GetScript("OnClick")() break end
-        end
-      end
+      ui.SelectTab(({left=1,all=1,ach=2,attempts=3,log=4,drops=5,history=5,plan=6,group=7,guild=7,help=7})[view])
+      if ui.GroupProbe then ui.GroupProbe.show(view=="guild",true,view=="help") ui.Refresh() end
       ui.Tour()
       return #s.tour.steps
     end
     """)
-    for view in ("left", "all", "ach", "attempts", "log", "drops", "history", "plan", "group", "guild"):
+    for view in ("left", "all", "ach", "attempts", "log", "drops", "history", "plan", "group", "guild", "help"):
         for step in range(1, L.eval("tour('%s')" % view) + 1):
             picture("tour_%s_%d" % (view, step))
             L.execute("ui.TourStep(1)")

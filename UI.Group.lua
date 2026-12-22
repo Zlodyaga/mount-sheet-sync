@@ -280,6 +280,7 @@ local function hotkey() return GetBindingKey and GetBindingKey("TOGGLEGROUPFINDE
 local function closeFinder()
   if PVEFrame and PVEFrame:IsShown() and not (InCombatLockdown and InCombatLockdown()) then pcall(HideUIPanel,PVEFrame) end
 end
+local helping   -- the page "Help": what the others need
 local whole=true   -- the common list instead of one card: all searches of the guild, all raids of the finder
 local counts,sentAt={},0
 -- One of our searches is over (or never left): the next answers are not ours.
@@ -816,11 +817,15 @@ end
 
 P.Draw=D
 D.reset=reset
-function D.tabs(f,a,b,second,choose)
+function D.tabs(f,labels,active,choose)
   D.fill(f,2,30,832,1)
-  D.button(f,6,0,115,a,function() choose(false) end,"tab",not second)
-  D.button(f,121,0,95,b,function() choose(true) end,"tab",second)
-  D.fill(f,second and 121 or 6,29,second and 95 or 115,2,D.gold)
+  local x=6
+  for i,label in ipairs(labels) do
+    local w=i==1 and 115 or 95
+    D.button(f,x,0,w,label,function() choose(i) end,"tab",i==active)
+    if i==active then D.fill(f,x,29,w,2,D.gold) end
+    x=x+w
+  end
 end
 
 function UI.Group(sel,chars)
@@ -843,10 +848,15 @@ function UI.Group(sel,chars)
   S.group:Show()
   local f=S.group
   reset(f)
-  S.groupGuild=guild
-  D.tabs(f,L.gr_all,L.gr_guild,guild,function(on) guild=on UI.Refresh() end)
-  D.text(f,300,6,526,L.gr_scope,"Dim",nil,"RIGHT")
+  S.groupGuild=helping and "help" or guild
+  D.tabs(f,{L.gr_all,L.gr_guild,L.gh_tab},helping and 3 or guild and 2 or 1,function(i) guild,helping=i==2,i==3 UI.Refresh() end)
+  if not helping then D.text(f,320,6,506,L.gr_scope,"Dim",nil,"RIGHT") end
   D.fill(f,284,31,1,427)
+  if helping then
+    ns.Guild.Sync()
+    D.list(f,"goals",5,32,260,418,42,UI.GuildHelp(D,ns.Guild.People()))
+    return
+  end
   for _,c in ipairs(chars) do if not sel and c.current then sel=c end end
   local goals=ns.GroupGoals(sel,guild)
   if guild then
@@ -962,7 +972,8 @@ function UI.Group(sel,chars)
 end
 
 -- For /mss test (SelfTest.lua): the same functions the buttons call.
-UI.GroupProbe={refused=refused,create=create,byName=byName,state=function() return guild,whole end,show=function(on,every) guild,whole=on,every end}
+UI.GroupProbe={refused=refused,create=create,byName=byName,state=function() return guild,whole,helping end,
+  show=function(on,every,help) guild,whole,helping=on,every,help end}
 
 -- The tour's example: the same drawing with its own search and card; the real ones come back untouched.
 local draw=UI.Group

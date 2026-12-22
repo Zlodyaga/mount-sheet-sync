@@ -76,7 +76,7 @@ for issue, setup, assertion in [
       N.BossHintLines('X') before=calls receive('1:S::117:120:1:0:')
       lines=N.BossHintLines('X') N.BossHintLines('X')""", "before==0 and calls==1 and #lines==2"),
     (7, """G.Save({true}) receive('1:S::117:120:1:0:')
-      GetGuildRosterInfo=function() return 'A-R',nil,nil,nil,nil,nil,nil,nil,false end before=G.Count(117) tick(61)""",
+      GetGuildRosterInfo=function() return 'A-R',nil,nil,nil,nil,nil,nil,nil,false end before=G.Count(117) tick(61) Fire('GUILD_ROSTER_UPDATE')""",
      "before==1 and G.Count(117)==0 and not G.People()['A-R'].search"),
     (8, """G.Save({true}) tick() local u=MSS_NS.UI u.Toggle() u.SelectTab(7)
       calls=0 u.RequestRefresh=function() calls=calls+1 end
@@ -204,6 +204,34 @@ tick(20) card(l.gg_who) local n=#sent
 press(l.gr_refresh) tick() local asking=seen(l.gg_asking) press(l.gr_refresh) tick(2)
 return asking==1 and #sent==n+1 and sent[#sent]:find('^1:Q')~=nil"""))
 check("the common list shows my own search; cancel all", z("card(l.gg_who) and seen(l.gg_you)>0 and press(l.gg_stopall) and not G.Current().search"))
+# the page "Help": what the others need, also what is not on my own list; "Invite" beside "Whisper"
+two.L.execute("""
+tick(20)
+raid=nil
+for _,m in ipairs(MSS_NS.CATALOG.items) do if m.kind=="raid" and m.id and not m.ach then raid=m break end end
+receive("1:S:118:"..raid.id..":600:2:0:","A-R")
+INVITED={}
+C_PartyInfo={InviteUnit=function(n) INVITED[#INVITED+1]=n end}
+UnitInParty=function(n) return IN and (n=="A-R" or n=="A") end
+tick(2) press(l.gg_invite)
+""")
+check("a card has Invite too", z("#INVITED")==1 and z("INVITED[1]")=="A-R", z("#INVITED"))
+two.L.execute("tick(20) receive('1:S:118:'..raid.id..':600:2:0:','A-R') for _,b in ipairs(ALL_REGIONS) do if b._type=='Button' and b._parent==MSS_NS.UI.state.group and b._points[1].x==216 and b:GetScript('OnClick') then b:GetScript('OnClick')() break end end tick()")
+two.L.execute("PLACE,MOUNT=MSS_NS.UI.private.Safe(MSS_NS.Shown(raid,'place')),MSS_NS.UI.private.Safe(MSS_NS.Shown(raid,'mount'))")
+check("Help: a raid that is not on my own list, with the raid's name", z("seen(MOUNT)")==2 and z("seen(PLACE)")>=1, (z("seen(MOUNT)"),z("seen(PLACE)")))
+check("...who looks, why, and who only needs a mount", z("seen(l.gg_seek)")==2 and z("seen(l.gg_reason)")==1 and z("seen(l.gh_need)")==1,
+      (z("seen(l.gg_seek)"),z("seen(l.gg_reason)"),z("seen(l.gh_need)")))
+two.L.execute("n=#INVITED press(l.gg_invite) after=#INVITED press(l.gg_invited)")
+check("...Invite asks once and rests", z("after==n+1 and #INVITED==after"), (z("n"),z("after"),z("#INVITED")))
+two.L.execute("IN=true Fire('GROUP_ROSTER_UPDATE') tick()")
+check("...joined: In group", z("seen(l.gg_ingroup)+(press(l.gg_ingroup) and 1 or 0)")>=1 and z("#INVITED==after"))
+two.L.execute("IN=nil tick(11) card(MSS_NS.UI.private.Safe(MSS_NS.Shown(G.Item(118),'mount'))) tick()")
+check("...a click on another card opens it", z("press(l.gg_invite)"))
+two.L.execute("was=G.Current()[3] for _,b in ipairs(ALL_REGIONS) do if b._type=='CheckButton' and visible(b) and b.Text and b.Text:GetText()==l.gg_3 then b:GetScript('OnClick')(b) break end end")
+check("...ready to help is switched here", z("G.Current()[3]~=was"), z("tostring(was)"))
+two.L.execute("receive('1:D','A-R') tick(2)")
+check("...nobody needs anything: said so", z("seen(l.gh_empty:match('^(.-%.)'))")==1)
+two.L.execute("MSS_NS.UI.GroupProbe.show(true,true) MSS_NS.UI.Refresh()")
 two.L.execute("""
 local s=G.Current()
 s.search,s.untilTime={},time()+7200
