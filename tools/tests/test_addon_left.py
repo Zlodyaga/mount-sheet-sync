@@ -721,7 +721,7 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     goals[3]={section=4,key="rare",m=rare}
     tour("group") ui.TourStop()
     for _,b in ipairs(ALL_REGIONS) do
-      if b._type=="FontString" and b:GetText()==n.Shown(rare,"mount") and b._parent:GetScript("OnClick") then b._parent:GetScript("OnClick")() break end
+      if b._type=="FontString" and b:GetText()==n.Shown(rare,"mount") and b._points[1].x==43 and b._parent:GetScript("OnClick") then b._parent:GetScript("OnClick")() break end
     end
     """)
     picture("rare")

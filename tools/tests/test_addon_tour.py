@@ -95,12 +95,18 @@ ns.GetDB().guildOld=nil
 plain,guildOff=ids(false),ids(true)
 ns.GetDB().guildOld=true
 plainOn,guildOn=ids(false),ids(true)
+ns.GetDB().guildOld=nil
+local current=ns.Guild.Current
+ns.Guild.Current=function() return {goals={[9001]=true}} end
+promised=ids(true)
+ns.Guild.Current=current
 """)
 ends = lambda name: str(L.eval(name))
 check("rares with several places: both for all players and the guild; not a lone place, not Dormus, not the one killed today",
       "4:265" in ends("plain") and "4:265" in ends("guildOff") and not any(x in ends("guildOff") for x in ("400", "1553", "2192")), ends("guildOff"))
 check("old raids and dungeons: off by default", "5:" not in ends("guildOff") and "5:" not in ends("plain"), ends("guildOff"))
 check("…with the setting: in the guild only", ends("guildOn").endswith("5:9001,5:9002") and "5:" not in ends("plainOn"), (ends("guildOn"), ends("plainOn")))
+check("…an old mount already promised to the guild stays listed without the setting", ends("promised").endswith("5:9001"), ends("promised"))
 L.execute("""
 PVEFrame=CreateFrame("Frame") PVEFrame:Hide()
 PVEFrame_ShowFrame=function() PVEFrame:Show() end
@@ -124,5 +130,30 @@ S.groupTitle.swap:GetScript("OnClick")()
 second=S.groupTitle.box:GetText()
 """)
 check("a rare's card opens the game's «Custom» section and gives the name to paste", L.eval("pressed and LFGListFrame.CategorySelection.found==6 and searched==0 and S.groupTitle:IsShown()"))
-check("…the name in the player's language, then the one everybody writes", L.eval("first=='Затерянный во времени протодракон' and second=='TLPD'"), (ends("first"), ends("second")))
+check("…the name in the player's language, then the one everybody writes", L.eval("first=='Затерянный во времени' and second=='TLPD'"), (ends("first"), ends("second")))
+L.execute("""
+LFGListEntryCreation_Show=function() end
+LFGListEntryCreation_Select=function(_,_,cat,_,id) made=cat..":"..id end
+C_LFGList.GetAvailableCategories=function() return {6} end
+C_LFGList.GetAvailableActivities=function() return {16} end
+C_LFGList.GetActivityInfoTable=function() return {fullName="Custom PvE"} end
+Fire("LFG_LIST_AVAILABILITY_UPDATE") RunTimers()
+press(l.gr_create)
+title=S.groupTitle.box:GetText()
+""")
+check("a group for a rare: in «Custom», the title has the very words the search offers and fits into 31 letters",
+      ends("made") == "6:16" and all(x in ends("title") for x in (ends("first"), "TLPD")) and len(ends("title")) <= 31, (ends("made"), ends("title")))
+
+# ---------------------------------------------------------------- the guide while the guild form is being filled in
+L.execute("""
+IsInGuild,GetGuildInfo=function() return true end,function() return "Aurora",nil,nil,"R" end
+UnitName,UnitGUID=function() return "Eira" end,function() return "EiraGUID" end
+GetNumGuildMembers=function() return 0 end
+open("guild")
+function box() for _,b in ipairs(ALL_REGIONS) do if b._type=="CheckButton" and visible(b) and b._parent==S.group then return b end end end
+box():GetScript("OnClick")(box())
+ticked=box():GetChecked()
+ui.Tour() ui.TourStop()
+""")
+check("half-filled guild consent survives the guide", L.eval("box():GetChecked()==ticked and ticked~=nil"), L.eval("tostring(ticked)"))
 env.finish()

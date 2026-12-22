@@ -129,7 +129,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
   P.GroupFooter("")
   if not tag or not me then scope=nil D.empty(f,L.gg_none) return end
   local on=s and s.on
-  if scope~=tag then draft,editing,scope,errorText={},false,tag,nil end
+  if scope~=tag and not UI.state.demo then draft,editing,scope,errorText={},false,tag,nil end
   if not UI.state.demo and (not on or editing) then consent(f,D,tag,me,on) return end
   P.GroupFooter(string.format(L.gg_visible,short(me)).." |cffffd24a"..L.gg_edit.."|r",function()
     for i=1,5 do draft[i]=s[i] end

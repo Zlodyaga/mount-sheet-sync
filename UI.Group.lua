@@ -137,12 +137,16 @@ function ns.GroupGoals(c,guild)
       if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" then add(e.item,n+1) end
     end
   end
+  -- An old mount already promised to the guild stays listed without the setting: otherwise it could not be taken back.
+  local mine=guild and ns.Guild and ns.Guild.Current() or {}
+  local goals,search=mine.goals or {},mine.search or {}
   for _,kind in ipairs({"rare","raid","dungeon"}) do
-    if kind=="rare" or guild and db.guildOld then
-      for _,e in ipairs(c.r.items or {}) do
-        if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" and (kind~="rare" or Spread(e.item.id)) then
-          add(e.item,kind=="rare" and 4 or 5)
-        end
+    for _,e in ipairs(kind~="rare" and not guild and {} or c.r.items or {}) do
+      local id=e.item.id
+      if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" then
+        if kind=="rare" then
+          if Spread(id) then add(e.item,4) end
+        elseif db.guildOld or goals[id] or search[id] then add(e.item,5) end
       end
     end
   end
@@ -446,8 +450,26 @@ end
 local function title(v)
   return P.Safe(v.raid or ns.Shown(v.m,"boss") or v.m.place or "-")
 end
+local function length(s) return select(2,s:gsub("[^\128-\191]","")) end
+-- What to look for: the name in the player's language and the one the whole world writes.
+local WORLDWIDE={[265]="TLPD"}
+local function words(m)
+  local function plain(s)
+    s=tostring(s):gsub("%s+/.*$",""):gsub("%s+%S*%s*%d+$","")
+    while length(s)>26 and s:find("%s") do s=s:gsub("%s*%S*$","") end   -- whole words that fit after "MSS: "
+    return s
+  end
+  local own=plain(ns.Shown(m,"boss"))
+  local other=WORLDWIDE[m.id] or plain((ns.CATALOG.names.en or {})[m.boss] or own)
+  return own,other~=own and other or nil
+end
 -- The title of a listing: 31 letters at most, only the player can put it into the game's field.
 local function listingTitle(t)
+  if t.section==4 then   -- found by title only: the same words "Find by title" offers
+    local own,other=words(t.m)
+    local both=other and "MSS: "..own.." "..other
+    return both and length(both)<=31 and both or "MSS: "..own
+  end
   local str="MSS: "..(ns.Shown(t.m,"boss") or t.m.place or "")
   local out,n="",0
   for c in str:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
@@ -500,14 +522,6 @@ end
 local function customName()
   local ok,v=pcall(C_LFGList.GetLfgCategoryInfo,CUSTOM.cat)
   return ok and public(v) and public(v.name) or "Custom"
-end
--- What to look for: the name in the player's language and the one the whole world writes.
-local WORLDWIDE={[265]="TLPD"}
-local function words(m)
-  local function plain(s) return (tostring(s):gsub("%s+/.*$",""):gsub("%s+%S*%s*%d+$","")) end
-  local own=plain(ns.Shown(m,"boss"))
-  local other=WORLDWIDE[m.id] or plain((ns.CATALOG.names.en or {})[m.boss] or own)
-  return own,other~=own and other or nil
 end
 -- The game's own search in "Custom": an addon can neither type the words nor read the titles.
 local function byName(t)
@@ -652,8 +666,9 @@ end
 local function header(f,t)
   local m,v=t.m,t.raid
   D.fill(f,298,43,48,48,nil,ns.MountIcon(m.id) or 134400)
-  D.text(f,356,39,230,title(t),"Title")
-  D.text(f,356,58,230,P.Safe(ns.Shown(m,"mount")),"Name",D.purple)
+  local w=guild and 300 or t.section==4 and 464 or 230   -- up to the buttons on the right
+  D.text(f,356,39,w,title(t),"Title")
+  D.text(f,356,58,w,P.Safe(ns.Shown(m,"mount")),"Name",D.purple)
   if m.ach and GetAchievementNumCriteria then
     local total,done=public(GetAchievementNumCriteria(m.ach)) or 0,0
     for i=1,total do

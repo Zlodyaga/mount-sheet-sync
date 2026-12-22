@@ -279,6 +279,8 @@ local function build()
   cover:SetFrameStrata("DIALOG")
   cover:SetFrameLevel(20)
   cover:EnableMouse(true)   -- пример только показывает: щелчки до окна не доходят
+  cover:EnableMouseWheel(true)
+  cover:SetScript("OnMouseWheel",function() end)
   cover:Hide()
   local hole=CreateFrame("Frame",nil,cover)
   local function dark()
