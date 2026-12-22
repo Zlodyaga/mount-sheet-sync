@@ -3,54 +3,41 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.2.0
-- Test build: Group, Plan and History have been checked in automated tests only, not in the game yet. Please report anything odd. If the game does not let the addon search for groups, the buttons open the game's own Group Finder.
-- New tab "Plan": which old raids and dungeons to run now in 15, 30, 60 or 120 minutes, or with no time limit, for this character or all of them. Each row is one stop with travel included; characters are played one after another. Until you have your own runs, the run time is an estimate (the tooltip says which it is). World bosses, rares and current raids are not planned. Click a row for directions.
-- New tab "Group": mount achievements, current mythic raids and world bosses - the goals where a group helps. "All players" searches the game's premade groups as soon as you click a goal, on every difficulty; the first line looks for all raids and world bosses at once. "Create group" opens the game's form with the right raid chosen and gives you a ready title to paste (the game does not let addons fill it in).
-- "Group > Guild": optional sharing between guild members who have this addon. Off by default, enabled per character and guild. The first line lists everybody who is looking, by goal, and you can search for up to 10 goals at once and say whether you want a joint run or need help. You choose what to share: goals, a two-hour group search, readiness to help, mounts dropped in the last 7 days and their attempt numbers. Other addons of your guild members can read this data. Your alts, kill history and play time are never sent.
-- "?" in the top right corner walks you through the open tab step by step, on made-up characters. Every tab has its own guide; your own data is not touched.
-- "Group" also lists rares with several spawn points, such as the Time-Lost Proto-Drake. The game has no section for them, so "Find by title" opens its Custom section and gives you the name to paste into the search box.
-- New setting "Old mounts in the guild" (off by default): also look for company for old raids and dungeons in "Group > Guild".
-- "Group": the goals you marked come first ("My goals"). An achievement card lists what is still missing, and a click opens it in the game's achievement window. One achievement that gives two mounts is one card.
-- /mss test: a live check in the game. It opens every tab, walks through the guides and tries the group finder, then shows a report to copy. It lists no group and sends no messages.
-- "Dropped > History": drops this week and in 30 days, measured farming time, records and totals by character.
-- A recap of last week opens once after the reset (can be turned off in the settings). Its text can be copied for Discord; character names are left out unless you tick them.
-- The tooltip in "Attempts" shows how rare such a dry streak is (an estimate from the drop chance).
-- Run times are now recorded in every raid and dungeon. In most of them (Dragon Soul, Karazhan, old dungeons) the game gave the addon no boss list and nothing was measured.
-- Fixed "Group": raids are shown by their full names instead of MSV or HoF, the icon stays when a row is selected, and "Open finder" and "Create group" open the game's window or say why they cannot.
-- Fixed: with a long kill log, or after "Clear log", a boss already killed this week could be counted a second time.
-- Fixed without the program: a kill made this week before installing the addon was counted twice, and the kill statistics of characters that log in later were not added to the attempts.
-- Fixed: two manual marks or plan changes in the same second could merge into one, and a kill in the same second as an attempt correction was missed.
-- Fixed "History": older drops are included when it starts, and removing a run can no longer make a week negative.
-- Fixed "Group": the game's own group search no longer replaces the list in the addon; turning guild sharing off is remembered if you reload at once; sharing does not come back by itself after you leave and rejoin a guild; in large guilds newcomers get an answer.
-- Fixed "Plan": a mythic mount disappeared from the plan once another boss of the same raid was dead on mythic (Sylvanas after The Nine, for example). The plan is also made again after the weekly reset.
-- Fixed "Group": an application that was declined, cancelled or timed out still said "Applied"; now it shows the game's own answer.
-- Fixed "History": a run on a difficulty the mount does not drop on no longer counts as farming time.
-- Fixed guild sharing coming back by itself in one more case after leaving and rejoining a guild.
-- Less memory used after an evening of looting ordinary creatures.
-- Fixed "Group > Guild": a guildmate who logged in later or had just joined did not see your search, nor you theirs, until /reload.
-- "Group > Guild > Who is looking": a "Refresh" button asks everybody for their searches again.
-- "Create group" did nothing for players without an authenticator: the game forbids addons to fill in the form for them. Now the addon shows what to press.
-- New page "Group > Help": everything guildmates look for or need, also raids that are not on your own list.
-- "Invite" beside "Whisper": asks a guildmate into your group at once.
-- A guildmate's search no longer vanishes after a minute while the game's guild list is out of date.
+The addon now works fully without the Windows program (see 3.1.0 below), and the window has three new places: Plan, Group and History. "Group" and guild sharing are new and few players have used them yet - please report anything odd, `/mss test` makes a report to copy.
+
+**Plan**
+- Which old raids and dungeons to run now in 15, 30, 60 or 120 minutes, or with no limit, for this character or all of them. Each row is one stop with travel included; click it for directions. Until you have your own runs, the time is an estimate.
+- Press "Start" and after every boss the plan fits into the time that is left, on your other characters too.
+- It says what it leaves out: raids the story still keeps closed (click for the next step), world bosses, rares and current raids.
+
+**Group**
+- Goals where company helps: mount achievements, current mythic raids, world bosses and rares with several spawn points. Click a goal and the addon searches the game's premade groups; "Create group" opens the game's form with the right raid, or shows what to press if the game does not allow that.
+- An achievement card lists what is still missing. The goals you marked come first.
+- "Guild": optional sharing between guild members who have this addon. Off by default, enabled per character and guild; you choose what to share. See who looks for what, search for up to 10 goals at once (each search ends after two hours), whisper or invite.
+- "Help": everything guildmates look for or need, also raids that are not on your own list.
+
+**Dropped > History**
+- Drops this week and in 30 days, measured farming time, records and totals by character. A recap of last week opens once after the reset (can be turned off) and can be copied for Discord.
+
+**Left**
+- Normal dungeons can be repeated as often as you like, so they have their own section "Repeatable" and are not part of the week's number.
+- Heroic dungeons (Anzu, Kael'thas and others) come back every day. The addon used to hide them until the weekly reset.
+- "Hide" is now "Show": a gold button means the kind is shown. The buttons are in the all-characters grid too, and while something is hidden the first line says so - a click brings everything back.
+- The list of characters stands beside this tab only; every other tab uses the whole width.
+
+**Also new**
+- "?" in the top right corner walks you through the open tab step by step, on made-up characters. A new player sees a short note on the first opening.
 - Settings are split into four sections: General, Display, Messages and Data.
-- Fixed /mss test: it found no goals of the current character and skipped the whole group finder part. It also waits for the Plan and reports how many stops it has.
-- "Hide" on "Left" is now "Show": a gold button means the kind is shown, as everywhere else in the window. The buttons are in the all-characters grid too, and while something is hidden the first line of the list, the grid and the Plan says so - a click brings everything back.
-- Fixed: raids or rares hidden from "Left" also vanished from "Group"; a manual mark of a boss of a hidden kind was reported as unknown; hidden raids could still appear in the grid as grey rows.
-- "Plan" has a clock: press "Start" (or click a row for directions) and after every boss the plan fits into the time that is left, on your other characters too, instead of starting the 30 minutes anew.
-- Guild searches: each one ends two hours after you started it; starting another no longer renews the older ones.
-- A new player sees a short note on the first opening: what the list is and where to begin.
-- "Plan" names the old raids the story still keeps closed (click for the next step) and says what else it leaves out.
-- Fixed: pointing at a character on the left lit a yellow column on tabs without the table.
-- The list of characters now stands beside "Left" only; every other tab uses the whole width. In "Group > All players" a button picks whose goals to show.
-- Fixed "Dropped > History": a character with an older drop was listed twice (once in white); a long mount name was cut; a second scroll bar was left at the edge. While there is no average time per mount yet, the page says when it comes.
-- Normal dungeons can be repeated as often as you like (Stratholme, The Stonecore, The Vortex Pinnacle), so they have their own section "Repeatable" at the bottom: they do not go grey after a kill and are not part of the week's number. "Plan" offers them again after a kill.
-- Fixed: heroic dungeons (Anzu, Kael'thas and others) come back every day, but the addon hid them until the weekly reset.
-- Fixed marking a boss by hand in "Log": outside Russian the addon did not recognise most names, even the ones its own window shows, and still said "marked". Now any name you see works, a typo is reported at once, and a right-click on the row takes a wrong mark back.
-- Fixed "Clear log": bosses killed this week became available again. Now the last seven days stay.
-- Fixed: turning guild sharing off, or no longer sharing your goals, erased the goals you had picked. "Happy to help" can now be unticked when it is the only thing you share.
-- Without the program the list no longer shows an old "updated" date or "waiting for the update".
-- The "?" guide and the hint of the difficulty column explain N, H, M, M+, 10 and 25, and the letters some bosses have in "All characters" instead of a circle.
+- The tooltip in "Attempts" shows how rare such a dry streak is.
+- `/mss test`: a live check in the game with a report to copy. It lists no group and sends no messages.
+
+**Fixed**
+- Run times are now recorded in every raid and dungeon. In most of them (Dragon Soul, Karazhan, old dungeons) nothing was measured.
+- Marking a boss by hand in "Log": outside Russian most names were not recognised, though the addon said "marked". Now any name you see works, a typo is reported at once, and a right-click on the row takes a wrong mark back.
+- "Clear log" made bosses killed this week available again. Now the last seven days stay.
+- With a long kill log, a boss already killed this week could be counted a second time.
+- Two manual marks in the same second could merge into one, and a kill in the same second as an attempt correction was missed.
+- Less memory used after an evening of looting ordinary creatures.
 
 ## 3.1.0
 - Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.
@@ -61,7 +48,7 @@ The addon and the Windows program are released separately; the program's changes
 - Use /mss mode auto, local or program to choose the data source. When reconnecting, choose which attempt counts to keep.
 
 ## 3.0.15
-- The attempt count in the game no longer misses a kill made in the same second as the program's list, or with the clock set back: with the program 2.10.5 it adds every kill the sheet has not got yet, never one it already has.
+- The attempt count in the game no longer misses a kill made in the same second as the program's list, or with the clock set back: with the next version of the program it adds every kill the sheet has not got yet, never one it already has.
 - Two characters with the same name on different realms no longer share progress: a kill goes to the one with the realm in the sheet's name. Two bosses with the same name in different raids (Attumen in Karazhan and Return to Karazhan) are told apart by the encounter.
 - Without the program, the empty "Remaining" tab now says what the addon already does on its own, when the list will appear, that a Google sheet is optional, and how to check the setup (/mss check).
 - The tooltip of the "Chance" column says that the chance of each single attempt does not grow.
