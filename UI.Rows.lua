@@ -70,6 +70,16 @@ local function ShowAttemptsMenu(button)
 end
 
 local function ShowRowMenu(button)
+  local rec = button.elem and button.elem.forget
+  if rec and MenuUtil and MenuUtil.CreateContextMenu then
+    MenuUtil.CreateContextMenu(button, function(owner, root)
+      root:CreateTitle(Safe(rec.boss))
+      root:CreateButton(L.log_forget, function()
+        ns.Journal.Forget(rec)
+      end)
+    end)
+    return
+  end
   local entry = button.elem and button.elem.entry
   if not entry or entry.done or not MenuUtil or not MenuUtil.CreateContextMenu then
     return
@@ -230,17 +240,21 @@ local function ShowRowTooltip(button, event)
     end
     -- что делают щелчки: одинаково на каждой строке, поэтому под Alt (одна строка — показываем сразу)
     local help = {}
-    if elem.instance then
-      help[#help + 1] = L.tip_row_guide
-    end
-    if elem.achievement then
-      help[#help + 1] = L.tip_row_ach
-    end
-    if elem.mountID then
-      help[#help + 1] = L.tip_row_open
-    end
-    if elem.route then
-      help[#help + 1] = L.tip_row_route
+    if elem.plan then   -- в «Плане» щелчок по любому месту строки ведёт к входу
+      help[#help + 1] = elem.route and L.tip_plan_route or nil
+    else
+      if elem.instance then
+        help[#help + 1] = L.tip_row_guide
+      end
+      if elem.achievement then
+        help[#help + 1] = L.tip_row_ach
+      end
+      if elem.mountID then
+        help[#help + 1] = L.tip_row_open
+      end
+      if elem.route then
+        help[#help + 1] = L.tip_row_route
+      end
     end
     if elem.entry then
       help[#help + 1] = L.tip_row_menu

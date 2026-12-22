@@ -153,7 +153,9 @@ local function targets(all, tick)
           t.none = t.none*(1-p)
         end
         t.mounts[#t.mounts+1] = ns.Shown(item,"mount")
-        t.bosses[#t.bosses+1] = ns.Shown(item,"boss")
+        local boss, listed = ns.Shown(item,"boss"), nil
+        for _,other in ipairs(t.bosses) do listed = listed or other == boss end   -- Malygos drops two mounts
+        if not listed then t.bosses[#t.bosses+1] = boss end
       end
       for _,entry in ipairs(c.r.items or {}) do
         tick()

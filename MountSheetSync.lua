@@ -539,8 +539,8 @@ ns.LoginNote = LoginNote
 ---------------------------------------------------------------------------
 -- Сохранения подземелий и мировых боссов этой недели
 ---------------------------------------------------------------------------
-local function WeekKey(kind, difficultyID, boss)
-  return string.format("%s|%d|%s", kind or "", difficultyID or 0, boss or "")
+local function WeekKey(kind, difficultyID, boss, stamp)
+  return string.format("%s|%d|%s%s", kind or "", difficultyID or 0, boss or "", ns.LockoutDay(kind, difficultyID, stamp))
 end
 
 -- Что уже записано этому персонажу за неделю: один проход по журналу на скан,
@@ -549,7 +549,7 @@ local function WeekIndex(player, weekEnd)
   local index = {}
   for _, rec in ipairs(db.kills) do
     if rec.charKey == player.key and rec.weekEnd == weekEnd then
-      index[WeekKey(rec.kind, rec.difficultyID, rec.boss)] = true
+      index[WeekKey(rec.kind, rec.difficultyID, rec.boss, rec.time)] = true
     end
   end
   return index
@@ -580,7 +580,7 @@ local function ScanLockouts()
       for j = 1, ToNumber(numEncounters) or 0 do
         local bossName, _, isKilled = GetSavedInstanceEncounterInfo(i, j)
         local boss = Clean(bossName)
-        local key = boss and WeekKey(kind, difficultyID, boss)
+        local key = boss and WeekKey(kind, difficultyID, boss, stamp)
         if boss and not issecretvalue(isKilled) and isKilled and not seen[key] then
           seen[key] = true
           local rec = BaseRecord(player, stamp)
@@ -833,6 +833,34 @@ end
 ---------------------------------------------------------------------------
 -- Действия (их вызывают окно и чат-команды)
 ---------------------------------------------------------------------------
+-- Игрок пишет имя, которое видит в окне, а строки списка знают босса по-русски и по-английски. Имя на языке аддона
+-- превращаем в имя из списка: его узнают и аддон, и программа (в журнале оно снова показывается переводом).
+local function ListedBoss(text)
+  local M, data = ns.Match, MountSheetSyncSheet
+  local typed = M.Prepare(M.Norm(text))
+  local partial
+  for _, ch in ipairs(type(data) == "table" and type(data.chars) == "table" and data.chars or {}) do
+    for _, list in ipairs({ ch.items or {}, ch.off or {} }) do
+      for _, item in ipairs(list) do
+        for _, name in ipairs(type(item.names) == "table" and item.names or {}) do
+          if M.MatchPrepared(typed, M.Prepare(name), true) then
+            return text
+          end
+        end
+        local shown = ns.Shown(item, "boss")
+        if type(shown) == "string" and item.src ~= "reward" then
+          if M.Norm(shown) == M.Norm(text) then
+            return item.boss
+          elseif not partial and M.MatchPrepared(typed, M.Prepare(M.Norm(shown)), true) then
+            partial = item.boss
+          end
+        end
+      end
+    end
+  end
+  return partial or text
+end
+
 local function AddManual(text)
   local boss = Clean(text)
   if not boss then
@@ -847,10 +875,18 @@ local function AddManual(text)
   local rec = BaseRecord(player, stamp)
   rec.id = ns.Journal.NewId("M", player.key, stamp)
   rec.kind = "manual"
-  rec.boss = boss
+  rec.boss = ListedBoss(boss)
   rec.weekEnd = WeekEnd()
   if AddRecord(rec) then
     Print(string.format(L.manual_done, boss, player.name))
+    local r = ns.GetRemaining()
+    local fits = r.state ~= "ok"
+    for _, e in ipairs(r.items or {}) do
+      fits = fits or e.by == rec
+    end
+    if not fits then   -- опечатка или босс, которого в списке нет: сказать сразу, а не молча ничего не отметить
+      Print(L.manual_nomatch)
+    end
     return true
   end
   return false
@@ -1040,9 +1076,7 @@ function ns.SyncNow()
 end
 
 function ns.ClearLog()
-  db.kills = {}
-  ns.Journal.Rebuild()
-  Print(L.log_cleared)
+  Print(string.format(L.log_cleared, ns.Journal.Clear()))
   Changed()
 end
 

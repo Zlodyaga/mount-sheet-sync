@@ -58,6 +58,8 @@ for issue, setup, assertion in [
     ("B4", """G.Save({true}) tick()
       for i=1,200 do G.Current().peers[i]={goals={[117]=true},drops={},reset=time()+999,untilTime=0} end
       receive('1:Q:118:0:0:0:0:') tick(15)""", "G.Count(118)==0 and sent[2] and sent[2]:match('^1:S')~=nil"),
+    ("goals stay with the player, unsent, while sharing is off", """G.Save({true}) G.Current().goals[117]=true
+      G.Save({[3]=true}) tick() quiet=not sent[#sent]:find("117") G.Save(nil) tick() G.Save({true})""", "quiet and G.Current().goals[117]"),
     ("D", """G.Save({true}) receive('1:S:117:0:0:0:0:') receive('1:D')
       receive('1:Q:118:0:0:0:0:')""", "G.Count(118)==1"),
     (1, "G.Save({true}) s=G.Current() s.goals[117]=true guild=nil IsInGuild=function() return true end G.Sync() tick()",

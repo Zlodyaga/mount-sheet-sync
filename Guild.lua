@@ -227,7 +227,7 @@ function G.Save(options)
   if state.on then state.pendingDelete=nil elseif active then state.pendingDelete=true end
   for i=1,5 do state[i]=options and options[i] or false end
   state[5]=state[4] and state[5]
-  if not state[1] then state.goals={} end
+  -- the goals stay with the player when they are no longer shared: packet() sends them only with state[1]
   if not state[2] then state.search=nil end
   if state.on then
     C_ChatInfo.RegisterAddonMessagePrefix(prefix)

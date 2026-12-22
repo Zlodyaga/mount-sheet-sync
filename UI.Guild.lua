@@ -230,10 +230,11 @@ function UI.GuildHelp(D,peers,online,classes)
   end
   D.text(f,298,99,518+D.B,asking and L.gg_asking or t and L.gh_how or "","Small")
   D.fill(f,298,412,528+D.B,1)
-  D.check(f,300,419,L.gg_3,s[3],(s[1] or s[2] or s[4] or not s[3]) and function()
-    G.Save({s[1],s[2],not s[3],s[4],s[5]})
+  D.check(f,300,419,L.gg_3,s[3],function()
+    -- the last thing shared: nothing is left to share, so sharing goes off
+    if s[1] or s[2] or s[4] or not s[3] then G.Save({s[1],s[2],not s[3],s[4],s[5]}) else G.Save(nil) end
     UI.Refresh()
-  end or nil)
+  end)
   local left,last={},nil
   for _,c in ipairs(cards) do
     local section=#c.seek>0 and L.gg_seek or L.gh_need
@@ -333,8 +334,8 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
       drops[#drops+1]=function(row)
         D.text(row,0,5,82,L.gg_drop..":","Strong",D.gold)
         D.text(row,83,5,111,short(name))
-        D.text(row,197,5,214+D.B,P.Safe(label),"Name",D.purple)
-        D.text(row,413+D.B,5,103,date("!%d.%m",d.day*86400)..(d.n and "  #"..d.n or ""),"Small",nil,"RIGHT")
+        D.text(row,197,5,154+D.B,P.Safe(label),"Name",D.purple)
+        D.text(row,353+D.B,5,163,date("!%d.%m",d.day*86400)..(d.n and ", "..string.format(L.gg_try,d.n) or ""),"Small",nil,"RIGHT")
       end
     end
   end

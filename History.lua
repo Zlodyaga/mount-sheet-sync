@@ -71,10 +71,10 @@ local function counted(db,k,t,key,name,week)
 end
 
 local kinds={world=true,raid=true,party=true,scenario=true,manual=true}
-function H.Kill(db,r)
+function H.Kill(db,r,sign)
   if kinds[r.kind] and not r.coin and tonumber(r.time) then
     local v=bucket(db,r.time,r.charKey,r.char,r.weekEnd)
-    v.kills=v.kills+1
+    v.kills=math.max(0,v.kills+(sign or 1))
   end
 end
 

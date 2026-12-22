@@ -108,7 +108,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local result = { generated = tonumber(data.generated) }
   local resetT = ResetTime(kills, weekEnd)
   result.afterReset = resetT ~= nil and (not result.generated or result.generated < resetT)
-  if weekEnd and not resetT then
+  if weekEnd and not resetT and not data.standalone then   -- без программы список живой: ждать сброса незачем
     -- сброс мог прийти и с другого компьютера или аккаунта — тогда о нём знает таблица
     local resetAt = tonumber(data.resetAt)
     result.notReset = not (resetAt and resetAt >= weekEnd - WEEK - 3600)
@@ -607,7 +607,7 @@ function ns.FormatRemaining(entry)
     diff = table.concat(left, ", ")
   end
   if entry.done then
-    local tail = entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or L.left_done
+    local tail = entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or ns.standalone and L.left_killed or L.left_done
     return DONE_ICON .. "|cff8c8c8c" .. boss .. (diff ~= "" and (" (" .. diff .. ")") or "")
       .. tail .. "|r"
   end

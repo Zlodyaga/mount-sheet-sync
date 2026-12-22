@@ -393,6 +393,20 @@ function ns.DungeonCycle(item)
   return diff:find("^Normal") and "repeat" or diff:find("^Heroic") and "daily" or nil
 end
 
+-- Номер игрового дня записи: героическое подземелье можно убить каждый день, и сохранение игры сегодняшнего дня - новое
+-- убийство, даже если на этой неделе босс уже записан. У остальных - пусто: они сбрасываются раз в неделю.
+function ns.LockoutDay(kind, difficultyID, stamp)
+  if kind ~= "party" or tonumber(difficultyID) ~= 2 then
+    return ""
+  end
+  local untilReset = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and tonumber(C_DateAndTime.GetSecondsUntilDailyReset())
+  if not untilReset then
+    return ""
+  end
+  local phase = math.floor((time() + untilReset) / 60 + 0.5) * 60 % 86400
+  return tostring(math.floor(((tonumber(stamp) or 0) - phase) / 86400))
+end
+
 local function RareMinute(data)
   if data._hasRare == nil then
     data._hasRare = false

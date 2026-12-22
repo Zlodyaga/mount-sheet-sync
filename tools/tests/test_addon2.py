@@ -403,8 +403,8 @@ with open(OUT_SV, "w", encoding="utf-8", newline="\r\n") as f:
 clear_popup = [g.POPUPS[i] for i in range(1, len(g.POPUPS) + 1) if "Очистить журнал аддона?" in g.POPUPS[i].text][0]
 clear_popup.callback()
 g.RunTimers()
-check("clear confirmed -> journal empty, empty-state text shown", len(kills()) == 0 and
-      any(x._shown and "Пока ничего не записано" in str(x._text) for x in regions("FontString")))
+check("clear confirmed -> this week's records stay: «Осталось» is counted from them (3.2.0)",
+      len(kills()) == len(saved_kills) + 1 and any("старых записей: 0" in str(t) for t in g.CHAT.values()))
 # names in the language chosen in the addon, not the sheet's
 L.execute('''
   MSS_SAVED_SHEET = MountSheetSyncSheet

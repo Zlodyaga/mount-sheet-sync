@@ -163,6 +163,23 @@ function ns.LocalEdit(m, n)
   return true
 end
 
+-- A manual mark taken back (Journal.Forget): the attempts it added go with it, unless the number was corrected later.
+function ns.LocalForget(rec)
+  if not ns.standalone then return end
+  local alone = {seen={}, standalone=true}
+  local known = ns.Match.KnownIds(MountSheetSyncSheet)
+  for _, m in ipairs(MountSheetSyncSheet.mounts) do
+    local edit = db.attemptEdits and db.attemptEdits[ns.AttemptKey(m)]
+    if not (edit and (tonumber(edit.time) or 0) >= rec.time) then
+      local own = ns.CountNow(setmetatable({n=0}, {__index=m}), alone, {rec}, known)
+      if own > 0 then
+        m.n = math.max(0, (m.n or 0) - own)
+        state.attempts[Counter(m)] = m.n
+      end
+    end
+  end
+end
+
 local updateComparison
 function ns.FoldLocal(rec)
   if ns.standalone then

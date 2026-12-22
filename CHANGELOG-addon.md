@@ -40,6 +40,10 @@ The addon and the Windows program are released separately; the program's changes
 - Fixed "Dropped > History": a character with an older drop was listed twice (once in white); a long mount name was cut; a second scroll bar was left at the edge. While there is no average time per mount yet, the page says when it comes.
 - Normal dungeons can be repeated as often as you like (Stratholme, The Stonecore, The Vortex Pinnacle), so they have their own section "Repeatable" at the bottom: they do not go grey after a kill and are not part of the week's number. "Plan" offers them again after a kill.
 - Fixed: heroic dungeons (Anzu, Kael'thas and others) come back every day, but the addon hid them until the weekly reset.
+- Fixed marking a boss by hand in "Log": outside Russian the addon did not recognise most names, even the ones its own window shows, and still said "marked". Now any name you see works, a typo is reported at once, and a right-click on the row takes a wrong mark back.
+- Fixed "Clear log": bosses killed this week became available again. Now the last seven days stay.
+- Fixed: turning guild sharing off, or no longer sharing your goals, erased the goals you had picked. "Happy to help" can now be unticked when it is the only thing you share.
+- Without the program the list no longer shows an old "updated" date or "waiting for the update".
 - The "?" guide and the hint of the difficulty column explain N, H, M, M+, 10 and 25, and the letters some bosses have in "All characters" instead of a circle.
 
 ## 3.1.0

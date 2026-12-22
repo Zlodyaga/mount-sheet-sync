@@ -116,7 +116,12 @@ end
 local function JournalView(db)
   local list = {}
   for i = #db.kills, 1, -1 do
-    list[#list + 1] = Line(FormatRow(db.kills[i]))
+    local rec = db.kills[i]
+    local line = Line(FormatRow(rec))
+    if ns.Journal.CanForget(rec) then
+      line.forget, line.tip = rec, { Safe(rec.boss), L.log_forget_tip }
+    end
+    list[#list + 1] = line
   end
   return { list = list, empty = L.journal_empty, log = true }
 end
@@ -163,7 +168,7 @@ local function RemainingRow(entry, menu, stripe)
   end
   local n, p, id = ns.ItemAttempts(item)
   if entry.done then
-    local status = (entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or L.left_done):gsub("^%s*—%s*", "")
+    local status = (entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or ns.standalone and L.left_killed or L.left_done):gsub("^%s*—%s*", "")
     return WithPlace({ cols = doneCols, done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
       boss = "|cff8c8c8c" .. ShortBoss(ns.Shown(item, "boss")) .. "|r",
       diff = "|cff8c8c8c" .. ShortDiff(item.diff) .. "|r",
@@ -242,7 +247,9 @@ local function RemainingView(r, own)
     end
   end
   local hiddenText = ns.HiddenText()
-  if r.total == 0 and hiddenText then
+  if r.total == 0 and #list > (note and 1 or 0) then
+    -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
+  elseif r.total == 0 and hiddenText then
     list[#list + 1] = Line("|cff8c8c8c" .. L.left_all_hidden .. "|r")
   elseif r.total == 0 then
     list[#list + 1] = Line("|cff8c8c8c" .. L.left_norows .. "|r")
@@ -250,7 +257,7 @@ local function RemainingView(r, own)
     list[#list + 1] = Line("|cff8cff8c" .. L.left_alldone .. "|r")
   end
   return { list = list, cols = LeftColumns(), remaining = true,
-    summary = "|cff8c8c8c" .. string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated))
+    summary = "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
       .. (hiddenText and (" (" .. string.format(L.left_hidden, hiddenText) .. ")") or "")
       .. ResetIn() .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r" }
 end

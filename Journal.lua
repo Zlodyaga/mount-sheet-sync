@@ -35,6 +35,7 @@ end
 
 local function WeekKey(rec)
   return table.concat({ tostring(rec.charKey), rec.kind, tostring(tonumber(rec.difficultyID) or 0), tostring(rec.boss) }, "|")
+    .. ns.LockoutDay(rec.kind, rec.difficultyID, rec.time)
 end
 
 local function Remember(week, rec)
@@ -239,6 +240,38 @@ ns.Journal = {
   Add = function(rec) return Add(rec) end,
   AddSaved = AddSaved,
   NewId = NewId,
-  -- журнал заменили целиком («Очистить журнал»)
-  Rebuild = RebuildIndex,
+  -- «Очистить журнал»: уходит старое. Записи последних семи дней остаются (по ним считаются «Осталось» и откаты раров), и те,
+  -- что программа ещё не забрала. Возвращает, сколько удалено.
+  Clear = function()
+    local handled = HandledTest()
+    local state = db.standalone
+    local alone = ns.standalone and not (state and state.hadProgram)
+    local now, kept = time(), {}
+    for _, rec in ipairs(db.kills) do
+      if (tonumber(rec.time) or 0) >= now - 7 * 86400 or not alone and not handled(rec) then
+        kept[#kept + 1] = rec
+      end
+    end
+    local removed = #db.kills - #kept
+    db.kills = kept
+    RebuildIndex()
+    return removed
+  end,
+  -- Ошибочная отметка «вручную»: убрать можно, пока её не забрала программа (в таблице её правят галочкой).
+  CanForget = function(rec)
+    return rec.kind == "manual" and not HandledTest()(rec)
+  end,
+  Forget = function(rec)
+    for i, other in ipairs(db.kills) do
+      if other == rec then
+        if ns.LocalForget then ns.LocalForget(rec) end
+        table.remove(db.kills, i)
+        ns.History.Kill(db, rec, -1)
+        RebuildIndex()
+        ns.Changed()
+        return true
+      end
+    end
+    return false
+  end,
 }
