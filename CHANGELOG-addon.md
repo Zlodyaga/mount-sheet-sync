@@ -33,6 +33,9 @@ The addon and the Windows program are released separately; the program's changes
 - New page "Group > Help": everything guildmates look for or need, also raids that are not on your own list.
 - "Invite" beside "Whisper": asks a guildmate into your group at once.
 - A guildmate's search no longer vanishes after a minute while the game's guild list is out of date.
+- Settings are split into four sections: General, Display, Messages and Data.
+- "Plan" names the old raids the story still keeps closed (click for the next step) and says what else it leaves out.
+- Fixed: pointing at a character on the left lit a yellow column on tabs without the table.
 
 ## 3.1.0
 - Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.
