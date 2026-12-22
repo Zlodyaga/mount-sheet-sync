@@ -105,8 +105,8 @@ twins = start()
 twins.L.execute("""
 local N=MSS_NS
 local db,H=MountSheetSyncDB,N.History
-db.chars={["A-R"]={name="A",guid="Player-1-A",classFile="MAGE"},["B-R"]={name="B",guid="Player-1-B"},["B-Q"]={name="B",guid="Player-2-B"}}
-db.kills,db.runs={{kind="raid",time=time(),charKey="Player-1-A",char="A"}},{}
+db.chars={["A-R"]={name="A",guid="Player-1-A",classFile="MAGE"},["B-R"]={name="B",guid="Player-1-B"},["B-Q"]={name="B"}}
+db.kills,db.runs={{kind="raid",time=time(),char="A"}},{}
 db.drops={["397"]={time=time(),char="A",n=10},["781"]={time=time(),char="B",n=3}}
 local function rows()
   local o={}

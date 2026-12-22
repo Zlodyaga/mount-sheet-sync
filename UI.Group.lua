@@ -884,9 +884,9 @@ function UI.Group(sel,chars)
   local own
   for _,c in ipairs(chars) do
     if c.current then own=c end
-    if not sel and c.name==S.groupChar then sel=c end
+    if not sel and c.who.key==S.groupChar then sel=c end
   end
-  sel=sel or own
+  sel=sel or own or chars[1]
   -- Whose goals: the characters on the left stay with "Left".
   local pick=sel and #chars>1
   D.text(f,320,6,(pick and 338 or 506)+D.B,L.gr_scope,"Dim",nil,"RIGHT")
@@ -894,8 +894,9 @@ function UI.Group(sel,chars)
     S.groupPick=D.button(f,666+D.B,3,160,P.ClassColored(sel.name,sel.classFile),function(self)
       MenuUtil.CreateContextMenu(self,function(_,root)
         for _,c in ipairs(chars) do
-          root:CreateRadio(P.ClassColored(c.name,c.classFile),function() return c.name==(S.groupChar or own and own.name) end,function()
-            S.groupChar=not c.current and c.name or nil
+          root:CreateRadio(P.ClassColored(c.name,c.classFile),function() return c==sel end,function()
+            S.groupChar=not c.current and c.who.key or nil
+            query,updated,results,counts="",nil,{},{}   -- the other one's goals: an answer still on its way is taken and not shown
             UI.Refresh()
           end)
         end

@@ -108,8 +108,8 @@ end
 local function named(db)
   local owners={}
   for _,c in pairs(db.chars or {}) do
-    if c.guid and c.name then
-      if owners[c.name]==nil then owners[c.name]=c.guid else owners[c.name]=false end
+    if c.name then
+      if owners[c.name]==nil then owners[c.name]=c.guid or false else owners[c.name]=false end
     end
   end
   return owners
@@ -177,6 +177,7 @@ function H.Init(db)
       v.drops=v.drops+1
     end
   end
+  adopt(db)   -- old kills may carry only a name too
 end
 
 function H.Date(t)

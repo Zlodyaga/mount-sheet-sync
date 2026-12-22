@@ -375,12 +375,13 @@ ui.Group(nil,list) second,label=asked,ui.state.groupPick:GetText()
 menu[1].set()
 ui.Group(nil,list) third=asked
 ui.state.groupChar="Gone"
+list[1].current=nil ui.Group(nil,list) absent=asked list[1].current=true
 ui.Group(nil,list) gone=asked
 ui.state.groupChar=nil
 ui.Group(nil,{list[1]}) alone=not ui.state.groupPick:IsShown()
 MenuUtil.CreateContextMenu=create
 """)
 check("the button picks whose goals to show, the played character first", lua.eval("first..second..third")=="OwnAltOwn" and lua.eval("marks")=="truefalse" and "Alt" in lua.eval("label"), (lua.eval("first"),lua.eval("second"),lua.eval("third"),lua.eval("marks"),lua.eval("label")))
-check("...a character no longer listed: the played one; a single one needs no button", lua.eval("gone")=="Own" and lua.eval("alone"))
+check("...a character no longer listed: the played one; a single one needs no button", lua.eval("gone")=="Own" and lua.eval("absent")=="Own" and lua.eval("alone"))
 check("group tab", env.ns.UI.state.group is not None)
 env.finish()
