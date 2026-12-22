@@ -125,7 +125,7 @@ local function SetDiff(db, run, diff)
     local n
     run.diff = diff
     run.need, n = MountBosses(run.inst, diff)
-    if n == 0 and not run.last then
+    if n == 0 then
       db.runOpen = nil
     end
   end
