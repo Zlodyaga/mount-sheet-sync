@@ -8,6 +8,8 @@
 "C_ChatInfo.RegisterAddonMessagePrefix": {"args": [["prefix", "string"]], "returns": [["result", "number"]]},
 "C_ChatInfo.SendAddonMessage": {"args": [["prefix", "string"], ["message", "string"], ["chatType", "string", 1], ["target", "string", 1]], "returns": [["result", "number"]]},
 "C_ChatInfo.SendChatMessage": {"args": [["message", "string"], ["chatType", "any", 1], ["languageID", "number", 1], ["target", "string", 1]], "returns": [], "restricted": 1},
+"C_Container.GetContainerItemID": {"args": [["containerIndex", "number"], ["slotIndex", "number"]], "returns": [["containerID", "number"]], "nothing": 1},
+"C_Container.GetContainerNumSlots": {"args": [["containerIndex", "number"]], "returns": [["numSlots", "number"]]},
 "C_DateAndTime.GetSecondsUntilDailyReset": {"args": [], "returns": [["seconds", "number"]]},
 "C_DateAndTime.GetSecondsUntilWeeklyReset": {"args": [], "returns": [["seconds", "number"]]},
 "C_EncounterJournal.GetDungeonEntrancesForMap": {"args": [["uiMapID", "number"]], "returns": [["dungeonEntrances", "table"]]},

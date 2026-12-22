@@ -10,6 +10,8 @@ The addon and the Windows program are released separately; the program's changes
 - "?" in the top right corner walks you through the open tab step by step, on made-up characters. Every tab has its own guide; your own data is not touched.
 - "Group" also lists rares with several spawn points, such as the Time-Lost Proto-Drake. The game has no section for them, so "Find by title" opens its Custom section and gives you the name to paste into the search box.
 - New setting "Old mounts in the guild" (off by default): also look for company for old raids and dungeons in "Group > Guild".
+- "Group": the goals you marked come first ("My goals"). An achievement card lists what is still missing, and a click opens it in the game's achievement window. One achievement that gives two mounts is one card.
+- /mss test: a live check in the game. It opens every tab, walks through the guides and tries the group finder, then shows a report to copy. It lists no group and sends no messages.
 - "Dropped > History": drops this week and in 30 days, measured farming time, records and totals by character.
 - A recap of last week opens once after the reset (can be turned off in the settings). Its text can be copied for Discord; character names are left out unless you tick them.
 - The tooltip in "Attempts" shows how rare such a dry streak is (an estimate from the drop chance).

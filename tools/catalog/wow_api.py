@@ -54,9 +54,11 @@ def used(sources=None):
     for text in sources.values():
         text = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", text, flags=re.S)
         names.update(".".join(m) for m in re.findall(r"\b(C_\w+)\.(\w+)", text))
-        for alias, space in re.findall(r"\blocal (\w+)\s*=\s*(C_\w+)\s*(?:\n|and\b)", text):
-            # a.Search(…) and pcall(a.Search, …), but not a table of the same name elsewhere: capital letter only
-            names.update(space + "." + m for m in re.findall(r"\b%s\.([A-Z]\w+)" % alias, text))
+        for left, right in re.findall(r"\blocal ([\w, ]+?)\s*=\s*(C_\w+[^\n]*)", text):
+            for alias, value in zip(left.split(","), right.split(",")):
+                space = re.match(r"\s*(C_\w+)\s*(?:$|and\b)", value)
+                if space:   # a.Search(…) and pcall(a.Search, …): capital letter only, others are fields of our tables
+                    names.update(space.group(1) + "." + m for m in re.findall(r"\b%s\.([A-Z]\w+)" % alias.strip(), text))
         events.update(e for e in re.findall(r"\"([A-Z][A-Z0-9_]+)\"", text))
     return {n for n in names - own if not n.startswith(("MountSheetSync", "SLASH_"))}, events
 

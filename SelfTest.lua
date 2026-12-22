@@ -76,6 +76,7 @@ local function finder()
     if not t then return add("--",name,"nothing to try it on") end
     if was.CreateListing==build then return add("!!",name,"the game refused it earlier in this build") end
     local n=#run.blocked
+    S.finderError=nil
     UI.GroupProbe.create(t)
     local f=LFGListFrame.EntryCreation
     local _,ids=ns.Activities(t)
@@ -85,6 +86,7 @@ local function finder()
     add(open and #run.blocked==n and "OK" or "!!",name,"%s: activity %s, open %s; own title %s; the game's button waits for: %s",tostring(t.m.boss),
       tostring(public(f.selectedActivity)),tostring(open),S.groupTitle and S.groupTitle:IsShown() and "allowed" or "not allowed",
       tostring(button and public(button.errorText) or "nothing"))
+    if S.finderError then add("!!",name,"error in the game's window: %s",tostring(public(S.finderError))) end
   end
   form("form",any~=rare and any or nil)
   form("form for a rare",rare)
@@ -92,9 +94,11 @@ local function finder()
   elseif was.Search==build then add("!!","search by title","the game refused it earlier in this build")
   else
     run.asked=true
+    S.finderError=nil
     UI.GroupProbe.byName(rare)
     add(LFGListFrame.SearchPanel:IsVisible() and "OK" or "!!","search by title","panel open %s, category %s",
       tostring(LFGListFrame.SearchPanel:IsVisible()),tostring(public(LFGListFrame.SearchPanel.categoryID)))
+    if S.finderError then add("!!","search by title","error in the game's window: %s",tostring(public(S.finderError))) end
   end
 end
 local function finderEnd()

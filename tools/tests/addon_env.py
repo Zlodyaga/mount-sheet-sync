@@ -15,6 +15,7 @@ import sys
 import time
 from lupa import lua51
 import paths
+from api_guard import Guard
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -42,32 +43,44 @@ def sheet_lua(v):
     return "{" + ", ".join("[%s] = %s" % (lua_str(k), sheet_lua(x)) for k, x in v.items() if x is not None and k != "ok") + "}"
 
 
+class Runtime(lua51.LuaRuntime):
+    """Every stub a test puts in place is checked against the game's description of that function (api_guard.py)."""
+    guard = None
+
+    def execute(self, *args):
+        out = super().execute(*args)
+        if self.guard: self.guard.wrap()
+        return out
+
+
 class Env(object):
     def __init__(self):
         self.checks = []
 
     def check(self, name, cond, extra=None):
         self.checks.append((name, bool(cond)))
-        print(("PASS " if cond else "FAIL ") + name + ("" if cond or extra is None else "\n     " + repr(extra)[:800]))
+        print(("PASS " if cond else "FAIL ") + name + ("" if cond or extra is None else "\n     " + repr(extra)[:2500]))
 
     def chat(self):
         return "\n".join(str(self.g.CHAT[i]) for i in range(1, len(self.g.CHAT) + 1))
 
     def finish(self):
         self.check("no Lua errors reported in chat", "ошибка" not in self.chat())
+        errors = self.L.guard.errors() if self.L.guard else []
+        self.check("the game's functions are called and answer as the game describes them", not errors, errors)
         failed = [nm for nm, ok in self.checks if not ok]
         print("\n%d/%d checks passed" % (len(self.checks) - len(failed), len(self.checks)))
         sys.exit(1 if failed else 0)
 
 
-def start(status=None, with_sheet=True, before=None):
+def start(status=None, with_sheet=True, before=None, guard=True):
     """status: the list as the program sends it (default: tools/tests/status_left.json, the fixture workbook's reply);
     before: Lua run after the files load and before ADDON_LOADED (a journal the login sees, e.g. test_addon_journal.py)."""
     env = Env()
     if status is None:
         status = json.load(open(os.path.join(HERE, "status_left.json"), encoding="utf-8"))
     sheet_src = "MountSheetSyncSheet = " + sheet_lua(status) + "\n"
-    L = lua51.LuaRuntime(unpack_returned_tuples=True)
+    L = Runtime(unpack_returned_tuples=True)
     L.execute(open(os.path.join(HERE, "wow_mock.lua"), encoding="utf-8").read())
     L.execute(r"""
 MOCK = {
@@ -130,6 +143,9 @@ RAID_CLASS_COLORS = { HUNTER = { colorStr = "ffaad372" }, MAGE = { colorStr = "f
         L.execute('MountSheetSyncDB.mode = "program"')  # archived snapshots can be years old
     if before:
         L.execute(before)
+    if guard:   # not for time measurements
+        L.guard = Guard(L)
+        L.guard.wrap()
     g = L.globals()
     g.Fire("ADDON_LOADED", "MountSheetSync")
     g.Fire("PLAYER_LOGIN")

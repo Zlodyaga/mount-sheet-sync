@@ -614,10 +614,11 @@ local function byName(t)
   local frame=LFGListFrame
   if (ns.GetDB().groupBlocked or {}).Search~=select(2,GetBuildInfo()) then
     activeAction="Search"
-    pcall(function()
+    local ok,why=pcall(function()
       LFGListCategorySelection_SelectCategory(frame.CategorySelection,CUSTOM.cat,0)
       LFGListCategorySelection_StartFindGroup(frame.CategorySelection)
     end)
+    S.finderError=not ok and why or nil   -- /mss test shows it
     activeAction=nil
   end
   local own,other=words(t.m)
@@ -636,10 +637,11 @@ local function create(t)
      or (ns.GetDB().groupBlocked or {}).CreateListing==select(2,GetBuildInfo()) then return end
   local frame=LFGListFrame
   activeAction="CreateListing"
-  local ok=pcall(function()
+  local ok,why=pcall(function()
     LFGListEntryCreation_Show(frame.EntryCreation,frame.baseFilters,e.cat,public(info.filters) or 0)
     LFGListEntryCreation_Select(frame.EntryCreation,public(info.filters) or 0,e.cat,public(info.groupFinderActivityGroupID),e.id)
   end)
+  S.finderError=not ok and why or nil
   activeAction=nil
   if not ok or (ns.GetDB().groupBlocked or {}).CreateListing==select(2,GetBuildInfo()) then
     pcall(function() LFGListFrame_SetActivePanel(frame,frame.CategorySelection) end)
