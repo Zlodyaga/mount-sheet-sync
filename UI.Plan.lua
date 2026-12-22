@@ -95,7 +95,8 @@ local function targets(all, tick)
         if not p or p <= 0 or p > 1 then p = nil end
         local key = item.kind..":"..tostring(inst or item.im or item.boss)..":"..(part or "")..(p and "" or "?")
         local t = groups[key]
-        if t and inst then
+        local run = inst or (item.kind == "raid" or item.kind == "dungeon") and item.im
+        if t and run then
           local ids = common(t.d,d)
           if ids and #ids == 0 and d and #d > 0 then
             key = key..":"..table.concat(d,",")
@@ -110,9 +111,14 @@ local function targets(all, tick)
           zone(t)
           groups[key],out[#out+1] = t,t
         end
-        if inst then
+        if run then
           if d and item.d and #d == #item.d then t.diff = item.diff end
-          t.d, t.seconds = d, ns.RunAverage(inst,d)
+          -- Own runs first; until there is one, the estimate for the farthest of the bosses.
+          local guess = ns.RunGuess(item)
+          if guess then t.guess = math.max(t.guess or 0,guess) end
+          local avg, n
+          if inst then avg, n = ns.RunAverage(inst,d) end
+          t.d, t.seconds, t.runs = d, avg or t.guess, avg and n or 0
         end
         if p then
           t.drops[id] = 1-(1-(t.drops[id] or 0))*(1-p)
@@ -126,8 +132,9 @@ local function targets(all, tick)
         local item = entry.item
         local side = not ns.SIDE_TWINS[item.id] and (item.faction or sides[item.id])
         local faction = factions[c.who.key]
-        if (not side or not faction or side == faction) and not entry.done and not entry.again and item.src ~= "reward" and not got[item.id]
-           and not ns.IsNotFarmed(hidden,item) then
+        local wanted = (not side or not faction or side == faction) and item.src ~= "reward" and not got[item.id]
+          and not ns.IsNotFarmed(hidden,item)
+        if wanted and not entry.done and not entry.again then
           local inst = (item.kind == "raid" or item.kind == "dungeon") and ns.ItemInstance(item) or nil
           if inst and access[inst] == nil then access[inst] = ns.AccessCheck(inst) or {} end
           local gate = access[inst]
@@ -170,59 +177,89 @@ local function targets(all, tick)
   return out
 end
 
-local function view(r,tick)
+local function decimal(text)
+  return ns.CurrentLanguage() ~= "enUS" and (text:gsub("%.",",")) or text
+end
+
+local function short(secs)
+  return secs < 600 and decimal(string.format("%.1f",secs/60)) or tostring(math.floor(secs/60+0.5))
+end
+
+local function placeOf(t)
+  local diff = t.part and (GetDifficultyInfo(({N=14,H=15,M=16})[t.part]) or t.part) or P.ShortDiff(t.diff or t.item.diff)
+  return P.Safe(ns.Shown(t.item,"place")), P.Safe(diff or "")
+end
+
+-- One row is one stop: where to go, whom to kill, how long it takes with the road, the chance.
+local function view(r, items, road, tick)
   local cols = P.PlanColumns({
-    {key="num",w=38}, {key="boss",flex=1,label="col_boss"},
-    {key="mount",flex=1.2,label="col_mount"}, {key="char",w=125,label="plan_char"},
-    {key="min",w=68,label="col_min"}, {key="chance",w=74,label="col_drop_chance"},
+    {key="num",w=30}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss"},
+    {key="mount",flex=1.1,label="col_mount"}, {key="min",w=62,label="col_min"}, {key="chance",w=70,label="col_drop_chance"},
   }, S.listWidth)
-  local avg = string.format("%.3f",r.expected):gsub("0$","")
-  if r.expected > 0 and r.expected < 0.0005 then avg = "<0.001" end
-  local function decimal(text) return ns.CurrentLanguage() ~= "enUS" and (text:gsub("%.",",")) or text end
-  avg = decimal(avg)
-  local list = {P.Line(string.format(L.plan_total,math.ceil(r.seconds/60),avg,ns.FormatChance(1,r.chance)))}
-  if #r.order == 0 then list[1] = P.Line(L.plan_empty) end
-  local function rows(items, title)
-    if title and #items > 0 then list[#list+1] = P.Line("|cffffd200"..title.."|r") end
-    local last
-    for i,t in ipairs(items) do
-      tick()
-      local place = P.Safe(ns.Shown(t.item,"place"))
-      local label = t.zone or place
-      if not title and label ~= last then
-        list[#list+1] = P.Line("|cffffd200"..label.."|r")
-        last = label
+  local list, tries, chars, last = {}, 0, 0, nil
+  for i,t in ipairs(r.order) do
+    tick()
+    local place, diff = placeOf(t)
+    local boss, mount = P.Safe(table.concat(t.bosses,", ")), P.Safe(table.concat(t.mounts,", "))
+    local secs, switch = r.legs[i], 0
+    tries = tries + #t.mounts
+    if last ~= t.char then
+      if last or not t.current then switch = SWITCH+ALT_TRAVEL end
+      last, chars, secs = t.char, chars+1, secs-switch
+      if everyone or switch > 0 then
+        list[#list+1] = P.Line("|cffffd200"..t.name.."|r"..(switch > 0 and "  |cff8c8c8c"..
+          string.format(L.plan_switch,short(switch)).."|r" or ""))
       end
-      local boss = P.Safe(table.concat(t.bosses,", "))
-      local mount = P.Safe(table.concat(t.mounts,", "))
-      local secs = t.seconds
-      if not title then secs = r.legs[i] end
-      local diff = t.part and (GetDifficultyInfo(({N=14,H=15,M=16})[t.part]) or t.part) or P.ShortDiff(t.diff or t.item.diff)
-      local tip = {place,boss,diff,mount,t.name}
-      if not title and (i == 1 and not t.current or i > 1 and items[i-1].char ~= t.char) then
-        tip[#tip+1] = string.format(L.plan_switch, decimal(string.format("%.1f",(SWITCH+ALT_TRAVEL)/60)))
+    end
+    local tip = {place..(diff ~= "" and " - "..diff or ""), boss, mount,
+      string.format(L.plan_leg, short(t.seconds), short(math.max(0,secs-t.seconds))),
+      t.runs > 0 and string.format(L.plan_runs,t.runs) or L.plan_guess}
+    list[#list+1] = P.PlanPlace({plan=true,cols=cols,stripe=i%2==0,tip=tip,values={
+      num=tostring(i), place=place..(diff ~= "" and " |cff8c8c8c"..diff.."|r" or ""), boss=boss, mount=mount,
+      min="~"..short(secs), chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
+  end
+  local head
+  if #r.order > 0 then
+    head = string.format(L.plan_total,tries,math.ceil(r.seconds/60),chars,ns.FormatChance(1,r.chance))
+  else
+    local best, cost
+    for _,t in ipairs(items) do
+      if t.seconds and next(t.drops) then
+        local secs = t.seconds+road(nil,t)
+        if not cost or secs < cost then best,cost = t,secs end
       end
-      list[#list+1] = P.PlanPlace({plan=true,cols=cols,stripe=i%2==0,tip=tip,
-        values={num=not title and tostring(i) or "", boss=diff.." "..boss, mount=mount,char=t.name,
-          min=secs and "~"..(secs<600 and decimal(string.format("%.1f",secs/60)) or math.floor(secs/60+0.5)) or "?",
-          chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
+    end
+    if best then head = string.format(L.plan_empty,minutes,(placeOf(best)),math.ceil(cost/60))
+    else head = everyone and L.plan_none or L.plan_other end
+  end
+  table.insert(list,1,P.Line(head))
+  -- Bosses with an unknown wait or time only pad a plan: say how many mounts were left out.
+  local left, n = {}, 0
+  for _,part in ipairs({r.unknownTime,r.unknownChance}) do
+    for _,t in ipairs(part) do
+      for _,name in ipairs(t.mounts) do
+        if not left[name] then left[name],n = true,n+1 end
+      end
     end
   end
-  rows(r.order)
-  rows(r.unknownTime,L.plan_time)
-  -- A target without a time and without a chance is listed once, under the time.
-  local shown, rest = {}, {}
-  for _,t in ipairs(r.unknownTime) do shown[t] = true end
-  for _,t in ipairs(r.unknownChance) do
-    if not shown[t] then rest[#rest+1] = t end
-  end
-  rows(rest,L.plan_chance)
+  if n > 0 then list[#list+1] = P.Line("|cff8c8c8c"..string.format(L.plan_rest,n).."|r") end
   return {list=list,plan=true,cols=cols}
+end
+
+-- What the plan was made from: after a kill or a new list it is made again.
+local function stamp()
+  local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
+  local last = kills[#kills]
+  return #kills.."|"..tostring(last and last.id).."|"..tostring(data.generated)
+end
+
+function UI.PlanCheck()
+  if S.planView and S.planStamp ~= stamp() then UI.StartPlan() end
 end
 
 function UI.StartPlan()
   generation = generation+1
-  S.planView = nil
+  S.planView, S.planStamp = nil, stamp()
   if P.TAB_KEYS[S.frame.selectedTab] ~= "plan" then return end
   local token, n = generation, 0
   local function tick()
@@ -231,7 +268,8 @@ function UI.StartPlan()
   end
   local job = coroutine.create(function()
     local items = targets(ns.GetAllRemaining(),tick)
-    return view(ns.Plan(items,matrix(),minutes > 0 and minutes*60 or nil,tick),tick)
+    local road = matrix()
+    return view(ns.Plan(items,road,minutes > 0 and minutes*60 or nil,tick),items,road,tick)
   end)
   local function step()
     if token ~= generation or not S.frame:IsShown() then return end
@@ -246,6 +284,8 @@ function UI.StartPlan()
 end
 
 function UI.PlanButtons()
+  local saved = ns.GetDB().plan
+  if type(saved) == "table" then minutes, everyone = tonumber(saved.min) or minutes, saved.all == true end
   S.planBar = CreateFrame("Frame",nil,S.toolbar)
   S.planBar:SetAllPoints()
   local prev, updates = nil, {}
@@ -262,6 +302,7 @@ function UI.PlanButtons()
     updates[#updates+1],P.relabel[#P.relabel+1] = update,update
     b:SetScript("OnClick",function()
       if type(v)=="number" then minutes=v else everyone=v=="plan_all" end
+      ns.GetDB().plan = {min=minutes, all=everyone or nil}
       for _,fn in ipairs(updates) do fn() end
       S.listBox:ScrollToBegin()
       UI.StartPlan()

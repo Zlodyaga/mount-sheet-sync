@@ -101,12 +101,15 @@ for i,expected in enumerate(["117:0:0:0:0:",":117:7199:1:0:",":0:0:0:1:",
     check("single option "+str(i),A.sent[i]=="1:"+("Q" if i==1 else "S")+":"+expected,A.sent[i])
 x("G.Save({true,true,true,true,true}) s.goals[117]=true s.search=117 s.untilTime=time()+7200 G.Changed() G.Changed() tick()")
 msg=A.sent[6]
+check("alpha 2 state becomes a list",a.L.execute("local s=G.Current().search return s[117]==1"))
 check("merged, no extra fields",len(A.sent)==6 and msg=="1:S:117:117:7199:1:1:117."+str(day)+".42",msg)
 B.receive(msg)
 check("received",y("return G.Current().peers['A-R'].drops[117].n")==42)
+check("one searched mount",y("local p=G.Current().peers['A-R'] return p.search[117]==1 and G.Count(117,nil,true)==1 and G.Count(118,nil,true)==0"))
 B.receive("1:S::0:0:0:0:")
 check("rate",y("return G.Current().peers['A-R'].help"))
-for m in ["garbage","1:S:99999999:0:0:0:0:","x"*241,"1:S::117:7201:1:0:","1:S:"+",".join(["117"]*11)+":0:0:0:0:"]:
+for m in ["garbage","1:S:99999999:0:0:0:0:","x"*241,"1:S::117:7201:1:0:","1:S:"+",".join(["117"]*11)+":0:0:0:0:",
+          "1:S::117,118:7199:1:1:","1:S::117,117:7199:1,1:1:","1:S::117:7199:3:1:","1:S::117,:7199:1,1:1:","1:S::0:7199:1:1:"]:
     B.tick()
     B.receive(m)
     check("invalid "+m[:16],y("return G.Current().peers['A-R'].help"))
@@ -141,6 +144,59 @@ A.receive(B.sent[1],"B-R")
 A.tick(15)
 check("disabled",len(A.sent)==12)
 # Load a fresh module against the saved character table, as after /reload.
+# alpha 3: several searches in one message, the common list, stopping one and all of them
+one, two = client("A"), client("B")
+one.L.execute("""
+G.Save({false,true}) tick()
+local s=G.Current()
+s.search,s.untilTime={[117]=1,[118]=2},time()+7200
+G.Changed() tick()
+""")
+packet = one.g.sent[len(one.g.sent)]
+check("two searches in one message",packet in ("1:S::117,118:7199:1,2:0:","1:S::118,117:7199:2,1:0:"),packet)
+two.L.execute("G.Save({true,true}) tick()")
+two.g.receive(packet)
+check("…read with their reasons",two.L.execute("local p=G.Current().peers['A-R'] return p.search[117]==1 and p.search[118]==2"))
+two.L.execute("""
+local ui=MSS_NS.UI
+local goals={}
+for i=1,2 do goals[i]={section=1,key="k"..i,m={id=116+i,boss="Boss"..i,mount="Mount"..i}} end
+MSS_NS.GroupGoals=function() return goals end
+C_LFGList={GetAvailableCategories=function() return {} end}
+local function visible(r)
+  while r do if r.IsShown and not r:IsShown() then return false end r=r._parent end
+  return true
+end
+function press(label)
+  for _,b in ipairs(ALL_REGIONS) do
+    if b._type=="Button" and visible(b) and b:GetText()==label and b:GetScript("OnClick") then b:GetScript("OnClick")(b) return true end
+  end
+end
+function seen(label)
+  local n=0
+  for _,b in ipairs(ALL_REGIONS) do
+    if b._type=="FontString" and visible(b) and tostring(b:GetText()):find(label,1,true) then n=n+1 end
+  end
+  return n
+end
+function card(label)
+  for _,b in ipairs(ALL_REGIONS) do
+    if b._type=="FontString" and visible(b) and b:GetText()==label and b._parent:GetScript("OnClick") then b._parent:GetScript("OnClick")() return true end
+  end
+end
+l=ui.private.L
+ui.Toggle() ui.SelectTab(7)
+for _,b in ipairs(ALL_REGIONS) do
+  if b._type=="Button" and b:GetScript("OnClick") and b._parent==ui.state.group and b._points[1].x==121 then b:GetScript("OnClick")() break end
+end
+""")
+z = lambda code: two.L.execute("return "+code)
+check("the guild tab opens on the common list: the person under both targets", z("seen('A') and seen(l.gg_reason)==1 and seen(l.gg_run)==1"),
+      (z("seen(l.gg_reason)"), z("seen(l.gg_run)")))
+check("a card: search for it", z("card('Boss1') and press(l.gg_find) and G.Current().search[117]==1"))
+check("another card: its own button, a second search beside the first", z("card('Boss2') and press(l.gg_find) and G.Current().search[117] and G.Current().search[118] and true"))
+check("cancelling one keeps the other", z("press(l.gg_cancel) and G.Current().search[117] and not G.Current().search[118]"))
+check("the common list shows my own search; cancel all", z("card(l.gg_who) and seen(l.gg_you)>0 and press(l.gg_stopall) and not G.Current().search"))
 loader = b.L.eval("function(src) assert(loadstring(src,'@Guild.lua'))('MountSheetSync', MSS_NS) end")
 loader((Path(__file__).resolve().parents[2]/"Guild.lua").read_text(encoding="utf-8"))
 check("reload same guild",y("G=MSS_NS.Guild G.Sync() return G.Current().on"))

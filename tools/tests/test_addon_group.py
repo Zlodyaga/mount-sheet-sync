@@ -36,9 +36,30 @@ completed=true
 assert(#ns.GroupGoals(rc)==1)
 table.insert(rc.r.items,{item={im=123,sep=true},killed={M=true}})
 assert(#ns.GroupGoals(rc)==0)
+-- alpha 3: the catalogue's short names are real raids; a whole tier is several
+completed=false
+db.journal={instances={{id=317,map=1008,name="Mogu"},{id=330,map=1009,name="Heart"},{id=320,map=996,name="Terr"},
+  {id=72,map=671,name="Bastion"},{id=73,map=669,name="Descent"},{id=74,map=754,name="Winds"}}}
+reward.place="MSV / HoF / Terrace"
+local g=ns.GroupGoals({current=true,who=c.who,r={items={}}})
+assert(#g==3 and g[1].raid=="Mogu" and g[1].map==1008 and g[2].raid=="Heart" and g[3].map==996)
+reward.place="Tier 11 raids"
+g=ns.GroupGoals({current=true,who=c.who,r={items={}}})
+assert(#g==3 and g[1].raid=="Bastion" and g[3].map==754 and g[1].key~=g[2].key)
+db.journal=nil
+g=ns.GroupGoals({current=true,who=c.who,r={items={}}})
+assert(#g>0)
+completed=true
 ns.GetAchievementRows=function() return {} end
 opened=0
-PVEFrame_ToggleFrame=function() opened=opened+1 end
+C_LFGInfo={CanPlayerUseGroupFinder=function() return allowed~=false,"Level 10" end}
+LFGListPVEStub={}
+PVEFrame=CreateFrame("Frame") PVEFrame:Hide()
+PVEFrame_ShowFrame=function(side,what)
+  opened=opened+1
+  assert(side=="GroupFinderFrame" and what==LFGListPVEStub)
+  if not silent then PVEFrame:Show() end
+end
 ns.UI.Group(c,{c})
 assert(opened==0)
 for _,b in ipairs(buttons) do
@@ -47,6 +68,21 @@ end
 
 """)
 check("blocked click opens finder", env.g.opened==1)
+check("the game's window is not left behind ours", lua.eval("MSS_NS.UI.state.frame._strata")=="MEDIUM")
+lua.execute("PVEFrame:Hide() if PVEFrame:GetScript('OnHide') then PVEFrame:GetScript('OnHide')(PVEFrame) end")
+check("...closed: our window is back above", lua.eval("MSS_NS.UI.state.frame._strata")=="HIGH")
+lua.execute("""
+function find()
+ for _,b in ipairs(buttons) do if b._type=="Button" and b:GetText()==MSS_NS.UI.private.L.gr_open then b:GetScript("OnClick")() return end end
+end
+MSS_NS.UI.Group({current=true,who={key="X"},r={items={{item={kind="world",id=99999,boss="Test",mount="Mount",im=124,d={16}}}}}},{})
+""")
+for label, code, text in [("the game shows nothing","silent=true find() silent=nil","клавиша I"),
+                          ("combat","InCombatLockdown=function() return true end find() InCombatLockdown=nil","В бою"),
+                          ("the game forbids it","allowed=false find() allowed=nil","Level 10")]:
+    before = len(env.chat())
+    lua.execute("PVEFrame:Hide() "+code)
+    check("the finder button is never silent: "+label, text in env.chat()[before:], env.chat()[before:])
 check("weekly goals", env.g.count==1)
 lua.execute("""
 local ui=MSS_NS.UI

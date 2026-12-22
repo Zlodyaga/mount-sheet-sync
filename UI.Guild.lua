@@ -59,7 +59,71 @@ local function person(row,D,name,online,class,detail,remaining)
     end)
   end
 end
-function UI.Guild(t,D,peers,online,classes)
+local function minutes(at)
+  return math.max(1,math.ceil((at-time())/60))
+end
+-- Everybody who looks for a group, by target: no need to open the cards one by one.
+local function overview(f,D,s,names,peers,online,classes,open,known)
+  local rows,ids,seen={},{},{}
+  local function collect(p)
+    for id in pairs(p.search or {}) do
+      if not seen[id] then seen[id]=true ids[#ids+1]=id end
+    end
+  end
+  local mine=s[2] and s.search
+  if mine then collect(s) end
+  for _,name in ipairs(names) do collect(peers[name]) end
+  table.sort(ids,function(a,b)
+    local x,y=G.Count(a,peers,true),G.Count(b,peers,true)
+    if x~=y then return x>y end
+    return a<b
+  end)
+  for _,id in ipairs(ids) do
+    local item=known(id) or G.Item(id)
+    if item then
+      local boss=P.Safe(ns.Shown(item,"boss") or "-")
+      local mount=P.Safe(ns.Shown(item,"mount") or "")
+      rows[#rows+1]=function(row)
+        D.fill(row,0,3,24,24,nil,ns.MountIcon(id) or 134400)
+        D.text(row,32,6,480,boss.."  |cffc99cff"..mount.."|r","Strong",D.gold)
+        row:SetScript("OnClick",function() open(id) end)
+      end
+      if mine and mine[id] then
+        rows[#rows+1]=function(row)
+          D.text(row,20,6,150,L.gg_you)
+          D.text(row,174,6,143,mine[id]==1 and L.gg_run or L.gg_reason)
+          D.text(row,320,6,96,minutes(s.untilTime).." "..L.unit_min,"Small",nil,"RIGHT")
+          D.button(row,424,3,92,L.gg_stopone,function()
+            mine[id]=nil
+            G.Changed()
+            UI.Refresh()
+          end)
+        end
+      end
+      for _,name in ipairs(names) do
+        local p=peers[name]
+        if p.search and p.search[id] then
+          rows[#rows+1]=function(row)
+            person(row,D,name,online[name],classes[name],p.search[id]==1 and L.gg_run or L.gg_reason,minutes(p.untilTime).." "..L.unit_min)
+          end
+        end
+      end
+    end
+  end
+  D.text(f,300,43,360,L.gg_who,"Title")
+  local n=0
+  for _ in pairs(mine or {}) do n=n+1 end
+  D.text(f,300,66,360,n>0 and string.format(L.gg_mine,n,minutes(s.untilTime)) or L.gg_how,"Small")
+  if n>0 then
+    D.button(f,666,54,160,L.gg_stopall,function()
+      s.search=nil
+      G.Changed()
+      UI.Refresh()
+    end)
+  end
+  return rows
+end
+function UI.Guild(t,D,peers,online,classes,whole,open,known)
   local f=UI.state.group
   local tag,me,s=G.Info()
   P.GroupFooter("")
@@ -72,7 +136,8 @@ function UI.Guild(t,D,peers,online,classes)
     editing=true
     UI.Refresh()
   end)
-  local id=t and t.m.id
+  local id=not whole and t and t.m.id
+  local mine=id and s.search and s.search[id]
   if id and s[1] then
     local n=0
     for _ in pairs(s.goals) do n=n+1 end
@@ -82,35 +147,56 @@ function UI.Guild(t,D,peers,online,classes)
       UI.Refresh()
     end):SetHitRectInsets(0,-130,0,0)
   end
-  if (id or s.search) and s[2] then
-    if s.search and s.search==id then reason=s.reason end
+  if id and s[2] then
+    local n=0
+    for _ in pairs(s.search or {}) do n=n+1 end
+    if mine then reason=mine end
     D.button(f,459,100,168,reason==1 and L.gg_run or L.gg_reason,function()
       reason=3-reason
-      if id and s.search==id then s.reason=reason G.Changed() end
+      if mine then s.search[id]=reason G.Changed() end
       UI.Refresh()
     end)
-    D.button(f,666,54,160,s.search and L.gg_cancel or L.gg_find,function()
-      if s.search then s.search=nil else s.search,s.untilTime,s.reason=id,time()+7200,reason end
+    D.button(f,666,54,160,mine and L.gg_cancel or L.gg_find,(mine or n<10) and function()
+      s.search=s.search or {}
+      if mine then s.search[id]=nil else s.search[id],s.untilTime=reason,time()+7200 end
+      if not next(s.search) then s.search=nil end
       G.Changed()
       UI.Refresh()
-    end,"main")
+    end or nil,mine and "secondary" or "main")
+    if n>0 then
+      D.text(f,640,104,186,string.format(L.gg_count,n),"Small",nil,"RIGHT")
+    end
   end
   local rows,drops,names={},{},{}
   for name in pairs(peers) do names[#names+1]=name end
   table.sort(names)
-  for i,key in ipairs({"gg_seek","gg_need","gg_help"}) do
+  if whole then
+    rows=overview(f,D,s,names,peers,online,classes,open,known)
     local first=true
     for _,name in ipairs(names) do
-      local p=peers[name]
-      local seeking=id and p.search==id
-      if i==1 and seeking or i==2 and id and p.goals[id] and not seeking or i==3 and p.help then
+      if peers[name].help then
         if first then
-          rows[#rows+1]=function(row) D.text(row,0,7,510,L[key],"Strong",D.gold) end
+          rows[#rows+1]=function(row) D.text(row,0,7,510,L.gg_help,"Strong",D.gold) end
           first=false
         end
-        local detail=i==1 and (p.reason==1 and L.gg_run or L.gg_reason)
-        local remaining=i==1 and math.ceil((p.untilTime-time())/60).." "..L.unit_min
-        rows[#rows+1]=function(row) person(row,D,name,online[name],classes[name],detail,remaining) end
+        rows[#rows+1]=function(row) person(row,D,name,online[name],classes[name]) end
+      end
+    end
+  else
+    for i,key in ipairs({"gg_seek","gg_need","gg_help"}) do
+      local first=true
+      for _,name in ipairs(names) do
+        local p=peers[name]
+        local seeking=id and p.search and p.search[id]
+        if i==1 and seeking or i==2 and id and p.goals[id] and not seeking or i==3 and p.help then
+          if first then
+            rows[#rows+1]=function(row) D.text(row,0,7,510,L[key],"Strong",D.gold) end
+            first=false
+          end
+          local detail=i==1 and (seeking==1 and L.gg_run or L.gg_reason)
+          local remaining=i==1 and minutes(p.untilTime).." "..L.unit_min
+          rows[#rows+1]=function(row) person(row,D,name,online[name],classes[name],detail,remaining) end
+        end
       end
     end
   end
@@ -125,8 +211,8 @@ function UI.Guild(t,D,peers,online,classes)
       end
     end
   end
-  if #rows>0 then D.list(f,"people",298,130,518,#drops>0 and 275 or 310,30,rows)
-  else D.empty(f,L.gg_empty) end
+  if #rows>0 then D.list(f,"people",298,whole and 96 or 130,518,(#drops>0 and 275 or 310)+(whole and 34 or 0),30,rows)
+  else D.empty(f,whole and L.gg_nobody or L.gg_empty) end
   if #drops>0 then
     D.fill(f,298,412,528,1)
     D.list(f,"drops",298,418,518,29,28,drops)

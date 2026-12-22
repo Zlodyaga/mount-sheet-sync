@@ -648,13 +648,25 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     local s=MSS_NS.Guild.Current()
     s.goals[117]=true
     for i,name in ipairs({"Torvin","Kaelia","Ellin","Eltara"}) do
-      s.peers[name.."-Fjord"]={reset=time()+3600,untilTime=time()+2880,reason=2,search=i==1 and 117,
+      s.peers[name.."-Fjord"]={reset=time()+3600,untilTime=time()+2880,search=i==1 and {[117]=2} or nil,
         goals=i<4 and {[117]=true} or {},help=i==4,drops=i==4 and {[117]={day=math.floor(time()/86400),n=42}} or {}}
     end
     C_MountJournal.GetMountInfoByID=function() return de and "Onyxdrache" or "Ониксовый дракон" end
+    s.search,s.untilTime={[117]=1,[119]=2},time()+6600
+    s.peers["Torvin-Fjord"].search[121]=1
     ui.Refresh()
     """)
     picture("guild")
+    L.execute("""
+    for _,b in ipairs(ALL_REGIONS) do
+      local r=b._type=="FontString" and b:GetText()==(de and "Sha des Zorns" or "Ша Злости") and b._parent:GetScript("OnClick") and b
+      while r and r:IsShown() and r._parent do r=r._parent end
+      if r and r:IsShown() then b._parent:GetScript("OnClick")() break end
+    end
+    """)
+    picture("card")
+    L.execute("MSS_NS.UI.SelectTab(6) for i=1,60 do RunTimers() end")
+    picture("plan")
     sys.exit(0)
 click_all()
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_all.json"))

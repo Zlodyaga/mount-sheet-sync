@@ -290,6 +290,7 @@ function UI.Refresh()
     key = table.concat({ "attempts", tostring(rows), st.sort, tostring(st.desc), st.kind, tostring(st.hideZero) }, "|")
     build = function() return AttemptsView(rows, #all) end
   elseif TAB_KEYS[tab] == "plan" then
+    UI.PlanCheck()
     key = S.planView or "planning"
     build = function() return S.planView or {plan=true, list={}} end
   elseif tab == TAB_DROPS then

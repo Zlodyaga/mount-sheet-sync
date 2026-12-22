@@ -131,6 +131,7 @@ function Region:CreateFontString(name, layer, font)
   local fs = NewRegion("FontString", name, self, nil); fs._font = font; return fs
 end
 function Region:SetFrameStrata(v) self._strata = v end
+function Region:Raise() end
 function Region:SetToplevel(v) end
 function Region:SetClampedToScreen(v) end
 function Region:SetMovable(v) self._movable = v end

@@ -31,17 +31,29 @@ local function roster()
   end
   return members,classes
 end
+-- search = {[mount]=reason}; up to alpha 2 it was one mount with the reason beside it.
+local function searches(v)
+  if type(v.search)=="number" then v.search={[v.search]=v.reason or 1} end
+  if v.search and not next(v.search) then v.search=nil end
+  return v.search
+end
 local function clean(s)
   local now=time()
+  searches(s)
   if now>=s.reset then s.reset=ns.WeekEnd() or now end
   if C_MountJournal and C_MountJournal.GetMountInfoByID then
     for id in pairs(s.goals) do
       if safe(select(11,C_MountJournal.GetMountInfoByID(id))) then s.goals[id]=nil end
     end
+    for id in pairs(s.search or {}) do
+      if safe(select(11,C_MountJournal.GetMountInfoByID(id))) then s.search[id]=nil end
+    end
+    searches(s)
   end
   if (s.untilTime or 0)<=now then s.search=nil end
   for name,p in pairs(s.peers) do
     if p.reset<=now then p.goals={} p.help=nil end
+    searches(p)
     if p.untilTime<=now then p.search=nil end
     for id,d in pairs(p.drops) do if (d.day+7)*86400<=now then p.drops[id]=nil end end
     if not (p.help or p.search or next(p.goals) or next(p.drops)) then s.peers[name]=nil end
@@ -56,6 +68,7 @@ local function catalog(id)
   end
   return valid[id]
 end
+G.Item=catalog
 function G.Current()
   if state and state.on and me and tag==identity() then return state end
 end
@@ -68,9 +81,12 @@ local function packet(kind)
       if catalog(id) and #goals<10 then goals[#goals+1]=id end
     end
   end
-  local search=s[2] and s.search and catalog(s.search)
-  local msg=table.concat({"1",kind,table.concat(goals,","),search and s.search or 0,
-    search and math.min(7200,s.untilTime-time()) or 0,search and s.reason or 0,s[3] and 1 or 0,""},":")
+  local search,why={},{}
+  for id,reason in pairs(s[2] and s.search or {}) do
+    if catalog(id) and #search<10 then search[#search+1],why[#why+1]=id,reason end
+  end
+  local msg=table.concat({"1",kind,table.concat(goals,","),#search>0 and table.concat(search,",") or 0,
+    #search>0 and math.min(7200,s.untilTime-time()) or 0,#search>0 and table.concat(why,",") or 0,s[3] and 1 or 0,""},":")
   if s[4] then
     local sep=""
     for key,d in pairs(ns.GetDB().drops or {}) do
@@ -186,13 +202,27 @@ function G.Save(options)
 end
 
 local function parse(msg)
-  local k,goals,id,ttl,reason,help,drops=msg:match("^1:([QS]):([%d,]*):(%d+):(%d+):(%d+):([01]):([%d.,]*)$")
+  local k,goals,id,ttl,reason,help,drops=msg:match("^1:([QS]):([%d,]*):([%d,]+):(%d+):([%d,]+):([01]):([%d.,]*)$")
   if not k then return end
-  id,ttl,reason=tonumber(id),tonumber(ttl),tonumber(reason)
-  if id==0 then
-    if ttl~=0 or reason~=0 then return end
-  elseif not catalog(id) or ttl<1 or ttl>7200 or reason<1 or reason>2 then return end
-  local p={goals={},drops={},help=help=="1",search=id~=0 and id or nil,reason=reason,
+  ttl=tonumber(ttl)
+  local search
+  if id=="0" then
+    if ttl~=0 or reason~="0" then return end
+  else
+    if ttl<1 or ttl>7200 then return end
+    local why={}
+    for v in (reason..","):gmatch("(.-),") do why[#why+1]=tonumber(v) or 0 end
+    search={}
+    local n=0
+    for v in (id..","):gmatch("(.-),") do
+      local mount=tonumber(v)
+      n=n+1
+      if not mount or not catalog(mount) or search[mount] or n>10 or why[n]~=1 and why[n]~=2 then return end
+      search[mount]=why[n]
+    end
+    if n~=#why then return end
+  end
+  local p={goals={},drops={},help=help=="1",search=search,
     untilTime=time()+ttl,reset=ns.WeekEnd() or time()}
   local count=0
   if goals~="" then
@@ -246,7 +276,7 @@ end
 function G.Count(id,peers,searchOnly)
   local n=0
   for _,p in pairs(peers or G.People()) do
-    if p.search==id or not searchOnly and p.goals[id] then n=n+1 end
+    if p.search and p.search[id] or not searchOnly and p.goals[id] then n=n+1 end
   end
   return n
 end
@@ -254,7 +284,7 @@ local expires,eligible=0,{}
 function G.SearchCount(id)
   if not G.Current() then return 0 end
   for _,p in pairs(state.peers) do
-    if p.search==id and p.untilTime>time() then
+    if p.untilTime>time() and searches(p) and p.search[id] then
       local n=G.Count(id,nil,true)
       if n==0 then return 0 end
       if time()>=expires then
