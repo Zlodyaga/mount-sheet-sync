@@ -380,6 +380,13 @@ local function parts(t)
 end
 local skin=P.Skin
 local D={gold={1,.82,.29},purple={.79,.61,1},green={.36,.91,.53}}
+-- The pages are drawn for a panel of 846; what the window has on top goes to the list on the left (A) and the page (B).
+D.A,D.B=0,0
+function D.fit()
+  local more=math.max(0,math.min(190,(S.fullWidth or 0)-870))
+  D.A=math.floor(more/3)
+  D.B=more-D.A
+end
 local function reset(parent)
   local pool=parent._groupWidgets or {}
   parent._groupWidgets=pool
@@ -396,6 +403,7 @@ local function widget(f,key,x,y,make)
   local v=list[list.used] or make(f)
   list[list.used]=v
   v:ClearAllPoints()
+  if f==S.group and x>=284 then x=x+D.A end   -- everything right of the line moves with it
   v:SetPoint("TOPLEFT",f,"TOPLEFT",x,-y)
   v:Show()
   return v
@@ -405,6 +413,7 @@ function D.text(f,x,y,w,str,font,color,align,h)
   local v=widget(f,font..tostring(color),x,y,function(p) return p:CreateFontString(nil,"OVERLAY",font) end)
   v:SetSize(w,h or 18)
   v:SetJustifyH(align or "LEFT")
+  v:SetJustifyV("MIDDLE")
   v:SetWordWrap(false)
   str=tostring(str)
   v:SetText(str)
@@ -420,6 +429,14 @@ function D.text(f,x,y,w,str,font,color,align,h)
   if color then v:SetTextColor(unpack(color)) end
   return v
 end
+-- Text over several lines, from the top.
+function D.para(f,x,y,w,h,str,font,color)
+  local v=D.text(f,x,y,w,"",font,color,nil,h)
+  v:SetWordWrap(true)
+  v:SetJustifyV("TOP")
+  v:SetText(str)
+  return v
+end
 function D.fill(f,x,y,w,h,color,tex)
   local v=widget(f,tex and "icon" or "fill",x,y,function(p) return p:CreateTexture(nil,tex and "ARTWORK" or "BACKGROUND") end)
   v:SetSize(w,h)
@@ -430,6 +447,14 @@ function D.button(f,x,y,w,str,fn,style,active)
   local b=widget(f,style or "secondary",x,y,function(p)
     if style=="tab" then return CreateFrame("Button",nil,p) end
     if style=="sent" or style=="chip" then return skin.Chip(p,22) end
+    if style=="pick" then
+      local v=skin.Secondary(p,w,24)
+      local mark=v:CreateTexture(nil,"ARTWORK")
+      mark:SetTexture(skin.ARROW)
+      mark:SetSize(12,12)
+      mark:SetPoint("RIGHT",-7,0)
+      return v
+    end
     return (style=="main" and skin.Button or skin.Secondary)(p,w,24)
   end)
   b:SetSize(w,style=="tab" and 30 or 24)
@@ -472,9 +497,9 @@ end
 local function todo(f,t,y,max)
   local left=parts(t)
   local function open(id) return function() P.ShowAchievement(id or t.m.ach) end end
-  D.button(f,650,y-4,176,L.gr_openach,open())
+  D.button(f,650+D.B,y-4,176,L.gr_openach,open())
   if #left==0 then return y+30 end
-  D.text(f,300,y,340,L.gr_todo.." ("..#left..")","Strong",D.gold)
+  D.text(f,300,y,340+D.B,L.gr_todo.." ("..#left..")","Strong",D.gold)
   local shown=#left>max and max-1 or #left
   local rows=math.ceil(math.min(#left,max)/2)
   if max>6 and #left<=9 then rows=#left end   -- room enough for one column with whole names
@@ -482,7 +507,7 @@ local function todo(f,t,y,max)
   for i=1,shown+(shown<#left and 1 or 0) do
     local e=i<=shown and left[i]
     local col,row=math.floor((i-1)/rows),(i-1)%rows
-    D.link(f,300+col*266,y+26+row*20,wide and 520 or 256,"- "..(e and e.name or string.format(L.gr_more,#left-shown)),open(e and e.ach),function(tip)
+    D.link(f,300+col*(266+math.floor(D.B/2)),y+26+row*20,wide and 520+D.B or 256+math.floor(D.B/2),"- "..(e and e.name or string.format(L.gr_more,#left-shown)),open(e and e.ach),function(tip)
       if e then
         tip:SetText(e.name)
         local about=e.ach and GetAchievementInfo and public(select(8,GetAchievementInfo(e.ach)))
@@ -523,7 +548,7 @@ function D.list(f,key,x,y,w,h,extent,rows)
   holder.box:SetDataProvider(CreateDataProvider(rows),ScrollBoxConstants.RetainScrollPosition)
 end
 function D.empty(f,str,y)
-  D.text(f,294,y or 218,530,str,"Dim",nil,"CENTER")
+  D.text(f,294,y or 218,530+D.B,str,"Dim",nil,"CENTER")
 end
 -- Groups of the last answer still listed: { {id, info, ids}, … }; then those of the given finder sections, with the section.
 function ns.GroupRead(list)
@@ -715,16 +740,14 @@ local function criteria(f,t,str)
   local y=ach and 142 or 200
   D.empty(f,str,y)
   if t.m and IsInGuild and public(IsInGuild()) then
-    D.button(f,454,y+26,210,L.gr_askguild,function() guild,whole=true,false UI.Refresh() end)
+    D.button(f,454+math.floor(D.B/2),y+26,210,L.gr_askguild,function() guild,whole=true,false UI.Refresh() end)
   end
   if ach then todo(f,t,y+66,18) end
 end
 -- A rare: how such groups are found, how many places to watch and what is known about it.
 local function rare(f,t)
   local function para(y,h,str,font)
-    local v=D.text(f,300,y,520,str,font,nil,nil,h)
-    v:SetWordWrap(true)
-    v:SetJustifyV("TOP")
+    D.para(f,300,y,520+D.B,h,str,font)
   end
   para(116,54,string.format(L.gr_rare,customName()))
   D.button(f,300,176,180,L.gr_byname,function() byName(t) end,"main")
@@ -732,8 +755,8 @@ local function rare(f,t)
   if IsInGuild and public(IsInGuild()) then
     D.button(f,650,176,176,L.gr_askguild,function() guild,whole=true,false UI.Refresh() end)
   end
-  D.fill(f,296,216,530,1)
-  D.text(f,300,230,520,string.format(L.gr_spread,Spread(t.m.id) or 0),"Strong",D.gold)
+  D.fill(f,296,216,530+D.B,1)
+  D.text(f,300,230,520+D.B,string.format(L.gr_spread,Spread(t.m.id) or 0),"Strong",D.gold)
   local tip=ns.FarmTip(t.m.id)
   if tip then para(254,90,P.Safe(tip)) end
 end
@@ -743,18 +766,19 @@ local function listings(f,t)
   local ok,cat,_,by=pcall(ns.Activities,t)
   if not ok or not cat then
     if t.m then criteria(f,t,L.gr_none) else D.empty(f,L.gr_none) end
-    D.button(f,666,54,160,L.gr_open,finder,"main")
+    D.button(f,666+D.B,54,160,L.gr_open,finder,"main")
     return
   end
-  D.button(f,t.m and 588 or 721,54,105,L.gr_refresh,function()
+  D.button(f,(t.m and 588 or 721)+D.B,54,105,L.gr_refresh,function()
     search(t)
     UI.Refresh()
   end,"main")
-  if t.m then D.button(f,701,54,125,L.gr_create,function() create(t) end,"main") end
+  if t.m then D.button(f,701+D.B,54,125,L.gr_create,function() create(t) end,"main") end
+  local wide=math.floor(D.B*.7)   -- the title gets most of the room, the leader the rest
   for i,key in ipairs({"gr_head","gr_leader","gr_size","gr_age"}) do
-    D.text(f,({303,507,595,655})[i],105,({200,86,58,66})[i],L[key],"Bold",skin.COLOR.control)
+    D.text(f,({303,507+wide,595+D.B,655+D.B})[i],105,({200+wide,86+D.B-wide,58,66})[i],L[key],"Bold",skin.COLOR.control)
   end
-  D.fill(f,296,126,530,1)
+  D.fill(f,296,126,530+D.B,1)
   local rows={}
   if query==t.key and updated then
     local read=ns.GroupRead(results)
@@ -775,34 +799,34 @@ local function listings(f,t)
         action("ApplyToGroup",a.ApplyToGroup,rid,public(tank) or false,public(heal) or false,public(damage) or false)
       end
       rows[#rows+1]=function(row)
-        if n%2==0 then D.fill(row,0,0,517,38,skin.COLOR.window) end
-        D.text(row,7,3,198,P.Safe(public(v.name) or "-"))
-        D.text(row,7,20,198,P.Safe(section.name or ""),"Small")
-        D.text(row,211,10,84,P.Safe(public(v.leaderName) or "-"),"Small")
+        if n%2==0 then D.fill(row,0,0,517+D.B,38,skin.COLOR.window) end
+        D.text(row,7,3,198+wide,P.Safe(public(v.name) or "-"))
+        D.text(row,7,20,198+wide,P.Safe(section.name or ""),"Small")
+        D.text(row,211+wide,10,84+D.B-wide,P.Safe(public(v.leaderName) or "-"),"Small")
         local size=public(v.numMembers)
-        D.text(row,299,10,56,size and (size..(section.max and section.max>0 and "/"..section.max or "")) or "-")
-        D.text(row,359,10,63,public(v.age) and math.floor(v.age/60).." "..L.unit_min or "-","Small")
+        D.text(row,299+D.B,10,56,size and (size..(section.max and section.max>0 and "/"..section.max or "")) or "-")
+        D.text(row,359+D.B,10,63,public(v.age) and math.floor(v.age/60).." "..L.unit_min or "-","Small")
         -- Like the game: an application that is over keeps its word and cannot be repeated on the same entry.
         local over=not unknown and (ENDED[pending or status] or ENDED[status])
-        if over then D.text(row,422,12,94,_G[over] or L.gr_sent,"Small",RED,"CENTER")
-        elseif not unknown then D.button(row,422,7,94,not sent and L.gr_join or GOOD[status] and _G[GOOD[status]] or L.gr_sent,not sent and join or nil,sent and "sent" or nil) end
+        if over then D.text(row,422+D.B,12,94,_G[over] or L.gr_sent,"Small",RED,"CENTER")
+        elseif not unknown then D.button(row,422+D.B,7,94,not sent and L.gr_join or GOOD[status] and _G[GOOD[status]] or L.gr_sent,not sent and join or nil,sent and "sent" or nil) end
       end
     end
     if t.m then counts[t.key]=#rows end
-    D.text(f,298,428,510,string.format(L.gr_updated,date("%H:%M",updated)),"Small")
+    D.text(f,298,428,510+D.B,string.format(L.gr_updated,date("%H:%M",updated)),"Small")
   end
-  if #rows>0 then D.list(f,"results",296,128,518,292,38,rows)
+  if #rows>0 then D.list(f,"results",296,128,518+D.B,292,38,rows)
   else criteria(f,t,wait and L.gr_wait or blocked and L.gr_blocked or query==t.key and (updated and L.gr_empty or L.gr_looking) or L.gr_start) end
 end
 local function header(f,t)
   local m,v=t.m,t.raid
   D.fill(f,298,43,48,48,nil,ns.MountIcon(m.id) or 134400)
-  local w=guild and 300 or t.section==4 and 464 or 230   -- up to the buttons on the right
+  local w=(guild and 300 or t.section==4 and 464 or 230)+D.B   -- up to the buttons on the right
   D.text(f,356,39,w,title(t),"Title")
   D.text(f,356,58,w,mounts(t),"Name",D.purple)
   if m.ach and GetAchievementNumCriteria then
     local left,done,total=parts(t)
-    D.link(f,356,76,230,v and P.Safe(ns.Shown(m,"boss"))..": "..done.."/"..total or string.format(L.gr_done,done,total),
+    D.link(f,356,76,230+D.B,v and P.Safe(ns.Shown(m,"boss"))..": "..done.."/"..total or string.format(L.gr_done,done,total),
       function() P.ShowAchievement(m.ach) end,function(tip)
         tip:SetText(P.Safe(ns.Shown(m,"boss")))
         if #left>0 then tip:AddLine(L.gr_todo..":",1,.82,.29) end
@@ -811,14 +835,14 @@ local function header(f,t)
       end)
   elseif t.section>3 then
     local diff=P.ShortDiff(m.diff)
-    D.text(f,356,76,290,P.Safe(ns.Shown(m,"place"))..(diff~="" and " - "..diff or ""),"Small")
+    D.text(f,356,76,290+D.B,P.Safe(ns.Shown(m,"place"))..(diff~="" and " - "..diff or ""),"Small")
   end
 end
 
 P.Draw=D
 D.reset=reset
 function D.tabs(f,labels,active,choose)
-  D.fill(f,2,30,832,1)
+  D.fill(f,2,30,832+D.A+D.B,1)
   local x=6
   for i,label in ipairs(labels) do
     local w=i==1 and 115 or 95
@@ -847,17 +871,37 @@ function UI.Group(sel,chars)
   end
   S.group:Show()
   local f=S.group
+  D.fit()
   reset(f)
   S.groupGuild=helping and "help" or guild
   D.tabs(f,{L.gr_all,L.gr_guild,L.gh_tab},helping and 3 or guild and 2 or 1,function(i) guild,helping=i==2,i==3 UI.Refresh() end)
-  if not helping then D.text(f,320,6,506,L.gr_scope,"Dim",nil,"RIGHT") end
   D.fill(f,284,31,1,427)
   if helping then
     ns.Guild.Sync()
-    D.list(f,"goals",5,32,260,418,42,UI.GuildHelp(D,ns.Guild.People()))
+    D.list(f,"goals",5,32,260+D.A,418,42,UI.GuildHelp(D,ns.Guild.People()))
     return
   end
-  for _,c in ipairs(chars) do if not sel and c.current then sel=c end end
+  local own
+  for _,c in ipairs(chars) do
+    if c.current then own=c end
+    if not sel and c.name==S.groupChar then sel=c end
+  end
+  sel=sel or own
+  -- Whose goals: the characters on the left stay with "Left".
+  local pick=sel and #chars>1
+  D.text(f,320,6,(pick and 338 or 506)+D.B,L.gr_scope,"Dim",nil,"RIGHT")
+  if pick then
+    S.groupPick=D.button(f,666+D.B,3,160,P.ClassColored(sel.name,sel.classFile),function(self)
+      MenuUtil.CreateContextMenu(self,function(_,root)
+        for _,c in ipairs(chars) do
+          root:CreateRadio(P.ClassColored(c.name,c.classFile),function() return c.name==(S.groupChar or own and own.name) end,function()
+            S.groupChar=not c.current and c.name or nil
+            UI.Refresh()
+          end)
+        end
+      end)
+    end,"pick")
+  end
   local goals=ns.GroupGoals(sel,guild)
   if guild then
     -- The guild shares mounts, not raids: an achievement of several raids is one card here.
@@ -910,8 +954,8 @@ function UI.Group(sel,chars)
     P.GroupFooter(L.gr_note)
     if #goals==0 then D.empty(f,L.gr_noGoals)
     elseif all then
-      D.text(f,300,43,400,L.gr_everything,"Title")
-      D.text(f,300,66,400,L.gr_everyhint,"Small")
+      D.text(f,300,43,400+D.B,L.gr_everything,"Title")
+      D.text(f,300,66,400+D.B,L.gr_everyhint,"Small")
       listings(f,every)
     else header(f,t) listings(f,t) end
   end
@@ -920,8 +964,8 @@ function UI.Group(sel,chars)
   local mine,wanted=info.search or {},info.goals or {}
   if joint then
     rows[1]=function(row)
-      if all then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
-      D.text(row,6,12,248,L.gr_everything,"Bold")
+      if all then D.fill(row,0,0,260+D.A,41,skin.COLOR.activeFill) end
+      D.text(row,6,12,248+D.A,L.gr_everything,"Bold")
       row:SetScript("OnClick",function()
         whole=true
         search(every,true)
@@ -933,9 +977,9 @@ function UI.Group(sel,chars)
     rows[1]=function(row)
       local n=0
       for _,p in pairs(peers) do if p.search then n=n+1 end end
-      if whole then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
-      D.text(row,6,12,220,L.gg_who,"Bold")
-      D.text(row,232,11,24,n,"Strong",D.green,"RIGHT")
+      if whole then D.fill(row,0,0,260+D.A,41,skin.COLOR.activeFill) end
+      D.text(row,6,12,220+D.A,L.gg_who,"Bold")
+      D.text(row,232+D.A,11,24,n,"Strong",D.green,"RIGHT")
       row:SetScript("OnClick",function() whole=true UI.Refresh() end)
     end
   end
@@ -950,16 +994,16 @@ function UI.Group(sel,chars)
       section=group==0 and L.gg_mygoals.." "..own.."/10" or ({L.gr_ach,L.gr_hard,L.kind_world,L.kind_rare,L.gr_old})[group]
     end
     if section then
-      rows[#rows+1]=function(row) D.text(row,6,15,254,section,"Strong",D.gold) end
+      rows[#rows+1]=function(row) D.text(row,6,15,254+D.A,section,"Strong",D.gold) end
     end
     local count=guild and ns.Guild.Count(v.m.id,peers) or counts[v.key]
     rows[#rows+1]=function(row)
       local m=v.m
-      if v==t and not all then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
+      if v==t and not all then D.fill(row,0,0,260+D.A,41,skin.COLOR.activeFill) end
       D.fill(row,6,6,30,30,nil,ns.MountIcon(m.id) or 134400)
-      D.text(row,43,3,190,title(v),"Bold")
-      D.text(row,43,20,190,mounts(v),"Body",D.purple)
-      if count then D.text(row,232,11,24,count,"Strong",D.green,"RIGHT") end
+      D.text(row,43,3,190+D.A,title(v),"Bold")
+      D.text(row,43,20,190+D.A,mounts(v),"Body",D.purple)
+      if count then D.text(row,232+D.A,11,24,count,"Strong",D.green,"RIGHT") end
       if mine[m.id] then D.fill(row,0,0,3,41,D.gold) end
       row:SetScript("OnClick",function()
         selected,whole,blocked,wait=v.key,false,false,nil
@@ -968,7 +1012,7 @@ function UI.Group(sel,chars)
       end)
     end
   end
-  D.list(f,"goals",5,32,260,418,42,rows)
+  D.list(f,"goals",5,32,260+D.A,418,42,rows)
 end
 
 -- For /mss test (SelfTest.lua): the same functions the buttons call.

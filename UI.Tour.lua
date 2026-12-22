@@ -200,7 +200,14 @@ local function column(key,side,first,last)
   return a and b and {key,side,a,b,a,S.listBox} or false
 end
 local function box(key,side,a,b) return {key,side,a,b or a,a,b or a} end
+-- The pages of "Group" and "History" grow with the window (UI.Group.lua, D.fit): the frame around a part grows with them.
 local function rect(key,side,x,y,w,h) return {key,side,{x,y,w,h}} end
+local function cards(key) return rect(key,"right",3,32,276+P.Draw.A,422) end
+local function page(key,side,x,y,w,h,atRight)   -- atRight: a button that keeps to the right edge
+  local D=P.Draw
+  return rect(key,side,x+D.A+(atRight and D.B or 0),y,w+(not atRight and w>500 and D.B or 0),h)
+end
+local function middle(key,side,x,...) return rect(key,side,x+math.floor((P.Draw.A+P.Draw.B)/2),...) end
 
 local STEPS={
   left=function() return {
@@ -239,9 +246,9 @@ local STEPS={
     rect("tour_hist","below",4,2,214,28),
   } end,
   history=function() return {
-    rect("tour_sums","below",7,42,821,80),
-    rect("tour_records","right",7,158,312,290),
-    rect("tour_chars","left",336,158,484,290),
+    middle("tour_sums","below",7,42,821,80),
+    middle("tour_records","right",7,158,312,290),
+    middle("tour_chars","left",336,158,484,290),
   } end,
   plan=function() return {
     box("tour_time","below",S.planChips[1],S.planChips[5]),
@@ -250,26 +257,27 @@ local STEPS={
     column("tour_road","left","col_min"),
   } end,
   group=function() return {
-    rect("tour_goals","right",3,32,276,422),
-    rect("tour_search","below",584,48,113,36),
-    rect("tour_groups","in",292,100,540,320),
-    rect("tour_create","under",697,48,133,36),
+    cards("tour_goals"),
+    page("tour_search","below",584,48,113,36,true),
+    page("tour_groups","in",292,100,540,320),
+    page("tour_create","under",697,48,133,36,true),
     rect("tour_modes","below",4,2,214,28),
+    S.groupPick and S.groupPick:IsShown() and box("tour_pick","under",S.groupPick) or false,
   } end,
   guild=function() return {
-    rect("tour_wanted","right",3,32,276,422),
-    rect("tour_find","left",662,48,168,36),
-    rect("tour_why","below",294,125,540,34),
-    rect("tour_goal","below",294,98,160,28),
-    rect("tour_people","in",292,160,540,248),
+    cards("tour_wanted"),
+    page("tour_find","left",662,48,168,36,true),
+    page("tour_why","below",294,125,540,34),
+    page("tour_goal","below",294,98,160,28),
+    page("tour_people","in",292,160,540,248),
     box("tour_old","corner",S.gear),
     box("tour_me","above",S.footerHint),
   } end,
   help=function() return {
-    rect("tour_helplist","right",3,32,276,422),
-    rect("tour_helppeople","in",292,116,540,292),
-    rect("tour_helpask","left",715,48,115,36),
-    rect("tour_helpready","above",294,413,200,34),
+    cards("tour_helplist"),
+    page("tour_helppeople","in",292,116,540,292),
+    page("tour_helpask","left",715,48,115,36,true),
+    page("tour_helpready","above",294,413,200,34),
   } end,
 }
 

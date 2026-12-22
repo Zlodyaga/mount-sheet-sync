@@ -8,9 +8,11 @@ local function panel(key,height)
   if not f then
     f=CreateFrame("Frame",nil,S.groupParent)
     S[key]=f
-    f:SetPoint("TOPLEFT",0,0)
-    f:SetSize(836,height)
   end
+  D.fit()
+  local more=D.A+D.B
+  f:SetPoint("TOPLEFT",key=="history" and math.floor(more/2) or 0,0)   -- the numbers stay together, in the middle
+  f:SetSize(836+(key=="history" and 0 or more),height)
   D.reset(f)
   f:Show()
   return f
@@ -48,7 +50,7 @@ function UI.History()
   if H.Last() then
     D.button(tabs,228,4,188,L.hist_last,function() UI.Weekly(false) end)
   end
-  D.text(tabs,422,6,398,string.format(L.hist_since,H.Date(s.since))..(s.unknown>0 and "   —   "..L.hist_unknown..": "..s.unknown or ""),"Dim",nil,"RIGHT")
+  D.text(tabs,422,6,398+D.A+D.B,string.format(L.hist_since,H.Date(s.since))..(s.unknown>0 and "   —   "..L.hist_unknown..": "..s.unknown or ""),"Dim",nil,"RIGHT")
   if #s.chars==0 then
     D.text(f,9,215,817,L.hist_empty,"Dim",nil,"CENTER")
     return
@@ -62,11 +64,12 @@ function UI.History()
     D.text(f,x,88,199,labels[i],"Dim",nil,"CENTER")
   end
   if s.runs>0 then D.text(f,421,126,199,measured(s),"Small",nil,"CENTER") end
+  if not s.avg then D.text(f,627,126,199,L.hist_avgnone,"Small",nil,"CENTER") end
   D.fill(f,324,158,1,286)
   for i,k in ipairs({"best","fast","long"}) do
     local y=163+(i-1)*90
     D.text(f,16,y,296,L["hist_"..k],"Title")
-    D.text(f,16,y+26,296,k=="best" and (s.day and s.day.." — "..H.Mounts(s.best,L) or "—") or record(s[k]),"Strong")
+    D.para(f,16,y+28,296,40,k=="best" and (s.day and s.day.." — "..H.Mounts(s.best,L) or "—") or record(s[k]),"Strong")
   end
   local function line(parent,y,r)
     local cols=r and {P.ClassColored(r.name,r.class),r.kills,r.runs>0 and duration(r.secs) or "—",r.drops}

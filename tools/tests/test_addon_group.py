@@ -352,5 +352,35 @@ sizes=MSS_NS.AchievementMaps and realGoals({current=true,who={key="X"},r={items=
 check("10 and 25 players of one raid: each card its own difficulties", lua.eval("#sizes==2 and table.concat(sizes[1].d,',')..';'..table.concat(sizes[2].d,',')")=="3,5;4,6")
 check("no authenticator: the form without our title", lua.eval("lockedOk"))
 check("the game forbids the form: no title window, not tried again on this build", lua.eval("forbidden and later"), (lua.eval("forbidden"),lua.eval("later")))
+lua.execute("""
+local ns=MSS_NS
+local ui=ns.UI
+local list={{name="Own",classFile="MAGE",current=true,who={key="O"},r={items={}}},{name="Alt",classFile="ROGUE",who={key="T"},r={items={}}}}
+local asked
+ns.GroupGoals=function(c) asked=c and c.name return {} end
+ui.GroupProbe.show(false,false)
+local menu
+local create=MenuUtil.CreateContextMenu
+MenuUtil.CreateContextMenu=function(_,fn)
+  menu={}
+  fn(nil,{CreateRadio=function(_,text,on,set) menu[#menu+1]={text=text,on=on,set=set} end})
+end
+ui.Group(nil,list)
+first=asked
+local pick=ui.state.groupPick
+pick:GetScript("OnClick")(pick)
+marks=tostring(menu[1].on())..tostring(menu[2].on())
+menu[2].set()
+ui.Group(nil,list) second,label=asked,ui.state.groupPick:GetText()
+menu[1].set()
+ui.Group(nil,list) third=asked
+ui.state.groupChar="Gone"
+ui.Group(nil,list) gone=asked
+ui.state.groupChar=nil
+ui.Group(nil,{list[1]}) alone=not ui.state.groupPick:IsShown()
+MenuUtil.CreateContextMenu=create
+""")
+check("the button picks whose goals to show, the played character first", lua.eval("first..second..third")=="OwnAltOwn" and lua.eval("marks")=="truefalse" and "Alt" in lua.eval("label"), (lua.eval("first"),lua.eval("second"),lua.eval("third"),lua.eval("marks"),lua.eval("label")))
+check("...a character no longer listed: the played one; a single one needs no button", lua.eval("gone")=="Own" and lua.eval("alone"))
 check("group tab", env.ns.UI.state.group is not None)
 env.finish()

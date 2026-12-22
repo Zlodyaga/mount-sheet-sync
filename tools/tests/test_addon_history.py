@@ -100,4 +100,37 @@ H.Init(db)
 assert(not next(db.history.weeks) and H.Summary().kills==2000)
 assert(not H.Last(false) and H.Summary().drops==1)
 """)
+# a drop from before the owner was kept: one row per character, also in a history that already has two
+twins = start()
+twins.L.execute("""
+local N=MSS_NS
+local db,H=MountSheetSyncDB,N.History
+db.chars={["A-R"]={name="A",guid="Player-1-A",classFile="MAGE"},["B-R"]={name="B",guid="Player-1-B"},["B-Q"]={name="B",guid="Player-2-B"}}
+db.kills,db.runs={{kind="raid",time=time(),charKey="Player-1-A",char="A"}},{}
+db.drops={["397"]={time=time(),char="A",n=10},["781"]={time=time(),char="B",n=3}}
+local function rows()
+  local o={}
+  for _,r in ipairs(H.Summary().chars) do o[#o+1]=r.name..":"..tostring(r.class)..":"..r.kills..":"..r.drops end
+  return table.concat(o," ")
+end
+db.history=nil
+H.Init(db)
+assert(rows()=="A:MAGE:1:1 B:nil:0:1",rows())
+assert(db.drops["397"].owner=="Player-1-A" and not db.drops["781"].owner)
+-- the way 3.2.0 alphas had counted it
+local w=next(db.history.weeks)
+local own=db.history.weeks[w]["Player-1-A"]
+own.drops=0
+db.history.weeks[w].A={name="A",kills=0,secs=0,runs=0,drops=1}
+db.history.total.A={name="A",kills=2,secs=0,runs=0,drops=0}
+db.drops["397"].owner=nil
+H.Init(db)
+assert(rows()=="A:MAGE:3:1 B:nil:0:1",rows())
+assert(not db.history.total.A and not db.history.weeks[w].A and db.drops["397"].owner=="Player-1-A")
+H.Init(db)
+assert(rows()=="A:MAGE:3:1 B:nil:0:1","a second login adds nothing")
+-- the same mount again: taken back from the same row
+H.Drop(db,397,time(),"Player-1-A","A")
+assert(rows()=="A:MAGE:3:1 B:nil:0:1",rows())
+""")
 print("History checks passed")

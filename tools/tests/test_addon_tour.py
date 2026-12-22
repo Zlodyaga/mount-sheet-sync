@@ -36,7 +36,7 @@ function open(view)
   for i=1,60 do RunTimers() end
 end
 """)
-VIEWS = {"left": 6, "all": 3, "ach": 2, "attempts": 6, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 5, "guild": 7, "help": 4}
+VIEWS = {"left": 6, "all": 3, "ach": 2, "attempts": 6, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 6, "guild": 7, "help": 4}
 first = {}
 for view, count in VIEWS.items():
     L.execute("open('%s') before=text(ns.GetDB()) S.help:GetScript('OnClick')(S.help) RunTimers()" % view)
@@ -54,6 +54,52 @@ for view, count in VIEWS.items():
     check(view + ": the last button ends it", L.eval("S.demo==nil and not S.tour.cover:IsShown() and not S.tour.f:IsShown()"))
     check(view + ": the player's saved data is the same", L.eval("before==text(ns.GetDB())"))
 check("nothing sent to the guild and no search of the game", L.eval("sent==0 and searched==0"))
+
+# the characters stand beside "Left" only; the tabs stay where they are, the other pages take the width
+L.execute("""
+places,wide,side={},{},{}
+local function where(v)
+  for _,b in ipairs(ALL_REGIONS) do
+    if b._type=="Button" and visible(b) and b._text and b._text:find("^Осталось") then
+      local q=b._points[1] or select(2,next(b._points))
+      places[v]=text(q.x or q[4])..":"..tostring((q.rel or q[2])==S.frame)
+      break
+    end
+  end
+  side[v],wide[v]=visible(S.charBox),S.listWidth
+end
+for _,v in ipairs({"left","all","ach","attempts","log","drops","history","plan","group","guild","help"}) do open(v) where(v) end
+open("left")
+again=visible(S.charBox) and S.listWidth==wide.left
+function bar(b) return visible(b._bar) end
+open("drops") listBar=bar(S.listBox)
+open("history") historyBar=bar(S.listBox)
+open("drops") backBar=bar(S.listBox)
+""")
+for v in ("left", "all"):
+    check(v + ": the characters are beside it", L.eval("side['%s'] and places.left~=nil" % v))
+for v in ("ach", "attempts", "log", "drops", "history", "plan", "group", "guild", "help"):
+    check(v + ": no characters, the whole width", not L.eval("side['%s']" % v) and L.eval("wide['%s']-wide.left" % v) == 170 and
+          L.eval("places['%s']==places.left" % v), (L.eval("side['%s']" % v), L.eval("wide['%s']" % v)))
+check("back on «Left» they are there again", L.eval("again"))
+check("a hidden list takes its scroll bar with it", L.eval("listBar and backBar and not historyBar"))
+L.execute("""
+open("history")
+local long="Попиратель времен из рода Бесконечности"
+local sum=ns.History.Summary
+ns.History.Summary=function(...) local s=sum(...) s.long={n=239,name=long} s.avg=nil s.chars[1]=s.chars[1] or {name="A",kills=1,secs=0,runs=0,drops=0} return s end
+ui.Refresh()
+for _,r in ipairs(ALL_REGIONS) do
+  if r._type=="FontString" and visible(r) and r._text and r._text:find("попытка 239",1,true) then whole=r._text:find(long,1,true) and r._wrap and r._h>=36 end
+end
+empty=shown(l.hist_avgnone)
+ns.History.Summary=function(...) local s=sum(...) s.avg=600 s.chars[1]=s.chars[1] or {name="A",kills=1,secs=0,runs=0,drops=0} return s end
+ui.Refresh()
+filled=not shown(l.hist_avgnone)
+ns.History.Summary=sum
+""")
+check("a long name goes to the next line, not cut", L.eval("whole") is not None and L.eval("whole and true"))
+check("no time per mount yet: said when it will come", L.eval("empty and filled"))
 
 L.execute("""
 open("left")

@@ -269,7 +269,7 @@ function UI.Refresh()
     S.listBox:Hide()
     S.emptyText:Hide()
     S.urlBox:Hide()
-    return UI.Group(sel,all)
+    return UI.Group(nil,all)
   end
   if S.group and S.group:IsShown() then S.group:Hide() S.listBox:Show() S.frame.ShowProgramState() end
   local key, build
@@ -319,6 +319,11 @@ end
 
 local function ShowTabState(id)
   S.frame.selectedTab = id
+  -- The characters stand beside "Left" only: the other tabs are about the whole account and take the full width.
+  local own = id == TAB_LEFT
+  S.side:SetShown(own)
+  S.groupParent:SetPoint("TOPLEFT", S.frame, "TOPLEFT", own and 12 + SIDE_WIDTH + 10 or 12, -94)
+  S.listWidth = S.fullWidth - (own and SIDE_WIDTH + 62 or 52)
   for i, tab in ipairs(tabs) do
     Skin.TabState(tab, i == id)
   end
@@ -337,7 +342,7 @@ end
 -- Щелчок слева: «Осталось» персонажа (name = nil — текущий) или всех (ALL_CHARS).
 function UI.SelectChar(name)
   S.selectedChar = name
-  if S.frame.selectedTab ~= TAB_LEFT and TAB_KEYS[S.frame.selectedTab] ~= "group" then
+  if S.frame.selectedTab ~= TAB_LEFT then
     UI.SelectTab(TAB_LEFT)
     return
   end
@@ -376,7 +381,11 @@ end
 -- Прокручиваемый список ScrollBox: кадры строк создаются только для видимой части и переиспользуются.
 local function CreateList(parent, extent, initializer)
   local box = CreateFrame("Frame", nil, parent, "WowScrollBoxList")
-  local bar = CreateFrame("EventFrame", nil, parent, "MinimalScrollBar")
+  -- The game shows the bar whenever the list is long, even when the list itself is hidden: its own parent goes with the list.
+  local side = CreateFrame("Frame", nil, parent)
+  box:HookScript("OnHide", function() side:Hide() end)
+  box:HookScript("OnShow", function() side:Show() end)
+  local bar = CreateFrame("EventFrame", nil, side, "MinimalScrollBar")
   bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 4, 0)
   bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 4, 0)
   local view = CreateScrollBoxListLinearView()
@@ -588,10 +597,7 @@ local function CreateWindow()
   S.help:SetScript("OnClick", function() UI.Tour() end)
   S.help:SetPoint("RIGHT", S.frame, "TOPRIGHT", -16, -48)
 
-  -- Слева — все персонажи из таблицы
-  local charsTitle = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
-  charsTitle:SetPoint("LEFT", S.frame, "TOPLEFT", 18, -80)
-  Label(charsTitle, "side_title")
+  -- Слева от «Осталось» — все персонажи из таблицы
   local side = Skin.Panel(S.frame)
   side:SetPoint("TOPLEFT", 12, -94)
   side:SetPoint("BOTTOMLEFT", 12, 44)
@@ -603,7 +609,7 @@ local function CreateWindow()
   -- Справа — список, вкладки над ним (низ вкладок уходит под панель: у неё кадр выше)
   local inset = Skin.Panel(S.frame)
   inset:SetFrameLevel(S.frame:GetFrameLevel() + 5)
-  inset:SetPoint("TOPLEFT", side, "TOPRIGHT", 10, 0)
+  S.side, S.groupParent, S.fullWidth = side, inset, width   -- левый край панели — в ShowTabState
   inset:SetPoint("BOTTOMRIGHT", -12, 44)
 
   S.frame.minTabWidth = 65
@@ -622,7 +628,7 @@ local function CreateWindow()
       UI.SelectTab(self:GetID())
     end)
     if i == 1 then
-      tab:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 8, 0)
+      tab:SetPoint("BOTTOMLEFT", S.frame, "TOPLEFT", 20, -94)
     else
       tab:SetPoint("BOTTOMLEFT", tabs[i - 1], "BOTTOMRIGHT", 4, 0)
     end
@@ -641,7 +647,6 @@ local function CreateWindow()
   ShowTabState(selected)
 
   P.GroupList=CreateList
-  S.groupParent=inset
   CreateToolbar(inset)
 
   S.headRow = CreateFrame("Frame", nil, inset)

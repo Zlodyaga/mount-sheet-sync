@@ -104,20 +104,50 @@ function H.Drop(db,id,t,key,name)
   timed(db,t,"drops",1)
 end
 
-function H.Init(db)
-  cache=nil
-  if db.history then rotate(db.history) return end
-  db.history={since=time(),start=time(),weeks={},total={}}
-  rotate(db.history)
-  for _,r in ipairs(db.kills) do H.Kill(db,r) end
-  -- Old runs carry only a name. Resolve it only when unambiguous and
-  -- remember the choice on the run so later edits hit the same bucket.
+-- Old runs and drops carry only a name: whose it is, when just one character has it.
+local function named(db)
   local owners={}
   for _,c in pairs(db.chars or {}) do
     if c.guid and c.name then
       if owners[c.name]==nil then owners[c.name]=c.guid else owners[c.name]=false end
     end
   end
+  return owners
+end
+
+-- Rows counted under a bare name join the character's own row; the records remember the owner,
+-- so a later correction finds the same row.
+local function adopt(db)
+  local owners=named(db)
+  for _,list in pairs(db.runs or {}) do
+    for _,r in ipairs(list) do r.owner=r.owner or owners[r.char] or nil end
+  end
+  for _,d in pairs(type(db.drops)=="table" and db.drops or {}) do d.owner=d.owner or owners[d.char] or nil end
+  local function join(rows)
+    local alone={}
+    for key,v in pairs(rows) do
+      if key==v.name and owners[key] then alone[key]=v end
+    end
+    for key,v in pairs(alone) do
+      rows[key]=nil
+      merge(rows,{[owners[key]]=v})
+    end
+  end
+  join(db.history.total)
+  for _,rows in pairs(db.history.weeks) do join(rows) end
+end
+
+function H.Init(db)
+  cache=nil
+  if db.history then
+    rotate(db.history)
+    adopt(db)
+    return
+  end
+  db.history={since=time(),start=time(),weeks={},total={}}
+  rotate(db.history)
+  for _,r in ipairs(db.kills) do H.Kill(db,r) end
+  local owners=named(db)
   for _,list in pairs(db.runs or {}) do
     for _,r in ipairs(list) do
       r.owner=r.owner or owners[r.char] or nil
@@ -141,6 +171,7 @@ function H.Init(db)
     end
   end
   for _,d in pairs(db.drops) do
+    d.owner=d.owner or owners[d.char] or nil
     if tonumber(d.time) and d.time>0 then
       local v=bucket(db,d.time,d.owner,d.char)
       v.drops=v.drops+1

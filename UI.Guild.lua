@@ -55,7 +55,7 @@ local function invite(row,D,name)
   local fn=C_PartyInfo and C_PartyInfo.InviteUnit
   local inside=not UI.state.demo and grouped(name)
   local sent=not inside and time()-(invited[name] or 0)<10
-  D.button(row,424,3,92,inside and L.gg_ingroup or sent and L.gg_invited or L.gg_invite,fn and not inside and not sent and function()
+  D.button(row,424+D.B,3,92,inside and L.gg_ingroup or sent and L.gg_invited or L.gg_invite,fn and not inside and not sent and function()
     invited[name]=time()
     pcall(fn,name)   -- the game itself says why not: a full group, not the leader, already elsewhere
     C_Timer.After(10,function() UI.RequestRefresh() end)
@@ -69,12 +69,13 @@ local function person(row,D,name,online,class,detail,remaining)
   if color then label="|c"..color..label.."|r" end
   D.fill(row,5,11,9,9,nil,P.Skin.DOT):SetVertexColor(unpack(online and D.green or P.Skin.COLOR.control))
   if not online then D.fill(row,7,13,5,5,nil,P.Skin.DOT):SetVertexColor(unpack(P.Skin.COLOR.panel)) end
-  D.text(row,20,6,128,label)
-  D.text(row,150,6,104,detail or "")
-  D.text(row,252,6,70,remaining or (online and L.gg_online or L.gg_offline),"Small",nil,"RIGHT")
+  local half=math.floor(D.B/2)
+  D.text(row,20,6,128+half,label)
+  D.text(row,150+half,6,104+D.B-half,detail or "")
+  D.text(row,252+D.B,6,70,remaining or (online and L.gg_online or L.gg_offline),"Small",nil,"RIGHT")
   if online then
     invite(row,D,name)
-    D.button(row,328,3,92,L.gg_msg,function()
+    D.button(row,328+D.B,3,92,L.gg_msg,function()
       if ChatFrameUtil and ChatFrameUtil.SendTell then pcall(ChatFrameUtil.SendTell,name)
       elseif ChatFrame_SendTell then pcall(ChatFrame_SendTell,name) end
     end)
@@ -106,15 +107,16 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
       local mount=P.Safe(ns.Shown(item,"mount") or "")
       rows[#rows+1]=function(row)
         D.fill(row,0,3,24,24,nil,ns.MountIcon(id) or 134400)
-        D.text(row,32,6,480,boss.."  |cffc99cff"..mount.."|r","Strong",D.gold)
+        D.text(row,32,6,480+D.B,boss.."  |cffc99cff"..mount.."|r","Strong",D.gold)
         if known(id) then row:SetScript("OnClick",function() open(id) end) end
       end
       if mine and mine[id] then
         rows[#rows+1]=function(row)
-          D.text(row,20,6,128,L.gg_you)
-          D.text(row,150,6,104,mine[id]==1 and L.gg_run or L.gg_reason)
-          D.text(row,252,6,70,minutes(s.untilTime).." "..L.unit_min,"Small",nil,"RIGHT")
-          D.button(row,424,3,92,L.gg_stopone,function()
+          local half=math.floor(D.B/2)
+          D.text(row,20,6,128+half,L.gg_you)
+          D.text(row,150+half,6,104+D.B-half,mine[id]==1 and L.gg_run or L.gg_reason)
+          D.text(row,252+D.B,6,70,minutes(s.untilTime).." "..L.unit_min,"Small",nil,"RIGHT")
+          D.button(row,424+D.B,3,92,L.gg_stopone,function()
             mine[id]=nil
             G.Changed()
             UI.Refresh()
@@ -131,14 +133,14 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
       end
     end
   end
-  D.text(f,300,43,360,L.gg_who,"Title")
+  D.text(f,300,43,360+D.B,L.gg_who,"Title")
   local n=0
   for _ in pairs(mine or {}) do n=n+1 end
   local asking=not UI.state.demo and G.Asking()
-  D.text(f,300,66,n>0 and 250 or 415,asking and L.gg_asking or n>0 and string.format(L.gg_mine,n,minutes(s.untilTime)) or L.gg_how,"Small")
-  D.button(f,721,54,105,L.gr_refresh,not asking and G.Refresh or nil)
+  D.text(f,300,66,(n>0 and 250 or 415)+D.B,asking and L.gg_asking or n>0 and string.format(L.gg_mine,n,minutes(s.untilTime)) or L.gg_how,"Small")
+  D.button(f,721+D.B,54,105,L.gr_refresh,not asking and G.Refresh or nil)
   if n>0 then
-    D.button(f,555,54,160,L.gg_stopall,function()
+    D.button(f,555+D.B,54,160,L.gg_stopall,function()
       s.search=nil
       G.Changed()
       UI.Refresh()
@@ -194,14 +196,14 @@ function UI.GuildHelp(D,peers,online,classes)
   end
   local t=by[helpId] or cards[1]
   local asking=not UI.state.demo and G.Asking()
-  D.button(f,721,54,105,L.gr_refresh,not asking and G.Refresh or nil)
+  D.button(f,721+D.B,54,105,L.gr_refresh,not asking and G.Refresh or nil)
   if t then
     local m=t.item
     local diff=P.ShortDiff(m.diff)
     D.fill(f,298,43,48,48,nil,ns.MountIcon(t.id) or 134400)
-    D.text(f,356,39,355,heading(m),"Title")
-    D.text(f,356,58,355,P.Safe(ns.Shown(m,"mount") or ""),"Name",D.purple)
-    D.text(f,356,76,355,P.Safe(ns.Shown(m,m.ach and "place" or "boss") or "")..(not m.ach and diff~="" and " - "..diff or ""),"Small")
+    D.text(f,356,39,355+D.B,heading(m),"Title")
+    D.text(f,356,58,355+D.B,P.Safe(ns.Shown(m,"mount") or ""),"Name",D.purple)
+    D.text(f,356,76,355+D.B,P.Safe(ns.Shown(m,m.ach and "place" or "boss") or "")..(not m.ach and diff~="" and " - "..diff or ""),"Small")
     local rows={}
     for _,kind in ipairs({"seek","need"}) do
       local list=t[kind]
@@ -210,7 +212,7 @@ function UI.GuildHelp(D,peers,online,classes)
         return a<b
       end)
       if #list>0 then
-        rows[#rows+1]=function(row) D.text(row,0,7,510,kind=="seek" and L.gg_seek or L.gh_need,"Strong",D.gold) end
+        rows[#rows+1]=function(row) D.text(row,0,7,510+D.B,kind=="seek" and L.gg_seek or L.gh_need,"Strong",D.gold) end
       end
       for _,name in ipairs(list) do
         local p=peers[name]
@@ -220,14 +222,14 @@ function UI.GuildHelp(D,peers,online,classes)
         end
       end
     end
-    D.list(f,"people",298,122,518,282,30,rows)
+    D.list(f,"people",298,122,518+D.B,282,30,rows)
   else
     local first,rest=L.gh_empty:match("^(.-%.)%s+(.+)$")
     D.empty(f,first or L.gh_empty)
-    if rest then D.text(f,294,242,530,rest,"Small",nil,"CENTER") end
+    if rest then D.text(f,294,242,530+D.B,rest,"Small",nil,"CENTER") end
   end
-  D.text(f,298,99,518,asking and L.gg_asking or t and L.gh_how or "","Small")
-  D.fill(f,298,412,528,1)
+  D.text(f,298,99,518+D.B,asking and L.gg_asking or t and L.gh_how or "","Small")
+  D.fill(f,298,412,528+D.B,1)
   D.check(f,300,419,L.gg_3,s[3],(s[1] or s[2] or s[4] or not s[3]) and function()
     G.Save({s[1],s[2],not s[3],s[4],s[5]})
     UI.Refresh()
@@ -237,14 +239,14 @@ function UI.GuildHelp(D,peers,online,classes)
     local section=#c.seek>0 and L.gg_seek or L.gh_need
     if section~=last then
       last=section
-      left[#left+1]=function(row) D.text(row,6,15,254,section,"Strong",D.gold) end
+      left[#left+1]=function(row) D.text(row,6,15,254+D.A,section,"Strong",D.gold) end
     end
     left[#left+1]=function(row)
-      if c==t then D.fill(row,0,0,260,41,P.Skin.COLOR.activeFill) end
+      if c==t then D.fill(row,0,0,260+D.A,41,P.Skin.COLOR.activeFill) end
       D.fill(row,6,6,30,30,nil,ns.MountIcon(c.id) or 134400)
-      D.text(row,43,3,190,heading(c.item),"Bold")
-      D.text(row,43,20,190,P.Safe(ns.Shown(c.item,"mount") or ""),"Body",D.purple)
-      D.text(row,232,11,24,#c.seek+#c.need,"Strong",c.here>0 and D.green or P.Skin.COLOR.control,"RIGHT")
+      D.text(row,43,3,190+D.A,heading(c.item),"Bold")
+      D.text(row,43,20,190+D.A,P.Safe(ns.Shown(c.item,"mount") or ""),"Body",D.purple)
+      D.text(row,232+D.A,11,24,#c.seek+#c.need,"Strong",c.here>0 and D.green or P.Skin.COLOR.control,"RIGHT")
       row:SetScript("OnClick",function() helpId=c.id UI.Refresh() end)
     end
   end
@@ -279,7 +281,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
         UI.Refresh()
       end,"chip",reason==i)
     end
-    D.button(f,666,54,160,mine and L.gg_cancel or L.gg_find,(mine or n<10) and function()
+    D.button(f,666+D.B,54,160,mine and L.gg_cancel or L.gg_find,(mine or n<10) and function()
       s.search=s.search or {}
       if mine then s.search[id]=nil else s.search[id],s.untilTime=reason,time()+7200 end
       if not next(s.search) then s.search=nil end
@@ -287,7 +289,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
       UI.Refresh()
     end or nil,mine and "secondary" or "main")
     if n>0 then
-      D.text(f,640,104,186,string.format(L.gg_count,n),"Small",nil,"RIGHT")
+      D.text(f,640+D.B,104,186,string.format(L.gg_count,n),"Small",nil,"RIGHT")
     end
   end
   local rows,drops,names={},{},{}
@@ -301,7 +303,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     for _,name in ipairs(names) do
       if peers[name].help then
         if first then
-          rows[#rows+1]=function(row) D.text(row,0,7,510,L.gg_help,"Strong",D.gold) end
+          rows[#rows+1]=function(row) D.text(row,0,7,510+D.B,L.gg_help,"Strong",D.gold) end
           first=false
         end
         rows[#rows+1]=function(row) person(row,D,name,online[name],classes[name]) end
@@ -315,7 +317,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
         local seeking=id and p.search and p.search[id]
         if i==1 and seeking or i==2 and id and p.goals[id] and not seeking or i==3 and p.help then
           if first then
-            rows[#rows+1]=function(row) D.text(row,0,7,510,L[key],"Strong",D.gold) end
+            rows[#rows+1]=function(row) D.text(row,0,7,510+D.B,L[key],"Strong",D.gold) end
             first=false
           end
           local detail=i==1 and (seeking==1 and L.gg_run or L.gg_reason)
@@ -331,16 +333,16 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
       drops[#drops+1]=function(row)
         D.text(row,0,5,82,L.gg_drop..":","Strong",D.gold)
         D.text(row,83,5,111,short(name))
-        D.text(row,197,5,214,P.Safe(label),"Name",D.purple)
-        D.text(row,413,5,103,date("!%d.%m",d.day*86400)..(d.n and "  #"..d.n or ""),"Small",nil,"RIGHT")
+        D.text(row,197,5,214+D.B,P.Safe(label),"Name",D.purple)
+        D.text(row,413+D.B,5,103,date("!%d.%m",d.day*86400)..(d.n and "  #"..d.n or ""),"Small",nil,"RIGHT")
       end
     end
   end
-  if #rows>0 then D.list(f,"people",298,top,518,(#drops>0 and 405 or 440)-top,30,rows)
+  if #rows>0 then D.list(f,"people",298,top,518+D.B,(#drops>0 and 405 or 440)-top,30,rows)
   else D.empty(f,whole and L.gg_nobody or L.gg_empty,math.max(218,top+16)) end
   if #drops>0 then
-    D.fill(f,298,412,528,1)
-    D.list(f,"drops",298,418,518,29,28,drops)
+    D.fill(f,298,412,528+D.B,1)
+    D.list(f,"drops",298,418,518+D.B,29,28,drops)
   end
   return true
 end
