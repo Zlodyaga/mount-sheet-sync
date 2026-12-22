@@ -273,14 +273,20 @@ local function finder()
   return true
 end
 local activeAction,updated,searching,quiet,asked
+-- What the game has refused: remembered until a new build of the game or a new version of the addon.
+local function build() return tostring((select(2,GetBuildInfo()))).."/"..tostring(ns.VERSION) end
+local function refused(k) return (ns.GetDB().groupBlocked or {})[k]==build() end
+local function hotkey() return GetBindingKey and GetBindingKey("TOGGLEGROUPFINDER") or "I" end
+local function closeFinder()
+  if PVEFrame and PVEFrame:IsShown() and not (InCombatLockdown and InCombatLockdown()) then pcall(HideUIPanel,PVEFrame) end
+end
 local whole=true   -- the common list instead of one card: all searches of the guild, all raids of the finder
 local counts,sentAt={},0
 -- One of our searches is over (or never left): the next answers are not ours.
 local function settled() searching=searching and searching>1 and searching-1 or nil end
 local function unsent() query=nil settled() end
 local function action(key,fn,...)
-  local _,build=GetBuildInfo()
-  if (ns.GetDB().groupBlocked or {})[key]==build then
+  if refused(key) then
     blocked=true
     if key=="Search" then unsent() end
     if not quiet then finder() end
@@ -303,7 +309,7 @@ local function search(t,auto)
   -- Clicking through the cards: one request at a time and not more often than every 3 seconds, or the game refuses.
   local since=time()-sentAt
   if auto and (query==t.key and updated and time()-updated<60 or since<3 or searching and since<10 or PVEFrame and PVEFrame:IsShown()
-     or (ns.GetDB().groupBlocked or {}).Search==select(2,GetBuildInfo())) then return end
+     or refused("Search")) then return end
   results,query,updated,wait={},t.key,nil,nil
   searching=math.min((searching or 0)+1,3)
   asked,quiet,sentAt=t,auto,time()
@@ -315,15 +321,20 @@ local function event(_,e,name,what)
   if e:find("^ADDON_") then
     if public(name)~=addon then return end
     local key=activeAction
+    -- The player's own "Start Group" in a window we have opened: it has to be opened by the player.
+    if not key and type(public(what))=="string" and what:match("SetEntryTitle") then
+      closeFinder()
+      return ns.Print(string.format(L.gr_reopen,hotkey()))
+    end
     if not key and type(public(what))=="string" then
       key=what:match("ApplyToGroup") or what:match("CreateListing") or what:match("Search")
-      if what:match("SetEntryTitle") or what:match("ClearCreationTextFields") then key="CreateListing" end
+      if what:match("ClearCreationTextFields") then key="CreateListing" end
     end
     if key then
       if not activeAction then finder() end
       local db=ns.GetDB()
       db.groupBlocked=db.groupBlocked or {}
-      db.groupBlocked[key]=select(2,GetBuildInfo())
+      db.groupBlocked[key]=build()
       blocked=true
       UI.RequestRefresh()
     end
@@ -617,7 +628,7 @@ end
 local function byName(t)
   if not finder() then return end
   local frame=LFGListFrame
-  if (ns.GetDB().groupBlocked or {}).Search~=select(2,GetBuildInfo()) then
+  if not refused("Search") then
     activeAction="Search"
     local ok,why=pcall(function()
       LFGListCategorySelection_SelectCategory(frame.CategorySelection,CUSTOM.cat,0)
@@ -629,17 +640,59 @@ local function byName(t)
   local own,other=words(t.m)
   titleWindow(own,string.format(L.gr_pasteword,customName()),other)
 end
+-- Where the game writes the title itself (no authenticator, mythic+), its form does it with SetEntryTitle, a call closed to
+-- addons. Even the window opened by an addon spoils the player's own click there, so nothing of it may be touched.
+local function byGame(e,info)
+  if public(info.isMythicPlusActivity) then return true end
+  local got,locked=pcall(IsActivityLockedForCustomText or function() end,e.cat,e.id)
+  return got and public(locked) and true or false
+end
+-- What to press in the game's window, in its own words.
+local function steps(e,info)
+  closeFinder()
+  if S.groupTitle then S.groupTitle:Hide() end
+  local f=S.groupSteps
+  if not f then
+    f=skin.Window("MountSheetSyncGroupSteps",460,190,"DIALOG")
+    f.titleText:SetText(L.gr_create)
+    f.text=f:CreateFontString(nil,"OVERLAY","MSSFontName")
+    f.text:SetPoint("TOPLEFT",18,-42)
+    f.text:SetWidth(424)
+    f.text:SetJustifyH("LEFT")
+    f.text:SetSpacing(4)
+    f:SetPoint("CENTER",S.frame,"CENTER")
+    S.groupSteps=f
+  end
+  local got,cat=pcall(C_LFGList.GetLfgCategoryInfo,e.cat)
+  cat=got and public(cat) or {}
+  local section=public(cat.name) or ""
+  local filter=(Enum or {}).LFGListFilter or {}
+  if public(cat.separateRecommended) and LFGListUtil_GetDecoratedCategoryName and bit then
+    local own=bit.band(public(info.filters) or 0,(filter.Recommended or 0)+(filter.NotRecommended or 0))
+    local ok,name=pcall(LFGListUtil_GetDecoratedCategoryName,section,own,false)
+    section=ok and public(name) or section
+  end
+  local out={L.gr_steps,"",string.format("1. "..L.gr_step_open,hotkey(),LFGLIST_NAME or "Premade Groups"),
+    string.format("2. "..L.gr_step_section,section,START_A_GROUP or "Start Group")}
+  if not public(cat.autoChooseActivity) then out[#out+1]=string.format("3. "..L.gr_step_pick,e.name or "-") end
+  out[#out+1]=(#out-1)..". "..L.gr_step_play
+  f.text:SetText(table.concat(out,"\n"))
+  f:SetHeight(math.max(150,(f.text:GetStringHeight() or 0)+62))
+  f:Show()
+  return "steps"
+end
 -- The game's own form with the right section chosen; the player pastes the title and presses its button.
 local function create(t)
   if IsInGroup and IsInGroup() and UnitIsGroupLeader and not UnitIsGroupLeader("player") then
     return ns.Print(L.gr_leaderonly)
   end
-  if not finder() then return end
+  if S.groupSteps then S.groupSteps:Hide() end
   local _,ids,by=ns.Activities(t)
   local e=ids and by[ids[#ids]]
   local info=e and public(C_LFGList.GetActivityInfoTable(e.id))
-  if not info or C_LFGList.HasActiveEntryInfo and public(C_LFGList.HasActiveEntryInfo())
-     or (ns.GetDB().groupBlocked or {}).CreateListing==select(2,GetBuildInfo()) then return end
+  if not info or C_LFGList.HasActiveEntryInfo and public(C_LFGList.HasActiveEntryInfo()) then finder() return end
+  if byGame(e,info) or refused("CreateListing") then return steps(e,info) end
+  if not finder() then return end
   local frame=LFGListFrame
   activeAction="CreateListing"
   local ok,why=pcall(function()
@@ -648,13 +701,11 @@ local function create(t)
   end)
   S.finderError=not ok and why or nil
   activeAction=nil
-  if not ok or (ns.GetDB().groupBlocked or {}).CreateListing==select(2,GetBuildInfo()) then
+  if not ok or refused("CreateListing") then
     pcall(function() LFGListFrame_SetActivePanel(frame,frame.CategorySelection) end)
-    return
+    return steps(e,info)
   end
-  -- Without an authenticator the game fills the title itself and takes no text.
-  local got,locked=pcall(IsActivityLockedForCustomText or function() end,e.cat,e.id)
-  if not (got and public(locked)) then titleWindow(listingTitle(t),L.gr_paste) end
+  titleWindow(listingTitle(t),L.gr_paste)
 end
 
 -- No groups on the right: what to do next, and what the achievement still asks for.
@@ -911,7 +962,7 @@ function UI.Group(sel,chars)
 end
 
 -- For /mss test (SelfTest.lua): the same functions the buttons call.
-UI.GroupProbe={create=create,byName=byName,state=function() return guild,whole end,show=function(on,every) guild,whole=on,every end}
+UI.GroupProbe={refused=refused,create=create,byName=byName,state=function() return guild,whole end,show=function(on,every) guild,whole=on,every end}
 
 -- The tour's example: the same drawing with its own search and card; the real ones come back untouched.
 local draw=UI.Group

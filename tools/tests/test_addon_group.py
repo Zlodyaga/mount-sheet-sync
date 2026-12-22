@@ -171,7 +171,7 @@ a.Search=function()
 end
 click(l.gr_refresh)
 click(l.gr_refresh)
-assert(searches==1 and MSS_NS.GetDB().groupBlocked.Search=="65001")
+assert(searches==1 and MSS_NS.GetDB().groupBlocked.Search=="65001/"..MSS_NS.VERSION)
 """)
 check("answers to an application", (env.g.answers["declined"], env.g.answers["invited"], env.g.answers["applied"], env.g.answers["none"]) ==
       ("Declined!", "Invited!", env.ns.UI.private.L.gr_sent, env.ns.UI.private.L.gr_join), [str(x) for x in env.g.answers.items()])
@@ -288,17 +288,23 @@ ns.UI.state.groupTitle:Hide()
 IsActivityLockedForCustomText=function() return true end
 made={}
 press(l.gr_create)
-lockedOk=made.id==334 and not ns.UI.state.groupTitle:IsShown()
+lockedOk=made.id==nil and not ns.UI.state.groupTitle:IsShown() and ns.UI.state.groupSteps:IsShown()
 -- the game forbids the form: remembered for this build, next time only its window
 IsActivityLockedForCustomText=nil
-LFGListEntryCreation_Select=function() ns.UI.state.group:GetScript("OnEvent")(nil,"ADDON_ACTION_FORBIDDEN","MountSheetSync","SetEntryTitle()") end
+LFGListEntryCreation_Select=function() ns.UI.state.group:GetScript("OnEvent")(nil,"ADDON_ACTION_FORBIDDEN","MountSheetSync","ClearCreationTextFields()") end
 LFGListFrame_SetActivePanel=function(f,p) back=p==f.CategorySelection end
 press(l.gr_create)
 local _,build=GetBuildInfo()
-forbidden=back and ns.GetDB().groupBlocked.CreateListing==build and not ns.UI.state.groupTitle:IsShown()
+forbidden=back and ns.GetDB().groupBlocked.CreateListing==build.."/"..ns.VERSION and ns.UI.state.groupSteps:IsShown() and not ns.UI.state.groupTitle:IsShown()
 made={}
 press(l.gr_create)
-later=made.cat==nil
+later=made.cat==nil and ns.UI.state.groupSteps:IsShown()
+-- a refusal remembered by an older version of the addon does not count
+ns.GetDB().groupBlocked.CreateListing=build
+made={}
+press(l.gr_create)
+retried=made.cat==3
+ns.UI.state.groupSteps:Hide()
 """)
 lua.execute("""
 local ns,ui=MSS_NS,MSS_NS.UI

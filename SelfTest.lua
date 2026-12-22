@@ -70,14 +70,16 @@ local function finder()
   if IsInGroup and IsInGroup() or C_LFGList.HasActiveEntryInfo and public(C_LFGList.HasActiveEntryInfo()) then
     return add("--","form","skipped: in a group or a group is listed already")
   end
-  local build=select(2,GetBuildInfo())
-  local was=ns.GetDB().groupBlocked or {}
+  local was={CreateListing=UI.GroupProbe.refused("CreateListing"),Search=UI.GroupProbe.refused("Search")}
   local function form(name,t)
     if not t then return add("--",name,"nothing to try it on") end
-    if was.CreateListing==build then return add("!!",name,"the game refused it earlier in this build") end
+    if was.CreateListing then return add("!!",name,"the game refused it earlier in this build") end
     local n=#run.blocked
     S.finderError=nil
-    UI.GroupProbe.create(t)
+    if UI.GroupProbe.create(t)=="steps" then
+      S.groupSteps:Hide()
+      return add(#run.blocked==n and "OK" or "!!",name,"%s: the game writes the title itself, our steps are shown instead",tostring(t.m.boss))
+    end
     local f=LFGListFrame.EntryCreation
     local _,ids=ns.Activities(t)
     local want=ids and ids[#ids]
@@ -91,7 +93,7 @@ local function finder()
   form("form",any~=rare and any or nil)
   form("form for a rare",rare)
   if not rare then add("--","search by title","no rare to try it on")
-  elseif was.Search==build then add("!!","search by title","the game refused it earlier in this build")
+  elseif was.Search then add("!!","search by title","the game refused it earlier in this build")
   else
     run.asked=true
     S.finderError=nil

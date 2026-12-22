@@ -29,6 +29,7 @@ The addon and the Windows program are released separately; the program's changes
 - Less memory used after an evening of looting ordinary creatures.
 - Fixed "Group > Guild": a guildmate who logged in later or had just joined did not see your search, nor you theirs, until /reload.
 - "Group > Guild > Who is looking": a "Refresh" button asks everybody for their searches again.
+- "Create group" did nothing for players without an authenticator: the game forbids addons to fill in the form for them. Now the addon shows what to press.
 
 ## 3.1.0
 - Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.

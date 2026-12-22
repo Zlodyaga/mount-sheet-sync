@@ -24,6 +24,8 @@ ACTIVITIES = {
   [500] = { cat = 2, name = "Some dungeon", map = 5, diff = 23, max = 5, filters = 6, group = 60 },
 }
 SEARCHES, LISTED, AUTHENTICATED = {}, {}, true
+LFGLIST_NAME, LFG_LIST_LEGACY, LFG_LIST_CATEGORY_FORMAT = "Premade Groups", "Legacy", "%s - %s%s%s"
+for i = 0, 12 do _G["EXPANSION_NAME" .. i] = "Expansion " .. i end
 C_LFGList = {
   GetAvailableCategories = function() return { 2, 3, 6 } end,
   GetLfgCategoryInfo = function(id)
@@ -70,6 +72,11 @@ C_LFGList = {
   IsPlayerValidForEndgameFieldEdits = function() return true end,
   IsCensoredActiveEntryUnresolved = function() return false end,
   CreateListing = function(data) LISTED[#LISTED + 1] = data return true end,
+  -- Closed to addons (HasRestrictions): works only in a click of the player's own, in a window an addon has not opened.
+  SetEntryTitle = function(id)
+    if PLAYER and not TOUCHED then TITLED = id
+    else BLOCKED = (BLOCKED or 0) + 1 Fire("ADDON_ACTION_BLOCKED", "MountSheetSync", "UNKNOWN()SetEntryTitle()") end
+  end,
 }
 setmetatable(C_LFGList, { __index = function() return function() end end })
 

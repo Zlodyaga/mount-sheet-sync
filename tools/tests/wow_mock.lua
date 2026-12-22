@@ -128,6 +128,7 @@ function Region:GetText() return self._text end
 function Region:SetJustifyH(v) self._justify = v end
 function Region:SetJustifyV(v) self._justifyV = v end
 function Region:SetWordWrap(v) self._wrap = v end
+function Region:SetSpacing(v) assert(self._type == "FontString", "SetSpacing: text only") self._spacing = v end
 -- frames
 function Region:SetScript(k, fn) self._scripts[k] = fn end
 function Region:GetScript(k) return self._scripts[k] end

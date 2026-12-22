@@ -75,9 +75,36 @@ L.execute("HideUIPanel(PVEFrame) LISTED = {} card(ui.private.Safe(ns.Shown(rare,
 created = z("press(l.gr_create)")
 check("a rare: the form opens in the game's «Custom»", created and z("EC:IsVisible() and EC.selectedCategory==6 and EC.selectedActivity==16"),
       (created, z("EC.selectedCategory"), z("EC.selectedActivity")))
-L.execute("AUTHENTICATED = false HideUIPanel(PVEFrame) press(l.gr_create)")
-check("without an authenticator the game takes no title: no window with one", z("EC:IsVisible() and not S.groupTitle:IsShown()"))
-L.execute("AUTHENTICATED = true HideUIPanel(PVEFrame)")
+
+# Without an authenticator the form writes the title itself, with a call that is closed to addons.
+L.execute("""
+local base = LFGListFrame_SetBaseFilters
+function LFGListFrame_SetBaseFilters(...) TOUCHED = not PLAYER return base(...) end
+function byhand(name)   -- the player opens the window with the key and lists the group in the usual way
+  PLAYER = true
+  PVEFrame_ShowFrame("GroupFinderFrame", LFGListPVEStub)
+  local cs = LFGListFrame.CategorySelection
+  LFGListCategorySelection_SelectCategory(cs, 3, 2)
+  cs.StartGroupButton._scripts.OnClick(cs.StartGroupButton)
+  PLAYER = nil
+end
+AUTHENTICATED, BLOCKED, TITLED = false, 0, nil
+HideUIPanel(PVEFrame) card('Dragons') press(l.gr_create)
+steps = S.groupSteps and S.groupSteps:IsShown() and S.groupSteps.text:GetText() or ""
+""")
+check("no authenticator: nothing forbidden is called, the game's window stays closed", z("BLOCKED") == 0 and not z("PVEFrame:IsShown()"), z("BLOCKED"))
+steps = z("steps")
+check("...the steps are shown: the section, the game's button, the raid", all(x in steps for x in ("«Premade Groups»", "«Raids - Legacy»", "START_A_GROUP", "Dragon Soul (Heroic)")), steps)
+L.execute("byhand()")
+check("...and by hand it works", z("BLOCKED") == 0 and z("EC:IsVisible()") and z("TITLED") is not None, (z("BLOCKED"), z("TITLED")))
+L.execute("press(l.gr_create)")
+check("...pressed again with the window open: closed, so that the player opens it clean", z("BLOCKED") == 0 and not z("PVEFrame:IsShown()") and z("S.groupSteps:IsShown()"))
+L.execute("TITLED = nil card(ui.private.Safe(ns.Shown(rare,'boss'))) press(l.gr_byname) PLAYER, EC.selectedCategory = true local cs = LFGListFrame.CategorySelection "
+          "LFGListFrame_SetActivePanel(LFGListFrame, cs) LFGListCategorySelection_SelectCategory(cs, 3, 2) cs.StartGroupButton._scripts.OnClick(cs.StartGroupButton) PLAYER = nil")
+check("a group by hand in a window the addon has opened: said how to do it", z("BLOCKED") == 1 and not z("PVEFrame:IsShown()") and "аддон" in env.chat().split(chr(10))[-1], (z("BLOCKED"), env.chat()[-200:]))
+L.execute("AUTHENTICATED = true S.groupSteps:Hide() HideUIPanel(PVEFrame) card('Dragons') press(l.gr_create)")
+check("with an authenticator the form opens as before, whatever was blocked earlier", z("EC:IsVisible() and EC.selectedActivity==334 and S.groupTitle:IsShown()"))
+L.execute("HideUIPanel(PVEFrame) card(ui.private.Safe(ns.Shown(rare,'boss')))")
 
 # ---------------------------------------------------------------- «Найти по названию»
 L.execute("SEARCHES = {} found = press(l.gr_byname)")
