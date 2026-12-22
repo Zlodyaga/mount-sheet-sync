@@ -774,6 +774,7 @@ local function CreateWindow()
     UI.StartPlan()
     UI.Refresh()
     UI.Weekly(true)
+    UI.Welcome()
   end)
   local elapsedTotal = 0
   S.frame:SetScript("OnUpdate", function(_, elapsed)

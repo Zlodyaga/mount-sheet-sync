@@ -1261,7 +1261,7 @@ end
 ---------------------------------------------------------------------------
 local function Init()
   if type(MountSheetSyncDB) ~= "table" then
-    MountSheetSyncDB = {}
+    MountSheetSyncDB = { newcomer = true }   -- первая установка: окно один раз покажет, с чего начать (UI.Welcome)
   end
   db = MountSheetSyncDB
   db.addonVersion = VERSION   -- программа читает: не нужна ли ей версия аддона новее

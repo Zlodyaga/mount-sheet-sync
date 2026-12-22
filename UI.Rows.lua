@@ -185,6 +185,7 @@ local function ClickRow(button, mouse)
   if elem.plan or IsControlKeyDown() then
     if elem.route then
       ShowRoute(elem)
+      if elem.plan and not elem.closed then UI.PlanGo() end   -- поехали: время вечера пошло
     end
   elseif elem.achievement and OverColumn(button, "boss") then
     ShowAchievement(elem.achievement)

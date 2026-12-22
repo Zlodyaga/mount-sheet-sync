@@ -103,9 +103,9 @@ check("initial query", B.sent[1]=="1:Q::0:0:0:0:")
 day = int(A.MOCK.now//86400)
 for i,expected in enumerate(["117:0:0:0:0:",":117:7199:1:0:",":0:0:0:1:",
                              ":0:0:0:0:117."+str(day),":0:0:0:0:117."+str(day)+".42"],1):
-    x("G.Save({[%d]=true,[4]=%s}) s=G.Current() s.goals[117]=true s.search=117 s.untilTime=time()+7200 s.reason=1 G.Changed() tick()"%(i,str(i>=4).lower()))
+    x("G.Save({[%d]=true,[4]=%s}) s=G.Current() s.goals[117]=true s.search,s.ends=117,nil s.untilTime=time()+7200 s.reason=1 G.Changed() tick()"%(i,str(i>=4).lower()))
     check("single option "+str(i),A.sent[i]=="1:"+("Q" if i==1 else "S")+":"+expected,A.sent[i])
-x("G.Save({true,true,true,true,true}) s.goals[117]=true s.search=117 s.untilTime=time()+7200 G.Changed() G.Changed() tick()")
+x("G.Save({true,true,true,true,true}) s.goals[117]=true s.search,s.ends=117,nil s.untilTime=time()+7200 G.Changed() G.Changed() tick()")
 msg=A.sent[6]
 check("alpha 2 state becomes a list",a.L.execute("local s=G.Current().search return s[117]==1"))
 check("merged, no extra fields",len(A.sent)==6 and msg=="1:S:117:117:7199:1:1:117."+str(day)+".42",msg)
@@ -162,6 +162,22 @@ check("two searches in one message",packet in ("1:S::117,118:7199:1,2:0:","1:S::
 two.L.execute("G.Save({true,true}) tick()")
 two.g.receive(packet)
 check("…read with their reasons",two.L.execute("local p=G.Current().peers['A-R'] return p.search[117]==1 and p.search[118]==2"))
+# each search has its own two hours: a second one does not renew the first, and the guild hears when the first ends
+three=client("C")
+three.L.execute("""
+G.Save({false,true}) tick()
+G.Find(117,1) tick()
+tick(3600) G.Find(118,2) tick()
+""")
+s3=lambda code: three.L.eval(code)
+check("a second search leaves the first one its time", s3("G.Ends(G.Current(),118)-G.Ends(G.Current(),117)")>=3600)
+three.L.execute("before=#sent tick(3601) tick(2)")
+check("the first ends in its own hour, the second goes on", s3("not G.Current().search[117] and G.Current().search[118]==2"))
+check("...and the guild is told by a message with the second alone", s3("#sent")>s3("before") and s3("sent[#sent]").startswith("1:S::118:"), s3("sent[#sent]"))
+three.L.execute("tick() tick(3600) G.People() n=#sent tick(2) tick(2)")
+check("the last one too, even if the open page noticed it first", s3("not G.Current().search and sent[#sent]")=="1:S::0:0:0:0:", s3("sent[#sent]"))
+three.L.execute("local s=G.Current() s.search,s.ends,s.untilTime={[117]=1},nil,time()+600")
+check("a search kept from alpha 7 lives by its old common time", s3("G.Ends(G.Current(),117)-time()")==600)
 two.L.execute("""
 local ui=MSS_NS.UI
 local goals={}

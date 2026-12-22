@@ -224,7 +224,7 @@ local function short(secs)
 end
 
 -- One row is one stop: where to go, whom to kill, how long it takes with the road, the chance.
-local function view(r, items, road, tick, skipped)
+local function view(r, items, road, tick, skipped, budget)
   local cols = P.PlanColumns({
     {key="num",w=30}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss"},
     {key="mount",flex=1.1,label="col_mount"}, {key="min",w=62,label="col_min"}, {key="chance",w=70,label="col_drop_chance"},
@@ -262,7 +262,7 @@ local function view(r, items, road, tick, skipped)
         if not cost or secs < cost then best,cost = t,secs end
       end
     end
-    if best then head = string.format(L.plan_empty,minutes,(placeOf(best)),math.ceil(cost/60))
+    if best then head = string.format(L.plan_empty,math.floor((budget or minutes*60)/60),(placeOf(best)),math.ceil(cost/60))
     else head = everyone and L.plan_none or L.plan_other end
   end
   table.insert(list,1,P.Line(head))
@@ -310,14 +310,35 @@ P.PlanView = view   -- for the example of the tour
 local function stamp()
   local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
   local last = kills[#kills]
-  return #kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
+  local at = finish()
+  return tostring(at and at <= time()).."|"..#kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
 end
 
 function UI.PlanCheck()
   if S.planView and S.planStamp ~= stamp() then UI.StartPlan() end
 end
 
+-- The evening's clock: from "Start" (or the first click for directions) the plan fits into what is left, also after a kill
+-- and on another character (the saved settings are common to the account). Half an hour after the end it is forgotten.
+local FORGET = 1800
+local clock = {}
+local function finish()
+  local plan = ns.GetDB().plan
+  local at = type(plan) == "table" and minutes > 0 and tonumber(plan.finish) or nil
+  if at and time() >= at+FORGET then plan.finish = nil return end
+  return at
+end
+local function save(at)
+  ns.GetDB().plan = {min=minutes, all=everyone or nil, finish=minutes > 0 and at or nil}
+  if clock.update then clock.update() end
+end
+function UI.PlanGo()
+  if S.demo or minutes == 0 or finish() then return end
+  save(time()+minutes*60)
+end
+
 function UI.StartPlan()
+  if clock.update then clock.update() end
   generation = generation+1
   S.planView, S.planStamp = nil, stamp()
   if P.TAB_KEYS[S.frame.selectedTab] ~= "plan" then return end
@@ -326,10 +347,15 @@ function UI.StartPlan()
     n = n+1
     if n%60 == 0 then coroutine.yield() end
   end
+  local at = finish()
+  local budget = at and at-time() or minutes > 0 and minutes*60 or nil
   local job = coroutine.create(function()
+    if at and budget < 60 then
+      return {plan=true, list={P.Line("|cffffd200"..string.format(L.plan_over,date("%H:%M",at)).."|r")}}
+    end
     local items, skipped = targets(ns.GetAllRemaining(),tick)
     local road = matrix()
-    return view(ns.Plan(items,road,minutes > 0 and minutes*60 or nil,tick),items,road,tick,skipped)
+    return view(ns.Plan(items,road,budget,tick),items,road,tick,skipped,budget)
   end)
   local function step()
     if token ~= generation or not S.frame:IsShown() then return end
@@ -363,12 +389,38 @@ function UI.PlanButtons()
     update()
     updates[#updates+1],P.relabel[#P.relabel+1] = update,update
     b:SetScript("OnClick",function()
-      if type(v)=="number" then minutes=v else everyone=v=="plan_all" end
-      ns.GetDB().plan = {min=minutes, all=everyone or nil}
+      -- A new time while the clock runs counts from now; without the clock (or after its end) it waits for the start.
+      local at = finish()
+      if type(v)=="number" then
+        minutes=v
+        at = at and at > time() and time()+v*60 or nil
+      else everyone=v=="plan_all" end
+      save(at)
       for _,fn in ipairs(updates) do fn() end
       S.listBox:ScrollToBegin()
       UI.StartPlan()
       UI.Refresh()
     end)
   end
+  local go = Skin.Chip(S.planBar,22)
+  go:SetPoint("RIGHT",-4,0)
+  local label = S.planBar:CreateFontString(nil,"OVERLAY","MSSFontGold")
+  label:SetPoint("RIGHT",go,"LEFT",-8,0)
+  S.planGo, S.planUntil = go, label
+  function clock.update()
+    local at = finish()
+    go:SetShown(minutes > 0)
+    go:SetText(at and L.plan_stop or L.plan_start)
+    go:SetWidth(go.label:GetStringWidth()+20)
+    Skin.ChipState(go,at ~= nil)
+    label:SetText(at and string.format(L.plan_until,date("%H:%M",at)) or "")
+  end
+  clock.update()
+  P.relabel[#P.relabel+1] = clock.update
+  P.AttachTooltip(go,"plan_clock","tip_plan_clock")
+  go:SetScript("OnClick",function()
+    if finish() then save(nil) else UI.PlanGo() end
+    UI.StartPlan()
+    UI.Refresh()
+  end)
 end

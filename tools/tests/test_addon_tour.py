@@ -36,7 +36,7 @@ function open(view)
   for i=1,60 do RunTimers() end
 end
 """)
-VIEWS = {"left": 8, "all": 6, "ach": 2, "attempts": 7, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 6, "guild": 7, "help": 4}
+VIEWS = {"left": 8, "all": 6, "ach": 2, "attempts": 7, "log": 3, "drops": 3, "history": 3, "plan": 5, "group": 6, "guild": 7, "help": 4}
 first = {}
 for view, count in VIEWS.items():
     L.execute("open('%s') before=text(ns.GetDB()) S.help:GetScript('OnClick')(S.help) RunTimers()" % view)
@@ -198,4 +198,14 @@ ticked=box():GetChecked()
 ui.Tour() ui.TourStop()
 """)
 check("half-filled guild consent survives the guide", L.eval("box():GetChecked()==ticked and ticked~=nil"), L.eval("tostring(ticked)"))
+# the very first opening after the installation
+check("an existing player sees no welcome", L.eval("S.welcome==nil and ns.GetDB().newcomer==nil"))
+new = start(with_sheet=False, before="MountSheetSyncDB=nil")
+N = new.L
+N.execute("ui=MSS_NS.UI S=ui.state ui.Toggle() RunTimers()")
+check("a new player: what this is and where to begin", N.eval("S.welcome:IsShown() and MSS_NS.GetDB().newcomer") is True)
+N.execute("S.welcome.show:GetScript('OnClick')(S.welcome.show) RunTimers()")
+check("...from there into the guide", N.eval("S.demo~=nil and not S.welcome:IsShown()"))
+N.execute("ui.TourStop() ui.Toggle() ui.Toggle() RunTimers()")
+check("...and never again", N.eval("not S.welcome:IsShown() and MSS_NS.GetDB().newcomer==nil"))
 env.finish()

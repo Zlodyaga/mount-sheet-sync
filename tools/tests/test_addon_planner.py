@@ -186,6 +186,43 @@ for code in ["deDE","enUS","esES","frFR","ptBR","ruRU"]:
     width = 28+sum(t.GetWidth(t) for t in ns.UI.private.tabs.values())
     check(code+" tabs fit",width<=838,width)
 
+# The evening's clock: the plan fits into what is left and does not start the time anew.
+L.execute("""
+S,ns=MSS_NS.UI.state,MSS_NS
+function spin() for i=1,10 do RunTimers() end end
+function budget()   -- what the planner is given
+  local real,got=ns.Plan
+  ns.Plan=function(a,b,limit,t) got=limit return real(a,b,limit,t) end
+  ns.UI.StartPlan() spin()
+  ns.Plan=real
+  return got
+end
+function press(b) b:GetScript("OnClick")(b) spin() end
+openPlan()
+""")
+check("without the clock: the whole 30 minutes, nothing is counted", L.eval("budget()")==1800 and L.eval("ns.GetDB().plan.finish") is None
+      and L.eval("S.planGo:GetText()")=="Начать" and L.eval("S.planUntil:GetText()")=="")
+L.execute("press(S.planGo) Advance(1200)")
+check("started: twenty minutes later ten are left", L.eval("budget()")==600 and L.eval("S.planGo:GetText()")=="Остановить", L.eval("budget()"))
+check("...the end is on the screen", L.eval("S.planUntil:GetText()")==L.eval('"До "..date("%H:%M",ns.GetDB().plan.finish)'))
+L.execute("press(S.planChips[7]) press(S.planChips[6])")
+check("another choice of characters does not renew the time", L.eval("budget()")==600)
+L.execute("press(S.planChips[3])")
+check("another time while it runs counts from now", L.eval("budget()")==3600)
+L.execute("Advance(3601) old=S.planView ns.UI.PlanCheck() spin()")
+check("the open window notices the end by itself", L.eval("S.planView~=old"))
+L.execute("calls=budget()")
+check("time is up: said so, nothing is planned", L.eval("calls") is None and L.eval("#S.planView.list")==1 and "Время вышло" in L.eval("S.planView.list[1].text"))
+L.execute("Advance(1800)")
+check("half an hour later the evening is forgotten", L.eval("budget()")==3600 and L.eval("ns.GetDB().plan.finish") is None)
+L.execute("ns.UI.PlanGo() first=ns.GetDB().plan.finish Advance(60) ns.UI.PlanGo()")
+check("directions from a row start it once", L.eval("first") is not None and L.eval("ns.GetDB().plan.finish==first"))
+L.execute("press(S.planGo)")
+check("stopped", L.eval("ns.GetDB().plan.finish") is None and L.eval("budget()")==3600)
+L.execute("press(S.planChips[5]) ns.UI.PlanGo()")
+check("no limit: no clock, no button", L.eval("ns.GetDB().plan.finish") is None and not L.eval("S.planGo:IsShown()"))
+L.execute("press(S.planChips[2])")
+
 local = start(with_sheet=False)
 local.ns.UI.Toggle()
 local.ns.UI.SelectTab(6)

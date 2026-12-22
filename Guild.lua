@@ -47,6 +47,18 @@ local function searches(v)
   if v.search and not next(v.search) then v.search=nil end
   return v.search
 end
+-- When my search ends: each has its own time. Up to alpha 7 one time was common to all of them.
+function G.Ends(s,id) return s.ends and s.ends[id] or s.untilTime or 0 end
+local function expire(s,now)
+  local ends,gone={},false
+  for id in pairs(s.search or {}) do
+    local at=G.Ends(s,id)
+    if at>now then ends[id]=at else s.search[id],gone=nil,true end
+  end
+  s.ends=ends
+  searches(s)
+  return gone
+end
 local function clean(s)
   local now=time()
   searches(s)
@@ -60,7 +72,7 @@ local function clean(s)
     end
     searches(s)
   end
-  if (s.untilTime or 0)<=now then s.search=nil end
+  expire(s,now)
   for name,p in pairs(s.peers) do
     if p.reset<=now then p.goals={} p.help=nil end
     searches(p)
@@ -91,12 +103,14 @@ local function packet(kind)
       if catalog(id) and #goals<10 then goals[#goals+1]=id end
     end
   end
-  local search,why={},{}
+  -- One time for all in the message, the latest: older versions read nothing else. Whatever ends sooner is taken
+  -- back by a message of its own (watch).
+  local search,why,ends={},{},0
   for id,reason in pairs(s[2] and s.search or {}) do
-    if catalog(id) and #search<10 then search[#search+1],why[#why+1]=id,reason end
+    if catalog(id) and #search<10 then search[#search+1],why[#why+1],ends=id,reason,math.max(ends,G.Ends(s,id)) end
   end
   local msg=table.concat({"1",kind,table.concat(goals,","),#search>0 and table.concat(search,",") or 0,
-    #search>0 and math.min(7200,s.untilTime-time()) or 0,#search>0 and table.concat(why,",") or 0,s[3] and 1 or 0,""},":")
+    #search>0 and math.min(7200,ends-time()) or 0,#search>0 and table.concat(why,",") or 0,s[3] and 1 or 0,""},":")
   if s[4] then
     local sep=""
     for key,d in pairs(ns.GetDB().drops or {}) do
@@ -139,14 +153,40 @@ local function queue(kind,wait)
     end
   end)
 end
+local watching
+local refresh
+-- Wakes up when the next of my searches ends and tells the guild.
+local function watch()
+  local s=G.Current()
+  local at
+  for id in pairs(s and searches(s) or {}) do at=math.min(at or math.huge,G.Ends(s,id)) end
+  if not at or watching and watching<=at and watching>time() then return end
+  watching=at
+  C_Timer.After(math.max(1,at-time()+1),function()
+    if watching~=at then return end
+    watching=nil
+    local mine=G.Current()
+    -- the open page may have dropped it before us (clean): the guild is told either way
+    if mine and time()>=at then expire(mine,time()) queue("S",1) refresh() end
+    watch()
+  end)
+end
+function G.Find(id,reason)
+  local s=G.Current()
+  if not s then return end
+  s.search,s.ends=s.search or {},s.ends or {}
+  s.search[id],s.ends[id]=reason,reason and time()+7200 or nil
+  searches(s)
+  G.Changed()
+end
 function G.Changed()
-  if G.Current() then queue("S",1) end
+  if G.Current() then queue("S",1) watch() end
 end
 local function shown()
   local ui=ns.UI
   return ui and ui.state.group and ui.state.group:IsShown() and ui.state.frame:IsShown()
 end
-local function refresh()
+function refresh()
   if shown() then ns.UI.RequestRefresh() end
 end
 -- Ask the game for a fresh guild list. It answers at most once in 10 seconds, whoever asked, and silently ignores the rest:
@@ -204,6 +244,7 @@ function G.Sync()
       request()
       queried=time()
       queue("Q",2)
+      watch()
     elseif state and not state.on and state.pendingDelete and me then
       C_ChatInfo.RegisterAddonMessagePrefix(prefix)
       queue("D",1)   -- switched off, but /reload or logout came before the message
@@ -228,7 +269,7 @@ function G.Save(options)
   for i=1,5 do state[i]=options and options[i] or false end
   state[5]=state[4] and state[5]
   -- the goals stay with the player when they are no longer shared: packet() sends them only with state[1]
-  if not state[2] then state.search=nil end
+  if not state[2] then state.search,state.ends=nil,nil end
   if state.on then
     C_ChatInfo.RegisterAddonMessagePrefix(prefix)
     frame:RegisterEvent("CHAT_MSG_ADDON")

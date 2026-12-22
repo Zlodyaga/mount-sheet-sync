@@ -11,11 +11,11 @@ MountSheetSyncDB = {
 			["level"] = 72,
 			["name"] = "Мирна",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1797962493,
+			["seen"] = 1797967529,
 			["stats"] = {
 				[5970] = 3,
 			},
-			["statsAt"] = 1797962493,
+			["statsAt"] = 1797967529,
 		},
 		["Эйра-Ревущий фьорд"] = {
 			["class"] = "Жрица",
@@ -24,12 +24,12 @@ MountSheetSyncDB = {
 			["level"] = 72,
 			["name"] = "Эйра",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1797962493,
+			["seen"] = 1797967529,
 			["stats"] = {
 				[5970] = 13,
 				[6168] = 1234,
 			},
-			["statsAt"] = 1797962493,
+			["statsAt"] = 1797967529,
 		},
 	},
 	["collection"] = {
@@ -77,26 +77,26 @@ MountSheetSyncDB = {
 			"Пепел Ал'ара", -- [2]
 			"Синий протодракон", -- [3]
 		},
-		["updated"] = 1797962493,
+		["updated"] = 1797967529,
 	},
 	["drops"] = {
 		["363"] = {
 			["char"] = "Эйра",
 			["n"] = 0,
 			["owner"] = "Player-1602-0ABCDEF1",
-			["time"] = 1797955323,
+			["time"] = 1797960359,
 		},
 	},
 	["history"] = {
 		["drops"] = 1,
-		["finish"] = 1798214400,
+		["finish"] = 1798219800,
 		["owned"] = true,
-		["since"] = 1797955293,
-		["start"] = 1797955293,
+		["since"] = 1797960329,
+		["start"] = 1797960329,
 		["total"] = {
 		},
 		["weeks"] = {
-			[1798214400] = {
+			[1798219800] = {
 				["Player-1602-0ABCDEF1"] = {
 					["drops"] = 1,
 					["kills"] = 0,
@@ -157,7 +157,7 @@ MountSheetSyncDB = {
 		},
 		["locale"] = "ruRU",
 		["tierChecked"] = true,
-		["updated"] = 1797962493,
+		["updated"] = 1797967529,
 	},
 	["kills"] = {
 		{
@@ -170,12 +170,13 @@ MountSheetSyncDB = {
 			["mount"] = "Синий протодракон",
 			["mountID"] = 363,
 			["realm"] = "Ревущий фьорд",
-			["time"] = 1797955323,
+			["time"] = 1797960359,
 		}, -- [1]
 	},
 	["minimap"] = {
 	},
 	["mode"] = "auto",
+	["newcomer"] = true,
 	["personalAccess"] = {
 		["Player-1602-0AAAAAA"] = {
 		},
@@ -343,7 +344,7 @@ MountSheetSyncDB = {
 		},
 	},
 	["week"] = {
-		["finish"] = 1798214400,
+		["finish"] = 1798219800,
 		["ids"] = {
 		},
 	},

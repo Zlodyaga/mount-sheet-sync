@@ -280,6 +280,7 @@ local STEPS={
   plan=function() return {
     box("tour_time","below",S.planChips[1],S.planChips[5]),
     box("tour_everyone","below",S.planChips[6],S.planChips[7]),
+    S.planGo:IsShown() and box("tour_clock","under",S.planGo) or false,   -- «Без лимита»: считать нечего
     box("tour_plan","in",S.listBox),
     column("tour_road","left","col_min"),
   } end,
@@ -413,8 +414,40 @@ function UI.TourStep(by)
   f:SetPoint(p[1],hole,p[2],p[3],p[4])
 end
 
+-- The very first opening after the installation: what this is and where to begin. Once.
+local hello
+function UI.Welcome()
+  local db=ns.GetDB()
+  if not db.newcomer or S.demo then return end
+  if not hello then
+    hello=Skin.Window("MountSheetSyncWelcome",430,250,"DIALOG",S.frame)
+    hello:SetFrameLevel(60)
+    hello:SetPoint("CENTER",S.frame,"CENTER",0,0)
+    hello.body=hello:CreateFontString(nil,"OVERLAY","MSSFontName")
+    hello.body:SetPoint("TOPLEFT",20,-46)
+    hello.body:SetWidth(390)
+    hello.body:SetJustifyH("LEFT")
+    hello.body:SetWordWrap(true)
+    hello.ok=Skin.Secondary(hello,110,26)
+    hello.ok:SetPoint("BOTTOMRIGHT",-16,14)
+    hello.ok:SetScript("OnClick",function() hello:Hide() end)
+    hello.show=Skin.Button(hello,170,26)
+    hello.show:SetPoint("RIGHT",hello.ok,"LEFT",-8,0)
+    hello.show:SetScript("OnClick",function() hello:Hide() UI.Tour() end)
+    hello:SetScript("OnHide",function() ns.GetDB().newcomer=nil end)
+    S.welcome=hello
+  end
+  hello.titleText:SetText(L.hello_title)
+  hello.body:SetText(L.hello_text)
+  hello:SetHeight(math.max(150,(hello.body:GetStringHeight() or 120)+110))
+  hello.show:SetText(L.hello_show)
+  hello.ok:SetText(L.tour_done)
+  hello:Show()
+end
+
 function UI.Tour()
   if S.demo or not S.frame or not S.frame:IsShown() then return end
+  if hello then hello:Hide() end
   local key=P.TAB_KEYS[S.frame.selectedTab] or "left"
   if key=="left" and S.selectedChar==P.ALL_CHARS then key="all"
   elseif key=="group" and S.groupGuild then key=S.groupGuild=="help" and "help" or "guild"

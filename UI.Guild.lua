@@ -84,6 +84,12 @@ end
 local function minutes(at)
   return math.max(1,math.ceil((at-time())/60))
 end
+-- A guildmate's message has one time for all his searches: with several it is not known which one it belongs to.
+local function minutesOf(p)
+  local n=0
+  for _ in pairs(p.search or {}) do n=n+1 end
+  return n==1 and minutes(p.untilTime).." "..L.unit_min or nil
+end
 -- Everybody who looks for a group, by target: no need to open the cards one by one.
 local function overview(f,D,s,names,peers,online,classes,open,known)
   local rows,ids,seen={},{},{}
@@ -115,10 +121,9 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
           local half=math.floor(D.B/2)
           D.text(row,20,6,128+half,L.gg_you)
           D.text(row,150+half,6,104+D.B-half,mine[id]==1 and L.gg_run or L.gg_reason)
-          D.text(row,252+D.B,6,70,minutes(s.untilTime).." "..L.unit_min,"Small",nil,"RIGHT")
+          D.text(row,252+D.B,6,70,minutes(G.Ends(s,id)).." "..L.unit_min,"Small",nil,"RIGHT")
           D.button(row,424+D.B,3,92,L.gg_stopone,function()
-            mine[id]=nil
-            G.Changed()
+            G.Find(id,nil)
             UI.Refresh()
           end)
         end
@@ -127,7 +132,7 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
         local p=peers[name]
         if p.search and p.search[id] then
           rows[#rows+1]=function(row)
-            person(row,D,name,online[name],classes[name],p.search[id]==1 and L.gg_run or L.gg_reason,minutes(p.untilTime).." "..L.unit_min)
+            person(row,D,name,online[name],classes[name],p.search[id]==1 and L.gg_run or L.gg_reason,minutesOf(p))
           end
         end
       end
@@ -137,7 +142,7 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
   local n=0
   for _ in pairs(mine or {}) do n=n+1 end
   local asking=not UI.state.demo and G.Asking()
-  D.text(f,300,66,(n>0 and 250 or 415)+D.B,asking and L.gg_asking or n>0 and string.format(L.gg_mine,n,minutes(s.untilTime)) or L.gg_how,"Small")
+  D.text(f,300,66,(n>0 and 250 or 415)+D.B,asking and L.gg_asking or n>0 and string.format(L.gg_mine,n) or L.gg_how,"Small")
   D.button(f,721+D.B,54,105,L.gr_refresh,not asking and G.Refresh or nil)
   if n>0 then
     D.button(f,555+D.B,54,160,L.gg_stopall,function()
@@ -218,7 +223,7 @@ function UI.GuildHelp(D,peers,online,classes)
         local p=peers[name]
         local why=kind=="seek" and p.search[t.id]
         rows[#rows+1]=function(row)
-          person(row,D,name,online[name],classes[name],why and (why==1 and L.gg_run or L.gg_reason),why and minutes(p.untilTime).." "..L.unit_min or nil)
+          person(row,D,name,online[name],classes[name],why and (why==1 and L.gg_run or L.gg_reason),why and minutesOf(p) or nil)
         end
       end
     end
@@ -283,10 +288,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
       end,"chip",reason==i)
     end
     D.button(f,666+D.B,54,160,mine and L.gg_cancel or L.gg_find,(mine or n<10) and function()
-      s.search=s.search or {}
-      if mine then s.search[id]=nil else s.search[id],s.untilTime=reason,time()+7200 end
-      if not next(s.search) then s.search=nil end
-      G.Changed()
+      G.Find(id,not mine and reason or nil)
       UI.Refresh()
     end or nil,mine and "secondary" or "main")
     if n>0 then
@@ -322,7 +324,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
             first=false
           end
           local detail=i==1 and (seeking==1 and L.gg_run or L.gg_reason)
-          local remaining=i==1 and minutes(p.untilTime).." "..L.unit_min
+          local remaining=i==1 and minutesOf(p) or nil
           rows[#rows+1]=function(row) person(row,D,name,online[name],classes[name],detail,remaining) end
         end
       end
