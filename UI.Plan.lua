@@ -69,7 +69,7 @@ end
 -- Besides the stops: what the plan has to leave out. closed - raids the story keeps shut for this character,
 -- unseen - characters whose access nobody has checked yet, rest - mounts without an entrance or an estimate.
 local function targets(all, tick)
-  local out, got, chances, access = {}, {}, {}, {}
+  local out, got, chances, access, repeats = {}, {}, {}, {}, {}
   local skipped = {closed={}, unseen={}, rest={}}
   local data, db = MountSheetSyncSheet or {}, ns.GetDB()
   for _,id in ipairs(db.collection and db.collection.ids or {}) do
@@ -162,7 +162,9 @@ local function targets(all, tick)
         local faction = factions[c.who.key]
         local wanted = (not side or not faction or side == faction) and item.src ~= "reward" and not got[item.id]
           and not ns.IsNotFarmed(hidden,item)
-        if wanted and not entry.done and not entry.again then
+        -- No lockout: one character repeats it as well as all of them, so one stop - the first one's.
+        local other = entry.repeatable and repeats[ns.AttemptKey(item)]
+        if wanted and not entry.done and not entry.again and not other then
           local inst = (item.kind == "raid" or item.kind == "dungeon") and ns.ItemInstance(item) or nil
           if inst and access[inst] == nil then access[inst] = ns.AccessCheck(inst) or {} end
           local gate = access[inst]
@@ -172,6 +174,7 @@ local function targets(all, tick)
             allowed = known and known[inst]
           end
           if allowed then
+            if entry.repeatable then repeats[ns.AttemptKey(item)] = true end
             if item.sep then
               for i,part in ipairs(ns.PARTS) do
                 if not entry.killed[part] then add(item,inst,part,{13+i}) end

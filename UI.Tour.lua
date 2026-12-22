@@ -52,10 +52,11 @@ local function Example()
       else
         local killed=m.sep and {N=i<4 or nil,H=i==2 or nil} or nil
         local parts=killed and 3-(killed.N and 1 or 0)-(killed.H and 1 or 0) or 1
-        local done=not killed and (i+j)%4==0
-        r.items[#r.items+1]={item=m,done=done,killed=killed,partsLeft=parts}
-        r.total=r.total+(killed and 3 or 1)
-        if not done then r.left=r.left+parts end
+        local again=ns.DungeonCycle(m)=="repeat" or nil
+        local done=not killed and not again and (i+j)%4==0
+        r.items[#r.items+1]={item=m,done=done,killed=killed,partsLeft=parts,repeatable=again}
+        if not again then r.total=r.total+(killed and 3 or 1) end
+        if not done and not again then r.left=r.left+parts end
       end
     end
     all[i]={name=name,listKey="demo"..i,classFile=CLASSES[i],current=i==1,who={key="demo"..i,name=name},r=r}
@@ -202,12 +203,18 @@ local function column(key,side,first,last)
   local a,b=head(first),head(last or first)
   return a and b and {key,side,a,b,a,S.listBox} or false
 end
+local function find(test)
+  local row
+  S.listBox:ForEachFrame(function(b) if b.elem and test(b.elem) then row=row or b end end)
+  return row
+end
+local function again(key)
+  local row=find(function(e) return e.repeats end)
+  return row and {key,"above",row,row,row,row} or false
+end
 -- The row of the grid with N H M: from the first character to the last.
 local function letters(key,side)
-  local row,first,last
-  S.listBox:ForEachFrame(function(b)
-    if b.elem and b.elem.killed and next(b.elem.killed) then row=row or b end
-  end)
+  local row,first,last=find(function(e) return e.killed and next(e.killed) end)
   for _,c in ipairs(P.headCells) do
     if c:IsShown() and c.charIndex then first,last=first or c,c end
   end
@@ -229,6 +236,7 @@ local STEPS={
     box("tour_left","in",S.listBox),
     column("tour_diff","right","col_diff"),
     column("tour_chance","left","col_attempts","col_chance"),
+    again("tour_repeat"),
     box("tour_hide","below",S.hideLabel,S.hideButtons[1]),
     box("tour_week","below",S.header2),
     box("tour_save","above",S.syncButton),
@@ -237,6 +245,7 @@ local STEPS={
     box("tour_grid","in",S.listBox),
     column("tour_diff","right","col_diff"),
     letters("tour_parts","below"),
+    again("tour_repeat"),
     column("tour_total","left","col_total"),
     box("tour_side","right",S.charBox),
   } end,

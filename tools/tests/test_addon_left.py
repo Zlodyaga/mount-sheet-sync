@@ -138,7 +138,7 @@ def remaining():
 
 r = remaining()
 check("list for Эйра: 31 rows left (Девятка N/H/M counts as 3 attempts), 5 rows already «Да», nothing ticked yet",
-      r.state == "ok" and r.name == "Эйра" and r.total == 38 and r.left == 33 and len(r["items"]) == 31, (r.state, r.total, r.left))
+      r.state == "ok" and r.name == "Эйра" and r.total == 35 and r.left == 30 and len(r["items"]) == 31, (r.state, r.total, r.left))
 
 
 def kill(boss, inst_name, inst_type, diff, event="ENCOUNTER_END", eid=None):
@@ -188,7 +188,7 @@ check("manual mark ticks the world row by name", "Ундаста" in done_bosses
 kill("Ша Злости", "Вершина Кунь-Лай", "raid", 14)
 check("a raid record never ticks a world row", "Ша Злости" not in done_bosses())
 r = remaining()
-check("6 ticked, 26 attempts left", r.left == 26 and r.total == 38, (r.left, r.total))
+check("6 ticked, 23 attempts left", r.left == 23 and r.total == 35, (r.left, r.total))
 
 # ---- the window: tabs
 obj = L.eval('(LibStub("LibDataBroker-1.1"))').GetDataObjectByName(L.eval('(LibStub("LibDataBroker-1.1"))'), "MountSheetSync")
@@ -210,7 +210,7 @@ def under_window(x):
 
 
 tabs = [x for x in regions("Button") if x._isTab]
-check("seven tabs above the list, «План» and «Группа» after «Выпавшие» (3.2.0)", [str(t._text) for t in tabs] == ["Осталось (26)", "Достижения", "Попытки", "Журнал", "Выпавшие", "План", "Группа"],
+check("seven tabs above the list, «План» and «Группа» after «Выпавшие» (3.2.0)", [str(t._text) for t in tabs] == ["Осталось (23)", "Достижения", "Попытки", "Журнал", "Выпавшие", "План", "Группа"],
       [str(t._text) for t in tabs])
 check("3.0: «Осталось» selected by default", win.selectedTab == 1 and not tabs[0].IsEnabled(tabs[0]) and tabs[3].IsEnabled(tabs[3]))
 
@@ -269,9 +269,10 @@ tabs[3].MockClick(tabs[3]); g.RunTimers()
 check("journal tab shows the journal", any("Тюремщик" in t for t in shown_rows()) and not any("Осталось" in t for t in shown_rows()))
 tabs[0].MockClick(tabs[0]); g.RunTimers()
 rows = shown_rows()
-check("«Осталось» tab: info line first", (rows[0].startswith("|cff8c8c8cОсталось 26 из 38 - список из таблицы сегодня в ") or rows[0].startswith("|cff8c8c8cОсталось 26 из 38 - список из таблицы вчера в ")), rows[0])
+REPEAT = "|cffffd200Можно повторять - не в счёте недели|r"
+check("«Осталось» tab: info line first", (rows[0].startswith("|cff8c8c8cОсталось 23 из 35 - список из таблицы сегодня в ") or rows[0].startswith("|cff8c8c8cОсталось 23 из 35 - список из таблицы вчера в ")), rows[0])
 check("no reset this week known: orange reminder under it", rows[1] == "|cffff9a4dНа этой неделе таблицу ещё не сбрасывали — в ней могут быть «Да» прошлой недели.|r", rows[1])
-check("group headers in order", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r"])
+check("group headers in order", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r", REPEAT])
 check("3.0.3: row in columns: boss, short difficulty, mount, place, attempts, chance",
       any(t.startswith("Сильвана Ветрокрылая | |cffb7ae9aM|r | |cffc9a0ffМесть|r | |cff8c8c8cSanctum of Domination|r | ") for t in rows), [t for t in rows if "Сильвана" in t])
 first_row = [f for f in pool(ROW) if f.elem.cols is not None][0]
@@ -292,7 +293,7 @@ check("3.0.3: «Все персонажи» — first row on the left, not selec
 check("…with the total of everybody", all_row[1] == str(sum(allr[i].r.left for i in range(1, len(allr) + 1))), all_row)
 check("3.0: characters from the sheet on the left, the current one first and selected",
       chars and chars[0][0] == "Эйра" and chars[0][2] and not any(c[2] for c in chars[1:]), chars)
-check("…what is left next to each name", chars[0][1] == "26" and len(chars) == len(allr), chars)
+check("…what is left next to each name", chars[0][1] == "23" and len(chars) == len(allr), chars)
 check("…every character of the sheet", "Элтара" in [c[0] for c in chars] and any(c[0].startswith("Каэлия") for c in chars), chars)
 lefts = [allr[i].r.left for i in range(2, len(allr) + 1)]
 check("…then the ones with more left first", lefts == sorted(lefts, reverse=True), lefts)
@@ -330,9 +331,10 @@ g.RunTimers()
 click_all()
 rows = shown_rows()
 summ = ns.GetSummary()
+week = [summ[i] for i in range(1, len(summ) + 1) if summ[i].kind != "repeat"]   # repeatable dungeons are not the week's
 check("«Все персонажи»: head line with rows and characters",
-      rows[0] == "|cff8c8c8cЕщё убить на этой неделе: строк %d, попыток %d - персонажей в таблице: %d|r" % (len(summ), sum(summ[i].total for i in range(1, len(summ) + 1)), len(allr)), rows[0])
-check("…grouped by kind", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r"],
+      rows[0] == "|cff8c8c8cЕщё убить на этой неделе: строк %d, попыток %d - персонажей в таблице: %d|r" % (len(week), sum(x.total for x in week), len(allr)), rows[0])
+check("…grouped by kind", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r", REPEAT],
       [t for t in rows if t.startswith("|cffffd200")])
 check("…selected on the left, the tab counts everybody", char_rows()[0][2] and tabs[0]._text == "Осталось (%s)" % char_rows()[0][1], tabs[0]._text)
 first = next(summ[i] for i in range(1, len(summ) + 1) if not summ[i].item.sep)
@@ -465,7 +467,7 @@ L.execute("MountSheetSyncSheet = GRID_OLD")
 L.execute("MSS_NS.OnChange()"); g.RunTimers()
 eira = [f for f in pool(CHAR) if plain(f.name._text) == "Эйра"][0]
 eira.MockClick(eira); g.RunTimers()
-check("click on a character from another tab opens his «Осталось»", win.selectedTab == 1 and shown_rows()[0].startswith("|cff8c8c8cОсталось 26 из 38"))
+check("click on a character from another tab opens his «Осталось»", win.selectedTab == 1 and shown_rows()[0].startswith("|cff8c8c8cОсталось 23 из 35"))
 tabs[2].MockClick(tabs[2]); g.RunTimers()
 att = ns.GetAttemptsList()
 empty = [x for x in regions("FontString") if x._font == "MSSFontDim" and under_window(x)][0]
@@ -1602,21 +1604,21 @@ MSS_NS.OnChange()""")
 g.RunTimers()
 
 kill("Кто-то совсем другой", "Святилище Господства", "raid", 16)
-check("odd boss name does not tick anything new", remaining().left == 26, remaining().left)
+check("odd boss name does not tick anything new", remaining().left == 23, remaining().left)
 kill("Сильвана Ветрокрылая", "Святилище Господства", "raid", 16)
-check("new kill refreshes the open tab and its title", tabs[0]._text == "Осталось (25)" and any("Сильвана" in t and "убит" in t for t in shown_rows()), tabs[0]._text)
+check("new kill refreshes the open tab and its title", tabs[0]._text == "Осталось (22)" and any("Сильвана" in t and "убит" in t for t in shown_rows()), tabs[0]._text)
 
 # ---- broker tooltip, slash command
 g.GameTooltip.lines = L.table()
 obj.OnTooltipShow(g.GameTooltip)
 tt = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
-check("tooltip: what is left this week", "Осталось на этой неделе: 25 из 38" in tt, tt)
+check("tooltip: what is left this week", "Осталось на этой неделе: 22 из 35" in tt, tt)
 g.SlashCmdList["MOUNTSHEETSYNC"]("left")
 lines = chat_all().split("\n")
-start = max(i for i, t in enumerate(lines) if "Осталось на этой неделе (Эйра): 25 из 38" in t)
+start = max(i for i, t in enumerate(lines) if "Осталось на этой неделе (Эйра): 22 из 35" in t)
 printed = [t for t in lines[start + 1:] if t.startswith("   ")]
-check("/mss left prints the summary and the 24 rows left, Девятка among them (ticked ones skipped)",
-      len(printed) == 24 and not any("Тюремщик" in t or "Сильвана" in t for t in printed), (len(printed), printed[:3]))
+check("/mss left prints the summary and the 21 rows left, Девятка among them (ticked ones skipped)",
+      len(printed) == 21 and not any("Тюремщик" in t or "Сильвана" in t for t in printed), (len(printed), printed[:3]))
 g.SlashCmdList["MOUNTSHEETSYNC"]("help")
 check("/mss help lists /mss left", "/mss left" in chat_all())
 
@@ -1657,14 +1659,14 @@ check("kill of a row that is already «Да» in the sheet: not listed, nothing 
 L.execute("Advance(60)")
 ns.ResetWeek()
 r = remaining()
-check("after «Сброс недели»: «Да» rows are back in the list at once", r.afterReset is True and not r.notReset and r.total == 38
+check("after «Сброс недели»: «Да» rows are back in the list at once", r.afterReset is True and not r.notReset and r.total == 35
       and len(r["items"]) == 36 and r.left == before.left + 4, (r.afterReset, r.total, len(r["items"]), r.left, before.left))
 check("…a kill of this week before the reset stays ticked (the program re-marks it)", "Ультраксион" in done_bosses()
       and "Тюремщик" in done_bosses(), done_bosses())
 win.Hide(win); win.Show(win)
 rows = shown_rows()
 check("…the window says the week was reset", rows[1] == "|cff8cff8cНеделя сброшена — в списке снова все строки, убитые отмечены галочкой.|r"
-      and rows[0].startswith("|cff8c8c8cОсталось %d из 38" % (before.left + 4)), rows[:2])
+      and rows[0].startswith("|cff8c8c8cОсталось %d из 35" % (before.left + 4)), rows[:2])
 check("…and the tab title counts them", tabs[0]._text == "Осталось (%d)" % (before.left + 4), tabs[0]._text)
 other = L.table_from({"id": "R-other", "kind": "reset", "char": "Элтара", "charKey": "Player-1602-0E1715", "boss": "Сброс недели",
                       "time": NOW - 30 * 86400, "weekEnd": NOW - 23 * 86400})

@@ -383,12 +383,22 @@ notReset — на этой неделе «Сброса недели» не бы�
 local cacheKey, cacheResult
 
 -- Есть ли в списке рары: откат зависит от времени, такой список устаревает сам — номер минуты в ключах кэшей.
+-- Подземелья не ждут недели: на обычной сложности сохранения нет совсем ("repeat" - выйти, сбросить и зайти снова),
+-- на героической оно до ежедневного сброса ("daily"). nil - всё остальное: эпохальные и путешествия во времени.
+function ns.DungeonCycle(item)
+  if item.kind ~= "dungeon" or item.src == "reward" or item.ach then
+    return nil
+  end
+  local diff = tostring(item.diff or "")
+  return diff:find("^Normal") and "repeat" or diff:find("^Heroic") and "daily" or nil
+end
+
 local function RareMinute(data)
   if data._hasRare == nil then
     data._hasRare = false
     for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
       for _, item in ipairs(type(ch) == "table" and type(ch.items) == "table" and ch.items or {}) do
-        if type(item) == "table" and item.kind == "rare" then
+        if type(item) == "table" and (item.kind == "rare" or ns.DungeonCycle(item) == "daily") then
           data._hasRare = true
         end
       end

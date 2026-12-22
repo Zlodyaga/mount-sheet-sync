@@ -200,7 +200,7 @@ function ns.EntrancePins(mapID)
   local byInstance = {}
   for _, e in ipairs(r.items) do
     local item = e.item
-    if not e.done and type(item) == "table" and (item.kind == "raid" or item.kind == "dungeon") then
+    if not e.done and not e.repeatable and type(item) == "table" and (item.kind == "raid" or item.kind == "dungeon") then
       local found, instance = pcall(ns.ItemInstance, item)
       local entrance = found and instance and ns.ENTRANCES[instance]
       if entrance and entrance.x then

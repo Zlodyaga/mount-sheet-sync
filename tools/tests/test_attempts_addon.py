@@ -240,7 +240,7 @@ check("…back to another tab: shown again", buttons[0]._shown)
 buttons[0]._scripts.OnEnter(buttons[0])
 gt = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
 check("…its tooltip: the boss line and the mount line", g.GameTooltip.shown and any("Отмщение" in t and "попыток: 38" in t for t in gt)
-      and any("ещё не убит у персонажей: 1" in t for t in gt), gt)
+      and any("Сейчас могут убить персонажи: 1" in t for t in gt), gt)
 buttons[0]._scripts.OnLeave(buttons[0])
 check("…and it hides again", not g.GameTooltip.shown)
 g.EncounterJournal_DisplayEncounter(1)
@@ -435,7 +435,7 @@ check("«Попытки»: uncollected mounts in columns, most expected drops fi
       "Отмщение" in texts[0] and " | 38 | " in re.sub(r"\|c[0-9a-fA-F]{8}|\|r", "", texts[0]) and "31,7%" in texts[0] and len(texts) == len(att), texts)
 rows[0]._scripts.OnEnter(rows[0])
 tt = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
-check("…hover: how many characters can still try this week", tt[0] == "Отмщение" and any("ещё не убит у персонажей: 1" in t for t in tt), tt)
+check("…hover: how many characters can still try this week", tt[0] == "Отмщение" and any("Сейчас могут убить персонажи: 1" in t for t in tt), tt)
 check("…the same numbers as the boss tooltip (one count for both)", att[1].n == 38 and att[1].left == 1)
 g.MountSheetSyncFrame.Hide(g.MountSheetSyncFrame)
 

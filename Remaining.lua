@@ -224,6 +224,29 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
       else
         marked[#marked + 1] = item
       end
+    elseif type(item) == "table" and ns.DungeonCycle(item) and not ns.IsNotFarmed(hidden, item) then
+      local daily = ns.DungeonCycle(item) == "daily"
+      local by, byTime
+      for _, rec in ipairs(recs) do
+        local t = tonumber(rec.time) or 0
+        if (not byTime or t > byTime) and Fits(item, rec, RecordName(rec), known) then
+          by, byTime = rec, t
+        end
+      end
+      if not daily then
+        items[#items + 1] = { item = item, done = false, by = by, repeatable = true }   -- своя группа, в счёт недели не входит
+      else
+        total = total + 1
+        if item.y and not afterReset and not by then
+          marked[#marked + 1] = item   -- отмечено в таблице, а когда убит, аддон не знает: верим на неделю
+        else
+          local wait = by and RareWait(byTime, "daily", now, weekEnd) or 0
+          items[#items + 1] = { item = item, done = wait > 0, by = by, again = wait > 0 and wait or nil }
+          if wait <= 0 then
+            left = left + 1
+          end
+        end
+      end
     elseif type(item) == "table" and not ns.IsNotFarmed(hidden, item) then
       -- достижения и награды показываем, но не считаем: их не убить
       local counts = item.src ~= "reward"
@@ -393,6 +416,7 @@ function ns.GetSummary()
         end
         if row then
           row.done[c.name] = true
+          row.week = true   -- отметка таблицы: день убийства неизвестен
         end
       end
     end
@@ -470,7 +494,7 @@ end
 function ns.KindTitle(kind)
   return L["kind_" .. kind]
 end
-ns.KIND_ORDER = { "raid", "dungeon", "world", "rare", "guaranteed", "mobs", "reward" }
+ns.KIND_ORDER = { "raid", "dungeon", "world", "rare", "repeat", "guaranteed", "mobs", "reward" }
 
 -- Рейд или подземелье строки в путеводителе: journalInstanceID по боссу (item.je) или месту (item.im), из журнала, который читает аддон.
 local journalFor, instanceByEncounter, instanceByMap, instanceName
@@ -556,7 +580,7 @@ function ns.GroupOf(item)
   if item.kind == "rare" and OWN_GROUPS[item.group] then
     return item.group
   end
-  return item.kind
+  return ns.DungeonCycle(item) == "repeat" and "repeat" or item.kind
 end
 
 -- «|» в тексте ячейки игра приняла бы за код цвета — удваиваем его.
@@ -643,7 +667,7 @@ function ns.PrintRemaining()
   end
   local shown = 0
   for _, entry in ipairs(r.items) do
-    if not entry.done then
+    if not entry.done and not entry.repeatable then
       shown = shown + 1
       if shown > 25 then
         DEFAULT_CHAT_FRAME:AddMessage("   " .. string.format(L.print_more, r.left - 25))

@@ -431,7 +431,20 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
   local left = 0
   for _, e in ipairs(MountIndex(data)[tostring(m.kind) .. "|" .. Norm(m.mount)] or {}) do
     local done = e.item.y and not afterReset
-    if e.item.kind == "rare" then
+    local cycle = ns.DungeonCycle(e.item)
+    if cycle == "repeat" then
+      return 0   -- недели у них нет: столбец показывает «-»
+    elseif cycle == "daily" then
+      local last
+      for _, rec in ipairs(KillsWhere(kills, "by", e.ch)) do
+        if rec.weekEnd == weekEnd and weekEnd and Fits(e.item, rec, RecordName(rec), known) then
+          last = math.max(last or 0, tonumber(rec.time) or 0)
+        end
+      end
+      if last then
+        done = RareWait(last, "daily", time(), weekEnd) > 0
+      end
+    elseif e.item.kind == "rare" then
       local now = time()
       for _, rec in ipairs(KillsWhere(kills, "rare", e.ch)) do
         if rec.kind ~= "reset" and rec.kind ~= "mount" and Fits(e.item, rec, RecordName(rec), known)
@@ -627,7 +640,7 @@ function ns.GetDrops()
     if m and not seen[id] then
       seen[id] = true
       out[#out + 1] = { id = id, name = MountName(m), boss = ns.Shown(m, "boss"), p = tonumber(m.p),
-        n = tonumber(n) or CountNow(m, data, kills, known), time = tonumber(when) or 0, char = char, group = ns.GroupOf(m) }
+        n = tonumber(n) or CountNow(m, data, kills, known), time = tonumber(when) or 0, char = char, group = m.kind == "dungeon" and ns.GroupOf(m) == "repeat" and "dungeon" or ns.GroupOf(m) }
     end
   end
   for id, d in pairs(type(db.drops) == "table" and db.drops or {}) do
@@ -660,7 +673,7 @@ function ns.GetDrops()
       local n = tonumber(m.n) or 0
       local rarity = n == 0 and id and finds[id] or nil
       out[#out + 1] = { id = id, name = name, boss = ns.Shown(m, "boss"), p = p, n = rarity or n, time = 0, old = true, rarity = rarity and true or nil,
-        group = ns.GroupOf(m) }
+        group = m.kind == "dungeon" and ns.GroupOf(m) == "repeat" and "dungeon" or ns.GroupOf(m) }
     end
   end
   table.sort(out, function(a, b)

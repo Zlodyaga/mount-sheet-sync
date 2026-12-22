@@ -99,7 +99,7 @@ local function ShowGridMenu(button)
   local state, order = {}, {}
   for _, c in ipairs(grid.chars) do
     local who = elem.who and elem.who[c.name]
-    local farms = elem.names[c.name] or (elem.done and elem.done[c.name]) or false
+    local farms = (elem.names or elem.farm)[c.name] or (elem.done and elem.done[c.name]) or false
     local off = elem.off and elem.off[c.name] or false
     if who and who.key and who.key ~= "?" and (farms or off) then
       state[c.name] = farms and true or false
@@ -161,7 +161,7 @@ local function ClickRow(button, mouse)
   if mouse == "RightButton" then
     if button.elem and button.elem.attempt then
       ShowAttemptsMenu(button)   -- правка числа (UI.Edit.lua) и заходы (Runs.lua)
-    elseif button.elem and button.elem.names then
+    elseif button.elem and button.elem.gridItem then
       ShowGridMenu(button)
     else
       ShowRowMenu(button)

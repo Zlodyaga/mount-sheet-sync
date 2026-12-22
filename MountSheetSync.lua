@@ -27,7 +27,7 @@ SavedVariables. Игра сохраняет файл
 local ADDON_NAME, ns = ...
 
 local VERSION = "3.2.0"
-local DUPLICATE_WINDOW = 120          -- ENCOUNTER_END и BOSS_KILL об одном бое, сек
+local DUPLICATE_WINDOW = 60           -- ENCOUNTER_END и BOSS_KILL об одном бое, сек; короче самого быстрого повтора подземелья
 
 local PREFIX = "|cff4fc3f7Mount Sheet Sync:|r "
 local CMD = "|cffffd200"
@@ -315,7 +315,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   if lastKillAt[dedupeKey] and now - lastKillAt[dedupeKey] < DUPLICATE_WINDOW then
     return
   end
-  for key, at in pairs(lastKillAt) do   -- храним только последние 2 минуты
+  for key, at in pairs(lastKillAt) do   -- храним только последнюю минуту
     if now - at >= DUPLICATE_WINDOW then
       lastKillAt[key] = nil
     end
@@ -526,7 +526,7 @@ local function LoginNote()
   -- первое, что ещё не убито, — рейд или подземелье (где), иначе мировой босс или рар (кто)
   local first
   for _, e in ipairs(r.items or {}) do
-    if not e.done and type(e.item) == "table" then
+    if not e.done and not e.repeatable and type(e.item) == "table" then
       local where = ns.Shown(e.item, "place")
       first = (where and where ~= "") and where or ns.Shown(e.item, "boss")
       break
