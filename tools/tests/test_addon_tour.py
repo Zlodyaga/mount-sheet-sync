@@ -36,7 +36,7 @@ function open(view)
   for i=1,60 do RunTimers() end
 end
 """)
-VIEWS = {"left": 6, "all": 3, "ach": 2, "attempts": 6, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 6, "guild": 7, "help": 4}
+VIEWS = {"left": 7, "all": 4, "ach": 2, "attempts": 7, "log": 3, "drops": 3, "history": 3, "plan": 4, "group": 6, "guild": 7, "help": 4}
 first = {}
 for view, count in VIEWS.items():
     L.execute("open('%s') before=text(ns.GetDB()) S.help:GetScript('OnClick')(S.help) RunTimers()" % view)
@@ -87,13 +87,13 @@ L.execute("""
 open("history")
 local long="Попиратель времен из рода Бесконечности"
 local sum=ns.History.Summary
-ns.History.Summary=function(...) local s=sum(...) s.long={n=239,name=long} s.avg=nil s.chars[1]=s.chars[1] or {name="A",kills=1,secs=0,runs=0,drops=0} return s end
+ns.History.Summary=function(...) local s=sum(...) s.long={n=239,name=long} s.avg=nil s.nodrops=true s.chars[1]=s.chars[1] or {name="A",kills=1,secs=0,runs=0,drops=0} return s end
 ui.Refresh()
 for _,r in ipairs(ALL_REGIONS) do
   if r._type=="FontString" and visible(r) and r._text and r._text:find("попытка 239",1,true) then whole=r._text:find(long,1,true) and r._wrap and r._h>=36 end
 end
 empty=shown(l.hist_avgnone)
-ns.History.Summary=function(...) local s=sum(...) s.avg=600 s.chars[1]=s.chars[1] or {name="A",kills=1,secs=0,runs=0,drops=0} return s end
+ns.History.Summary=function(...) local s=sum(...) s.avg=600 s.nodrops=false s.chars[1]=s.chars[1] or {name="A",kills=1,secs=0,runs=0,drops=0} return s end
 ui.Refresh()
 filled=not shown(l.hist_avgnone)
 ns.History.Summary=sum

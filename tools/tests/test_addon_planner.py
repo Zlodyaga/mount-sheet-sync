@@ -60,7 +60,7 @@ a.item.p,b.item.p = .1,.2
 b.killed = {N=true,H=true}
 ns.ItemInstance = function(it) return it.im==2450 and 67 or 68 end
 ns.AccessCheck = function(i) if i==68 then return {open=false} end end
-ns.RunAverage = function() return 300,1 end
+ns.RunAverage = function(i) if i~=68 or MEASURED then return 300,1 end end
 c.r.items = {a,b,{item={im=123,kind="raid",boss="locked",mount="missing",p=.5}},
   {done=true,item=a.item},{again=123,item={kind="rare",boss="waiting",mount="wait",p=.5}},
   {item={kind="rare",boss="ready",mount="rare",p=.03}}}
@@ -89,6 +89,14 @@ shutRows=ns.UI.state.planView.list
 ns.RunGuess=GUESSED
 ns.UI.StartPlan() for i=1,10 do RunTimers() end
 """)
+L.execute("""
+MEASURED=true
+MSS_NS.UI.StartPlan() for i=1,10 do RunTimers() end
+ownRows=MSS_NS.UI.state.planView.list
+MEASURED=nil
+MSS_NS.UI.StartPlan() for i=1,10 do RunTimers() end
+""")
+check("...with own runs instead of an estimate: named too", len([r for r in env.g.ownRows.values() if r.closed])==1)
 shut = [r for r in env.g.shutRows.values() if r.closed]
 check("a raid closed by the story: a grey row with directions, no time, not among the tries", len(shut)==1 and shut[0].route
       and "locked" in shut[0]["values"].boss and "50%" in shut[0]["values"].chance and "2" in env.g.shutRows[1].text and "28%" in env.g.shutRows[1].text

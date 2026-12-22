@@ -46,7 +46,7 @@ local function AttemptsColumns()
       { key = "icon", w = 18 },
       { key = "mount", flex = 1, label = "col_mount", sort = "name" },
       { key = "boss", flex = 1.2, label = "col_boss", sort = "boss" },
-      { key = "diff", w = 46, label = "col_diff" },
+      { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts", sort = "n" },
       { key = "chance", w = 50, right = true, bold = true, label = "col_chance", sort = "p", tip = "tip_col_chance", span = CHANCE_BAR_WIDTH + COLUMN_GAP },
       { key = "bar", w = CHANCE_BAR_WIDTH },
@@ -62,7 +62,7 @@ local function LeftColumns()
     leftCols = Columns({
       { key = "icon", w = 18 },
       { key = "boss", flex = 1.15, label = "col_boss" },
-      { key = "diff", w = 46, label = "col_diff" },
+      { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "mount", flex = 1.25, label = "col_mount" },
       { key = "place", flex = 0.9, label = "col_where" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts" },
@@ -87,7 +87,7 @@ local function GridColumns(count)
   local cols = Columns({
     { key = "icon", w = 18 },
     { key = "boss", flex = 1, label = "col_boss" },
-    { key = "diff", w = 40, label = "col_diff" },
+    { key = "diff", w = 40, label = "col_diff", tip = "tip_col_diff" },
     { key = "mount", flex = 1.3, label = "col_mount" },
     { key = "grid", w = shown * view.cell },
     { key = "total", w = 40, right = true, bold = true, label = "col_total", tip = "tip_col_total" },

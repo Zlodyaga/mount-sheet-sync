@@ -117,7 +117,11 @@ end
 
 -- Rows counted under a bare name join the character's own row; the records remember the owner,
 -- so a later correction finds the same row.
+-- Once: whatever is counted from here on has its owner, and a character forgotten or renamed later
+-- must not hand the old rows to a namesake.
 local function adopt(db)
+  if db.history.owned then return end
+  db.history.owned=true
   local owners=named(db)
   for _,list in pairs(db.runs or {}) do
     for _,r in ipairs(list) do r.owner=r.owner or owners[r.char] or nil end
@@ -194,7 +198,7 @@ function H.Summary(week)
   if cache and cache.week==week and cache.lang==lang and now<cache.untilTime then return cache end
   local s={week=week,lang=lang,untilTime=now+60,chars={},kills=0,secs=0,runs=0,drops=0,
     mounts={},current=0,recent=0,unknown=0,best=0,since=h.since,
-    avg=(h.secs or 0)>0 and (h.drops or 0)>0 and h.secs/h.drops or nil}
+    nodrops=(h.drops or 0)==0,avg=(h.secs or 0)>0 and (h.drops or 0)>0 and h.secs/h.drops or nil}
   local rows,classes={},{}
   for _,c in pairs(db.chars or {}) do if c.guid then classes[c.guid]=c.classFile end end
   if not week then merge(rows,h.total) end

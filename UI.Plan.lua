@@ -102,7 +102,7 @@ local function targets(all, tick)
         return p and p > 0 and p <= 1 and p or nil
       end
       local function leaveOut(item, inst)
-        if not (ns.RunGuess(item) and chance(item)) then
+        if not ((ns.RunGuess(item) or inst and ns.RunAverage(inst,item.d)) and chance(item)) then
           skipped.rest[#skipped.rest+1] = item
         elseif c.current then
           local place, diff = placeOf({item=item})
@@ -274,7 +274,10 @@ local function view(r, items, road, tick, skipped)
       list[#list+1] = P.PlanPlace({plan=true,closed=true,cols=cols,stripe=i%2==0,tip=tip,values=values}, t.item)
     end
   end
-  if skipped and #skipped.unseen > 0 then note(string.format(L.plan_unseen,table.concat(skipped.unseen,", "))) end
+  if skipped and #skipped.unseen > 0 then 
+    note(string.format(L.plan_unseen,table.concat(skipped.unseen,", ")))
+    list[#list].tip = skipped.unseen   -- a long list does not fit into the line
+  end
   -- Bosses with an unknown wait or time only pad a plan: say how many mounts were left out, by kind.
   local seen, count = {}, {}
   local function leave(item, name)

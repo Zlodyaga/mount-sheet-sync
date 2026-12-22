@@ -124,11 +124,16 @@ own.drops=0
 db.history.weeks[w].A={name="A",kills=0,secs=0,runs=0,drops=1}
 db.history.total.A={name="A",kills=2,secs=0,runs=0,drops=0}
 db.drops["397"].owner=nil
+db.history.owned=nil
 H.Init(db)
 assert(rows()=="A:MAGE:3:1 B:nil:0:1",rows())
 assert(not db.history.total.A and not db.history.weeks[w].A and db.drops["397"].owner=="Player-1-A")
 H.Init(db)
 assert(rows()=="A:MAGE:3:1 B:nil:0:1","a second login adds nothing")
+-- only once: a namesake left alone later does not get the old rows
+db.chars["B-Q"]=nil
+H.Init(db)
+assert(rows()=="A:MAGE:3:1 B:nil:0:1",rows())
 -- the same mount again: taken back from the same row
 H.Drop(db,397,time(),"Player-1-A","A")
 assert(rows()=="A:MAGE:3:1 B:nil:0:1",rows())

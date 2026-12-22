@@ -213,6 +213,7 @@ local STEPS={
   left=function() return {
     box("tour_side","right",S.charBox),
     box("tour_left","in",S.listBox),
+    column("tour_diff","right","col_diff"),
     column("tour_chance","left","col_attempts","col_chance"),
     box("tour_hide","below",S.hideLabel,S.hideButtons[1]),
     box("tour_week","below",S.header2),
@@ -220,6 +221,7 @@ local STEPS={
   } end,
   all=function() return {
     box("tour_grid","in",S.listBox),
+    column("tour_diff","right","col_diff"),
     column("tour_total","left","col_total"),
     box("tour_side","right",S.charBox),
   } end,
@@ -229,6 +231,7 @@ local STEPS={
   } end,
   attempts=function() return {
     box("tour_tries","in",S.listBox),
+    column("tour_diff","left","col_diff"),
     column("tour_n","left","col_attempts"),
     column("tour_chance","left","col_chance"),
     column("tour_who","left","col_left"),

@@ -453,6 +453,11 @@ function D.button(f,x,y,w,str,fn,style,active)
       mark:SetTexture(skin.ARROW)
       mark:SetSize(12,12)
       mark:SetPoint("RIGHT",-7,0)
+      local label=v:GetFontString()
+      label:ClearAllPoints()
+      label:SetPoint("LEFT",8,0)
+      label:SetPoint("RIGHT",-22,0)
+      label:SetWordWrap(false)
       return v
     end
     return (style=="main" and skin.Button or skin.Secondary)(p,w,24)
@@ -882,20 +887,21 @@ function UI.Group(sel,chars)
     return
   end
   local own
+  local function key(c) return c.listKey or c.who.key~="?" and c.who.key or c.name end   -- "?": no records of it here
   for _,c in ipairs(chars) do
     if c.current then own=c end
-    if not sel and c.who.key==S.groupChar then sel=c end
+    if not sel and not guild and key(c)==S.groupChar then sel=c end
   end
   sel=sel or own or chars[1]
-  -- Whose goals: the characters on the left stay with "Left".
-  local pick=sel and #chars>1
+  -- Whose goals: the characters on the left stay with "Left". The guild sees the played one, so nobody else there.
+  local pick=sel and not guild and #chars>1
   D.text(f,320,6,(pick and 338 or 506)+D.B,L.gr_scope,"Dim",nil,"RIGHT")
   if pick then
     S.groupPick=D.button(f,666+D.B,3,160,P.ClassColored(sel.name,sel.classFile),function(self)
       MenuUtil.CreateContextMenu(self,function(_,root)
         for _,c in ipairs(chars) do
           root:CreateRadio(P.ClassColored(c.name,c.classFile),function() return c==sel end,function()
-            S.groupChar=not c.current and c.who.key or nil
+            S.groupChar=not c.current and key(c) or nil
             query,updated,results,counts="",nil,{},{}   -- the other one's goals: an answer still on its way is taken and not shown
             UI.Refresh()
           end)

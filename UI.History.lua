@@ -64,7 +64,7 @@ function UI.History()
     D.text(f,x,88,199,labels[i],"Dim",nil,"CENTER")
   end
   if s.runs>0 then D.text(f,421,126,199,measured(s),"Small",nil,"CENTER") end
-  if not s.avg then D.text(f,627,126,199,L.hist_avgnone,"Small",nil,"CENTER") end
+  if s.nodrops then D.text(f,627,126,199,L.hist_avgnone,"Small",nil,"CENTER") end
   D.fill(f,324,158,1,286)
   for i,k in ipairs({"best","fast","long"}) do
     local y=163+(i-1)*90
