@@ -246,6 +246,11 @@ function ns.Activities(t)
   return cat,ids,by
 end
 
+-- Answers to an application, in the game's own words (LFGListSearchEntry_Update).
+local ENDED={cancelled="LFG_LIST_APP_CANCELLED",failed="LFG_LIST_APP_CANCELLED",declined="LFG_LIST_APP_DECLINED",declined_delisted="LFG_LIST_APP_DECLINED",
+  declined_full="LFG_LIST_APP_FULL",timedout="LFG_LIST_APP_TIMED_OUT",invitedeclined="LFG_LIST_APP_INVITE_DECLINED"}
+local RED={1,.35,.3}
+local GOOD={invited="LFG_LIST_APP_INVITED",inviteaccepted="LFG_LIST_APP_INVITE_ACCEPTED"}
 local hooked
 local function finder()
   if InCombatLockdown and InCombatLockdown() then return ns.Print(L.gr_combat) end
@@ -725,7 +730,10 @@ local function listings(f,t)
         local size=public(v.numMembers)
         D.text(row,299,10,56,size and (size..(section.max and section.max>0 and "/"..section.max or "")) or "-")
         D.text(row,359,10,63,public(v.age) and math.floor(v.age/60).." "..L.unit_min or "-","Small")
-        if not unknown then D.button(row,422,7,94,sent and L.gr_sent or L.gr_join,not sent and join or nil,sent and "sent" or nil) end
+        -- Like the game: an application that is over keeps its word and cannot be repeated on the same entry.
+        local over=not unknown and (ENDED[pending or status] or ENDED[status])
+        if over then D.text(row,422,12,94,_G[over] or L.gr_sent,"Small",RED,"CENTER")
+        elseif not unknown then D.button(row,422,7,94,not sent and L.gr_join or GOOD[status] and _G[GOOD[status]] or L.gr_sent,not sent and join or nil,sent and "sent" or nil) end
       end
     end
     if t.m then counts[t.key]=#rows end

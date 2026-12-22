@@ -443,11 +443,12 @@ local function OnLootReady()
     -- сначала по номеру существа: строка, которую по имени не узнать (завоеватель Зандалари №2, любой рар зоны)
     local byNpc = ns.RareRowForNpc and ns.RareRowForNpc(npc)
     local name = byNpc or Clean(NameOfGuid(guid))
-    if name then
-      lootedGuids[guid] = true   -- имени нет — труп ещё не решён: может, откроют снова, выбрав его целью
+    local ours = name and (byNpc or ns.RareRow(name, tonumber(npc)))
+    if ours then
+      lootedGuids[guid] = true   -- только рары со строкой: трупов обычных монстров за вечер — тысячи
     end
     local stamp = time()
-    if name and player.name and (byNpc or ns.RareRow(name, tonumber(npc))) and not RecentlyRecorded(player, name, stamp, byNpc and npc) then
+    if ours and player.name and not RecentlyRecorded(player, name, stamp, byNpc and npc) then
       local rec = BaseRecord(player, stamp)
       rec.id = string.format("D-%s-%s-%d", player.key, npc, stamp)
       rec.boss = name

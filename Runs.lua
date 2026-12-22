@@ -64,18 +64,6 @@ local function BossKey(m)
   return tonumber(m.je) or "m" .. tostring(m.id or m.name)
 end
 
--- бои с несобранным маунтом из списка в подземелье inst: { [босс, BossKey] = true }, сколько их
-local function MountBosses(inst)
-  local out, n = {}, 0
-  for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
-    local key = BossKey(m)
-    if not out[key] and ns.ItemInstance(m) == inst then
-      out[key] = true
-      n = n + 1
-    end
-  end
-  return out, n
-end
 
 -- Какие боссы из need убиты этим боем. Сперва по журналу путеводителя, затем по самой строке — номер боя (e) или имя: игра
 -- отдаёт боссов не всех подземелий (у игрока — 38 из 214; Душа Дракона, Каражан, все старые подземелья — без боссов), и
@@ -115,6 +103,32 @@ local function DiffFits(r, d)
     end
   end
   return false
+end
+
+-- бои с несобранным маунтом из списка в подземелье inst на сложности diff (nil — ещё не известна, любая):
+-- { [босс, BossKey] = true }, сколько их
+local function MountBosses(inst, diff)
+  local out, n = {}, 0
+  for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
+    local key = BossKey(m)
+    if not out[key] and ns.ItemInstance(m) == inst and DiffFits({ diff = diff }, (m.raw or m).d) then
+      out[key] = true
+      n = n + 1
+    end
+  end
+  return out, n
+end
+
+-- Сложность идущего захода стала известна: боссы — только её. Маунтов на ней нет — это не заход за маунтом.
+local function SetDiff(db, run, diff)
+  if run.diff ~= diff then
+    local n
+    run.diff = diff
+    run.need, n = MountBosses(run.inst, diff)
+    if n == 0 and not run.last then
+      db.runOpen = nil
+    end
+  end
 end
 
 local NOTE_MAX = 3   -- маунтов в строке, остальные — «и ещё N»
@@ -198,7 +212,7 @@ ns.RunsWhere = Where   -- /mss check: в каком подземелье пут�
 -- Новый заход с момента start, если здесь есть за чем идти.
 local function Begin(db, inst, map, diff, start)
   local player = ns.GetPlayer()
-  local need, n = MountBosses(inst)
+  local need, n = MountBosses(inst, diff)
   if n > 0 then
     db.runOpen = { owner = player.key, inst = inst, map = map, diff = diff, start = start, char = player.name,
                    kills = 0, need = need, got = {} }
@@ -222,7 +236,7 @@ local function LaterDiff(db, inst, map, tries, since)
         Close(db)
         Begin(db, inst, map, diff, since)
       else
-        run.diff = diff
+        SetDiff(db, run, diff)
       end
     end
     EnterNote(db, inst, map, diff, time())
@@ -272,9 +286,9 @@ function ns.RunsOnKill(encounterID, difficultyID, name)
   end
   local diff = not Secret(difficultyID) and tonumber(difficultyID) or nil
   if not run.diff and diff and diff > 0 then
-    run.diff = diff   -- при входе игра сложность не назвала — бой называет
+    SetDiff(db, run, diff)   -- при входе игра сложность не назвала — бой называет
   end
-  if type(run.need) ~= "table" then
+  if db.runOpen ~= run or type(run.need) ~= "table" then
     return
   end
   local new = false

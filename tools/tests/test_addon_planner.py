@@ -81,6 +81,27 @@ check("bosses with an unknown time are not rows, only counted once", "1" in rows
 tip = list(rows[2].tip.values())
 check("the tooltip: run and road apart, from own runs", any("5,0" in str(t) for t in tip) and str(tip[-1]).endswith(": 1."), tip)
 check("quiet",env.chat()==before)
+L.execute("""
+local items = MSS_NS.GetAllRemaining()[1].r.items
+alone = items[1].item
+items[2].killed = {M=true}
+split = openPlan()
+items[2].killed = {N=true,H=true}
+MSS_NS.GetDB().plan = {min=30}
+openPlan()
+""")
+names = [str(r["values"].mount) for r in env.g.split.values() if r.plan]
+mine = str(ns.Shown(env.g.alone, "mount"))
+check("the other boss of the raid is dead on mythic: this one is still in the plan", any(mine in n for n in names), (mine, names))
+L.execute("""
+local view = MSS_NS.UI.state.planView
+Advance(MOCK.untilReset + 60)
+MOCK.untilReset = 604800 - 60
+MSS_NS.UI.Refresh()
+afterReset = MSS_NS.UI.state.planView ~= view
+for i=1,10 do RunTimers() end
+""")
+check("the weekly reset makes the plan again", env.g.afterReset)
 check("refresh uses snapshot",L.eval("(function() local u=MSS_NS.UI local v=u.state.planView u.Refresh() return u.state.planView==v end)()"))
 L.execute("""
 Enum = {UIMapType={Continent=2}}

@@ -4,6 +4,7 @@ ns.Guild=G
 local frame=CreateFrame("Frame")
 local prefix="MSSGroup1"
 local state,owner,tag,me,valid
+local joined   -- the guild was seen this session: "not in a guild" is then true, not a login that has not loaded yet
 local pending,last,delay,rates=nil,0,1,{}
 local function safe(v)
   if not (issecretvalue and issecretvalue(v)) then return v end
@@ -155,6 +156,7 @@ function G.Sync()
   pending,state,tag,owner,rates=nil,nil,guild,guid,{}
   me=full(UnitName("player"))
   if not tag then return end
+  joined=true
   if db.guild then
     for _,s in pairs(db.guild) do clean(s) end
     state=db.guild[guid]
@@ -308,8 +310,9 @@ frame:SetScript("OnEvent",function(_,event,...)
     receive(...)
   elseif owner or (ns.GetDB() or {}).guild then
     -- Really left the guild (its name was known this session): consent does not come back with a new invite.
-    if event=="PLAYER_GUILD_UPDATE" and tag and IsInGuild and safe(IsInGuild())==false then
-      (ns.GetDB().guild or {})[owner]=nil
+    if event=="PLAYER_GUILD_UPDATE" and joined and IsInGuild and safe(IsInGuild())==false then
+      joined=nil
+      if owner then (ns.GetDB().guild or {})[owner]=nil end
     end
     G.Sync()
     if event=="GUILD_ROSTER_UPDATE" then

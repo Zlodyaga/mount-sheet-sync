@@ -144,6 +144,19 @@ assert(attempts==1 and opened>=2)
 GetBuildInfo=function() return "12","65001" end
 click(l.gr_join)
 assert(attempts==2)
+-- answers to an application, in the game's words; one that is over cannot be repeated
+LFG_LIST_APP_DECLINED,LFG_LIST_APP_INVITED="Declined!","Invited!"
+answers={}
+for _,status in ipairs({"declined","invited","applied","none"}) do
+  a.GetApplicationInfo=function() return 99,status end
+  ui.Group(c,{c})
+  for _,b in ipairs(buttons) do
+    local p=b
+    while p and p:IsShown() do p=p._parent end
+    local t=not p and b:GetText()
+    if t=="Declined!" or t=="Invited!" or t==l.gr_sent or t==l.gr_join then answers[status]=t end
+  end
+end
 removed=true
 ui.Group(c,{c})
 for _,b in ipairs(buttons) do
@@ -160,6 +173,8 @@ click(l.gr_refresh)
 click(l.gr_refresh)
 assert(searches==1 and MSS_NS.GetDB().groupBlocked.Search=="65001")
 """)
+check("answers to an application", (env.g.answers["declined"], env.g.answers["invited"], env.g.answers["applied"], env.g.answers["none"]) ==
+      ("Declined!", "Invited!", env.ns.UI.private.L.gr_sent, env.ns.UI.private.L.gr_join), [str(x) for x in env.g.answers.items()])
 check("click only, secret, escaped, delisted",env.g.escaped and env.g.applied==99)
 check("map and difficulty", lua.eval("(function() local c,ids,by=MSS_NS.Activities(target) return c==4 and #ids==1 and ids[1]==7 and by[7].max==20 end)()"))
 check("unknown map", not lua.eval("MSS_NS.Activities({map=124})"))

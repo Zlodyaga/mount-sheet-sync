@@ -14,8 +14,9 @@ function MenuUtil.CreateContextMenu(owner, generator)
   local root = { items = {} }
   function root:CreateTitle(t) self.items[#self.items + 1] = { kind = "title", text = t } end
   function root:CreateButton(t, cb)
-    assert(type(t) == "string" and type(cb) == "function", "mock: CreateButton(text, callback)")
-    local b = { kind = "button", text = t, cb = cb }; self.items[#self.items + 1] = b; return b
+    -- without a callback it is a submenu: its entries are created on the button itself
+    assert(type(t) == "string" and (cb == nil or type(cb) == "function"), "mock: CreateButton(text[, callback])")
+    local b = setmetatable({ kind = "button", text = t, cb = cb, items = {} }, { __index = root }); self.items[#self.items + 1] = b; return b
   end
   function root:CreateDivider() self.items[#self.items + 1] = { kind = "divider" } end
   function root:CreateCheckbox(t, isSelected, setSelected)

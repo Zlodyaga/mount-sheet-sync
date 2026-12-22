@@ -152,13 +152,16 @@ local function targets(all, tick)
               local split = separate[item.im]
               if split then
                 -- Mythic-only raid rows also list the dungeon IDs 8 and 23.
+                -- One visit with the other boss where it still lives; where it is dead, this boss alone.
+                local own, shared
                 for i=3,1,-1 do
-                  local part = ns.PARTS[i]
-                  if not split.done and not split.killed[part] and #common(item.d,{13+i}) > 0 then
-                    add(item,inst,part,{13+i})
-                    break
+                  if #common(item.d,{13+i}) > 0 then
+                    own = own or i
+                    if not shared and not split.done and not split.killed[ns.PARTS[i]] then shared = i end
                   end
                 end
+                local i = shared or own
+                if i then add(item,inst,ns.PARTS[i],{13+i}) end
               else
                 add(item,inst,nil,item.d)
               end
@@ -252,7 +255,7 @@ P.PlanView = view   -- for the example of the tour
 local function stamp()
   local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
   local last = kills[#kills]
-  return #kills.."|"..tostring(last and last.id).."|"..tostring(data.generated)
+  return #kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
 end
 
 function UI.PlanCheck()

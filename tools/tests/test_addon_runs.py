@@ -215,5 +215,23 @@ g.Leave()
 # an estimate is for the plan only: «Мин.» stays with own runs
 check("the plan's estimate: by the fight, by the map, none for current raids", (ns.RunGuess(L.table_from({"je": 331})), ns.RunGuess(L.table_from({"im": 2289})),
       ns.RunGuess(L.table_from({"je": 2740, "im": 2913}))) == (780, 600, None))
+# a difficulty without the mount is not a run for it
+L.execute("""
+for _, m in ipairs(MountSheetSyncSheet.mounts) do if m.je == 1636 or m.id == 363 then m.d = { 6 } end end
+MSS_NS.OnChange() Advance(3600)
+function try(diff, known)
+  MountSheetSyncDB.runs["758"] = nil
+  MOCK.inst = { name = "x", type = "raid", diff = known and diff or 0, max = 10, id = 631 }
+  Fire("PLAYER_ENTERING_WORLD") Advance(300)
+  local before = #(MSS_NS.Runs(758) or {})
+  Fire("ENCOUNTER_END", 1106, "Король-лич", diff, 10, 1)
+  local got = #(MSS_NS.Runs(758) or {}) - before
+  MOCK.inst = { name = "x", type = "none", diff = 0, max = 0, id = 1 }
+  Fire("ZONE_CHANGED_NEW_AREA") Advance(700) Fire("ZONE_CHANGED_NEW_AREA")
+  return got
+end
+""")
+check("a difficulty the mount does not drop on: no run, known at once or from the fight", (g["try"](3, True), g["try"](3, False)) == (0, 0))
+check("…the right one: a run", (g["try"](6, True), g["try"](6, False)) == (1, 1))
 check("…never in the average", ns.RunAverage(759, L.table(14)) is None or ns.Runs(759) is not None)
 env.finish()

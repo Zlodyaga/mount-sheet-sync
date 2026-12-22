@@ -22,6 +22,11 @@ The addon and the Windows program are released separately; the program's changes
 - Fixed: two manual marks or plan changes in the same second could merge into one, and a kill in the same second as an attempt correction was missed.
 - Fixed "History": older drops are included when it starts, and removing a run can no longer make a week negative.
 - Fixed "Group": the game's own group search no longer replaces the list in the addon; turning guild sharing off is remembered if you reload at once; sharing does not come back by itself after you leave and rejoin a guild; in large guilds newcomers get an answer.
+- Fixed "Plan": a mythic mount disappeared from the plan once another boss of the same raid was dead on mythic (Sylvanas after The Nine, for example). The plan is also made again after the weekly reset.
+- Fixed "Group": an application that was declined, cancelled or timed out still said "Applied"; now it shows the game's own answer.
+- Fixed "History": a run on a difficulty the mount does not drop on no longer counts as farming time.
+- Fixed guild sharing coming back by itself in one more case after leaving and rejoining a guild.
+- Less memory used after an evening of looting ordinary creatures.
 
 ## 3.1.0
 - Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.

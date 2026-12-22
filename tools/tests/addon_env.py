@@ -65,7 +65,7 @@ class Env(object):
         return "\n".join(str(self.g.CHAT[i]) for i in range(1, len(self.g.CHAT) + 1))
 
     def finish(self):
-        self.check("no Lua errors reported in chat", "ошибка" not in self.chat())
+        self.check("no Lua errors reported in chat", "ошибка:" not in self.chat())   # the word alone is a rare: "Фиолетовая ошибка"
         errors = self.L.guard.errors() if self.L.guard else []
         self.check("the game's functions are called and answer as the game describes them", not errors, errors)
         failed = [nm for nm, ok in self.checks if not ok]

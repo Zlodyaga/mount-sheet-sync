@@ -53,6 +53,8 @@ regressions = [("B1", restored)]
 for issue, setup, assertion in [
     ("B3", """G.Save({true}) tick() guild=nil Fire('PLAYER_GUILD_UPDATE')
       guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current() and #sent==1"),
+    ("B3, the roster event first", """G.Save({true}) tick() guild=nil Fire('GUILD_ROSTER_UPDATE') Fire('PLAYER_GUILD_UPDATE')
+      guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current() and #sent==1"),
     ("B4", """G.Save({true}) tick()
       for i=1,200 do G.Current().peers[i]={goals={[117]=true},drops={},reset=time()+999,untilTime=0} end
       receive('1:Q:118:0:0:0:0:') tick(15)""", "G.Count(118)==0 and sent[2] and sent[2]:match('^1:S')~=nil"),
