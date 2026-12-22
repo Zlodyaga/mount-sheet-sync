@@ -133,7 +133,8 @@ end
 local function FocusColumn(index)
   local c = index and grid.chars[index]
   local slot = c and index - grid.offset
-  if not c or slot < 1 or slot > grid.shown then
+  -- the characters on the left are there on every tab, the columns only under the grid
+  if not S.gridShown or not c or slot < 1 or slot > grid.shown then
     S.columnGlow:Hide()
     S.focusText:SetText("")
     return

@@ -132,83 +132,122 @@ obj.OnClick(None, "RightButton")
 sf = g.MountSheetSyncSettingsFrame
 check("right click on the DataBroker icon opens the settings", sf is not None and sf._shown)
 check("settings title in German", sf.titleText._text == "Mount Sheet Sync — Einstellungen", sf.titleText._text)
-radios = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
-          if r._type == "CheckButton" and r._parent is not None and r._parent._uid == sf._uid and rg(r, "code") is not None]
-labels = {str(rg(r, "code")): str(r.Text._text) for r in radios}
-check("language list: game language + 6", labels.get("auto") == "Spielsprache (Deutsch)" and labels.get("ruRU") == "Русский"
-      and labels.get("ptBR") == "Português" and len(labels) == 7, labels)
-check("“game language” is the ticked one", [str(rg(r, "code")) for r in radios if r._checked] == ["auto"])
-ru = [r for r in radios if rg(r, "code") == "ruRU"][0]
-ru.MockClick(ru)
+
+
+def in_settings(r):
+    """On one of the pages of the settings window."""
+    while r is not None:
+        if r._uid == sf._uid:
+            return True
+        r = r._parent
+    return False
+
+
+def choices(button):
+    """The entries of the menu a click on this button opens: text, ticked, the entry itself."""
+    button.MockClick(button)
+    items = g.MENUS[len(g.MENUS)]["items"]
+    return [(str(items[i].text), bool(items[i].on()), items[i]) for i in range(1, len(items) + 1)]
+
+
+def choose(button, text):
+    [i for t, _, i in choices(button) if t == text][0].cb()
+
+
+lang = sf.language
+labels = choices(lang)
+check("language list: game language + 6", labels[0][0] == "Spielsprache (Deutsch)" and {"Русский", "Português"} <= {t for t, _, _ in labels}
+      and len(labels) == 7, [t for t, _, _ in labels])
+check("“game language” is the ticked one, and on the button", [t for t, on, _ in labels if on] == ["Spielsprache (Deutsch)"] and lang._text == labels[0][0], lang._text)
+choose(lang, "Русский")
 texts = window_texts(g)
 check("pick Русский: the open window switches at once", {"Отправить в таблицу", "Найти в сохранениях", "Журнал",
                                                          "Не писать в чат"} <= texts and "An Tabelle senden" not in texts)
 check("…the settings too, and only Русский is ticked", sf.titleText._text == "Mount Sheet Sync — настройки"
-      and [str(rg(r, "code")) for r in radios if r._checked] == ["ruRU"] and labels and str(ru.Text._text) == "Русский")
+      and [t for t, on, _ in choices(lang) if on] == ["Русский"] and lang._text == "Русский")
 check("…saved in SavedVariables", g.MountSheetSyncDB.language == "ruRU")
-check("auto label follows the new language", str([r for r in radios if rg(r, "code") == "auto"][0].Text._text) == "Язык игры (Deutsch)")
+check("auto label follows the new language", choices(lang)[0][0] == "Язык игры (Deutsch)")
 L2, g2, ns2 = new_game("deDE", 'MountSheetSyncDB = { language = "ruRU", kills = {} }')
 check("after a relog the choice stays (German client, Russian addon)", ns2.CurrentLanguage() == "ruRU")
 LUA_RAWGET = L.eval("rawget")
-auto = [r for r in radios if rg(r, "code") == "auto"][0]
-auto.MockClick(auto)
+choose(lang, "Язык игры (Deutsch)")
 check("back to “game language”: German again, setting cleared", ns.CurrentLanguage() == "deDE" and g.MountSheetSyncDB.language is None
       and "An Tabelle senden" in window_texts(g))
-fr = [r for r in radios if rg(r, "code") == "frFR"][0]
-fr.MockClick(fr)
+choose(lang, "Français")
 scan = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
         if r._type == "Button" and r._text == "Chercher dans les verrouillages"]
 check("long French button text: the button grows", scan and scan[0]._w > 156, scan and scan[0]._w)
 
 # ---------------------------------------------------------------- 5. quiet and minimap in the settings
 q = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
-     if r._type == "CheckButton" and r._parent is not None and r._parent._uid == sf._uid and rg(r, "code") is None and rg(r, "view") is None and rg(r, "details") is None and rg(r, "mode") is None]
+     if r._type == "CheckButton" and in_settings(r) and rg(r, "view") is None and rg(r, "mode") is None]
 modes = [r for r in (g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1))
          if r._type == "CheckButton" and rg(r, "mode") is not None]
 check("source selector", [rg(r, "mode") for r in modes] == ["auto", "local", "program"]
       and [rg(r, "mode") for r in modes if r._checked] == [g.MountSheetSyncDB.mode or "auto"])
-check("fourteen ticks, in the order of the window: rows nobody farms, the drop notice, its sound, not with Rarity, chat messages, minimap button, Mapzeroth, farming tips, the login line, tell the group, tell the guild (3.0.7), the instance's mounts on entering (3.0.8), weekly recap, old mounts in the guild (3.2.0)",
+check("fourteen ticks by section: minimap button, Mapzeroth | rows nobody farms, farming tips, weekly recap, old mounts in the guild | the drop notice, its sound, not with Rarity, tell the group, tell the guild, chat messages, the login line, the mounts on entering",
       len(q) == 14, len(q))
-check("weekly recap defaults on", q[12].GetChecked(q[12]))
-q[12].MockClick(q[12])
+check("weekly recap defaults on", q[4].GetChecked(q[4]))
+q[4].MockClick(q[4])
 check("weekly recap disabled", g.MountSheetSyncDB.weeklyReport is False)
-q[12].MockClick(q[12])
+q[4].MockClick(q[4])
 check("weekly recap back to default", g.MountSheetSyncDB.weeklyReport is None)
-q[13].MockClick(q[13])
+q[5].MockClick(q[5])
 check("old mounts in the guild (3.2.0): off until ticked", g.MountSheetSyncDB.guildOld is True)
-q[13].MockClick(q[13])
-check("…the line on entering starts ticked", q[11].GetChecked(q[11]))
+q[5].MockClick(q[5])
+check("…the line on entering starts ticked", q[13].GetChecked(q[13]))
 check("…the drop is told to the group / guild only when turned on: both start unticked", not q[9].GetChecked(q[9]) and not q[10].GetChecked(q[10]))
 q[10].MockClick(q[10])
 check("…the guild tick alone: tellGuild, the group stays off", g.MountSheetSyncDB.tellGuild is True and g.MountSheetSyncDB.tellGroup is None)
 q[10].MockClick(q[10])
-q[0].MockClick(q[0])
+q[2].MockClick(q[2])
 check("«show rows nobody farms» from the settings: remembered", g.MountSheetSyncDB.showOff is True)
-q[0].MockClick(q[0])
+q[2].MockClick(q[2])
 check("…and off again (the default: nothing saved)", g.MountSheetSyncDB.showOff is None)
-q[4].MockClick(q[4])
+q[11].MockClick(q[11])
 check("“no chat messages” from the settings", g.MountSheetSyncDB.quiet is True)
-q[5].MockClick(q[5])
+q[0].MockClick(q[0])
 check("minimap button hidden from the settings", g.MountSheetSyncMinimapButton._shown is False)
-q[5].MockClick(q[5])
+q[0].MockClick(q[0])
 check("…and shown again", g.MountSheetSyncMinimapButton._shown is True)
-q[6].MockClick(q[6])
+q[1].MockClick(q[1])
 check("«route through Mapzeroth» off from the settings: remembered", g.MountSheetSyncDB.mapzeroth is False)
-q[6].MockClick(q[6])
+q[1].MockClick(q[1])
 check("…and on again (the default: nothing saved)", g.MountSheetSyncDB.mapzeroth is None)
 example = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
-           if r._type == "Button" and r._parent is not None and r._parent._uid == sf._uid and r._text == "Montrer un exemple"]
+           if r._type == "Button" and in_settings(r) and r._text == "Montrer un exemple"]
 check("the settings have a button that shows an example of the drop notice (3.0.7)", len(example) == 1, len(example))
-keys = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
-        if r._type == "CheckButton" and r._parent is not None and r._parent._uid == sf._uid and rg(r, "details") is not None]
-check("3.0.7: the key of the row tooltip's details — Alt, Shift, Ctrl or always; Alt is ticked",
-      [str(rg(r, "details")) for r in keys] == ["alt", "shift", "ctrl", "always"] and [str(rg(r, "details")) for r in keys if r._checked] == ["alt"]
-      and "Alt" in str(keys[0].Text._text), [(str(rg(r, "details")), r._checked, str(r.Text._text)) for r in keys])
-keys[3].MockClick(keys[3])
+keys = choices(sf.details)
+check("3.0.7: the key of the row tooltip's details — Alt, Shift, Ctrl or always; Alt is ticked", len(keys) == 4
+      and [on for _, on, _ in keys] == [True, False, False, False] and "Alt" in keys[0][0] and sf.details._text == keys[0][0], [k[:2] for k in keys])
+keys[3][2].cb()
 check("…«always show everything»: remembered, the only one ticked", g.MountSheetSyncDB.detailsKey == "always"
-      and [str(rg(r, "details")) for r in keys if r._checked] == ["always"], g.MountSheetSyncDB.detailsKey)
-keys[0].MockClick(keys[0])
+      and [on for _, on, _ in choices(sf.details)] == [False, False, False, True] and sf.details._text == keys[3][0], g.MountSheetSyncDB.detailsKey)
+keys[0][2].cb()
 check("…back to Alt: nothing kept in the saved variables", g.MountSheetSyncDB.detailsKey is None, g.MountSheetSyncDB.detailsKey)
+
+# four sections: one page at a time, the last one stays for the session
+pages = list(sf.pages.values())
+check("the settings open on the first of four sections", len(pages) == 4 and [bool(p.frame._shown) for p in pages] == [True, False, False, False])
+pages[2].nav.MockClick(pages[2].nav)
+check("…a click on the left shows another page only", [bool(p.frame._shown) for p in pages] == [False, False, True, False])
+ns.ToggleSettings(); ns.ToggleSettings()
+ns.SetLanguage("deDE")
+check("…closed, opened again and in another language: the same section", sf._shown and pages[2].frame._shown and pages[2].nav.label._text == "Meldungen", pages[2].nav.label._text)
+usable = lambda c: c._enabled is not False and (c._alpha or 1) == 1
+q[6].MockClick(q[6])
+check("no drop notice: its sound and Rarity are dimmed, telling the group is not", not usable(q[7]) and not usable(q[8]) and usable(q[9]) and usable(q[10]))
+q[6].MockClick(q[6])
+check("the messages were switched off above: still ticked", q[11].GetChecked(q[11]))
+check("no chat messages: the lines on login and on entering are dimmed, their ticks stay", not usable(q[12]) and not usable(q[13]) and q[12].GetChecked(q[12]))
+q[11].MockClick(q[11])
+check("…back on: everything can be ticked again", all(usable(c) for c in q))
+wide = []
+for code in ("ruRU", "enUS", "deDE", "esES", "frFR", "ptBR"):
+    ns.SetLanguage(code)
+    wide += [(code, str(p.nav.label._text)) for p in pages if p.nav.label.GetStringWidth(p.nav.label) > 126]
+check("the section names fit in six languages", not wide, wide)
+ns.SetLanguage("auto")
 
 # ---------------------------------------------------------------- 6. chat commands
 L, g, ns = new_game("zhCN")

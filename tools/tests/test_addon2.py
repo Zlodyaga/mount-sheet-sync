@@ -226,7 +226,8 @@ def list_rows():
 
 def settings_part(kind, text):
     sf = g.MountSheetSyncSettingsFrame
-    found = [r for r in regions(kind) if r._parent is not None and r._parent._uid == sf._uid
+    pages = {p.frame._uid for p in sf.pages.values()}
+    found = [r for r in regions(kind) if r._parent is not None and r._parent._uid in pages
              and str(r.Text._text if kind == "CheckButton" else r._text) == text]
     assert len(found) == 1, (text, len(found))
     return found[0]

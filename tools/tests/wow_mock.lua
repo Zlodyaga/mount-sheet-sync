@@ -23,6 +23,10 @@ function MenuUtil.CreateContextMenu(owner, generator)
     assert(type(t) == "string" and type(isSelected) == "function" and type(setSelected) == "function", "mock: CreateCheckbox(text, isSelected, setSelected)")
     local b = { kind = "checkbox", text = t, on = isSelected, cb = setSelected }; self.items[#self.items + 1] = b; return b
   end
+  function root:CreateRadio(t, isSelected, setSelected)
+    assert(type(t) == "string" and type(isSelected) == "function" and type(setSelected) == "function", "mock: CreateRadio(text, isSelected, setSelected)")
+    local b = { kind = "radio", text = t, on = isSelected, cb = setSelected }; self.items[#self.items + 1] = b; return b
+  end
   generator(owner, root)
   MENUS[#MENUS + 1] = root
   return root

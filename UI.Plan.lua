@@ -61,6 +61,11 @@ local function common(a,b)
   return ids
 end
 
+local function placeOf(t)
+  local diff = t.part and (GetDifficultyInfo(({N=14,H=15,M=16})[t.part]) or t.part) or P.ShortDiff(t.diff or t.item.diff)
+  return P.Safe(ns.Shown(t.item,"place")), P.Safe(diff or "")
+end
+
 -- Besides the stops: what the plan has to leave out. closed - raids the story keeps shut for this character,
 -- unseen - characters whose access nobody has checked yet, rest - mounts without an entrance or an estimate.
 local function targets(all, tick)
@@ -100,14 +105,16 @@ local function targets(all, tick)
         if not (ns.RunGuess(item) and chance(item)) then
           skipped.rest[#skipped.rest+1] = item
         elseif c.current then
-          local t = shut[inst]
+          local place, diff = placeOf({item=item})
+          local key = place.."|"..diff   -- Antorus: one mount on every difficulty, the other on mythic only
+          local t = shut[key]
           if not t then
             t = {item=item, none=1, mounts={}, bosses={}}
-            shut[inst], skipped.closed[#skipped.closed+1] = t,t
+            shut[key], skipped.closed[#skipped.closed+1] = t,t
           end
           t.none = t.none*(1-chance(item))
           t.mounts[#t.mounts+1], t.bosses[#t.bosses+1] = ns.Shown(item,"mount"), ns.Shown(item,"boss")
-        elseif not (db.personalAccess and db.personalAccess[c.who.key]) and not shut.unseen then
+        elseif not (ns.ACCESS[inst] or {}).account and not (db.personalAccess and db.personalAccess[c.who.key]) and not shut.unseen then
           shut.unseen, skipped.unseen[#skipped.unseen+1] = true, P.Safe(c.name)
         end
       end
@@ -211,11 +218,6 @@ local function short(secs)
   return secs < 600 and decimal(string.format("%.1f",secs/60)) or tostring(math.floor(secs/60+0.5))
 end
 
-local function placeOf(t)
-  local diff = t.part and (GetDifficultyInfo(({N=14,H=15,M=16})[t.part]) or t.part) or P.ShortDiff(t.diff or t.item.diff)
-  return P.Safe(ns.Shown(t.item,"place")), P.Safe(diff or "")
-end
-
 -- One row is one stop: where to go, whom to kill, how long it takes with the road, the chance.
 local function view(r, items, road, tick, skipped)
   local cols = P.PlanColumns({
@@ -276,7 +278,8 @@ local function view(r, items, road, tick, skipped)
   -- Bosses with an unknown wait or time only pad a plan: say how many mounts were left out, by kind.
   local seen, count = {}, {}
   local function leave(item, name)
-    local kind = item.kind == "world" and "kind_world" or item.kind == "rare" and "kind_rare" or "plan_current"
+    local kind = item.kind == "world" and "kind_world" or item.kind == "rare" and "kind_rare"
+      or item.kind == "dungeon" and "kind_dungeon" or "plan_current"
     if not seen[name] then seen[name], count[kind] = true, (count[kind] or 0)+1 end
   end
   for _,part in ipairs({r.unknownTime,r.unknownChance}) do
@@ -286,7 +289,7 @@ local function view(r, items, road, tick, skipped)
   end
   for _,item in ipairs(skipped and skipped.rest or {}) do leave(item,ns.Shown(item,"mount")) end
   local parts = {}
-  for _,kind in ipairs({"plan_current","kind_world","kind_rare"}) do
+  for _,kind in ipairs({"plan_current","kind_dungeon","kind_world","kind_rare"}) do
     if count[kind] then parts[#parts+1] = L[kind].." - "..count[kind] end
   end
   if #parts > 0 then note(string.format(L.plan_rest,table.concat(parts,", "))) end

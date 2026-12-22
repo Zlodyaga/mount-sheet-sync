@@ -438,7 +438,7 @@ check("…moving it shifts the column titles, boss and total stay", heads_after[
 check("…and rebuilds no rows", boxes(ROW)[0]._inits == inits)
 g.SlashCmdList["MOUNTSHEETSYNC"]("settings"); g.RunTimers()
 grid_sf = g.MountSheetSyncSettingsFrame
-views = {str(rg(x, "view")): x for x in regions("CheckButton") if x._parent is not None and x._parent._uid == grid_sf._uid and rg(x, "view") is not None}
+views = {str(rg(x, "view")): x for x in regions("CheckButton") if x._parent is not None and rg(x, "view") is not None}
 check("settings: two views of the table, scrolling by default", set(views) == {"scroll", "all"} and views["scroll"].GetChecked(views["scroll"]) and not views["all"].GetChecked(views["all"]), list(views))
 views["all"].MockClick(views["all"]); g.RunTimers()
 check("«Все столбцы сразу»: remembered, 20 columns at 16 px, the bar only for the rest", g.MountSheetSyncDB.gridView == "all" and win.gridSlider._max == n_chars - 20
@@ -446,6 +446,21 @@ check("«Все столбцы сразу»: remembered, 20 columns at 16 px, th
 views["scroll"].MockClick(views["scroll"]); g.RunTimers()
 check("…back to scrolling", g.MountSheetSyncDB.gridView is None and win.gridSlider._shown)
 grid_sf.Hide(grid_sf)
+# a character under the cursor lights his column - only while the grid is on screen
+glow = ns.UI.state.columnGlow
+second = [f for f in pool(CHAR) if f.elem.index == 2][0]
+second._scripts.OnEnter(second)
+lit = glow._shown
+second._scripts.OnLeave(second)
+others = []
+for i in range(1, len(tabs)):
+    tabs[i].MockClick(tabs[i]); g.RunTimers()
+    second = [f for f in pool(CHAR) if f.elem.index == 2][0]
+    second._scripts.OnEnter(second)
+    others.append(bool(glow._shown))
+    second._scripts.OnLeave(second)
+tabs[0].MockClick(tabs[0]); g.RunTimers()
+check("a character on the left lights his column in the grid, on the other tabs nothing", lit and len(others) >= 5 and not any(others), (lit, others))
 L.execute("MountSheetSyncSheet = GRID_OLD")
 L.execute("MSS_NS.OnChange()"); g.RunTimers()
 eira = [f for f in pool(CHAR) if plain(f.name._text) == "Эйра"][0]
@@ -498,7 +513,7 @@ def dump_layout(root, path):
                        "text": str(x._text) if x._text is not None else None, "w": x._w, "h": x._h, "shown": x._shown,
                        "checked": bool(x._checked) if x._type == "CheckButton" else None,
                        "title": str(x._title) if x._title is not None else None,
-                       "radio": x._type == "CheckButton" and LUA_RAWGET(x, "code") is not None,
+                       "radio": x._type == "CheckButton" and (LUA_RAWGET(x, "view") or LUA_RAWGET(x, "mode")) is not None,
                        "layer": x._layer if x._type == "Texture" else None,
                        "texture": str(x._texture) if x._type == "Texture" and x._texture is not None else None,
                        "color": numbers(x._color) if x._type == "Texture" else None,
@@ -896,6 +911,10 @@ g.SlashCmdList["MOUNTSHEETSYNC"]("settings"); g.RunTimers()
 sf = g.MountSheetSyncSettingsFrame
 check("settings window opens for the screenshots", sf is not None and sf._shown)
 dump_layout(sf, os.path.join(LAYOUT_DIR, "layout_settings.json"))
+for i in range(2, 5):   # the other sections, for looking at them (tools/screens draws the first)
+    sf.ShowPage(i)
+    dump_layout(sf, os.path.join(LAYOUT_DIR, "layout_settings_%d.json" % i))
+sf.ShowPage(1)
 sf.Hide(sf)
 L.execute("MSS_NS.ProgramState = MSS_SCREEN_STATE_SAVED")
 win.ShowProgramState()
