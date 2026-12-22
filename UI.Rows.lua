@@ -70,6 +70,16 @@ local function ShowAttemptsMenu(button)
 end
 
 local function ShowRowMenu(button)
+  local rec = button.elem and button.elem.forget
+  if rec and MenuUtil and MenuUtil.CreateContextMenu then
+    MenuUtil.CreateContextMenu(button, function(owner, root)
+      root:CreateTitle(Safe(rec.boss))
+      root:CreateButton(L.log_forget, function()
+        ns.Journal.Forget(rec)
+      end)
+    end)
+    return
+  end
   local entry = button.elem and button.elem.entry
   if not entry or entry.done or not MenuUtil or not MenuUtil.CreateContextMenu then
     return
@@ -99,7 +109,7 @@ local function ShowGridMenu(button)
   local state, order = {}, {}
   for _, c in ipairs(grid.chars) do
     local who = elem.who and elem.who[c.name]
-    local farms = elem.names[c.name] or (elem.done and elem.done[c.name]) or false
+    local farms = (elem.names or elem.farm)[c.name] or (elem.done and elem.done[c.name]) or false
     local off = elem.off and elem.off[c.name] or false
     if who and who.key and who.key ~= "?" and (farms or off) then
       state[c.name] = farms and true or false
@@ -133,9 +143,13 @@ end
 local function FocusColumn(index)
   local c = index and grid.chars[index]
   local slot = c and index - grid.offset
-  if not c or slot < 1 or slot > grid.shown then
+  -- the characters on the left are there on every tab, the columns only under the grid
+  if not S.gridShown or not c or slot < 1 or slot > grid.shown then
     S.columnGlow:Hide()
     S.focusText:SetText("")
+    if S.gridShown then
+      S.summaryText:Show()
+    end
     return
   end
   S.columnGlow:ClearAllPoints()
@@ -144,6 +158,7 @@ local function FocusColumn(index)
   S.columnGlow:SetWidth(grid.cell)
   S.columnGlow:Show()
   S.focusText:SetText(string.format(L.all_focus, c.colored))
+  S.summaryText:Hide()   -- на его месте: справа кнопки «Показать»
 end
 
 local function GridHover(button)
@@ -160,7 +175,7 @@ local function ClickRow(button, mouse)
   if mouse == "RightButton" then
     if button.elem and button.elem.attempt then
       ShowAttemptsMenu(button)   -- правка числа (UI.Edit.lua) и заходы (Runs.lua)
-    elseif button.elem and button.elem.names then
+    elseif button.elem and button.elem.gridItem then
       ShowGridMenu(button)
     else
       ShowRowMenu(button)
@@ -171,9 +186,14 @@ local function ClickRow(button, mouse)
   if not elem then
     return
   end
-  if IsControlKeyDown() then
+  if elem.showHidden then
+    ns.ShowHidden()
+    UI.StartPlan()   -- только если открыт «План»
+    UI.Refresh()
+  elseif elem.plan or IsControlKeyDown() then
     if elem.route then
       ShowRoute(elem)
+      if elem.plan and not elem.closed then UI.PlanGo() end   -- поехали: время вечера пошло
     end
   elseif elem.achievement and OverColumn(button, "boss") then
     ShowAchievement(elem.achievement)
@@ -229,17 +249,21 @@ local function ShowRowTooltip(button, event)
     end
     -- что делают щелчки: одинаково на каждой строке, поэтому под Alt (одна строка — показываем сразу)
     local help = {}
-    if elem.instance then
-      help[#help + 1] = L.tip_row_guide
-    end
-    if elem.achievement then
-      help[#help + 1] = L.tip_row_ach
-    end
-    if elem.mountID then
-      help[#help + 1] = L.tip_row_open
-    end
-    if elem.route then
-      help[#help + 1] = L.tip_row_route
+    if elem.plan then   -- в «Плане» щелчок по любому месту строки ведёт к входу
+      help[#help + 1] = elem.route and L.tip_plan_route or nil
+    else
+      if elem.instance then
+        help[#help + 1] = L.tip_row_guide
+      end
+      if elem.achievement then
+        help[#help + 1] = L.tip_row_ach
+      end
+      if elem.mountID then
+        help[#help + 1] = L.tip_row_open
+      end
+      if elem.route then
+        help[#help + 1] = L.tip_row_route
+      end
     end
     if elem.entry then
       help[#help + 1] = L.tip_row_menu
@@ -396,7 +420,7 @@ local function DrawCells(button, elem)
     button.cells[i]:Hide()
   end
   button.laidOut = cols
-  button.iconBack:Show()
+  button.iconBack:SetShown(not elem.plan)
   button.icon:SetShown(elem.icon ~= nil)   -- ID маунта неизвестен — пустая рамка
   if elem.icon then
     button.icon:SetTexture(elem.icon)
@@ -486,6 +510,8 @@ local function ClassColored(name, classFile)
   return Safe(name)
 end
 
+P.ClassColored = ClassColored
+
 -- Строка слева: «Все персонажи» или персонаж в цвете класса; справа — сколько осталось (или галочка).
 local function InitCharRow(button, elem)
   if not built[button] then
@@ -504,8 +530,23 @@ local function InitCharRow(button, elem)
     button.name:SetWordWrap(false)
     button.count = button:CreateFontString(nil, "OVERLAY", "MSSFontGold")
     button.count:SetPoint("RIGHT", -6, 0)
-    button:SetScript("OnClick", function(self)
-      if self.elem.all then
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    button:SetScript("OnClick", function(self, mouse)
+      if mouse == "RightButton" then
+        local e = self.elem
+        if not e.all then
+          MenuUtil.CreateContextMenu(self, function(_, root)
+            root:CreateButton(L.roster_remove, function()
+              if ns.standalone then
+                if S.selectedChar == e.name then S.selectedChar = nil end
+                ns.SetListed(e.listKey, false)
+              else
+                UI.ShowRoster()
+              end
+            end)
+          end)
+        end
+      elseif self.elem.all then
         UI.SelectChar(ALL_CHARS)
       else
         UI.SelectChar(not self.elem.current and self.elem.name or nil)   -- свой персонаж — снова «текущий»
@@ -564,11 +605,19 @@ local function Line(text, entry, tip)
   return { text = text, entry = entry, tip = tip }
 end
 
+-- Скрытые виды строк: одна строка вверху списка, сетки и «Плана» — ищут пропавшее именно там. Щелчок возвращает всё.
+local function AddHiddenLine(list)
+  local text = ns.HiddenText()
+  if text then
+    table.insert(list, 1, { text = "|cffff9a4d" .. string.format(L.hidden_line, text) .. "|r", showHidden = true })
+  end
+end
+
 local function GroupLine(kind)
   return { text = "|cffffd200" .. ns.KindTitle(kind) .. "|r", group = true }
 end
 
 -- нужны следующим файлам окна
 P.HideTooltip, P.FocusColumn, P.PartsText, P.DrawGrid, P.InitRow, P.DONE_TEXTURE = HideTooltip, FocusColumn, PartsText, DrawGrid, InitRow, DONE_TEXTURE
-P.ClassColored, P.InitCharRow, P.Line, P.GroupLine = ClassColored, InitCharRow, Line, GroupLine
+P.ClassColored, P.InitCharRow, P.Line, P.GroupLine, P.AddHiddenLine = ClassColored, InitCharRow, Line, GroupLine, AddHiddenLine
 P.ShowGridMenu = ShowGridMenu   -- для проверок (test_addon_farm.py)

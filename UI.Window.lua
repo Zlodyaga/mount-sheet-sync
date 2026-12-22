@@ -135,16 +135,18 @@ local function ApplyChrome(view)
   S.listBox:SetPoint("TOPLEFT", 6, -top)
   S.listBox:SetPoint("BOTTOMRIGHT", -22, useSlider and SLIDER_ROOM + 6 or 6)
   S.summaryText:SetText(view.summary or "")
-  S.summaryText:SetShown(not view.attempts and not view.log)
+  S.summaryText:SetShown(S.frame.selectedTab~=TAB_DROPS and not view.plan and not view.attempts and not view.log)
   S.focusText:SetText("")
-  S.focusText:SetShown(view.grid and true or false)
+  S.gridShown = view.grid and true or false
+  S.focusText:SetShown(S.gridShown)
   S.columnGlow:Hide()
   S.attemptsBar:SetShown(view.attempts and true or false)
+  S.planBar:SetShown(view.plan or false)
   S.hideBar:SetShown(view.remaining and true or false)
   if view.remaining then
     local skip = ns.HiddenKinds()
     for _, b in ipairs(S.hideButtons) do
-      Skin.ChipState(b, skip[b.kind] and true or false)
+      Skin.ChipState(b, not skip[b.kind])   -- золотая — показано, как у всех кнопок окна
     end
     -- шапка не наезжает на кнопки: ширина — до надписи «Скрыть:»
     local left, start = S.hideLabel:GetLeft(), S.toolbar:GetLeft()
@@ -228,7 +230,7 @@ local function RefreshChars(all, sel)
     elems[1] = { all = true, total = TotalLeft(all), selected = showAll }
   end
   for i, c in ipairs(all) do
-    elems[#elems + 1] = { name = c.name, classFile = c.classFile, r = c.r, current = c.current, index = i,
+    elems[#elems + 1] = { listKey = c.listKey, name = c.name, classFile = c.classFile, r = c.r, current = c.current, index = i,
       selected = (not showAll and ((sel and c == sel) or (not sel and c.current))) or false }
   end
   S.charBox:SetDataProvider(CreateDataProvider(elems), ScrollBoxConstants.RetainScrollPosition)
@@ -250,6 +252,26 @@ function UI.Refresh()
   UpdateTabTitle(sel and sel.r or own, showAll and TotalLeft(all) or nil)
 
   local tab = S.frame.selectedTab
+  if S.dropTabs then S.dropTabs:Hide() end
+  if S.history then S.history:Hide() S.listBox:Show() end
+  if tab==TAB_DROPS and S.showHistory then
+    if S.group and S.group:IsShown() then S.group:Hide() S.frame.ShowProgramState() end
+    ApplyChrome({})
+    S.shownList=nil
+    S.listBox:Hide()
+    S.emptyText:Hide()
+    S.urlBox:Hide()
+    return UI.History()
+  end
+  if TAB_KEYS[tab]=="group" then
+    ApplyChrome({group=true})
+    S.shownList=nil
+    S.listBox:Hide()
+    S.emptyText:Hide()
+    S.urlBox:Hide()
+    return UI.Group(nil,all)
+  end
+  if S.group and S.group:IsShown() then S.group:Hide() S.listBox:Show() S.frame.ShowProgramState() end
   local key, build
   if tab == TAB_LEFT and showAll then
     local rows = ns.GetSummary()
@@ -268,7 +290,12 @@ function UI.Refresh()
     local st = AttemptsState()
     key = table.concat({ "attempts", tostring(rows), st.sort, tostring(st.desc), st.kind, tostring(st.hideZero) }, "|")
     build = function() return AttemptsView(rows, #all) end
+  elseif TAB_KEYS[tab] == "plan" then
+    UI.PlanCheck()
+    key = S.planView or "planning"
+    build = function() return S.planView or {plan=true, list={}} end
   elseif tab == TAB_DROPS then
+    UI.DropTabs()
     local rows = ns.GetDrops()
     local newest = rows and rows[1]
     key = "drops|" .. tostring(rows and #rows) .. "|" .. tostring(newest and newest.id) .. "|" .. ns.CurrentLanguage()
@@ -292,6 +319,11 @@ end
 
 local function ShowTabState(id)
   S.frame.selectedTab = id
+  -- The characters stand beside "Left" only: the other tabs are about the whole account and take the full width.
+  local own = id == TAB_LEFT
+  S.side:SetShown(own)
+  S.groupParent:SetPoint("TOPLEFT", S.frame, "TOPLEFT", own and 12 + SIDE_WIDTH + 10 or 12, -94)
+  S.listWidth = S.fullWidth - (own and SIDE_WIDTH + 62 or 52)
   for i, tab in ipairs(tabs) do
     Skin.TabState(tab, i == id)
   end
@@ -301,6 +333,7 @@ function UI.SelectTab(id)
   ns.GetDB().tab = TAB_KEYS[id]
   ns.Count("tab_" .. tostring(TAB_KEYS[id]))
   ShowTabState(id)
+  UI.StartPlan()
   S.shownList = nil
   S.listBox:ScrollToBegin()
   UI.Refresh()
@@ -348,7 +381,11 @@ end
 -- Прокручиваемый список ScrollBox: кадры строк создаются только для видимой части и переиспользуются.
 local function CreateList(parent, extent, initializer)
   local box = CreateFrame("Frame", nil, parent, "WowScrollBoxList")
-  local bar = CreateFrame("EventFrame", nil, parent, "MinimalScrollBar")
+  -- The game shows the bar whenever the list is long, even when the list itself is hidden: its own parent goes with the list.
+  local side = CreateFrame("Frame", nil, parent)
+  box:HookScript("OnHide", function() side:Hide() end)
+  box:HookScript("OnShow", function() side:Show() end)
+  local bar = CreateFrame("EventFrame", nil, side, "MinimalScrollBar")
   bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 4, 0)
   bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 4, 0)
   local view = CreateScrollBoxListLinearView()
@@ -396,15 +433,16 @@ local function CreateToolbar(inset)
   S.toolbar:SetPoint("RIGHT", -6, 0)
   S.toolbar:SetHeight(TOOLBAR_HEIGHT - 4)
 
+  UI.PlanButtons()
   S.summaryText = S.toolbar:CreateFontString(nil, "OVERLAY", "MSSFontBody")
   S.summaryText:SetPoint("LEFT", 4, 0)
   S.summaryText:SetJustifyH("LEFT")
   S.frame.summaryText = S.summaryText
   S.focusText = S.toolbar:CreateFontString(nil, "OVERLAY", "MSSFontBody")
-  S.focusText:SetPoint("RIGHT", -4, 0)
-  S.focusText:SetJustifyH("RIGHT")
+  S.focusText:SetPoint("LEFT", 4, 0)
+  S.focusText:SetJustifyH("LEFT")
 
-  -- «Скрыть» на вкладке «Осталось»: кнопки справа налево, нажатая — этот вид скрыт (ns.ToggleHidden)
+  -- «Показать» на вкладке «Осталось», у персонажа и в сетке: кнопки справа налево, серая — этот вид скрыт (ns.ToggleHidden)
   S.hideBar = CreateFrame("Frame", nil, S.toolbar)
   S.hideBar:SetAllPoints()
   S.hideButtons = {}
@@ -498,9 +536,11 @@ local function CreateToolbar(inset)
 
   local addButton = MakeButton(S.logBar, "button_mark", 100, "tip_mark", SubmitManual)
   addButton:SetPoint("LEFT", S.editBox, "RIGHT", 8, 0)
+  S.addButton = addButton
 
   local scanButton = MakeButton(S.logBar, "button_scan", 156, "tip_scan", function() ns.RequestScan() end)
   scanButton:SetPoint("LEFT", addButton, "RIGHT", 6, 0)
+  S.scanButton = scanButton
 
   local line = S.toolbar:CreateTexture(nil, "ARTWORK")
   line:SetPoint("BOTTOMLEFT", -5, -2)
@@ -550,12 +590,14 @@ local function CreateWindow()
   S.header1 = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
   S.header1:SetPoint("LEFT", S.frame, "TOPLEFT", 16, -48)
   S.header2 = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontGold")
-  S.header2:SetPoint("RIGHT", S.frame, "TOPRIGHT", -16, -48)
+  S.header2:SetPoint("RIGHT", S.frame, "TOPRIGHT", -38, -48)
+  -- «?»: пройти по открытой вкладке (UI.Tour.lua)
+  S.help = Skin.Help(S.frame)
+  AttachTooltip(S.help, "tour_open", "tour_hint")
+  S.help:SetScript("OnClick", function() UI.Tour() end)
+  S.help:SetPoint("RIGHT", S.frame, "TOPRIGHT", -16, -48)
 
-  -- Слева — все персонажи из таблицы
-  local charsTitle = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
-  charsTitle:SetPoint("LEFT", S.frame, "TOPLEFT", 18, -80)
-  Label(charsTitle, "side_title")
+  -- Слева от «Осталось» — все персонажи из таблицы
   local side = Skin.Panel(S.frame)
   side:SetPoint("TOPLEFT", 12, -94)
   side:SetPoint("BOTTOMLEFT", 12, 44)
@@ -567,10 +609,10 @@ local function CreateWindow()
   -- Справа — список, вкладки над ним (низ вкладок уходит под панель: у неё кадр выше)
   local inset = Skin.Panel(S.frame)
   inset:SetFrameLevel(S.frame:GetFrameLevel() + 5)
-  inset:SetPoint("TOPLEFT", side, "TOPRIGHT", 10, 0)
+  S.side, S.groupParent, S.fullWidth = side, inset, width   -- левый край панели — в ShowTabState
   inset:SetPoint("BOTTOMRIGHT", -12, 44)
 
-  S.frame.minTabWidth = 90
+  S.frame.minTabWidth = 65
   for i, key in ipairs(TAB_LABELS) do
     local tab = Skin.Tab(S.frame)
     tab:SetID(i)
@@ -586,7 +628,7 @@ local function CreateWindow()
       UI.SelectTab(self:GetID())
     end)
     if i == 1 then
-      tab:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 8, 0)
+      tab:SetPoint("BOTTOMLEFT", S.frame, "TOPLEFT", 20, -94)
     else
       tab:SetPoint("BOTTOMLEFT", tabs[i - 1], "BOTTOMRIGHT", 4, 0)
     end
@@ -604,6 +646,7 @@ local function CreateWindow()
   end
   ShowTabState(selected)
 
+  P.GroupList=CreateList
   CreateToolbar(inset)
 
   S.headRow = CreateFrame("Frame", nil, inset)
@@ -651,6 +694,7 @@ local function CreateWindow()
   -- Внизу: отправка в таблицу, подсказка, настройки; редкое (чат, очистка журнала, отчёт об ошибке) — в настройках
   local syncButton = MakeButton(S.frame, "button_sync", 156, "tip_sync", function() ns.SyncNow() end)
   syncButton:SetPoint("BOTTOMLEFT", 12, 10)
+  S.syncButton = syncButton
 
   local gear = CreateFrame("Button", nil, S.frame)
   gear:SetSize(26, 26)
@@ -664,6 +708,7 @@ local function CreateWindow()
   gearIcon:SetVertexColor(0.85, 0.83, 0.77)
   gear:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
   gear:SetScript("OnClick", function() UI.ToggleSettings() end)
+  S.gear = gear
   AttachTooltip(gear, "settings_title", "tip_settings")
 
   -- Без программы (или пока она не подключена к таблице) строка заметнее: значок предупреждения, оранжевый текст;
@@ -677,21 +722,39 @@ local function CreateWindow()
   warn:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
   warn:SetPoint("LEFT", syncButton, "RIGHT", 10, 0)
   S.frame.offlineIcon = warn
+  S.footerHint = hint
   local hover = CreateFrame("Frame", nil, S.frame)
   hover:SetPoint("TOPLEFT", hint, "TOPLEFT", 0, 2)
   hover:SetPoint("BOTTOMRIGHT", hint, "BOTTOMRIGHT", 0, -2)
   hover:EnableMouse(true)
+  local footer=CreateFrame("Button",nil,S.frame)
+  footer:SetAllPoints(hint)
+  footer:Hide()
+  function P.GroupFooter(text,fn)
+    hint:SetFontObject(MSSFontSmall)
+    hint:ClearAllPoints()
+    hint:SetPoint("LEFT",syncButton,"RIGHT",10,0)
+    hint:SetPoint("RIGHT",gear,"LEFT",-10,0)
+    hint:SetText(text)
+    hover:Hide()
+    warn:Hide()
+    footer:SetScript("OnClick",fn)
+    footer:SetShown(fn~=nil)
+  end
   local function ShowProgramState()
+    footer:Hide()
     local state = ns.ProgramState()
-    local online = state == "online"
+    local online = ns.standalone or state == "online"
     hint:SetFontObject(online and MSSFontSmall or MSSFontWarn)
     hint:ClearAllPoints()
     hint:SetPoint("LEFT", online and syncButton or warn, "RIGHT", online and 10 or 6, 0)
     hint:SetPoint("RIGHT", gear, "LEFT", -10, 0)
-    hint:SetText(L[online and "window_hint" or ("window_" .. state)])
+    hint:SetText(ns.standalone and ns.ModeText() or (L[online and "window_hint" or ("window_" .. state)] .. (ns.ModeText and " - " .. ns.ModeText() or "")))
     warn:SetShown(not online)
-    hover:SetShown(not online)
-    if not online then
+    hover:SetShown(ns.standalone or not online)
+    if ns.standalone then
+      AttachTooltip(hover, "mode_local", ns.ModeDetails)
+    elseif not online then
       local old = state == "oldaddon" or state == "oldprogram"
       AttachTooltip(hover, old and "update_title" or "offline_title", "tip_" .. state)
     end
@@ -708,7 +771,10 @@ local function CreateWindow()
   S.frame:SetScript("OnShow", function(self)
     SnapToPixels(self)
     self.ShowProgramState()
+    UI.StartPlan()
     UI.Refresh()
+    UI.Weekly(true)
+    UI.Welcome()
   end)
   local elapsedTotal = 0
   S.frame:SetScript("OnUpdate", function(_, elapsed)
@@ -716,6 +782,8 @@ local function CreateWindow()
     if elapsedTotal > 30 then   -- раз в 30 с — только шапка («до сброса недели»)
       elapsedTotal = 0
       UI.RefreshHeader()
+      if S.group and S.group:IsShown() then UI.Refresh() end
+      if TAB_KEYS[S.frame.selectedTab] == "plan" then UI.PlanCheck() end   -- время вечера могло выйти
     end
   end)
   S.frame:Hide()

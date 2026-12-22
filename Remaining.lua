@@ -51,6 +51,19 @@ function ns.HiddenText()
   return #names > 0 and table.concat(names, ", ") or nil
 end
 
+function ns.ShowHidden()   -- вернуть всё сразу: щелчок по строке «Скрыто…» в списке, сетке и «Плане»
+  local db = ns.GetDB()
+  if db then
+    db.hideKinds = nil
+  end
+end
+
+--- « (скрыто: Рейды)» — к сообщениям и подсказкам со счётом; пусто, когда показано всё.
+function ns.HiddenNote()
+  local text = ns.HiddenText()
+  return text and " (" .. string.format(L.left_hidden, text) .. ")" or ""
+end
+
 function ns.GetRemaining()
   local data = MountSheetSyncSheet
   if type(data) ~= "table" or type(data.chars) ~= "table" then
@@ -108,7 +121,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local result = { generated = tonumber(data.generated) }
   local resetT = ResetTime(kills, weekEnd)
   result.afterReset = resetT ~= nil and (not result.generated or result.generated < resetT)
-  if weekEnd and not resetT then
+  if weekEnd and not resetT and not data.standalone then   -- без программы список живой: ждать сброса незачем
     -- сброс мог прийти и с другого компьютера или аккаунта — тогда о нём знает таблица
     local resetAt = tonumber(data.resetAt)
     result.notReset = not (resetAt and resetAt >= weekEnd - WEEK - 3600)
@@ -135,7 +148,9 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local hidden = ns.NotFarmed and ns.NotFarmed(player.key, tonumber(data.generated)) or {}
   local again = ns.FarmAgain and ns.FarmAgain(player.key, tonumber(data.generated)) or {}
   local afterReset = result.afterReset
-  local skip = ns.HiddenKinds()   -- «Скрыть»: только показ
+  -- Скрытые виды: ни в списке, ни в счёте, но строки разбираются как все и лежат в result.skipped — о них спрашивают
+  -- ручная отметка (есть ли такой босс) и «Группа» (откат рейда), им всё равно, что игрок сейчас прячет.
+  local skip, skipped = ns.HiddenKinds(), {}
   local items, left, total = {}, 0, 0
   local now = time()
   -- строки персонажа: из списка и те «не фармлю» (ch.off), что в игре уже вернули, а программа ещё не видела;
@@ -171,10 +186,9 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local marked = {}
   local mine   -- все записи этого персонажа (для раров), один проход по журналу на вызов, а не на каждый рар
   for _, item in ipairs(source) do
+    local items0, left0, total0, marked0 = #items, left, total, #marked
     if type(item) == "table" and OtherSide(item, player.key) then
       -- маунт другой фракции («… [Орда]»): этому персонажу он не выпадет — ни в списке, ни в счёте
-    elseif type(item) == "table" and skip[item.kind] and item.src ~= "reward" then
-      -- скрыто кнопкой «Скрыть» (вкладка «Осталось»): ни в списке, ни в счёте, пока игрок не вернёт
     elseif type(item) == "table" and item.kind == "rare" then
       -- откат свой, неделя ни при чём: последнее убийство этим персонажем из всего журнала. Рары «100 %» и фарм мобов
       -- (item.group) показываем своими группами, но не считаем: это не «убить на этой неделе»
@@ -224,6 +238,29 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
       else
         marked[#marked + 1] = item
       end
+    elseif type(item) == "table" and ns.DungeonCycle(item) and not ns.IsNotFarmed(hidden, item) then
+      local daily = ns.DungeonCycle(item) == "daily"
+      local by, byTime
+      for _, rec in ipairs(recs) do
+        local t = tonumber(rec.time) or 0
+        if (not byTime or t > byTime) and Fits(item, rec, RecordName(rec), known) then
+          by, byTime = rec, t
+        end
+      end
+      if not daily then
+        items[#items + 1] = { item = item, done = false, by = by, repeatable = true }   -- своя группа, в счёт недели не входит
+      else
+        total = total + 1
+        if item.y and not afterReset and not by then
+          marked[#marked + 1] = item   -- отмечено в таблице, а когда убит, аддон не знает: верим на неделю
+        else
+          local wait = by and RareWait(byTime, "daily", now, weekEnd) or 0
+          items[#items + 1] = { item = item, done = wait > 0, by = by, again = wait > 0 and wait or nil }
+          if wait <= 0 then
+            left = left + 1
+          end
+        end
+      end
     elseif type(item) == "table" and not ns.IsNotFarmed(hidden, item) then
       -- достижения и награды показываем, но не считаем: их не убить
       local counts = item.src ~= "reward"
@@ -246,7 +283,17 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
         marked[#marked + 1] = item
       end
     end
+    if type(item) == "table" and skip[item.kind] and item.src ~= "reward" then
+      for i = #items, items0 + 1, -1 do
+        skipped[#skipped + 1], items[i] = items[i], nil
+      end
+      for i = #marked, marked0 + 1, -1 do
+        marked[i] = nil
+      end
+      left, total = left0, total0
+    end
   end
+  result.skipped = skipped
   -- в списке программы уже «Да» (убит на этой неделе): в «Осталось» персонажа таких строк нет, но сетке «Все персонажи»
   -- они нужны — иначе убитый босс выглядит как «не фармит»
   result.marked = marked
@@ -309,6 +356,7 @@ function ns.GetAllRemaining()
         who = { name = ch.name, key = "?" }   -- персонаж с другого аккаунта: его записей здесь нет
       end
       list[#list + 1] = {
+        listKey = ch.listKey,
         who = who,
         name = tostring(ch.name or who.name or "?"),
         classFile = known and known.classFile or nil,
@@ -340,7 +388,7 @@ function ns.GetSummary()
   if all == summaryFor then
     return summaryResult
   end
-  local rows, byKey = {}, {}
+  local rows, byKey, skip = {}, {}, ns.HiddenKinds()
   for _, c in ipairs(all) do
     if c.r.state == "ok" then
       for _, entry in ipairs(c.r.items) do
@@ -392,6 +440,7 @@ function ns.GetSummary()
         end
         if row then
           row.done[c.name] = true
+          row.week = true   -- отметка таблицы: день убийства неизвестен
         end
       end
     end
@@ -401,13 +450,13 @@ function ns.GetSummary()
   for _, c in ipairs(all) do
     if c.r.state == "ok" then
       for _, it in ipairs(c.r.off or {}) do
-        local k = summaryKey[it]
-        if not k then
+        local k = not (skip[it.kind] and it.src ~= "reward") and (summaryKey[it] or "") or nil   -- nil: вид скрыт
+        if k == "" then
           k = table.concat({ tostring(it.kind), Norm(it.boss), Norm(it.diff), Norm(it.mount) }, "|")
           summaryKey[it] = k
         end
-        local row = byKey[k]
-        if row == nil then
+        local row = k and byKey[k]
+        if k and row == nil then
           row = { kind = ns.GroupOf(it), item = it, names = {}, total = 0, done = {} }
           byKey[k] = row
           rows[#rows + 1] = row
@@ -469,7 +518,7 @@ end
 function ns.KindTitle(kind)
   return L["kind_" .. kind]
 end
-ns.KIND_ORDER = { "raid", "dungeon", "world", "rare", "guaranteed", "mobs", "reward" }
+ns.KIND_ORDER = { "raid", "dungeon", "world", "rare", "repeat", "guaranteed", "mobs", "reward" }
 
 -- Рейд или подземелье строки в путеводителе: journalInstanceID по боссу (item.je) или месту (item.im), из журнала, который читает аддон.
 local journalFor, instanceByEncounter, instanceByMap, instanceName
@@ -555,7 +604,7 @@ function ns.GroupOf(item)
   if item.kind == "rare" and OWN_GROUPS[item.group] then
     return item.group
   end
-  return item.kind
+  return ns.DungeonCycle(item) == "repeat" and "repeat" or item.kind
 end
 
 -- «|» в тексте ячейки игра приняла бы за код цвета — удваиваем его.
@@ -582,7 +631,7 @@ function ns.FormatRemaining(entry)
     diff = table.concat(left, ", ")
   end
   if entry.done then
-    local tail = entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or L.left_done
+    local tail = entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or ns.standalone and L.left_killed or L.left_done
     return DONE_ICON .. "|cff8c8c8c" .. boss .. (diff ~= "" and (" (" .. diff .. ")") or "")
       .. tail .. "|r"
   end
@@ -635,14 +684,14 @@ function ns.PrintRemaining()
     ns.Print(string.format(L.print_nochar, Safe(r.name or "?")))
     return
   end
-  ns.Print(string.format(L.print_left, Safe(r.name), r.left, r.total, ns.FormatWhen(r.generated)))
+  ns.Print(string.format(L.print_left, Safe(r.name), r.left, r.total, ns.FormatWhen(r.generated)) .. ns.HiddenNote())
   local note = ns.RemainingNote(r)
   if note then
     ns.Print(note)
   end
   local shown = 0
   for _, entry in ipairs(r.items) do
-    if not entry.done then
+    if not entry.done and not entry.repeatable then
       shown = shown + 1
       if shown > 25 then
         DEFAULT_CHAT_FRAME:AddMessage("   " .. string.format(L.print_more, r.left - 25))

@@ -451,7 +451,8 @@ namespace MountSheetSync
                 row[2] = boss ?? "";
                 row[3] = attempts >= 0 ? (object)attempts : "";
                 // шанс получить маунт хотя бы раз за столько попыток: 1 - (1 - p)^n
-                row[4] = attempts > 0 && p > 0 && p < 1 ? (object)Math.Round(1 - Math.Pow(1 - p, attempts), 4) : "";
+                // без округления (до 2.10.5 — 4 знака: 0,03 % за попытку давали 0,0003, а крошечный шанс — 0); показ — ChancePattern
+                row[4] = attempts > 0 && p > 0 && p < 1 ? (object)ChanceValue(attempts, p) : "";
                 int at = entry.Data.Count;
                 IStructuredBook structured = book as IStructuredBook;
                 if (structured != null)
@@ -740,6 +741,8 @@ namespace MountSheetSync
 
         static List<SheetEntry> OwnedBy(IBook book, string prefix, HashSet<string> charKeys)
         {
+            charKeys = PreferredOwners(charKeys, book.Entries.Select(e => SheetOwner(e.Name, prefix))
+                .Where(owner => owner != null).Select(owner => Norm(owner)));
             return book.Entries.Where(e =>
             {
                 string owner = SheetOwner(e.Name, prefix);

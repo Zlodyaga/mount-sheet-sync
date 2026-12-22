@@ -138,7 +138,7 @@ def remaining():
 
 r = remaining()
 check("list for Эйра: 31 rows left (Девятка N/H/M counts as 3 attempts), 5 rows already «Да», nothing ticked yet",
-      r.state == "ok" and r.name == "Эйра" and r.total == 38 and r.left == 33 and len(r["items"]) == 31, (r.state, r.total, r.left))
+      r.state == "ok" and r.name == "Эйра" and r.total == 35 and r.left == 30 and len(r["items"]) == 31, (r.state, r.total, r.left))
 
 
 def kill(boss, inst_name, inst_type, diff, event="ENCOUNTER_END", eid=None):
@@ -188,7 +188,7 @@ check("manual mark ticks the world row by name", "Ундаста" in done_bosses
 kill("Ша Злости", "Вершина Кунь-Лай", "raid", 14)
 check("a raid record never ticks a world row", "Ша Злости" not in done_bosses())
 r = remaining()
-check("6 ticked, 26 attempts left", r.left == 26 and r.total == 38, (r.left, r.total))
+check("6 ticked, 23 attempts left", r.left == 23 and r.total == 35, (r.left, r.total))
 
 # ---- the window: tabs
 obj = L.eval('(LibStub("LibDataBroker-1.1"))').GetDataObjectByName(L.eval('(LibStub("LibDataBroker-1.1"))'), "MountSheetSync")
@@ -210,7 +210,7 @@ def under_window(x):
 
 
 tabs = [x for x in regions("Button") if x._isTab]
-check("five tabs above the list, achievements next to «Осталось», «Выпавшие» last (3.0.7)", [str(t._text) for t in tabs] == ["Осталось (26)", "Достижения", "Попытки", "Журнал", "Выпавшие"],
+check("seven tabs above the list, «План» and «Группа» after «Выпавшие» (3.2.0)", [str(t._text) for t in tabs] == ["Осталось (23)", "Достижения", "Попытки", "Журнал", "Выпавшие", "План", "Группа"],
       [str(t._text) for t in tabs])
 check("3.0: «Осталось» selected by default", win.selectedTab == 1 and not tabs[0].IsEnabled(tabs[0]) and tabs[3].IsEnabled(tabs[3]))
 
@@ -269,9 +269,10 @@ tabs[3].MockClick(tabs[3]); g.RunTimers()
 check("journal tab shows the journal", any("Тюремщик" in t for t in shown_rows()) and not any("Осталось" in t for t in shown_rows()))
 tabs[0].MockClick(tabs[0]); g.RunTimers()
 rows = shown_rows()
-check("«Осталось» tab: info line first", (rows[0].startswith("|cff8c8c8cОсталось 26 из 38 - список из таблицы сегодня в ") or rows[0].startswith("|cff8c8c8cОсталось 26 из 38 - список из таблицы вчера в ")), rows[0])
+REPEAT = "|cffffd200Можно повторять - не в счёте недели|r"
+check("«Осталось» tab: info line first", (rows[0].startswith("|cff8c8c8cОсталось 23 из 35 - список из таблицы сегодня в ") or rows[0].startswith("|cff8c8c8cОсталось 23 из 35 - список из таблицы вчера в ")), rows[0])
 check("no reset this week known: orange reminder under it", rows[1] == "|cffff9a4dНа этой неделе таблицу ещё не сбрасывали — в ней могут быть «Да» прошлой недели.|r", rows[1])
-check("group headers in order", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r"])
+check("group headers in order", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r", REPEAT])
 check("3.0.3: row in columns: boss, short difficulty, mount, place, attempts, chance",
       any(t.startswith("Сильвана Ветрокрылая | |cffb7ae9aM|r | |cffc9a0ffМесть|r | |cff8c8c8cSanctum of Domination|r | ") for t in rows), [t for t in rows if "Сильвана" in t])
 first_row = [f for f in pool(ROW) if f.elem.cols is not None][0]
@@ -292,7 +293,7 @@ check("3.0.3: «Все персонажи» — first row on the left, not selec
 check("…with the total of everybody", all_row[1] == str(sum(allr[i].r.left for i in range(1, len(allr) + 1))), all_row)
 check("3.0: characters from the sheet on the left, the current one first and selected",
       chars and chars[0][0] == "Эйра" and chars[0][2] and not any(c[2] for c in chars[1:]), chars)
-check("…what is left next to each name", chars[0][1] == "26" and len(chars) == len(allr), chars)
+check("…what is left next to each name", chars[0][1] == "23" and len(chars) == len(allr), chars)
 check("…every character of the sheet", "Элтара" in [c[0] for c in chars] and any(c[0].startswith("Каэлия") for c in chars), chars)
 lefts = [allr[i].r.left for i in range(2, len(allr) + 1)]
 check("…then the ones with more left first", lefts == sorted(lefts, reverse=True), lefts)
@@ -330,9 +331,10 @@ g.RunTimers()
 click_all()
 rows = shown_rows()
 summ = ns.GetSummary()
+week = [summ[i] for i in range(1, len(summ) + 1) if summ[i].kind != "repeat"]   # repeatable dungeons are not the week's
 check("«Все персонажи»: head line with rows and characters",
-      rows[0] == "|cff8c8c8cЕщё убить на этой неделе: строк %d, попыток %d - персонажей в таблице: %d|r" % (len(summ), sum(summ[i].total for i in range(1, len(summ) + 1)), len(allr)), rows[0])
-check("…grouped by kind", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r"],
+      rows[0] == "|cff8c8c8cЕщё убить на этой неделе: строк %d, попыток %d - персонажей в таблице: %d|r" % (len(week), sum(x.total for x in week), len(allr)), rows[0])
+check("…grouped by kind", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r", REPEAT],
       [t for t in rows if t.startswith("|cffffd200")])
 check("…selected on the left, the tab counts everybody", char_rows()[0][2] and tabs[0]._text == "Осталось (%s)" % char_rows()[0][1], tabs[0]._text)
 first = next(summ[i] for i in range(1, len(summ) + 1) if not summ[i].item.sep)
@@ -438,7 +440,7 @@ check("…moving it shifts the column titles, boss and total stay", heads_after[
 check("…and rebuilds no rows", boxes(ROW)[0]._inits == inits)
 g.SlashCmdList["MOUNTSHEETSYNC"]("settings"); g.RunTimers()
 grid_sf = g.MountSheetSyncSettingsFrame
-views = {str(rg(x, "view")): x for x in regions("CheckButton") if x._parent is not None and x._parent._uid == grid_sf._uid and rg(x, "view") is not None}
+views = {str(rg(x, "view")): x for x in regions("CheckButton") if x._parent is not None and rg(x, "view") is not None}
 check("settings: two views of the table, scrolling by default", set(views) == {"scroll", "all"} and views["scroll"].GetChecked(views["scroll"]) and not views["all"].GetChecked(views["all"]), list(views))
 views["all"].MockClick(views["all"]); g.RunTimers()
 check("«Все столбцы сразу»: remembered, 20 columns at 16 px, the bar only for the rest", g.MountSheetSyncDB.gridView == "all" and win.gridSlider._max == n_chars - 20
@@ -446,11 +448,26 @@ check("«Все столбцы сразу»: remembered, 20 columns at 16 px, th
 views["scroll"].MockClick(views["scroll"]); g.RunTimers()
 check("…back to scrolling", g.MountSheetSyncDB.gridView is None and win.gridSlider._shown)
 grid_sf.Hide(grid_sf)
+# a character under the cursor lights his column - only while the grid is on screen
+glow = ns.UI.state.columnGlow
+second = [f for f in pool(CHAR) if f.elem.index == 2][0]
+second._scripts.OnEnter(second)
+lit = glow._shown
+second._scripts.OnLeave(second)
+others = []
+for i in range(1, len(tabs)):
+    tabs[i].MockClick(tabs[i]); g.RunTimers()
+    second = [f for f in pool(CHAR) if f.elem.index == 2][0]
+    second._scripts.OnEnter(second)
+    others.append(bool(glow._shown))
+    second._scripts.OnLeave(second)
+tabs[0].MockClick(tabs[0]); g.RunTimers()
+check("a character on the left lights his column in the grid, on the other tabs nothing", lit and len(others) >= 5 and not any(others), (lit, others))
 L.execute("MountSheetSyncSheet = GRID_OLD")
 L.execute("MSS_NS.OnChange()"); g.RunTimers()
 eira = [f for f in pool(CHAR) if plain(f.name._text) == "Эйра"][0]
 eira.MockClick(eira); g.RunTimers()
-check("click on a character from another tab opens his «Осталось»", win.selectedTab == 1 and shown_rows()[0].startswith("|cff8c8c8cОсталось 26 из 38"))
+check("click on a character from another tab opens his «Осталось»", win.selectedTab == 1 and shown_rows()[0].startswith("|cff8c8c8cОсталось 23 из 35"))
 tabs[2].MockClick(tabs[2]); g.RunTimers()
 att = ns.GetAttemptsList()
 empty = [x for x in regions("FontString") if x._font == "MSSFontDim" and under_window(x)][0]
@@ -473,15 +490,14 @@ def dump_layout(root, path):
         return False
     export = [x for x in regions() if under(x)]
 
+    indices = {region._uid: i for i, region in enumerate(export, 1)}
+
     def ref(x):
         if x is None:
             return None
         if x._uid == root._uid:
             return 0
-        for i, y in enumerate(export):
-            if x._uid == y._uid:
-                return i + 1
-        return "UIParent"
+        return indices.get(x._uid, "UIParent")
 
     def numbers(t, n=4):
         return [t[k] for k in range(1, n + 1)] if t is not None else None
@@ -499,7 +515,7 @@ def dump_layout(root, path):
                        "text": str(x._text) if x._text is not None else None, "w": x._w, "h": x._h, "shown": x._shown,
                        "checked": bool(x._checked) if x._type == "CheckButton" else None,
                        "title": str(x._title) if x._title is not None else None,
-                       "radio": x._type == "CheckButton" and LUA_RAWGET(x, "code") is not None,
+                       "radio": x._type == "CheckButton" and (LUA_RAWGET(x, "view") or LUA_RAWGET(x, "mode")) is not None,
                        "layer": x._layer if x._type == "Texture" else None,
                        "texture": str(x._texture) if x._type == "Texture" and x._texture is not None else None,
                        "color": numbers(x._color) if x._type == "Texture" else None,
@@ -568,6 +584,182 @@ win.ShowProgramState()   # the pictures show a running program: the quiet bottom
 tabs[0].MockClick(tabs[0]); g.RunTimers()
 dump_layout(win, OUT_LAYOUT)
 LAYOUT_DIR = os.path.dirname(os.path.abspath(OUT_LAYOUT))
+if os.getenv("MSS_GROUP_LAYOUT"):
+    # Run separately for each locale, using the same fixture window and export path.
+    def picture(key):
+        dump_layout(win, os.path.join(LAYOUT_DIR, key + ".json"))
+
+    L.execute("""
+    local n=MSS_NS
+    local instance,average=n.ItemInstance,n.RunAverage
+    local ids,nextId={},9000
+    n.ItemInstance=function(item)
+      item.p=item.p or 0.01
+      if not item.place then return instance(item) end
+      if not ids[item.place] then nextId=nextId+1 ids[item.place]=nextId end
+      return ids[item.place]
+    end
+    n.RunAverage=function() return 300,4 end
+    n.UI.SelectTab(6)
+    for i=1,100 do RunTimers() end
+    assert(n.UI.state.planView)
+    n.ItemInstance,n.RunAverage=instance,average
+    """)
+    picture("plan")
+    g.de = SCREEN_LANG == "deDE"
+    L.execute("""
+    local n=MSS_NS
+    ui=n.UI
+    l=ui.private.L
+    function press(label)
+      for _,b in ipairs(ALL_REGIONS) do
+        if b._type=="Button" and b:IsShown() and b:GetText()==label then b:GetScript("OnClick")() return end
+      end
+      error(label)
+    end
+    local goals={}
+    local function goal(section,id,title,mount)
+      table.insert(goals,{section=section,key=id,map=123,m={id=id,boss=title,mount=mount,ach=section==1 and 1}})
+    end
+    goal(1,117,de and "Ruhm des Schlachtzüglers" or "Слава рейдеру Полночи",de and "Zwielichtiger Verteidiger" or "Сумрачный броненосец")
+    goal(1,118,de and "Ruhm des Helden" or "Слава герою",de and "Roter Protodrache" or "Красный протодракон")
+    goal(2,119,"Dimensius",de and "Sternenverschlinger" or "Пожиратель звёзд")
+    goal(2,120,"Ulgrax",de and "Blutgebundener Schrecken" or "Доисторический доброзмей")
+    goal(3,121,de and "Sha des Zorns" or "Ша Злости",de and "Himmlische Wolkenschlange" or "Небесный облачный змей")
+    n.GroupGoals=function() return goals end
+    GetAchievementNumCriteria=function() return 9 end
+    GetAchievementCriteriaInfo=function(_,i) return nil,nil,i<=5 end
+    local titles=de and {"Alle Erfolge","Ruhm 5/9","Ruhige Runde","Noch zwei Erfolge"} or
+        {"Все ачивки","Слава рейдеру 5/9","Без спешки","Добиваем 2 ачивки"}
+    local names={"Torvin","Kaelia","Ellin","Eltara"}
+    C_LFGList={GetAvailableCategories=function() return {3} end,GetAvailableActivities=function() return {1} end,
+      GetActivityInfoTable=function() return {mapID=123,maxNumPlayers=30,fullName=de and "Der Traumriss (Heroisch)" or "Разлом Снов (героический)"} end,Search=function() end,
+      GetFilteredSearchResults=function() return 4,{1,2,3,4} end,
+      GetSearchResultInfo=function(i) return {name=titles[i],leaderName=names[i],activityIDs={1},
+        numMembers=26-i*4,age=i*i*120,isDelisted=false} end,
+      GetApplicationInfo=function(i) return i,i==1 and "applied" or "none" end}
+    ui.SelectTab(7)
+    press(l.gr_refresh)
+    Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    ui.Refresh()
+    """)
+    picture("every")
+    L.execute("""
+    local function card(title)
+      for _,b in ipairs(ALL_REGIONS) do
+        local r=b._type=="FontString" and b:GetText()==title and b._parent:GetScript("OnClick") and b
+        while r and r:IsShown() and r._parent do r=r._parent end
+        if r and r:IsShown() then b._parent:GetScript("OnClick")() return end
+      end
+    end
+    card(goals and goals[1].m.boss or de and "Ruhm des Schlachtzüglers" or "Слава рейдеру Полночи")
+    Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    ui.Refresh()
+    """)
+    picture("all")
+    L.execute("""
+    local results,criteria,maps=C_LFGList.GetFilteredSearchResults,GetAchievementCriteriaInfo,MSS_NS.ACH_MAPS
+    IsInGuild=function() return true end
+    C_LFGList.GetFilteredSearchResults=function() return 0,{} end
+    GetAchievementCriteriaInfo=function(_,i) return "Glory part "..i,nil,i<=5 end
+    press(l.gr_refresh)
+    Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    ui.Refresh()
+    C_LFGList.GetFilteredSearchResults,GetAchievementCriteriaInfo=results,criteria
+    """)
+    picture("nobody")
+    L.execute("""
+    UnitName=function() return de and "Eira" or "Эйра" end
+    UnitGUID=function() return "EiraGUID" end
+    GetNormalizedRealmName=function() return "Fjord" end
+    IsInGuild=function() return true end
+    GetGuildInfo=function() return "Aurora" end
+    C_ChatInfo={RegisterAddonMessagePrefix=function() end,SendAddonMessage=function() end}
+    GetNumGuildMembers=function() return 4 end
+    GetGuildRosterInfo=function(i)
+      return ({"Torvin","Kaelia","Ellin","Eltara"})[i],nil,nil,nil,nil,nil,nil,nil,i~=3,nil,({"MAGE","DRUID","DRUID","MAGE"})[i]
+    end
+    for _,b in ipairs(ALL_REGIONS) do
+      if b._type=="Button" and b._parent==ui.state.group and b._points[1].x==121 then b:GetScript("OnClick")() break end
+    end
+    """)
+    picture("consent")
+    L.execute("""
+    MSS_NS.Guild.Save({true,true,true,true})
+    local s=MSS_NS.Guild.Current()
+    s.goals[117]=true
+    for i,name in ipairs({"Torvin","Kaelia","Ellin","Eltara"}) do
+      s.peers[name.."-Fjord"]={reset=time()+3600,untilTime=time()+2880,search=i==1 and {[117]=2} or nil,
+        goals=i<4 and {[117]=true} or {},help=i==4,drops=i==4 and {[117]={day=math.floor(time()/86400),n=42}} or {}}
+    end
+    C_MountJournal.GetMountInfoByID=function() return de and "Onyxdrache" or "Ониксовый дракон" end
+    s.search,s.untilTime={[117]=1,[119]=2},time()+6600
+    s.peers["Torvin-Fjord"].search[121]=1
+    ui.Refresh()
+    """)
+    picture("guild")
+    L.execute("""
+    for _,b in ipairs(ALL_REGIONS) do
+      local r=b._type=="FontString" and b:GetText()==(de and "Sha des Zorns" or "Ша Злости") and b._parent:GetScript("OnClick") and b
+      while r and r:IsShown() and r._parent do r=r._parent end
+      if r and r:IsShown() then b._parent:GetScript("OnClick")() break end
+    end
+    """)
+    picture("card")
+    # my goals on top, what the achievement still asks for: one thing left, then many
+    L.execute("""
+    function pick(title)
+      for _,b in ipairs(ALL_REGIONS) do
+        local r=b._type=="FontString" and b:GetText()==title and b._parent:GetScript("OnClick") and b
+        while r and r:IsShown() and r._parent do r=r._parent end
+        if r and r:IsShown() then b._parent:GetScript("OnClick")() return end
+      end
+    end
+    MSS_NS.Guild.Current().goals={[117]=true,[121]=true}
+    local parts=de and {"Mimirons Schrott","Kein Regen","Knochenlos","Eisstillstand","Neun Leben","Hart wie Stein","Ohne Licht","Drei Lichter"} or
+      {"Железный человек без единой ошибки","Ни капли дождя","Кости не нужны","Холодная голова","Девять жизней","Крепче камня","Без света","Три огонька"}
+    GetAchievementNumCriteria=function() return 13 end
+    GetAchievementCriteriaInfo=function(_,i) return parts[i] or "x",8,i>left,0,0,nil,0,2900+i end
+    left=1
+    pick(de and "Ruhm des Schlachtzüglers" or "Слава рейдеру Полночи")
+    """)
+    picture("goals")
+    L.execute("left=8 MSS_NS.UI.Refresh()")
+    picture("goals_many")
+    L.execute("GetAchievementNumCriteria=function() return 9 end GetAchievementCriteriaInfo=function(_,i) return 'Part '..i,8,i<=5,0,0,nil,0,0 end")
+    L.execute("MSS_NS.UI.SelectTab(6) for i=1,60 do RunTimers() end")
+    picture("plan")
+    # every step of the «?» tour of every tab: tour_<tab>_<step>.json
+    L.execute("""
+    function tour(view)
+      local s=ui.state
+      s.showHistory=view=="history"
+      s.selectedChar=view=="all" and ui.private.ALL_CHARS or nil
+      ui.SelectTab(({left=1,all=1,ach=2,attempts=3,log=4,drops=5,history=5,plan=6,group=7,guild=7,help=7})[view])
+      if ui.GroupProbe then ui.GroupProbe.show(view=="guild",true,view=="help") ui.Refresh() end
+      ui.Tour()
+      return #s.tour.steps
+    end
+    """)
+    for view in ("left", "all", "ach", "attempts", "log", "drops", "history", "plan", "group", "guild", "help"):
+        for step in range(1, L.eval("tour('%s')" % view) + 1):
+            picture("tour_%s_%d" % (view, step))
+            L.execute("ui.TourStep(1)")
+    # a rare: its own card among all players' goals
+    L.execute("""
+    n=MSS_NS
+    local rare
+    for _,m in ipairs(n.CATALOG.items) do if m.id==265 then rare=m end end
+    local goals=n.GroupGoals()
+    for i=#goals,3,-1 do goals[i]=nil end
+    goals[3]={section=4,key="rare",m=rare}
+    tour("group") ui.TourStop()
+    for _,b in ipairs(ALL_REGIONS) do
+      if b._type=="FontString" and b:GetText()==n.Shown(rare,"mount") and b._points[1].x==43 and b._parent:GetScript("OnClick") then b._parent:GetScript("OnClick")() break end
+    end
+    """)
+    picture("rare")
+    sys.exit(0)
 click_all()
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_all.json"))
 eira_row = pool(CHAR)[1]
@@ -641,6 +833,21 @@ if not SCREEN_LANG:   # sorting and filters: the buttons are found by their Russ
 L.execute("MountSheetSyncDB.attemptsView = nil")
 tabs[0].MockClick(tabs[0]); tabs[2].MockClick(tabs[2]); g.RunTimers()
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_attempts.json"))
+if os.getenv("MSS_HISTORY_LAYOUT"):
+    # GameTooltip is a mock outside the frame tree. Paint its row text for export.
+    row = next(r for r in pool(ROW) if r.elem.attempt and r.elem.attempt.n > 0)
+    L.globals().historyTip = row.elem.tip
+    L.execute("""
+    local D=MSS_NS.UI.private.Draw
+    preview=CreateFrame("Frame",nil,MSS_NS.UI.state.groupParent)
+    preview:SetSize(490,176)
+    preview:SetPoint("TOPLEFT",290,-140)
+    D.reset(preview)
+    D.fill(preview,0,0,490,20+#historyTip*21,{.035,.03,.06,1})
+    for i,t in ipairs(historyTip) do D.text(preview,12,10+(i-1)*21,466,t) end
+    """)
+    dump_layout(win, os.path.join(LAYOUT_DIR, "tip.json"))
+    L.execute("preview:Hide()")
 # «Выпавшие» for the picture (3.0.7): three drops of the counter's mounts, with the attempt and the chance over all attempts
 L.execute(r"""MountSheetSyncDB.drops = { ["425"] = { n = 128, time = MOCK.now - 3 * 86400, char = "Эйра" },
   ["442"] = { n = 74, time = MOCK.now - 9 * 86400, char = "Элтара" }, ["69"] = { n = 31, time = MOCK.now - 20 * 86400, char = "Мирна" },
@@ -651,6 +858,53 @@ MSS_NS.OnChange()""")
 tabs[4].MockClick(tabs[4]); g.RunTimers()
 check("«Выпавшие» for the picture: three drops", len(pool(ROW)) >= 3, len(pool(ROW)))
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_drops.json"))
+if os.getenv("MSS_HISTORY_LAYOUT"):
+    def history_picture(name):
+        g.RunTimers()
+        dump_layout(win, os.path.join(LAYOUT_DIR, name + ".json"))
+
+    L.execute("""
+    local n,db=MSS_NS,MountSheetSyncDB
+    db.history=nil
+    db.kills={}
+    db.runs={}
+    db.chars={}
+    for i,name in ipairs({"Эйра","Элтара","Мирна","Эллин","Каэлия"}) do
+      db.chars[name]={name=name,guid=name,classFile=({"MAGE","ROGUE","PRIEST","HUNTER","DRUID"})[i]}
+      for j=1,10+i do
+        table.insert(db.kills,{kind="raid",time=time()-7*86400,char=name,charKey=name})
+        db.runs[#db.runs+1]={{start=time()-7*86400,char=name,secs=90+i*64}}
+      end
+    end
+    db.drops["69"].time=time()-8*86400
+    n.History.Init(db)
+    db.history.secs,db.history.drops=12600,2
+    n.UI.state.showHistory=true
+    n.UI.Refresh(true)
+    """)
+    history_picture("history")
+    L.execute("MSS_NS.UI.Weekly(false)")
+    history_picture("weekly")
+    L.execute("local f=MSS_NS.UI.state.weekly f.copy:MockClick()")
+    history_picture("copy")
+    L.execute("""
+    local n=MSS_NS
+    local f=n.UI.state.weekly
+    assert(not f.text:find("Эйра") and not f.text:find("Элтара"))
+    f.names:MockClick()
+    assert(f.text:find("Эйра") and f.text:find("Элтара"))
+    f:Hide()
+    n.UI.Weekly(true)
+    assert(not f:IsShown())
+    """)
+    L.execute("""
+    local db=MountSheetSyncDB
+    db.history,db.kills,db.runs,db.drops=nil,{},{},{}
+    MSS_NS.History.Init(db)
+    MSS_NS.UI.Refresh(true)
+    """)
+    history_picture("empty")
+    sys.exit(0)
 L.execute("MountSheetSyncDB.drops = nil; MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1")
 L.execute("MountSheetSyncDB.journal, MountSheetSyncDB.runs, Rarity = SCREEN_JOURNAL, SCREEN_RUNS, nil")
 L.execute("MountSheetSyncSheet = SCREEN_OLD")
@@ -659,6 +913,10 @@ g.SlashCmdList["MOUNTSHEETSYNC"]("settings"); g.RunTimers()
 sf = g.MountSheetSyncSettingsFrame
 check("settings window opens for the screenshots", sf is not None and sf._shown)
 dump_layout(sf, os.path.join(LAYOUT_DIR, "layout_settings.json"))
+for i in range(2, 5):   # the other sections, for looking at them (tools/screens draws the first)
+    sf.ShowPage(i)
+    dump_layout(sf, os.path.join(LAYOUT_DIR, "layout_settings_%d.json" % i))
+sf.ShowPage(1)
 sf.Hide(sf)
 L.execute("MSS_NS.ProgramState = MSS_SCREEN_STATE_SAVED")
 win.ShowProgramState()
@@ -1346,21 +1604,21 @@ MSS_NS.OnChange()""")
 g.RunTimers()
 
 kill("Кто-то совсем другой", "Святилище Господства", "raid", 16)
-check("odd boss name does not tick anything new", remaining().left == 26, remaining().left)
+check("odd boss name does not tick anything new", remaining().left == 23, remaining().left)
 kill("Сильвана Ветрокрылая", "Святилище Господства", "raid", 16)
-check("new kill refreshes the open tab and its title", tabs[0]._text == "Осталось (25)" and any("Сильвана" in t and "убит" in t for t in shown_rows()), tabs[0]._text)
+check("new kill refreshes the open tab and its title", tabs[0]._text == "Осталось (22)" and any("Сильвана" in t and "убит" in t for t in shown_rows()), tabs[0]._text)
 
 # ---- broker tooltip, slash command
 g.GameTooltip.lines = L.table()
 obj.OnTooltipShow(g.GameTooltip)
 tt = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
-check("tooltip: what is left this week", "Осталось на этой неделе: 25 из 38" in tt, tt)
+check("tooltip: what is left this week", "Осталось на этой неделе: 22 из 35" in tt, tt)
 g.SlashCmdList["MOUNTSHEETSYNC"]("left")
 lines = chat_all().split("\n")
-start = max(i for i, t in enumerate(lines) if "Осталось на этой неделе (Эйра): 25 из 38" in t)
+start = max(i for i, t in enumerate(lines) if "Осталось на этой неделе (Эйра): 22 из 35" in t)
 printed = [t for t in lines[start + 1:] if t.startswith("   ")]
-check("/mss left prints the summary and the 24 rows left, Девятка among them (ticked ones skipped)",
-      len(printed) == 24 and not any("Тюремщик" in t or "Сильвана" in t for t in printed), (len(printed), printed[:3]))
+check("/mss left prints the summary and the 21 rows left, Девятка among them (ticked ones skipped)",
+      len(printed) == 21 and not any("Тюремщик" in t or "Сильвана" in t for t in printed), (len(printed), printed[:3]))
 g.SlashCmdList["MOUNTSHEETSYNC"]("help")
 check("/mss help lists /mss left", "/mss left" in chat_all())
 
@@ -1401,14 +1659,14 @@ check("kill of a row that is already «Да» in the sheet: not listed, nothing 
 L.execute("Advance(60)")
 ns.ResetWeek()
 r = remaining()
-check("after «Сброс недели»: «Да» rows are back in the list at once", r.afterReset is True and not r.notReset and r.total == 38
+check("after «Сброс недели»: «Да» rows are back in the list at once", r.afterReset is True and not r.notReset and r.total == 35
       and len(r["items"]) == 36 and r.left == before.left + 4, (r.afterReset, r.total, len(r["items"]), r.left, before.left))
 check("…a kill of this week before the reset stays ticked (the program re-marks it)", "Ультраксион" in done_bosses()
       and "Тюремщик" in done_bosses(), done_bosses())
 win.Hide(win); win.Show(win)
 rows = shown_rows()
 check("…the window says the week was reset", rows[1] == "|cff8cff8cНеделя сброшена — в списке снова все строки, убитые отмечены галочкой.|r"
-      and rows[0].startswith("|cff8c8c8cОсталось %d из 38" % (before.left + 4)), rows[:2])
+      and rows[0].startswith("|cff8c8c8cОсталось %d из 35" % (before.left + 4)), rows[:2])
 check("…and the tab title counts them", tabs[0]._text == "Осталось (%d)" % (before.left + 4), tabs[0]._text)
 other = L.table_from({"id": "R-other", "kind": "reset", "char": "Элтара", "charKey": "Player-1602-0E1715", "boss": "Сброс недели",
                       "time": NOW - 30 * 86400, "weekEnd": NOW - 23 * 86400})

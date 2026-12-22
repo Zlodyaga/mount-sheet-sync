@@ -8,7 +8,7 @@ import time
 from addon_env import start
 from window_helpers import Window
 
-env = start()
+env = start(guard=False)
 L, g, ns, check = env.L, env.g, env.ns, env.check
 w = Window(env)
 

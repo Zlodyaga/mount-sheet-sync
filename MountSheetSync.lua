@@ -26,12 +26,8 @@ SavedVariables. Игра сохраняет файл
 
 local ADDON_NAME, ns = ...
 
-local VERSION = "3.0.14"
-local MAX_RECORDS = 400               -- записей, которые программа уже обработала (SheetData.seen), храним не больше
-local MAX_AGE = 21 * 24 * 60 * 60     -- и не старше трёх недель
-local UNSEEN_MAX = 2000               -- записей, которых программа ещё не видела, — не больше (MSS-02, 3.0.14)
-local UNSEEN_AGE = 45 * 24 * 60 * 60  -- и не старше 45 дней: программа помнит отправленное 60 дней и старше не берёт
-local DUPLICATE_WINDOW = 120          -- ENCOUNTER_END и BOSS_KILL об одном бое, сек
+local VERSION = "3.2.0"
+local DUPLICATE_WINDOW = 60           -- ENCOUNTER_END и BOSS_KILL об одном бое, сек; короче самого быстрого повтора подземелья
 
 local PREFIX = "|cff4fc3f7Mount Sheet Sync:|r "
 local CMD = "|cffffd200"
@@ -49,7 +45,6 @@ local KIND_BY_INSTANCE_TYPE = {
 
 local L = ns.L
 local db                 -- = MountSheetSyncDB
-local knownIds = {}
 local lastKillAt = {}
 local hintShown = false
 local errorShown = false
@@ -156,13 +151,14 @@ local function Changed()
     SafeCall(ns.OnChange)
   end
 end
+ns.Changed = Changed
 
 -- Строка без символов, которые помешали бы разбору файла сохранений:
 -- управляющих, фигурных скобок, кавычек, обратной косой черты и «|».
 -- Классы %s/%c намеренно не используются: они зависят от локали и
 -- могут задеть байты кириллицы в UTF-8.
 local function Clean(value)
-  if value == nil or issecretvalue(value) then
+  if issecretvalue(value) or value == nil then
     return nil
   end
   value = tostring(value)
@@ -176,7 +172,7 @@ local function Clean(value)
 end
 
 local function ToNumber(value)
-  if value == nil or issecretvalue(value) then
+  if issecretvalue(value) or value == nil then
     return nil
   end
   return tonumber(value)
@@ -239,120 +235,8 @@ local function GetPlayer()
 end
 ns.GetPlayer = GetPlayer
 
-local function RebuildIndex()
-  knownIds = {}
-  for _, rec in ipairs(db.kills) do
-    knownIds[rec.id] = true
-  end
-end
-
--- Обработала ли программа запись журнала. Программа 2.10.4+ пишет в SheetData.lua номера обработанных (seen); у старой —
--- только время списка (generated): записи не новее него считаем обработанными, как раньше (иначе журнал рос бы до
--- 45 дней у всех, кто ещё не обновил программу, — списки в 5 раз медленнее). Без списка программы — ничего.
-local function HandledTest()
-  local sheet = MountSheetSyncSheet
-  if type(sheet) == "table" and type(sheet.seen) == "table" then
-    local seen = sheet.seen
-    return function(rec) return seen[rec.id] == true end, true
-  end
-  local before = type(sheet) == "table" and tonumber(sheet.generated) or nil
-  if before then
-    return function(rec) return (tonumber(rec.time) or 0) <= before end, false
-  end
-  return function() return false end, false
-end
-
--- Чистка журнала (MSS-02, 3.0.14). Записи, которые программа уже обработала, — как раньше: три недели и последние 400.
--- Остальные программа ещё не видела (не запущена, запись этой сессии, старая программа без seen): удалить — потерять
--- попытку, поэтому они живут до 45 дней, и их не больше 2000. Что всё-таки удалено, считает db.journalLost.
-local nextPrune = MAX_RECORDS + 50
-local lostWarned = false
-
-local function Prune()
-  local now = time()
-  local handled = HandledTest()
-  local seen = {}
-  local kept, lost, seenCount = {}, {}, 0
-  for _, rec in ipairs(db.kills) do
-    local t = type(rec) == "table" and tonumber(rec.time) or nil
-    if t and t > 0 and rec.id then   -- без времени запись битая: удаляется молча, как раньше
-      seen[rec] = handled(rec)
-      if seen[rec] then
-        if t >= now - MAX_AGE then
-          kept[#kept + 1] = rec
-          seenCount = seenCount + 1
-        end
-      elseif t >= now - UNSEEN_AGE then
-        kept[#kept + 1] = rec
-      else
-        lost[#lost + 1] = rec
-      end
-    end
-  end
-  -- сверх лимита — самые старые (журнал идёт по порядку записи)
-  local dropSeen, dropUnseen = math.max(0, seenCount - MAX_RECORDS), math.max(0, #kept - seenCount - UNSEEN_MAX)
-  local trimmed = {}
-  for _, rec in ipairs(kept) do
-    if seen[rec] and dropSeen > 0 then
-      dropSeen = dropSeen - 1
-    elseif not seen[rec] and dropUnseen > 0 then
-      dropUnseen = dropUnseen - 1
-      lost[#lost + 1] = rec
-    else
-      trimmed[#trimmed + 1] = rec
-    end
-  end
-  if #lost > 0 then
-    local jl = type(db.journalLost) == "table" and db.journalLost or {}
-    jl.n = (tonumber(jl.n) or 0) + #lost
-    for _, rec in ipairs(lost) do
-      local t = tonumber(rec.time)
-      if t and (not jl.first or t < jl.first) then
-        jl.first = t
-      end
-      if t and (not jl.last or t > jl.last) then
-        jl.last = t
-      end
-    end
-    db.journalLost = jl
-    -- предупредить, только если программа есть (она писала список); без неё журнал и так никто не забирает
-    if not lostWarned and type(MountSheetSyncSheet) == "table" then
-      lostWarned = true
-      local n = #lost
-      C_Timer.After(10, function()
-        Print(string.format(L.journal_lost, n))
-      end)
-    end
-  end
-  db.kills = trimmed
-  nextPrune = #trimmed + 50
-  RebuildIndex()
-end
-
--- /mss check: записей в журнале, из них ещё не обработаны программой, есть ли список программы, удалённые до неё.
-function ns.JournalState()
-  local handled, hasSeen = HandledTest()
-  local unseen = 0
-  for _, rec in ipairs(db and db.kills or {}) do
-    if not handled(rec) then
-      unseen = unseen + 1
-    end
-  end
-  return db and #db.kills or 0, unseen, hasSeen, db and type(db.journalLost) == "table" and db.journalLost or nil
-end
-
-local function AddRecord(rec)
-  if not rec.id or not rec.boss or not rec.char or knownIds[rec.id] then
-    return false
-  end
-  knownIds[rec.id] = true
-  db.kills[#db.kills + 1] = rec
-  if #db.kills > nextPrune then
-    Prune()
-  end
-  Changed()
-  return true
-end
+-- Журнал (запись, номера, чистка) — Journal.lua (MSS-05, 3.0.15)
+local AddRecord = ns.Journal.Add
 
 -- Строка «не фармлю» без приставки: место или «босс — маунт».
 local function PlanWhat(rec)
@@ -398,7 +282,7 @@ local function Announce(rec)
   end
   Print(string.format(L.announce, Describe(rec), rec.char))
   AnnounceAttempts(rec)
-  if not hintShown then
+  if not ns.standalone and not hintShown then
     hintShown = true
     if not ns.ProgramOffline() then
       Print(string.format(L.announce_hint, CMD .. "/mss|r"))
@@ -431,7 +315,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   if lastKillAt[dedupeKey] and now - lastKillAt[dedupeKey] < DUPLICATE_WINDOW then
     return
   end
-  for key, at in pairs(lastKillAt) do   -- храним только последние 2 минуты
+  for key, at in pairs(lastKillAt) do   -- храним только последнюю минуту
     if now - at >= DUPLICATE_WINDOW then
       lastKillAt[key] = nil
     end
@@ -494,11 +378,11 @@ local function RememberRare(unit)
     return
   end
   local class = UnitClassification(unit)
-  if not class or issecretvalue(class) or not RARE_CLASS[class] then
+  if issecretvalue(class) or not class or not RARE_CLASS[class] then
     return
   end
   local guid, name = UnitGUID(unit), UnitName(unit)
-  if not guid or issecretvalue(guid) or not name or issecretvalue(name) or rareNames[guid] then
+  if issecretvalue(guid) or not guid or issecretvalue(name) or not name or rareNames[guid] then
     return
   end
   if rareCount >= 100 then
@@ -511,9 +395,9 @@ end
 local function NameOfGuid(guid)
   for _, unit in ipairs({ "target", "mouseover" }) do
     local g = UnitGUID and UnitGUID(unit)
-    if g and not issecretvalue(g) and g == guid then
+    if not issecretvalue(g) and g and g == guid then
       local name = UnitName(unit)
-      if name and not issecretvalue(name) then
+      if not issecretvalue(name) and name then
         return name
       end
       break
@@ -559,11 +443,12 @@ local function OnLootReady()
     -- сначала по номеру существа: строка, которую по имени не узнать (завоеватель Зандалари №2, любой рар зоны)
     local byNpc = ns.RareRowForNpc and ns.RareRowForNpc(npc)
     local name = byNpc or Clean(NameOfGuid(guid))
-    if name then
-      lootedGuids[guid] = true   -- имени нет — труп ещё не решён: может, откроют снова, выбрав его целью
+    local ours = name and (byNpc or ns.RareRow(name, tonumber(npc)))
+    if ours then
+      lootedGuids[guid] = true   -- только рары со строкой: трупов обычных монстров за вечер — тысячи
     end
     local stamp = time()
-    if name and player.name and (byNpc or ns.RareRow(name, tonumber(npc))) and not RecentlyRecorded(player, name, stamp, byNpc and npc) then
+    if ours and player.name and not RecentlyRecorded(player, name, stamp, byNpc and npc) then
       local rec = BaseRecord(player, stamp)
       rec.id = string.format("D-%s-%s-%d", player.key, npc, stamp)
       rec.boss = name
@@ -635,27 +520,27 @@ local function LoginNote()
     return
   end
   if r.left == 0 then
-    Print(string.format(L.login_done, r.name))
+    Print(string.format(L.login_done, r.name) .. ns.HiddenNote())
     return
   end
   -- первое, что ещё не убито, — рейд или подземелье (где), иначе мировой босс или рар (кто)
   local first
   for _, e in ipairs(r.items or {}) do
-    if not e.done and type(e.item) == "table" then
+    if not e.done and not e.repeatable and type(e.item) == "table" then
       local where = ns.Shown(e.item, "place")
       first = (where and where ~= "") and where or ns.Shown(e.item, "boss")
       break
     end
   end
-  Print(string.format(L.login_left, r.name, r.left, r.total, tostring(first or "?")))
+  Print(string.format(L.login_left, r.name, r.left, r.total, tostring(first or "?")) .. ns.HiddenNote())
 end
 ns.LoginNote = LoginNote
 
 ---------------------------------------------------------------------------
 -- Сохранения подземелий и мировых боссов этой недели
 ---------------------------------------------------------------------------
-local function WeekKey(kind, difficultyID, boss)
-  return string.format("%s|%d|%s", kind or "", difficultyID or 0, boss or "")
+local function WeekKey(kind, difficultyID, boss, stamp)
+  return string.format("%s|%d|%s%s", kind or "", difficultyID or 0, boss or "", ns.LockoutDay(kind, difficultyID, stamp))
 end
 
 -- Что уже записано этому персонажу за неделю: один проход по журналу на скан,
@@ -664,7 +549,7 @@ local function WeekIndex(player, weekEnd)
   local index = {}
   for _, rec in ipairs(db.kills) do
     if rec.charKey == player.key and rec.weekEnd == weekEnd then
-      index[WeekKey(rec.kind, rec.difficultyID, rec.boss)] = true
+      index[WeekKey(rec.kind, rec.difficultyID, rec.boss, rec.time)] = true
     end
   end
   return index
@@ -695,8 +580,8 @@ local function ScanLockouts()
       for j = 1, ToNumber(numEncounters) or 0 do
         local bossName, _, isKilled = GetSavedInstanceEncounterInfo(i, j)
         local boss = Clean(bossName)
-        local key = boss and WeekKey(kind, difficultyID, boss)
-        if boss and isKilled and not issecretvalue(isKilled) and not seen[key] then
+        local key = boss and WeekKey(kind, difficultyID, boss, stamp)
+        if boss and not issecretvalue(isKilled) and isKilled and not seen[key] then
           seen[key] = true
           local rec = BaseRecord(player, stamp)
           rec.id = string.format("L-%s-%s-%d-%d-%d", player.key, tostring(place),
@@ -707,9 +592,10 @@ local function ScanLockouts()
           rec.difficultyID = difficultyID
           rec.difficulty = Clean(difficultyName) or DifficultyName(difficultyID)
           rec.weekEnd = weekEnd or lockEnd
-          if AddRecord(rec) then
+          local new, again = ns.Journal.AddSaved(rec)
+          if new then
             added = added + 1
-            found[#found + 1] = rec
+            found[#found + 1] = not again and rec or nil
           end
         end
       end
@@ -731,9 +617,10 @@ local function ScanLockouts()
       rec.kind = "world"
       rec.difficultyID = 0
       rec.weekEnd = weekEnd or lockEnd
-      if AddRecord(rec) then
+      local new, again = ns.Journal.AddSaved(rec)
+      if new then
         added = added + 1
-        found[#found + 1] = rec
+        found[#found + 1] = not again and rec or nil
       end
     end
   end
@@ -743,6 +630,13 @@ end
 
 local function RunScan()
   local added, found = ScanLockouts()
+  if not ns.scanned then
+    -- первый скан за сеанс: убийства до входа записаны — теперь можно сверять попытки со статистикой игры (Standalone.lua)
+    ns.scanned = true
+    if ns.standalone then
+      ns.BuildStandalone()
+    end
+  end
   if added > 0 and not manualScanPending and GetTime() <= killScanUntil then
     -- босса только что убили, но событие пришло без имени (Midnight прячет его) или его не было вовсе
     -- (мировые боссы) — запись нашлась в сохранениях: про попытку говорим так же, как после обычного убийства
@@ -779,7 +673,7 @@ end
 ---------------------------------------------------------------------------
 -- Источник из журнала маунтов («|cFFFFD200Добыча:|r Скади…|n…») без кодов цвета и разметки.
 local function CleanSource(text)
-  if text == nil or issecretvalue(text) then
+  if issecretvalue(text) or text == nil then
     return nil
   end
   text = tostring(text)
@@ -796,7 +690,9 @@ end
 -- (bag — замечен в сумке, ещё не изучен: когда изучат, второй раз не оповещать).
 local function AnnounceDrop(mountID, name, drop, stamp, player, bag)
   db.drops = type(db.drops) == "table" and db.drops or {}
-  db.drops[tostring(mountID)] = { n = tonumber(drop.n) or 0, time = stamp, char = player.name, bag = bag or nil }
+  ns.History.Drop(db, mountID, stamp, player.key, player.name)
+  db.drops[tostring(mountID)] = { n = tonumber(drop.n) or 0, time = stamp, char = player.name, bag = bag or nil, owner = player.key }
+  if ns.Guild and ns.Guild.Current() and ns.Guild.Current()[4] then ns.Guild.Changed() end
   local _, _, icon = C_MountJournal.GetMountInfoByID(mountID)
   drop.icon = icon
   if (tonumber(drop.n) or 0) > 0 and not db.quiet then
@@ -937,6 +833,34 @@ end
 ---------------------------------------------------------------------------
 -- Действия (их вызывают окно и чат-команды)
 ---------------------------------------------------------------------------
+-- Игрок пишет имя, которое видит в окне, а строки списка знают босса по-русски и по-английски. Имя на языке аддона
+-- превращаем в имя из списка: его узнают и аддон, и программа (в журнале оно снова показывается переводом).
+local function ListedBoss(text)
+  local M, data = ns.Match, MountSheetSyncSheet
+  local typed = M.Prepare(M.Norm(text))
+  local partial
+  for _, ch in ipairs(type(data) == "table" and type(data.chars) == "table" and data.chars or {}) do
+    for _, list in ipairs({ ch.items or {}, ch.off or {} }) do
+      for _, item in ipairs(list) do
+        for _, name in ipairs(type(item.names) == "table" and item.names or {}) do
+          if M.MatchPrepared(typed, M.Prepare(name), true) then
+            return text
+          end
+        end
+        local shown = ns.Shown(item, "boss")
+        if type(shown) == "string" and item.src ~= "reward" then
+          if M.Norm(shown) == M.Norm(text) then
+            return item.boss
+          elseif not partial and M.MatchPrepared(typed, M.Prepare(M.Norm(shown)), true) then
+            partial = item.boss
+          end
+        end
+      end
+    end
+  end
+  return partial or text
+end
+
 local function AddManual(text)
   local boss = Clean(text)
   if not boss then
@@ -949,12 +873,23 @@ local function AddManual(text)
   end
   local stamp = time()
   local rec = BaseRecord(player, stamp)
-  rec.id = string.format("M-%s-%d-%d", player.key, stamp, #db.kills + 1)
+  rec.id = ns.Journal.NewId("M", player.key, stamp)
   rec.kind = "manual"
-  rec.boss = boss
+  rec.boss = ListedBoss(boss)
   rec.weekEnd = WeekEnd()
   if AddRecord(rec) then
     Print(string.format(L.manual_done, boss, player.name))
+    local r = ns.GetRemaining()
+    local fits = r.state ~= "ok"
+    for _, e in ipairs(r.items or {}) do
+      fits = fits or e.by == rec
+    end
+    for _, e in ipairs(r.skipped or {}) do   -- босс есть, просто его вид сейчас скрыт
+      fits = fits or e.by == rec
+    end
+    if not fits then   -- опечатка или босс, которого в списке нет: сказать сразу, а не молча ничего не отметить
+      Print(L.manual_nomatch)
+    end
     return true
   end
   return false
@@ -1041,7 +976,7 @@ local function AddPlan(item, scope, farm, who)
   end
   local stamp = time()
   local rec = BaseRecord(player, stamp)
-  rec.id = string.format("P-%s-%d-%d", player.key, stamp, #db.kills + 1)
+  rec.id = ns.Journal.NewId("P", player.key, stamp)
   rec.kind = "plan"
   rec.list = item.kind
   rec.scope = scope
@@ -1058,6 +993,7 @@ local function AddPlan(item, scope, farm, who)
   db.farmAgain = type(db.farmAgain) == "table" and db.farmAgain or {}
   DropPlans(db.notFarmed, player.key, rec)
   DropPlans(db.farmAgain, player.key, rec)
+  if ns.LocalPlan then ns.LocalPlan(player.key, rec) end
   local into = farm and db.farmAgain or db.notFarmed
   local mine = type(into[player.key]) == "table" and into[player.key] or {}
   into[player.key] = mine
@@ -1083,9 +1019,10 @@ local function SetAttempts(m, n)
     return false
   end
   n = math.floor(n)
+  if ns.standalone then return ns.LocalEdit(m, n) end
   local stamp = time()
   local rec = BaseRecord(player, stamp)
-  rec.id = string.format("A-%s-%d-%d", player.key, stamp, #db.kills + 1)
+  rec.id = ns.Journal.NewId("A", player.key, stamp)
   rec.kind = "attempts"
   rec.list = m.kind
   rec.boss = Clean(m.boss)
@@ -1096,7 +1033,7 @@ local function SetAttempts(m, n)
     return false
   end
   db.attemptEdits = type(db.attemptEdits) == "table" and db.attemptEdits or {}
-  db.attemptEdits[ns.AttemptKey(m)] = { n = n, time = stamp }
+  db.attemptEdits[ns.AttemptKey(m)] = { n = n, time = stamp, id = rec.id }   -- id: таблица учла правку, когда он в seen (3.0.15)
   Print(string.format(L.attempts_set, ns.Shown(m, "mount") or "?", n))
   return true
 end
@@ -1142,9 +1079,7 @@ function ns.SyncNow()
 end
 
 function ns.ClearLog()
-  db.kills = {}
-  RebuildIndex()
-  Print(L.log_cleared)
+  Print(string.format(L.log_cleared, ns.Journal.Clear()))
   Changed()
 end
 
@@ -1198,6 +1133,7 @@ local function ShowHelp()
     CMD .. "/mss drop|r — " .. L.help_drop,
     CMD .. "/mss rarity|r — " .. L.help_rarity,
     CMD .. "/mss check|r — " .. L.help_check,
+    CMD .. "/mss test|r — " .. L.help_test,
     CMD .. "/mss list|r — " .. L.help_list,
     CMD .. "/mss add " .. L.help_add_arg .. "|r — " .. L.help_add,
     CMD .. "/mss scan|r — " .. L.help_scan,
@@ -1222,6 +1158,15 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
   end
   local cmd, rest = (msg or ""):match("^ *([^ ]*) *(.-) *$")
   cmd = (cmd or ""):lower()
+  if cmd == "mode" then
+    if rest == "local" or rest == "auto" or rest == "program" then
+      db.mode = rest
+      ReloadUI()
+    else
+      Print(ns.ModeText() .. " /mss mode auto|local|program")
+    end
+    return
+  end
   if cmd == "" then
     if ns.ToggleWindow then
       ns.ToggleWindow()
@@ -1244,6 +1189,11 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
     -- самопроверка в игре (Check.lua): окно с выделенным текстом — прислать автору
     if ns.ShowCheck then
       SafeCall(ns.ShowCheck)
+    end
+  elseif cmd == "test" then
+    -- то же и нажатия: поиск групп, все вкладки, инструкция (SelfTest.lua)
+    if ns.SelfTest then
+      SafeCall(ns.SelfTest)
     end
   elseif cmd == "tip" then
     -- проверка подсказки о боссе: пишет в чат, что видит аддон при наведении (до /reload)
@@ -1271,6 +1221,7 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
       ns.ConfirmResetWeek()
     end
   elseif cmd == "chars" or cmd == "персонажи" then
+    if ns.UI and ns.UI.ShowRoster then ns.UI.ShowRoster() end
     if ns.PrintCharacters then
       ns.PrintCharacters()
     end
@@ -1313,14 +1264,11 @@ end
 ---------------------------------------------------------------------------
 local function Init()
   if type(MountSheetSyncDB) ~= "table" then
-    MountSheetSyncDB = {}
+    MountSheetSyncDB = { newcomer = true }   -- первая установка: окно один раз покажет, с чего начать (UI.Welcome)
   end
   db = MountSheetSyncDB
   db.addonVersion = VERSION   -- программа читает: не нужна ли ей версия аддона новее
-  if type(db.kills) ~= "table" then
-    db.kills = {}
-  end
-  Prune()
+  ns.Journal.Attach(db)       -- журнал убийств (Journal.lua): заводится и чистится
   ns.ApplyLanguage()
 end
 
@@ -1354,6 +1302,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     end
     if ns.OnLoginCollection then
       SafeCall(ns.OnLoginCollection)
+      if ns.StartMode then ns.StartMode() end
     end
     if ns.RememberAccess then
       SafeCall(ns.RememberAccess)   -- доступ к входу, общий на аккаунт: запомнить у этого персонажа (Access.lua)
@@ -1371,6 +1320,10 @@ frame:SetScript("OnEvent", function(self, event, ...)
     local encounterID, encounterName = ...
     SafeCall(OnBossKilled, encounterID, encounterName)
   elseif event == "UPDATE_INSTANCE_INFO" then
+    if ns.standalone and WeekEnd() and MountSheetSyncSheet.generated ~= WeekEnd() - 604800 then
+      ns.RememberCharacter()
+      ns.BuildStandalone()
+    end
     QueueScan()
   elseif event == "CURRENCY_DISPLAY_UPDATE" then
     SafeCall(OnCurrency, ...)

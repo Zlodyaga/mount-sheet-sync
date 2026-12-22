@@ -52,6 +52,7 @@ def new_game(program_src=None, lang=None):
         if name == "Program.lua" and program_src is not None:
             src = program_src
         loader(src, name)("MountSheetSync", ns)
+    L.execute('MountSheetSyncDB = MountSheetSyncDB or {}; MountSheetSyncDB.mode = "program"')
     g.Fire("ADDON_LOADED", "MountSheetSync")
     g.Fire("PLAYER_LOGIN")
     g.RunTimers()

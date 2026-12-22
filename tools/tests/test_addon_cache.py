@@ -88,8 +88,8 @@ hints = [h for _, _, h in steps]
 print("hint counts by step:", list(zip([n for n, _, _ in steps], hints)))
 check("the boss hint follows the journal: +1 for the kill, +1 for the bonus roll, +1 for the manual mark",
       hints[0] == 10 and hints[1] == 11 and hints[2] == 12 and hints[3] == 13, hints[:4])
-check("…another boss, the reset and records of other bosses change nothing; clearing the journal drops back to the list",
-      hints[4] == hints[5] == hints[6] == 13 and hints[8] == 10 and hints[9] == 11, hints)
+check("…another boss, the reset and records of other bosses change nothing; clearing the log keeps this week (3.2.0)",
+      hints[4] == hints[5] == hints[6] == 13 and hints[8] == 14 and hints[9] == 15, hints)
 check("…and the kill past 450 adds one: the prune keeps records the program has not seen (MSS-02; before 3.0.14 it cut "
       "the oldest 61 with this boss's three, 13 > 11)", hints[7] == 14, hints[7])
 

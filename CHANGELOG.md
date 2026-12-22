@@ -2,6 +2,12 @@
 
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
+## 2.10.5
+- "Settings" has a "Check for updates now" button: no need to restart the program or toggle the test-versions tick to see a new version. The tick counts right away, without "Save".
+- The spreadsheet shows the chance without a false 0% or 100% either: one attempt at a 0.03% rare is "0.03%" (was "0.0%"), above 99.99% it is ">99.99%", from 99% on with hundredths. Existing tables get the new format by themselves (layout 8). The "Dropped mounts" sheet keeps the exact chance.
+- Two characters with the same name on different realms ("Mirna" and "Mirna-Gordunni" sheets) no longer get each other's kills; two bosses with the same name in different raids (Attumen) are told apart by the place in the catalog.
+- If a SavedVariables file cannot be read, the program does not tell the addon which records it has handled for that pass, so the addon never counts a kill twice.
+
 ## 2.10.4
 - The program tells the addon which kill log records it has already handled, so the addon never trims records it has not read.
 - A SavedVariables file left untouched for two months is no longer sent to the sheet a second time (that doubled the attempts).

@@ -920,3 +920,17 @@ de: Wartung
 fr: Maintenance
 es: Mantenimiento
 pt: Manutenção
+
+@ Проверить обновления сейчас
+en: Check for updates now
+de: Jetzt nach Updates suchen
+fr: Rechercher des mises à jour maintenant
+es: Buscar actualizaciones ahora
+pt: Procurar atualizações agora
+
+@ Программа сама проверяет раз в сутки и при запуске. Галочка пробных версий учитывается сразу, сохранять не нужно.
+en: The program checks by itself once a day and at startup. The test-versions tick counts right away, no need to save.
+de: Das Programm prüft selbst einmal am Tag und beim Start. Das Häkchen für Testversionen gilt sofort, Speichern ist nicht nötig.
+fr: Le programme vérifie de lui-même une fois par jour et au démarrage. La case des versions de test compte tout de suite, inutile d'enregistrer.
+es: El programa lo comprueba solo una vez al día y al iniciarse. La casilla de versiones de prueba cuenta al momento, no hace falta guardar.
+pt: O programa verifica sozinho uma vez por dia e ao iniciar. A caixa de versões de teste vale na hora, não é preciso salvar.

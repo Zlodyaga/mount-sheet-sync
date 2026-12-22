@@ -35,7 +35,7 @@ local issecretvalue = issecretvalue or function() return false end
 local MAX_CHARS = 200          -- больше персонажей не храним (самые давние уходят)
 
 local function Text(value)
-  if value == nil or issecretvalue(value) then
+  if issecretvalue(value) or value == nil then
     return nil
   end
   local s = tostring(value):gsub("^%s+", ""):gsub("%s+$", "")
@@ -46,7 +46,7 @@ local function Text(value)
 end
 
 local function Num(value)
-  if value == nil or issecretvalue(value) then
+  if issecretvalue(value) or value == nil then
     return nil
   end
   return tonumber(value)
@@ -96,6 +96,7 @@ function ns.RememberCharacter()
     db.chars = {}
   end
   local key = CharKey(name, realm)
+  if not db.chars[key] and ns.OnNewCharacter then ns.OnNewCharacter(key) end
   local c = type(db.chars[key]) == "table" and db.chars[key] or {}
   c.name = name
   c.realm = realm
@@ -166,6 +167,7 @@ function ns.ForgetCharacter(text)
   for _, key in ipairs(removed) do
     db.chars[key] = nil
   end
+  if #removed > 0 and ns.BuildStandalone then ns.BuildStandalone() end
   return removed
 end
 
@@ -214,6 +216,7 @@ function ns.ScanCollection()
     ids = got,
     mounts = mounts,
   }
+  if ns.BuildStandalone then ns.BuildStandalone() end
   return #got
 end
 
@@ -247,6 +250,7 @@ function ns.CollectionAdd(mountID, name)
   c.collected = #c.ids
   MarkGot(c.mounts, mountID)
   c.updated = time()
+  if ns.BuildStandalone then ns.BuildStandalone() end
   return true
 end
 
@@ -258,7 +262,7 @@ local function StatValue(id)
     return nil
   end
   local ok, value = pcall(GetStatistic, id)
-  if not ok or value == nil or issecretvalue(value) then
+  if not ok or issecretvalue(value) or value == nil then
     return nil
   end
   -- «--» — ни одного убийства; большие числа игра может писать с разделителем («1 234»)
@@ -350,7 +354,7 @@ function ns.ScanJournal(force)
   local locale = GetLocale and GetLocale() or nil
   local build = GetBuildInfo and select(2, GetBuildInfo()) or nil
   local old = db.journal
-  if not force and type(old) == "table" and old.locale == locale and old.build == build and type(old.encounters) == "table"
+  if not force and type(old) == "table" and old.tierChecked and old.locale == locale and old.build == build and type(old.encounters) == "table"
       and #old.encounters > 0 then
     return #old.encounters
   end
@@ -372,7 +376,7 @@ function ns.ScanJournal(force)
           end
           if not seenInstance[instanceID] then
             seenInstance[instanceID] = true
-            instances[#instances + 1] = { id = instanceID, name = Text(name), raid = raid or nil, map = Num(mapID) }
+            instances[#instances + 1] = { id = instanceID, name = Text(name), raid = raid or nil, map = Num(mapID), currentRaid = raid and tier == EJ_GetNumTiers() or nil }
             local e = 1
             while true do
               local ename, _, journalEncounterID, _, _, _, dungeonEncounterID = EJ_GetEncounterInfoByIndex(e, instanceID)
@@ -399,7 +403,7 @@ function ns.ScanJournal(force)
   if not ok or #encounters == 0 then
     return 0
   end
-  db.journal = { locale = locale, build = build, updated = time(), instances = instances, encounters = encounters }
+  db.journal = { tierChecked=true, locale = locale, build = build, updated = time(), instances = instances, encounters = encounters }
   return #encounters
 end
 

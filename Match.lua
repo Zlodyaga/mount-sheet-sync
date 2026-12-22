@@ -262,16 +262,21 @@ local function Fits(item, rec, recName, known)
   local named = false
   -- номер боя из игры (ENCOUNTER_END / BOSS_KILL) — надёжнее имени: Blizzard пишет имена по-разному («Галеон» / «Галлеон»)
   local enc = tonumber(rec.encounterID)
-  if enc and type(item.e) == "table" then
+  local other = false
+  if enc and type(item.e) == "table" and #item.e > 0 then
     for i = 1, #item.e do
       if tonumber(item.e[i]) == enc then
         named = true
         break
       end
     end
+    -- T05 (3.0.15): номер боя есть у другой строки списка — это её тёзка (Аттумен Каражана 652 и Возвращения 1960),
+    -- имя не засчитывает. Запись без номера и с номером, которого нет в списке, — по имени, как раньше.
+    -- То же по признаку программы 2.10.5: у имени несколько боёв (amb), а номер записи не этой строки — как RowMatch в C#.
+    other = not named and (item.amb == true or (type(known) == "table" and type(known._enc) == "table" and known._enc[enc] == true))
   end
   local names = type(item.names) == "table" and item.names or {}
-  for i = 1, not named and #names or 0 do
+  for i = 1, not named and not other and #names or 0 do
     if MatchPrepared(recName, Prepare(names[i]), manual) then
       named = true
       break
@@ -308,6 +313,7 @@ local function RecordName(rec)
   return n
 end
 
+-- known[ID сложности] = true; known._enc[номер боя] = true — номера боёв всех строк списка (Fits, T05)
 local function KnownIds(data)
   if not data._known then
     local known = {}
@@ -316,6 +322,25 @@ local function KnownIds(data)
         known[tonumber(id)] = true
       end
     end
+    local enc = {}
+    local function add(item)
+      if type(item) == "table" and type(item.e) == "table" then
+        for _, e in ipairs(item.e) do
+          if tonumber(e) then
+            enc[tonumber(e)] = true
+          end
+        end
+      end
+    end
+    for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
+      for _, item in ipairs(type(ch) == "table" and type(ch.items) == "table" and ch.items or {}) do
+        add(item)
+      end
+    end
+    for _, m in ipairs(type(data.mounts) == "table" and data.mounts or {}) do
+      add(m)
+    end
+    known._enc = enc
     data._known = known
   end
   return data._known
@@ -325,16 +350,19 @@ local function FindCharacter(data, player)
   if not player.name then
     return nil
   end
-  local keys = { [Norm(player.name)] = true }
+  -- T07 (3.0.15): сначала имя с сервером, потом короткое — у тёзок «Мирна» и «Мирна-Гордунни» своя строка у каждого
+  local full = {}
   if player.realm then
-    keys[Norm(player.name .. "-" .. player.realm)] = true
-    keys[Norm(player.name .. "-" .. player.realm:gsub(" ", ""))] = true
+    full[Norm(player.name .. "-" .. player.realm)] = true
+    full[Norm(player.name .. "-" .. player.realm:gsub(" ", ""))] = true
   end
-  for _, ch in ipairs(data.chars) do
-    if type(ch) == "table" then
-      for _, key in ipairs(type(ch.keys) == "table" and ch.keys or {}) do
-        if keys[key] then
-          return ch
+  for _, keys in ipairs({ full, { [Norm(player.name)] = true } }) do
+    for _, ch in ipairs(data.chars) do
+      if type(ch) == "table" then
+        for _, key in ipairs(type(ch.keys) == "table" and ch.keys or {}) do
+          if keys[key] then
+            return ch
+          end
         end
       end
     end
@@ -355,12 +383,36 @@ notReset — на этой неделе «Сброса недели» не бы�
 local cacheKey, cacheResult
 
 -- Есть ли в списке рары: откат зависит от времени, такой список устаревает сам — номер минуты в ключах кэшей.
+-- Подземелья не ждут недели: на обычной сложности сохранения нет совсем ("repeat" - выйти, сбросить и зайти снова),
+-- на героической оно до ежедневного сброса ("daily"). nil - всё остальное: эпохальные и путешествия во времени.
+function ns.DungeonCycle(item)
+  if item.kind ~= "dungeon" or item.src == "reward" or item.ach then
+    return nil
+  end
+  local diff = tostring(item.diff or "")
+  return diff:find("^Normal") and "repeat" or diff:find("^Heroic") and "daily" or nil
+end
+
+-- Номер игрового дня записи: героическое подземелье можно убить каждый день, и сохранение игры сегодняшнего дня - новое
+-- убийство, даже если на этой неделе босс уже записан. У остальных - пусто: они сбрасываются раз в неделю.
+function ns.LockoutDay(kind, difficultyID, stamp)
+  if kind ~= "party" or tonumber(difficultyID) ~= 2 then
+    return ""
+  end
+  local untilReset = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and tonumber(C_DateAndTime.GetSecondsUntilDailyReset())
+  if not untilReset then
+    return ""
+  end
+  local phase = math.floor((time() + untilReset) / 60 + 0.5) * 60 % 86400
+  return tostring(math.floor(((tonumber(stamp) or 0) - phase) / 86400))
+end
+
 local function RareMinute(data)
   if data._hasRare == nil then
     data._hasRare = false
     for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
       for _, item in ipairs(type(ch) == "table" and type(ch.items) == "table" and ch.items or {}) do
-        if type(item) == "table" and item.kind == "rare" then
+        if type(item) == "table" and (item.kind == "rare" or ns.DungeonCycle(item) == "daily") then
           data._hasRare = true
         end
       end
@@ -398,6 +450,7 @@ end
 local killView = {}
 local KILL_KEEP = {
   after = function(rec, t) return (tonumber(rec.time) or 0) > t end,   -- новее списка из таблицы
+  unseen = function(rec, seen) return not (rec.id ~= nil and seen[rec.id]) end,   -- программа ещё не учла (SheetData.seen)
   coin = function(rec) return rec.coin and true or false end,          -- бонусные броски
   reset = function(rec, weekEnd) return rec.kind == "reset" and rec.weekEnd == weekEnd end,
   -- by (персонаж списка) — ниже, после RecordBy

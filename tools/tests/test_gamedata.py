@@ -117,12 +117,16 @@ def rec(i, t):
     return '{\n["id"] = "%s",\n["char"] = "Элтара",\n["realm"] = "Гордунни",\n["boss"] = "Галлеон",\n["kind"] = "world",\n["time"] = %d,\n},\n' % (i, t)
 sv = file("ledger.lua", 'MountSheetSyncDB = {\n["kills"] = {\n' + rec("OLD", NOW - 61 * 86400) + rec("SENT", NOW - 86400)
           + rec("NEW", NOW - 3600) + rec("EDGE", NOW - 59 * 86400) + '},\n}\n')
-ledger = file("sent-ids.txt", "OLD\t%d\nSENT\t%d\n" % (NOW - 61 * 86400, NOW - 86400))
+ledger = file("sent-ids.txt", "OLD\t%d\nSENT\t%d\nGONE\t%d\n" % (NOW - 61 * 86400, NOW - 86400, NOW - 3 * 86400))
 r = host("--send", ledger, sv)
 check("2.10.4: a record older than 60 days is not sent again after the ledger forgot it; new and 59-day-old ones are",
       r.get("send") == ["EDGE", "NEW"], r.get("send"))
-check("…and seen (for SheetData.lua) is the ids in the ledger the files still hold, plus the ones too old to send: after two "
-      "months without the game the ledger forgot them, and the addon must not call them lost", r.get("seen") == ["OLD", "SENT"], r.get("seen"))
+check("…and seen (for SheetData.lua) is every id the ledger holds (2.10.5: not only the ones the files still hold — a file read "
+      "while the game writes it would drop some), plus the ones too old to send: after two months without the game the ledger "
+      "forgot them, and the addon must not call them lost", r.get("seen") == ["GONE", "OLD", "SENT"], r.get("seen"))
+r = host("--send", ledger, sv, os.path.join(TMP, "no-such-account", "MountSheetSync.lua"))
+check("2.10.5 (MSS-03): a SavedVariables file that cannot be read does not shrink seen (the ledger's ids are all there): "
+      "the addon adds everything not in seen to the sheet's number", r.get("seen") == ["GONE", "OLD", "SENT"], r.get("seen"))
 
 passed = sum(1 for _, ok in checks if ok)
 print("\n%d/%d checks passed" % (passed, len(checks)))

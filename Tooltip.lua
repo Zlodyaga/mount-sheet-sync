@@ -45,6 +45,8 @@ function ns.BossHintLines(name, maxLines, kind, npc)
       local tail = h.have and ("|cff8cff8c" .. L.boss_hint_have .. "|r")
         or n > 0 and string.format(L.boss_hint, n, ns.FormatChance(n, h.p)) or L.boss_hint_none
       lines[#lines + 1] = ICON .. mount .. " — " .. tail
+      local seeking=h.id and ns.Guild and ns.Guild.SearchCount(h.id) or 0
+      if seeking>0 then lines[#lines+1]=string.format(L.gg_hint,seeking) end
     end
   end
   if left > 0 then
@@ -65,7 +67,7 @@ end
 
 -- Обычная строка, которую можно сравнивать (не «секретная» и не пустая).
 local function Plain(v)
-  if v == nil or Secret(v) or type(v) ~= "string" or v == "" then
+  if Secret(v) or v == nil or type(v) ~= "string" or v == "" then
     return nil
   end
   return v
@@ -142,8 +144,8 @@ local function OnUnitTooltip(tooltip, data)
     inside = not Secret(flag) and flag and true or false
   end
   local fits = not Secret(class) and (class == "rare" or class == "rareelite" or (class == "worldboss" and not inside))
-  if class == nil or not fits then
-    Debug(string.format("«%s» is not a rare or a world boss (%s) — no hint", plain, class == nil and "nil" or Secret(class) and "secret" or class))
+  if not fits then
+    Debug(string.format("«%s» is not a rare or a world boss (%s) — no hint", plain, Secret(class) and "secret" or tostring(class)))
     return
   end
   -- номер существа: у тёзок (три завоевателя Зандалари) маунты разные, по имени их не различить

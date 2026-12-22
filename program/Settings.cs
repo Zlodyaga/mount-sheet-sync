@@ -593,6 +593,24 @@ namespace MountSheetSync
             return ids.ContainsKey(id);
         }
 
+        /// <summary>Все номера, которые реестр помнит (60 дней).</summary>
+        public IEnumerable<string> Ids
+        {
+            get
+            {
+                long cutoff = Epoch.Now - KeepDays * 86400L;   // программа могла работать неделями после загрузки
+                List<string> list = new List<string>();
+                foreach (KeyValuePair<string, long> kv in ids)
+                {
+                    if (kv.Value >= cutoff)
+                    {
+                        list.Add(kv.Key);
+                    }
+                }
+                return list;
+            }
+        }
+
         public void Mark(string id, long when)
         {
             ids[id] = when;

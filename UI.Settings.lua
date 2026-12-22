@@ -14,20 +14,17 @@ local ConfirmClear = P.ConfirmClear
 ---------------------------------------------------------------------------
 local SETTINGS_NAME = "MountSheetSyncSettingsFrame"
 local settingsFrame
-local languageButtons = {}
 local settingsQuiet, settingsMinimap
-local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck
+local pages = {}      -- разделы окна: { кадр, кнопка слева }
+local refreshers = {} -- надписи, которые зависят не только от языка
+local dependent = {}  -- галочки, которые без другой ничего не делают: { check, needs = функция }
+local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck, guildOldCheck
 local defaultOn = {}   -- галочки «включено, пока не выключили»: { check, поле db }
 local gridButtons = {}
-local detailsButtons = {}
 
 local function RefreshSettings()
   if not settingsFrame then
     return
-  end
-  local chosen = ns.LanguageSetting()
-  for _, b in ipairs(languageButtons) do
-    b:SetChecked(b.code == chosen)
   end
   local db = ns.GetDB()
   settingsQuiet:SetChecked(db and db.quiet and true or false)
@@ -39,28 +36,34 @@ local function RefreshSettings()
   alertRarityCheck:SetChecked(db and db.alertRarity and true or false)
   tellGroupCheck:SetChecked(db and db.tellGroup and true or false)
   tellGuildCheck:SetChecked(db and db.tellGuild and true or false)
+  guildOldCheck:SetChecked(db and db.guildOld and true or false)
   showOffCheck:SetChecked(db and db.showOff and true or false)
   for _, b in ipairs(gridButtons) do
     b:SetChecked(b.view == (db and db.gridView or "scroll"))
   end
-  for _, b in ipairs(detailsButtons) do
-    b:SetChecked(b.details == (db and db.detailsKey or "alt"))
+  for _, d in ipairs(dependent) do
+    local on = d.needs(db or {})
+    if on then d.check:Enable() else d.check:Disable() end
+    d.check:SetAlpha(on and 1 or 0.4)
+  end
+  for _, fn in ipairs(refreshers) do
+    fn()
   end
 end
 
-local COLUMN_LEFT, COLUMN_RIGHT = 20, 320   -- окно настроек — два столбца
+local NAV, PAGE_X = 146, 174   -- слева разделы, справа только выбранный
 
-local function SettingsCheck(parent, y, key, onClick, x)
+local function SettingsCheck(parent, x, y, key, onClick)
   local c = Skin.Check(parent, false)
-  c:SetPoint("TOPLEFT", (x or COLUMN_RIGHT) + 6, y)
+  c:SetPoint("TOPLEFT", x, y)
   Label(c.Text, key)
   c:SetScript("OnClick", onClick)
   return c
 end
 
 -- Галочка «включено, пока не выключили»: в сохранениях только false (нет поля — включено).
-local function DefaultOnCheck(parent, y, key, field, tip)
-  local c = SettingsCheck(parent, y, key, function(self)
+local function DefaultOnCheck(parent, x, y, key, field, tip)
+  local c = SettingsCheck(parent, x, y, key, function(self)
     local db = ns.GetDB()
     if db then
       if self:GetChecked() then
@@ -68,6 +71,7 @@ local function DefaultOnCheck(parent, y, key, field, tip)
       else
         db[field] = false
       end
+      RefreshSettings()
     end
   end)
   AttachTooltip(c, key, tip)
@@ -132,7 +136,8 @@ function ns.BugReport()
     for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
       rows = rows + (type(ch) == "table" and type(ch.items) == "table" and #ch.items or 0)
     end
-    add("List from the sheet: %s by program %s, characters %d, rows %d, attempt rows %s", Ago(data.generated), tostring(data.version),
+    -- without the program the addon makes the list itself, for the week: there is no date of the sheet to show
+    add("List %s, characters %d, rows %d, attempt rows %s", ns.standalone and "made by the addon" or "from the sheet: "..Ago(data.generated).." by program "..tostring(data.version),
       type(data.chars) == "table" and #data.chars or 0, rows, type(data.mounts) == "table" and tostring(#data.mounts) or "none")
   else
     add("List from the sheet: none")
@@ -172,7 +177,7 @@ end
 
 -- what: nil — сведения для отчёта об ошибке; "check" — самопроверка (/mss check, Check.lua)
 local reportWhat, reportRelabel
-local function ShowReport(what)
+local function ShowReport(what,text)
   if not reportFrame then
     reportFrame = Skin.Window(REPORT_NAME, 520, 300, "DIALOG")
     reportFrame:SetPoint("CENTER", 0, 40)
@@ -215,68 +220,170 @@ local function ShowReport(what)
   end
   reportWhat = what
   reportRelabel()
-  reportFrame.text = what == "check" and ns.SelfCheck() or ns.BugReport()
+  reportFrame.text = text or what == "check" and ns.SelfCheck() or ns.BugReport()
   reportBox:SetText(reportFrame.text)
   reportFrame:Show()
   reportBox:SetFocus()
   reportBox:HighlightText()
 end
 UI.ShowReport = ShowReport
-function ns.ShowCheck()
-  ShowReport("check")
+function ns.ShowCheck(text)
+  ShowReport("check",text)
+end
+
+-- Галочка «выключено, пока не включили»: в сохранениях только true.
+local function OffCheck(parent, x, y, key, field, tip, redraw)
+  local c = SettingsCheck(parent, x, y, key, function(self)
+    local db = ns.GetDB()
+    if db then
+      db[field] = self:GetChecked() and true or nil
+      if redraw and S.frame and S.frame:IsShown() then
+        UI.Refresh()
+      end
+    end
+  end)
+  AttachTooltip(c, key, tip)
+  return c
+end
+
+-- Один выбор из списка: на кнопке - что выбрано, по щелчку меню. choices: { значение, … }, name(значение) - надпись.
+local function Choice(parent, x, y, choices, name, get, set)
+  local b = Skin.Secondary(parent, 230, 26)
+  b:SetPoint("TOPLEFT", x, y)
+  local mark = b:CreateTexture(nil, "ARTWORK")
+  mark:SetTexture(Skin.ARROW)
+  mark:SetSize(12, 12)
+  mark:SetPoint("RIGHT", -8, 0)
+  b:SetScript("OnClick", function(self)
+    MenuUtil.CreateContextMenu(self, function(_, root)
+      for _, value in ipairs(choices) do
+        root:CreateRadio(name(value), function() return get() == value end, function()
+          set(value)
+          RefreshSettings()
+        end)
+      end
+    end)
+  end)
+  refreshers[#refreshers + 1] = function() b:SetText(name(get())) end
+  return b
+end
+
+local function ShowPage(index)
+  S.settingsPage = index   -- до конца сеанса открываем там, где закрыли
+  for i, page in ipairs(pages) do
+    page.frame:SetShown(i == index)
+    page.nav.sel:SetShown(i == index)
+    local c = i == index and Skin.COLOR.gold or Skin.COLOR.text
+    page.nav.label:SetTextColor(c[1], c[2], c[3])
+  end
+end
+
+local function AddPage(key)
+  local index = #pages + 1
+  local nav = CreateFrame("Button", nil, settingsFrame)
+  nav:SetSize(NAV, 28)
+  nav:SetPoint("TOPLEFT", 14, -44 - (index - 1) * 30)
+  nav.sel = nav:CreateTexture(nil, "BACKGROUND")
+  nav.sel:SetAllPoints()
+  nav.sel:SetColorTexture(0.227, 0.184, 0.071)
+  local hover = nav:CreateTexture(nil, "HIGHLIGHT")
+  hover:SetAllPoints()
+  hover:SetColorTexture(1, 1, 1, 0.08)
+  nav.label = nav:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
+  nav.label:SetPoint("LEFT", 10, 0)
+  Label(nav.label, key)
+  nav:SetScript("OnClick", function() ShowPage(index) end)
+  local frame = CreateFrame("Frame", nil, settingsFrame)
+  frame:SetPoint("TOPLEFT", PAGE_X, -44)
+  frame:SetPoint("BOTTOMRIGHT", -16, 14)
+  pages[index] = { frame = frame, nav = nav }
+
+  local function head(y, title)
+    local h = frame:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
+    h:SetPoint("TOPLEFT", 0, y)
+    Label(h, title)
+  end
+  return frame, head
+end
+
+-- Кнопка и под ней - что она сделает.
+local function Action(parent, y, key, tip, onClick)
+  local b = MakeButton(parent, key, 200, nil, onClick)
+  b:SetPoint("TOPLEFT", 6, y)
+  local text = parent:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
+  text:SetPoint("TOPLEFT", 6, y - 32)
+  text:SetWidth(400)
+  text:SetWordWrap(true)
+  text:SetJustifyH("LEFT")
+  Label(text, tip)
 end
 
 local function CreateSettings()
+  settingsFrame = Skin.Window(SETTINGS_NAME, 610, 400, "DIALOG")
+  settingsFrame:SetPoint("CENTER", 0, 60)
+  Label(settingsFrame.titleText, "settings_title")
+  local split = settingsFrame:CreateTexture(nil, "ARTWORK")
+  split:SetPoint("TOPLEFT", PAGE_X - 8, -40)
+  split:SetPoint("BOTTOMLEFT", PAGE_X - 8, 12)
+  split:SetWidth(1)
+  split:SetColorTexture(Skin.COLOR.line[1], Skin.COLOR.line[2], Skin.COLOR.line[3])
+
+  -- Основное: язык, откуда список, кто в нём, кнопка и дорога
+  local page, Head = AddPage("settings_page_main")
+  Head(0, "settings_language")
   local codes = { "auto" }
   for _, code in ipairs(ns.LANGUAGES) do
     codes[#codes + 1] = code
   end
-  local height = math.max(500, 62 + #codes * 24 + 98 + 44 + 162)   -- справа до -498 (галочка «при входе в подземелье», 3.0.8)
-  settingsFrame = Skin.Window(SETTINGS_NAME, 620, height, "DIALOG")
-  settingsFrame:SetPoint("CENTER", 0, 60)
-  local function title()
-    settingsFrame.titleText:SetText(L.settings_title)
-  end
-  title()
-  relabel[#relabel + 1] = title
+  settingsFrame.language = Choice(page, 6, -22, codes, function(code)
+    return code == "auto" and string.format(L.settings_auto, ns.LANGUAGE_NAMES[ns.ClientLanguage()]) or ns.LANGUAGE_NAMES[code]
+  end, ns.LanguageSetting, ns.SetLanguage)
 
-  local head = settingsFrame:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
-  head:SetPoint("TOPLEFT", 20, -40)
-  Label(head, "settings_language")
-
-  for i, code in ipairs(codes) do
-    local b = Skin.Check(settingsFrame, true)
-    b:SetPoint("TOPLEFT", 26, -62 - (i - 1) * 24)
-    b.code = code
-    local function text()
-      if code == "auto" then
-        b.Text:SetText(string.format(L.settings_auto, ns.LANGUAGE_NAMES[ns.ClientLanguage()]))
-      else
-        b.Text:SetText(ns.LANGUAGE_NAMES[code])
+  Head(-66, "mode_title")
+  for i, mode in ipairs({ "auto", "local", "program" }) do
+    local button = Skin.Check(page, true)
+    button:SetPoint("TOPLEFT", 6, -66 - i * 24)
+    button.mode = mode
+    if mode == "auto" then
+      local function text()
+        -- «Авто» выбирает само: сказать, что выбрало
+        local auto = (ns.GetDB().mode or "auto") == "auto"
+        button.Text:SetText(L.mode_auto .. (auto and " |cff8c8c8c(" .. string.format(L.settings_mode_now, ns.ModeText()) .. ")|r" or ""))
       end
+      text()
+      relabel[#relabel + 1] = text
+    else
+      Label(button.Text, "mode_" .. mode)
     end
-    text()
-    relabel[#relabel + 1] = text
-    b:SetScript("OnClick", function()
-      ns.SetLanguage(code)   -- надписи сменятся сразу (ns.OnLanguageChanged)
-      RefreshSettings()
+    button:SetChecked((ns.GetDB().mode or "auto") == mode)
+    button:SetScript("OnClick", function()
+      if ns.GetDB().mode ~= mode then
+        ns.GetDB().mode = mode
+        ReloadUI()
+      else
+        button:SetChecked(true)
+      end
     end)
-    languageButtons[#languageButtons + 1] = b
   end
+  local roster = MakeButton(page, "roster_title", 200, not ns.standalone and "roster_program" or nil, UI.ShowRoster)
+  roster:SetPoint("TOPLEFT", 6, -168)
 
-  -- Заголовок раздела: слева язык и данные, справа — окно, оповещение и прочее.
-  local function Head(key, x, y)
-    local h = settingsFrame:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
-    h:SetPoint("TOPLEFT", x, y)
-    Label(h, key)
-    return h
-  end
+  Head(-212, "settings_other")
+  settingsMinimap = SettingsCheck(page, 6, -236, "settings_minimap", function(self)
+    local db = ns.GetDB()
+    local shown = not (db and type(db.minimap) == "table" and db.minimap.hide)
+    if shown ~= (self:GetChecked() and true or false) then
+      ns.ToggleMinimapButton()
+    end
+  end)
+  DefaultOnCheck(page, 6, -260, "settings_mapzeroth", "mapzeroth", "tip_mapzeroth")
 
-  -- «Все персонажи»: вид сетки и строки, которые никто не фармит
-  Head("settings_grid", COLUMN_RIGHT, -40)
+  -- Отображение: сетка «Все персонажи», подсказка строки, что ещё показывать в окне
+  page, Head = AddPage("settings_page_view")
+  Head(0, "settings_grid")
   for i, choice in ipairs({ { "scroll", "settings_grid_scroll", "tip_grid_scroll" }, { "all", "settings_grid_all", "tip_grid_all" } }) do
-    local b = Skin.Check(settingsFrame, true)
-    b:SetPoint("TOPLEFT", COLUMN_RIGHT + 6, -62 - (i - 1) * 24)
+    local b = Skin.Check(page, true)
+    b:SetPoint("TOPLEFT", 6, -i * 24)
     b.view = choice[1]
     Label(b.Text, choice[2])
     AttachTooltip(b, choice[2], choice[3])
@@ -286,106 +393,69 @@ local function CreateSettings()
     end)
     gridButtons[#gridButtons + 1] = b
   end
-  showOffCheck = SettingsCheck(settingsFrame, -110, "set_show_off", function(self)
-    local db = ns.GetDB()
-    if db then
-      db.showOff = self:GetChecked() and true or nil
-      if S.frame and S.frame:IsShown() then
-        UI.Refresh()
-      end
-    end
-  end)
-  AttachTooltip(showOffCheck, "set_show_off", "set_show_off_tip")
+  showOffCheck = OffCheck(page, 6, -72, "set_show_off", "showOff", "set_show_off_tip", true)
 
-  -- оповещение о выпавшем маунте (Alert.lua)
-  Head("settings_alert_head", COLUMN_RIGHT, -146)
-  DefaultOnCheck(settingsFrame, -168, "settings_alert", "alert", "tip_alert")
-  DefaultOnCheck(settingsFrame, -192, "settings_alert_sound", "alertSound", "tip_alert")
-  alertRarityCheck = SettingsCheck(settingsFrame, -216, "settings_alert_rarity", function(self)
+  -- какой клавишей открываются подробности подсказки (UI.Rows.lua, DetailsNow); в сохранениях - только не Alt
+  Head(-112, "settings_details")
+  local keys = { alt = "Alt", shift = "Shift", ctrl = "Ctrl" }
+  settingsFrame.details = Choice(page, 6, -134, { "alt", "shift", "ctrl", "always" }, function(key)
+    return keys[key] and string.format(L.settings_details_key, keys[key]) or L.settings_details_always
+  end, function()
     local db = ns.GetDB()
-    if db then
-      db.alertRarity = self:GetChecked() and true or nil   -- по умолчанию выключено: показываем и вместе с Rarity
-    end
+    return db and db.detailsKey or "alt"
+  end, function(key)
+    ns.GetDB().detailsKey = key ~= "alt" and key or nil
   end)
-  AttachTooltip(alertRarityCheck, "settings_alert_rarity", "tip_alert_rarity")
-  local testButton = MakeButton(settingsFrame, "button_alert_test", 200, "tip_alert_test", function()
-    ns.SafeCall(ns.TestDrop)
-  end)
-  testButton:SetPoint("TOPLEFT", COLUMN_RIGHT + 6, -244)
-
-  Head("settings_other", COLUMN_RIGHT, -284)
-  settingsQuiet = SettingsCheck(settingsFrame, -306, "quiet", function(self)
-    ns.SetQuiet(self:GetChecked())
-  end)
-  AttachTooltip(settingsQuiet, "quiet", "tip_quiet")
-  settingsMinimap = SettingsCheck(settingsFrame, -330, "settings_minimap", function(self)
-    local db = ns.GetDB()
-    local shown = not (db and type(db.minimap) == "table" and db.minimap.hide)
-    if shown ~= (self:GetChecked() and true or false) then
-      ns.ToggleMinimapButton()
-    end
-  end)
-  DefaultOnCheck(settingsFrame, -354, "settings_mapzeroth", "mapzeroth", "tip_mapzeroth")
-  local tipsCheck = DefaultOnCheck(settingsFrame, -378, "settings_tips", "tips", "tip_settings_tips")
-  DefaultOnCheck(settingsFrame, -402, "settings_login", "loginNote", "tip_settings_login")
-  -- о выпавшем маунте — в группу и в гильдию (Alert.lua, ns.TellDrop): каждое своей галочкой, по умолчанию выключено
-  tellGroupCheck = SettingsCheck(settingsFrame, -426, "settings_tell_group", function(self)
-    local db = ns.GetDB()
-    if db then
-      db.tellGroup = self:GetChecked() and true or nil
-    end
-  end)
-  AttachTooltip(tellGroupCheck, "settings_tell_group", "tip_settings_tell")
-  tellGuildCheck = SettingsCheck(settingsFrame, -450, "settings_tell_guild", function(self)
-    local db = ns.GetDB()
-    if db then
-      db.tellGuild = self:GetChecked() and true or nil
-    end
-  end)
-  AttachTooltip(tellGuildCheck, "settings_tell_guild", "tip_settings_tell")
-  DefaultOnCheck(settingsFrame, -474, "settings_enter", "enterNote", "tip_settings_enter")   -- маунты подземелья при входе (Runs.lua)
+  AttachTooltip(settingsFrame.details, "settings_details", "tip_settings_details")
+  local tipsCheck = DefaultOnCheck(page, 6, -170, "settings_tips", "tips", "tip_settings_tips")
   tipsCheck:HookScript("OnClick", function()
     if S.frame and S.frame:IsShown() then
       UI.Refresh(true)
     end
   end)
 
-  -- слева под языком: неделя, журнал, отчёт
-  Head("settings_data", COLUMN_LEFT, -62 - #codes * 24 - 14)
-  local resetButton = MakeButton(settingsFrame, "button_reset", 200, "tip_reset", UI.ConfirmResetWeek)
-  resetButton:SetPoint("TOPLEFT", COLUMN_LEFT + 6, -62 - #codes * 24 - 38)
+  Head(-210, "settings_other")
+  DefaultOnCheck(page, 6, -234, "hist_show", "weeklyReport", "hist_last")
+  -- старые рейды и подземелья среди целей «Группа > Гильдия» (ns.GroupGoals)
+  guildOldCheck = OffCheck(page, 6, -258, "settings_guild_old", "guildOld", "tip_settings_guild_old", true)
 
-  local clearButton = MakeButton(settingsFrame, "button_clear", 200, "tip_clear", ConfirmClear)
-  clearButton:SetPoint("TOPLEFT", COLUMN_LEFT + 6, -62 - #codes * 24 - 68)
-
-  local reportButton = MakeButton(settingsFrame, "button_report", 200, "tip_report", function()
-    ns.SafeCall(ShowReport)
+  -- Сообщения: выпал маунт (Alert.lua, ns.TellDrop), строки в чате
+  page, Head = AddPage("settings_page_notes")
+  Head(0, "settings_alert_head")
+  DefaultOnCheck(page, 6, -24, "settings_alert", "alert", "tip_alert")
+  local sound = DefaultOnCheck(page, 28, -48, "settings_alert_sound", "alertSound", "tip_alert")
+  alertRarityCheck = OffCheck(page, 28, -72, "settings_alert_rarity", "alertRarity", "tip_alert_rarity")
+  local function alerts(db) return db.alert ~= false end
+  dependent[#dependent + 1] = { check = sound, needs = alerts }
+  dependent[#dependent + 1] = { check = alertRarityCheck, needs = alerts }
+  tellGroupCheck = OffCheck(page, 6, -96, "settings_tell_group", "tellGroup", "tip_settings_tell")
+  tellGuildCheck = OffCheck(page, 6, -120, "settings_tell_guild", "tellGuild", "tip_settings_tell")
+  local testButton = MakeButton(page, "button_alert_test", 200, "tip_alert_test", function()
+    ns.SafeCall(ns.TestDrop)
   end)
-  reportButton:SetPoint("TOPLEFT", COLUMN_LEFT + 6, -62 - #codes * 24 - 98)
+  testButton:SetPoint("TOPLEFT", 6, -150)
 
-  -- подсказка строки окна: какой клавишей открываются подробности (UI.Rows.lua, DetailsNow); в сохранениях — только не Alt
-  local detailsTop = -62 - #codes * 24 - 98 - 40
-  Head("settings_details", COLUMN_LEFT, detailsTop)
-  for i, choice in ipairs({ { "alt", "Alt" }, { "shift", "Shift" }, { "ctrl", "Ctrl" }, { "always" } }) do
-    local b = Skin.Check(settingsFrame, true)
-    b:SetPoint("TOPLEFT", COLUMN_LEFT + 6, detailsTop - 22 - (i - 1) * 24)
-    b.details = choice[1]
-    local function text()
-      b.Text:SetText(choice[2] and string.format(L.settings_details_key, choice[2]) or L.settings_details_always)
-    end
-    text()
-    relabel[#relabel + 1] = text
-    AttachTooltip(b, "settings_details", "tip_settings_details")
-    b:SetScript("OnClick", function(self)
-      local db = ns.GetDB()
-      if db then
-        db.detailsKey = self.details ~= "alt" and self.details or nil
-      end
-      RefreshSettings()
-    end)
-    detailsButtons[#detailsButtons + 1] = b
+  Head(-194, "settings_notes_chat")
+  settingsQuiet = SettingsCheck(page, 6, -218, "quiet", function(self)
+    ns.SetQuiet(self:GetChecked())
+    RefreshSettings()
+  end)
+  AttachTooltip(settingsQuiet, "quiet", "tip_quiet")
+  local function talks(db) return not db.quiet end
+  for i, note in ipairs({ { "settings_login", "loginNote", "tip_settings_login" }, { "settings_enter", "enterNote", "tip_settings_enter" } }) do
+    dependent[#dependent + 1] = { check = DefaultOnCheck(page, 6, -218 - i * 24, unpack(note)), needs = talks }
   end
 
+  -- Данные: редкое и необратимое - отдельно от галочек
+  page, Head = AddPage("settings_page_data")
+  Head(0, "settings_data")
+  Action(page, -24, "button_reset", "tip_reset", UI.ConfirmResetWeek)
+  Action(page, -112, "button_clear", "tip_clear", ConfirmClear)
+  Head(-200, "settings_help")
+  Action(page, -224, "button_report", "tip_report", function() ns.SafeCall(ShowReport) end)
+
+  ShowPage(S.settingsPage or 1)
+  settingsFrame.pages, settingsFrame.ShowPage = pages, ShowPage
   settingsFrame:SetScript("OnShow", RefreshSettings)
   settingsFrame:Hide()
 end
@@ -419,3 +489,71 @@ ns.OnLanguageChanged(function()
   end
   RefreshSettings()
 end)
+
+local rosterFrame
+local function CreateRoster()
+  local f = Skin.Window("MountSheetSyncRoster", 620, 438, "DIALOG")
+  f:SetPoint("CENTER")
+  f.rows = {}
+  f.auto = Skin.Check(f)
+  f.auto:SetPoint("TOPLEFT", 20, -45)
+  f.auto:SetScript("OnClick", function(self)
+    if ns.standalone then ns.GetDB().standalone.autoAdd = not not self:GetChecked() end
+  end)
+  f.heading = f:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  f.heading:SetPoint("TOPLEFT", 20, -74)
+  f.last = f:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  f.last:SetPoint("TOPLEFT", 445, -74)
+  for i = 1, 10 do
+    local row = Skin.Check(f)
+    row:SetPoint("TOPLEFT", 20, -100 - (i-1)*28)
+    row.last = row:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+    row.last:SetPoint("LEFT", 425, 0)
+    row:SetScript("OnClick", function(self) ns.SetListed(self.key, self:GetChecked()) end)
+    f.rows[i] = row
+  end
+  f.page = f:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  f.page:SetPoint("BOTTOMLEFT", 84, 22)
+  for i, delta in ipairs({-1, 1}) do
+    local b = Skin.Button(f, 44, 26)
+    b:SetPoint("BOTTOMLEFT", 20 + (i-1)*128, 16)
+    b:SetText(delta < 0 and "<" or ">")
+    b:SetScript("OnClick", function() UI.ShowRoster(f.offset + delta * #f.rows) end)
+  end
+  f.done = Skin.Button(f, 160, 26)
+  f.done:SetPoint("BOTTOMRIGHT", -20, 16)
+  f.done:SetScript("OnClick", function() f:Hide() end)
+  return f
+end
+
+function UI.ShowRoster(offset)
+  if not ns.standalone then
+    DEFAULT_CHAT_FRAME:AddMessage(L.roster_program)
+    return
+  end
+  rosterFrame = rosterFrame or CreateRoster()
+  local f, state, list = rosterFrame, ns.GetDB().standalone, ns.ListCharacters()
+  if type(offset) ~= "number" then f:Hide() end
+  local size = #f.rows
+  local pages = math.max(1, math.ceil(#list / size))
+  f.offset = math.max(0, math.min(tonumber(offset) or 0, (pages-1)*size))
+  f.page:SetText(string.format("%d / %d", 1 + f.offset/size, pages))
+  f.titleText:SetText(L.roster_title)
+  f.heading:SetText(L.roster_listed)
+  f.last:SetText(L.roster_seen)
+  f.done:SetText(L.roster_done)
+  f.auto.Text:SetText(L.roster_auto)
+  f.auto:SetChecked(state.autoAdd ~= false)
+  for i, row in ipairs(f.rows) do
+    local c = list[f.offset+i]
+    row:SetShown(c ~= nil)
+    if c then
+      row.key = c.key
+      row:SetChecked(not state.skipped[c.key])
+      row.Text:SetText(P.ClassColored(c.name, ns.GetDB().chars[c.key].classFile)
+        .. " - " .. (c.realm or "?") .. (c.level and " (" .. c.level .. ")" or ""))
+      row.last:SetText(c.seen and date("%d.%m.%Y %H:%M", c.seen) or "-")
+    end
+  end
+  f:Show()
+end

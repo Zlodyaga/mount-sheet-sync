@@ -77,6 +77,14 @@ boxes[0]["cb"]()
 check("the first one on: its spawn point", g.Drawn().dots == 1 and boxes[0]["on"]() and not boxes[1]["on"]())
 boxes[1]["cb"]()
 check("the second one on: the first stays", g.Drawn().dots == 2 and boxes[0]["on"]() and boxes[1]["on"]())
+L.execute("""
+local old,secret=C_MountJournal.GetMountInfoByID,issecretvalue
+issecretvalue=function(v) return v=="hidden" or secret(v) end
+C_MountJournal.GetMountInfoByID=function() return "hidden" end
+Click()
+C_MountJournal.GetMountInfoByID,issecretvalue=old,secret
+""")
+check("hidden mount names use numeric labels", L.eval('MENUS[#MENUS].items[2].text:sub(1,1)=="#"'))
 boxes[0]["cb"]()
 check("the first one off: only the second is left", g.Drawn().dots == 1 and not boxes[0]["on"]() and boxes[1]["on"]())
 g.GoTo(120)

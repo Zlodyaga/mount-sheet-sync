@@ -14,13 +14,18 @@ function MenuUtil.CreateContextMenu(owner, generator)
   local root = { items = {} }
   function root:CreateTitle(t) self.items[#self.items + 1] = { kind = "title", text = t } end
   function root:CreateButton(t, cb)
-    assert(type(t) == "string" and type(cb) == "function", "mock: CreateButton(text, callback)")
-    local b = { kind = "button", text = t, cb = cb }; self.items[#self.items + 1] = b; return b
+    -- without a callback it is a submenu: its entries are created on the button itself
+    assert(type(t) == "string" and (cb == nil or type(cb) == "function"), "mock: CreateButton(text[, callback])")
+    local b = setmetatable({ kind = "button", text = t, cb = cb, items = {} }, { __index = root }); self.items[#self.items + 1] = b; return b
   end
   function root:CreateDivider() self.items[#self.items + 1] = { kind = "divider" } end
   function root:CreateCheckbox(t, isSelected, setSelected)
     assert(type(t) == "string" and type(isSelected) == "function" and type(setSelected) == "function", "mock: CreateCheckbox(text, isSelected, setSelected)")
     local b = { kind = "checkbox", text = t, on = isSelected, cb = setSelected }; self.items[#self.items + 1] = b; return b
+  end
+  function root:CreateRadio(t, isSelected, setSelected)
+    assert(type(t) == "string" and type(isSelected) == "function" and type(setSelected) == "function", "mock: CreateRadio(text, isSelected, setSelected)")
+    local b = { kind = "radio", text = t, on = isSelected, cb = setSelected }; self.items[#self.items + 1] = b; return b
   end
   generator(owner, root)
   MENUS[#MENUS + 1] = root
@@ -110,13 +115,24 @@ function Region:GetFontString()
   if not self._fs then self._fs = NewRegion("FontString", nil, self, nil); self._fs._text = self._text end
   return self._fs
 end
+function Region:GetStringHeight()   -- wrapped text: about 6.8 px per character, 15 px per line
+  assert(self._type == "FontString", "mock: GetStringHeight on " .. tostring(self._type))
+  local lines = 0
+  for line in ((self._text or "") .. "\n"):gmatch("([^\n]*)\n") do
+    local _, n = line:gsub("[^\128-\191]", "")
+    lines = lines + math.max(1, self._wrap and self._w and math.ceil(n * 6.8 / self._w) or 1)
+  end
+  return lines * 15
+end
 function Region:GetStringWidth()
   assert(self._type == "FontString", "mock: GetStringWidth on " .. tostring(self._type))
   return select(2, (self._text or ""):gsub("[^\128-\191]", "")) * 6
 end
 function Region:GetText() return self._text end
 function Region:SetJustifyH(v) self._justify = v end
+function Region:SetJustifyV(v) self._justifyV = v end
 function Region:SetWordWrap(v) self._wrap = v end
+function Region:SetSpacing(v) assert(self._type == "FontString", "SetSpacing: text only") self._spacing = v end
 -- frames
 function Region:SetScript(k, fn) self._scripts[k] = fn end
 function Region:GetScript(k) return self._scripts[k] end
@@ -131,6 +147,7 @@ function Region:CreateFontString(name, layer, font)
   local fs = NewRegion("FontString", name, self, nil); fs._font = font; return fs
 end
 function Region:SetFrameStrata(v) self._strata = v end
+function Region:Raise() end
 function Region:SetToplevel(v) end
 function Region:SetClampedToScreen(v) end
 function Region:SetMovable(v) self._movable = v end

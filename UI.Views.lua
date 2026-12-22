@@ -46,7 +46,7 @@ local function AttemptsColumns()
       { key = "icon", w = 18 },
       { key = "mount", flex = 1, label = "col_mount", sort = "name" },
       { key = "boss", flex = 1.2, label = "col_boss", sort = "boss" },
-      { key = "diff", w = 46, label = "col_diff" },
+      { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts", sort = "n" },
       { key = "chance", w = 50, right = true, bold = true, label = "col_chance", sort = "p", tip = "tip_col_chance", span = CHANCE_BAR_WIDTH + COLUMN_GAP },
       { key = "bar", w = CHANCE_BAR_WIDTH },
@@ -62,7 +62,7 @@ local function LeftColumns()
     leftCols = Columns({
       { key = "icon", w = 18 },
       { key = "boss", flex = 1.15, label = "col_boss" },
-      { key = "diff", w = 46, label = "col_diff" },
+      { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "mount", flex = 1.25, label = "col_mount" },
       { key = "place", flex = 0.9, label = "col_where" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts" },
@@ -87,7 +87,7 @@ local function GridColumns(count)
   local cols = Columns({
     { key = "icon", w = 18 },
     { key = "boss", flex = 1, label = "col_boss" },
-    { key = "diff", w = 40, label = "col_diff" },
+    { key = "diff", w = 40, label = "col_diff", tip = "tip_col_diff" },
     { key = "mount", flex = 1.3, label = "col_mount" },
     { key = "grid", w = shown * view.cell },
     { key = "total", w = 40, right = true, bold = true, label = "col_total", tip = "tip_col_total" },
@@ -116,7 +116,12 @@ end
 local function JournalView(db)
   local list = {}
   for i = #db.kills, 1, -1 do
-    list[#list + 1] = Line(FormatRow(db.kills[i]))
+    local rec = db.kills[i]
+    local line = Line(FormatRow(rec))
+    if ns.Journal.CanForget(rec) then
+      line.forget, line.tip = rec, { Safe(rec.boss), L.log_forget_tip }
+    end
+    list[#list + 1] = line
   end
   return { list = list, empty = L.journal_empty, log = true }
 end
@@ -127,7 +132,7 @@ local NO_DATA = {
 }
 
 local function NoDataView()
-  NO_DATA.empty = L.left_nodata .. "\n\n" .. L.left_getprogram
+  NO_DATA.empty = L.left_nodata .. "\n\n" .. L.left_alone .. "\n\n" .. L.left_getprogram   -- MSS-07: что уже работает, когда появятся данные
   return NO_DATA
 end
 
@@ -163,7 +168,7 @@ local function RemainingRow(entry, menu, stripe)
   end
   local n, p, id = ns.ItemAttempts(item)
   if entry.done then
-    local status = (entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or L.left_done):gsub("^%s*—%s*", "")
+    local status = (entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or ns.standalone and L.left_killed or L.left_done):gsub("^%s*—%s*", "")
     return WithPlace({ cols = doneCols, done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
       boss = "|cff8c8c8c" .. ShortBoss(ns.Shown(item, "boss")) .. "|r",
       diff = "|cff8c8c8c" .. ShortDiff(item.diff) .. "|r",
@@ -180,7 +185,10 @@ local function RemainingRow(entry, menu, stripe)
     chance = "|cff" .. ChanceColor(n, p) .. ns.FormatChance(n, p) .. "|r"
     tip[#tip + 1] = string.format(L.boss_hint, n, ns.FormatChance(n, p))
   end
-  return WithPlace({ cols = cols, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, entry = menu and entry or nil, values = {
+  if entry.repeatable then
+    tip[#tip + 1] = L.tip_repeat
+  end
+  return WithPlace({ cols = cols, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, repeats = entry.repeatable, tip = tip, entry = menu and entry or nil, values = {
     boss = ShortBoss(ns.Shown(item, "boss")),
     diff = diff,
     mount = "|cffc9a0ff" .. Safe(ns.Shown(item, "mount")) .. "|r",
@@ -239,16 +247,16 @@ local function RemainingView(r, own)
     end
   end
   local hiddenText = ns.HiddenText()
-  if r.total == 0 and hiddenText then
-    list[#list + 1] = Line("|cff8c8c8c" .. L.left_all_hidden .. "|r")
-  elseif r.total == 0 then
+  P.AddHiddenLine(list)
+  if r.total == 0 and #list > (note and 1 or 0) + (hiddenText and 1 or 0) then
+    -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
+  elseif r.total == 0 and not hiddenText then
     list[#list + 1] = Line("|cff8c8c8c" .. L.left_norows .. "|r")
-  elseif r.left == 0 then
-    list[#list + 1] = Line("|cff8cff8c" .. L.left_alldone .. "|r")
+  elseif r.total > 0 and r.left == 0 then
+    list[#list + 1] = Line("|cff8cff8c" .. (hiddenText and L.left_shown_done or L.left_alldone) .. "|r")
   end
   return { list = list, cols = LeftColumns(), remaining = true,
-    summary = "|cff8c8c8c" .. string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated))
-      .. (hiddenText and (" (" .. string.format(L.left_hidden, hiddenText) .. ")") or "")
+    summary = "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
       .. ResetIn() .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r" }
 end
 
@@ -450,6 +458,8 @@ local function GridView(rows, all)
   grid.chars = GridChars(all)
   local cols = GridColumns(#all)
   grid.offset = math.min(grid.offset, math.max(0, #all - grid.shown))
+  local g, last = cols[5], cols[6]
+  local repeatCols = { cols[1], cols[2], cols[3], cols[4], { key = "status", x = g.x, w = last.x + last.w - g.x, right = true } }
   local list, kind, stripe = {}, nil, false
   local toKill, attempts = 0, 0
   local showOff = ns.GetDB().showOff == true
@@ -457,7 +467,8 @@ local function GridView(rows, all)
   for _, row in ipairs(rows) do
    if not (row.offOnly or row.idle) or showOff then
     shown = shown + 1
-    if row.kind ~= "reward" and not row.offOnly and not row.idle then
+    local repeats = row.kind == "repeat"   -- не в счёте недели и без кружков: попытки и шанс одной строкой
+    if row.kind ~= "reward" and not repeats and not row.offOnly and not row.idle then
       toKill = toKill + 1
       attempts = attempts + row.total
     end
@@ -482,7 +493,7 @@ local function GridView(rows, all)
         shownNames[i] = shownNames[i] .. " (" .. table.concat(left, ", ") .. ")"
       end
     end
-    local _, _, id = ns.ItemAttempts(item)
+    local n, p, id = ns.ItemAttempts(item)
     -- кто фармит: коротко, полный список — под Alt (tipLong)
     local who = table.concat(shownNames, ", ")
     local whoShort = who
@@ -504,26 +515,31 @@ local function GridView(rows, all)
     local grey = row.offOnly or row.idle
     local mountColor, totalColor = grey and "|cff8c8c8c" or "|cffc9a0ff", grey and "|cff8c8c8c" or "|cffd8c98f"
     if #killedThisWeek > 0 then
-      tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_done, table.concat(killedThisWeek, ", ")) .. "|r"
+      tip[#tip + 1] = "|cff8c8c8c" .. string.format(ns.DungeonCycle(item) == "daily" and not row.week and L.grid_tip_today or L.grid_tip_done, table.concat(killedThisWeek, ", ")) .. "|r"
     end
     if #notFarming > 0 then
       tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_none, table.concat(notFarming, ", ")) .. "|r"
     end
-    list[#list + 1] = WithPlace({ cols = cols, names = names, killed = row.killed or false, done = row.done or false,
+    if repeats then
+      tip[#tip + 1] = L.tip_repeat
+    end
+    list[#list + 1] = WithPlace({ cols = repeats and repeatCols or cols, names = not repeats and names or nil, farm = names, repeats = repeats, killed = row.killed or false, done = row.done or false,
       off = row.off or false, who = row.who, gridItem = item, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
       tip = tip, tipLong = who ~= whoShort and { [3] = who } or nil, values = {
         boss = ShortBoss(ns.Shown(item, "boss")),
         diff = "|cffb7ae9a" .. ShortDiff(item.diff) .. "|r",
         mount = mountColor .. Safe(ns.Shown(item, "mount")) .. "|r",
         total = totalColor .. (grey and "-" or row.total) .. "|r",
+        status = repeats and (n and n > 0 and string.format(L.boss_hint, n, ns.FormatChance(n, p)) or "|cff8c8c8c" .. L.boss_hint_none .. "|r") or nil,
       } }, item)
     stripe = not stripe
    end
   end
   if shown == 0 then
-    list[#list + 1] = Line("|cff8cff8c" .. L.all_empty .. "|r")
+    list[#list + 1] = Line("|cff8cff8c" .. (ns.HiddenText() and L.left_shown_done or L.all_empty) .. "|r")
   end
-  return { list = list, cols = shown > 0 and cols or nil, grid = shown > 0,
+  P.AddHiddenLine(list)
+  return { list = list, cols = shown > 0 and cols or nil, grid = shown > 0, remaining = true,
     summary = "|cff8c8c8c" .. string.format(L.all_head, toKill, attempts, #all) .. "|r" }
 end
 
@@ -586,6 +602,11 @@ local function AttemptsView(rows, chars)
   for i, m in ipairs(sorted) do
     local count = m.n > 0 and string.format(L.boss_hint, m.n, ns.FormatChance(m.n, m.p)) or L.boss_hint_none
     local tip = { Safe(m.name), BossAndDiff(m.boss, m.diff), count }
+    local p = tonumber(m.p)
+    if m.n > 0 and p and p > 0 and p <= 1 and ns.FormatChance(m.n, p) ~= "-" then
+      local dry = p == 1 and 0 or math.max(1e-100, (1 - p) ^ m.n)
+      tip[#tip + 1] = string.format(L.dry, ns.FormatChance(1, dry))
+    end
     if (m.coins or 0) > 0 then
       tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.attempts_coins, m.coins) .. "|r"
     end
@@ -603,7 +624,8 @@ local function AttemptsView(rows, chars)
       diff = "|cffb7ae9a" .. ShortDiff(m.diff) .. "|r",
       n = hasTries and tostring(m.n) or "|cff8c8c8c-|r",
       chance = "|cff" .. color .. (hasTries and ns.FormatChance(m.n, m.p) or "-") .. "|r",
-      left = (m.left > 0 and "|cff7fdc7f" or "|cff8c8c8c") .. m.left .. "/" .. chars .. "|r",
+      left = ns.DungeonCycle(m.raw or m) == "repeat" and "|cff8c8c8c-|r"
+        or (m.left > 0 and "|cff7fdc7f" or "|cff8c8c8c") .. m.left .. "/" .. chars .. "|r",
       min = m.runAvg and ("~" .. ns.RunMinutes(m.runAvg)) or "|cff8c8c8c-|r",
     } }, m)
   end
@@ -612,3 +634,5 @@ end
 
 -- нужны следующим файлам окна
 P.JournalView, P.RemainingView, P.AchievementsView, P.GridView, P.AttemptsState, P.AttemptsView = JournalView, RemainingView, AchievementsView, GridView, AttemptsState, AttemptsView
+
+P.PlanColumns, P.PlanPlace = Columns, WithPlace

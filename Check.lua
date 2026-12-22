@@ -71,6 +71,7 @@ function ns.SelfCheck()
     end
   end
   out[1] = "Mount Sheet Sync self-check (/mss check)"
+  if ns.ModeText then out[2] = ns.ModeText() end
   local db = ns.GetDB and ns.GetDB() or {}
 
   try("secret values", function()
@@ -122,11 +123,17 @@ function ns.SelfCheck()
   end)
 
   try("kill log", function()
+    local h = ns.GetDB().history
+    add(h and "OK" or "!!", "history", h and date("%Y-%m-%d", h.since) or "?")
     local n, unseen, hasSeen, lost = ns.JournalState()
     local lostText = ""
     if lost then
       lostText = string.format("; removed before the program read them: %d (%s - %s)", tonumber(lost.n) or 0,
         lost.first and date("%Y-%m-%d", lost.first) or "?", lost.last and date("%Y-%m-%d", lost.last) or "?")
+    end
+    if ns.standalone then
+      add(lost and "!!" or "OK", "kill log", "%s%s", ns.ModeDetails(), lostText)
+      return
     end
     add(lost and "!!" or "OK", "kill log", "%d records, %d not yet handled by the program%s%s", n, unseen,
       hasSeen and "" or " (no ids from program 2.10.4+: by the list time)", lostText)
@@ -214,6 +221,8 @@ function ns.SelfCheck()
       or "not seen this session")
   end
 
+  add(C_LFGList and "OK" or "--", ns.L.gr_open, "%s", C_LFGList and "C_LFGList" or "-")
+  add("OK", ns.L.gr_guild, "%s", ns.Guild and ns.Guild.Current() and "GUILD" or ns.L.gg_off)
   if ns.BugReport then
     out[#out + 1] = ""
     local ok, text = pcall(ns.BugReport)

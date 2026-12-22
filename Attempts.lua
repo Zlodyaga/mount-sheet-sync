@@ -167,29 +167,53 @@ function ns.AttemptKey(m)
   return (tonumber(m.id) and tostring(tonumber(m.id)) or Norm(m.mount)) .. "|" .. Norm(m.boss)
 end
 
+-- Какие записи журнала таблица ещё не видела (MSS-03, 3.0.15). Программа 2.10.4+ пишет в SheetData.lua номера записей,
+-- которые она уже отправила (seen; собирает после отправки и после чтения списка — в списке они уже есть): не в seen —
+-- добавка к числу из таблицы, в каком бы порядке ни шли часы. Без seen (старая программа) — по времени: новее списка.
+local function Unseen(data, kills)
+  if type(data.seen) == "table" then
+    return KillsWhere(kills, "unseen", data.seen), true
+  end
+  return KillsWhere(kills, "after", tonumber(data.generated) or 0), false
+end
+
 local function CountNow(m, data, kills, known)
   local generated = tonumber(data.generated) or 0
   local n = tonumber(m.n) or 0
+  local edited = false
   -- число поправили в игре, а программа списка с ним ещё не прислала: считаем от правки
   local db = MountSheetSyncDB
   local edits = type(db) == "table" and type(db.attemptEdits) == "table" and db.attemptEdits or nil
   local key = edits and ns.AttemptKey(m)
   local edit = key and edits[key]
-  if type(edit) == "table" then
-    if (tonumber(edit.time) or 0) >= generated and tonumber(edit.n) then
-      n, generated = tonumber(edit.n), tonumber(edit.time)
+  if type(edit) == "table" and (not data.standalone or data.importEdits) then
+    -- правка ещё не в таблице: с seen (3.0.15) — её запись не в seen, без seen или у правки до 3.0.15 — не старше списка
+    local pending
+    -- запись правки старше 45 дней журнал уже удалил (Prune): в seen она не появится — снова по времени (ревью Codex)
+    if type(data.seen) == "table" and edit.id ~= nil and time() - (tonumber(edit.time) or 0) < (ns.UNSEEN_AGE or 0) then
+      pending = not data.seen[edit.id]
+    else
+      pending = (tonumber(edit.time) or 0) >= generated
+    end
+    if pending and tonumber(edit.n) then
+      n, generated, edited = tonumber(edit.n), tonumber(edit.time), true
     else
       edits[key] = nil   -- список новее правки: в нём уже её число
     end
   end
-  -- правка не старше списка (edit.time >= data.generated): её записи — среди записей новее списка
-  for _, rec in ipairs(KillsWhere(kills, "after", tonumber(data.generated) or 0)) do
-    if (tonumber(rec.time) or 0) > generated and IsAttempt(m, rec, RecordName(rec), known) then
+  -- правка задаёт число на свой момент: после неё — только записи новее правки (и ещё не учтённые таблицей)
+  local list, bySeen = Unseen(data, kills)
+  local after = false   -- в секунду самой правки решает порядок в журнале: записи после неё — новые попытки
+  for _, rec in ipairs(list) do
+    local t = tonumber(rec.time) or 0
+    after = after or (edited and edit.id ~= nil and rec.id == edit.id)
+    if ((bySeen and not edited) or t > generated or (after and t == generated)) and IsAttempt(m, rec, RecordName(rec), known) then
       n = n + 1
     end
   end
   return n
 end
+ns.CountNow = CountNow
 
 -- 1 − (1 − p)^n: «31%», «4,9%» (меньше 10 % — с десятой; десятичный знак — L.decimal языка аддона).
 -- Края не округляются в ложные 0 % и 100 % (MSS-01, 3.0.14): при 0 < p < 1 и n > 0 меньше 0,1 % — «<0,1%», больше
@@ -264,7 +288,7 @@ function ns.AttemptsFor(rec)
     local p = type(m) == "table" and tonumber(m.p)
     if p and p > 0 and p < 1 and IsAttempt(m, rec, recName, known) and not Collected(m) then
       local n = CountNow(m, data, kills, known)
-      if (tonumber(rec.time) or 0) <= (tonumber(data.generated) or 0) then
+      if type(data.seen) ~= "table" and (tonumber(rec.time) or 0) <= (tonumber(data.generated) or 0) then
         n = n + 1   -- запись старше списка (часы?) — эту попытку таблица ещё не видела
       end
       out[#out + 1] = { name = MountName(m), n = n, p = p }
@@ -333,15 +357,42 @@ local whoCache = setmetatable({}, { __mode = "k" })
 local function RecordBy(ch, rec)
   local keys = type(ch.keys) == "table" and ch.keys or {}
   local who = whoCache[rec]
-  if not who then
-    who = { [Norm(rec.char)] = true }
-    if rec.realm then
-      who[Norm(tostring(rec.char) .. "-" .. tostring(rec.realm))] = true
+  local data = MountSheetSyncSheet
+  if not who or who.data ~= data then
+    who = { data = data, names = {} }
+    -- Проверяем весь список, даже если тёзка исключил этого маунта. Ключи всех персонажей списка — один раз на список
+    -- (data._charKeys): перебор персонажей на каждую запись делал холодную подсказку в 6 раз медленнее (MSS-06).
+    if rec.realm and type(data) == "table" and type(data.chars) == "table" then
+      local all = data._charKeys
+      if not all then
+        all = {}
+        for _, owner in ipairs(data.chars) do
+          if type(owner) == "table" and type(owner.keys) == "table" then
+            for _, key in ipairs(owner.keys) do
+              all[key] = true
+            end
+          end
+        end
+        data._charKeys = all
+      end
+      local prefix = tostring(rec.char) .. "-"
+      local realm = tostring(rec.realm)
+      local full = Norm(prefix .. realm)
+      local compact = Norm(prefix .. realm:gsub(" ", ""))
+      if all[full] then
+        who.names[full] = true
+      end
+      if all[compact] then
+        who.names[compact] = true
+      end
+    end
+    if not next(who.names) then
+      who.names[Norm(rec.char)] = true
     end
     whoCache[rec] = who
   end
   for _, k in ipairs(keys) do
-    if who[k] then
+    if who.names[k] then
       return true
     end
   end
@@ -380,7 +431,20 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
   local left = 0
   for _, e in ipairs(MountIndex(data)[tostring(m.kind) .. "|" .. Norm(m.mount)] or {}) do
     local done = e.item.y and not afterReset
-    if e.item.kind == "rare" then
+    local cycle = ns.DungeonCycle(e.item)
+    if cycle == "repeat" then
+      return 0   -- недели у них нет: столбец показывает «-»
+    elseif cycle == "daily" then
+      local last
+      for _, rec in ipairs(KillsWhere(kills, "by", e.ch)) do
+        if rec.weekEnd == weekEnd and weekEnd and Fits(e.item, rec, RecordName(rec), known) then
+          last = math.max(last or 0, tonumber(rec.time) or 0)
+        end
+      end
+      if last then
+        done = RareWait(last, "daily", time(), weekEnd) > 0
+      end
+    elseif e.item.kind == "rare" then
       local now = time()
       for _, rec in ipairs(KillsWhere(kills, "rare", e.ch)) do
         if rec.kind ~= "reset" and rec.kind ~= "mount" and Fits(e.item, rec, RecordName(rec), known)
@@ -481,7 +545,7 @@ function ns.BossHintNow(bossName, data, npc)
         end
       end
       if named then
-        out[#out + 1] = { name = MountName(m), kind = m.kind, n = CountNow(m, data, kills, known), p = p,
+        out[#out + 1] = { id = m.id, name = MountName(m), kind = m.kind, n = CountNow(m, data, kills, known), p = p,
           left = CharactersLeft(m, data, kills, known, weekEnd), diff = m.diff }
       end
     end
@@ -556,6 +620,12 @@ function ns.GetDrops()
     return nil
   end
   local byId = {}
+  if data.standalone then
+    for _, m in ipairs(data.had) do
+      byId[m.id] = m
+      if ns.SIDE_TWINS[m.id] then byId[ns.SIDE_TWINS[m.id]] = m end
+    end
+  end
   for _, m in ipairs(data.mounts) do
     local p = type(m) == "table" and tonumber(m.p)
     if p and p > 0 and p < 1 and tonumber(m.id) then
@@ -570,7 +640,7 @@ function ns.GetDrops()
     if m and not seen[id] then
       seen[id] = true
       out[#out + 1] = { id = id, name = MountName(m), boss = ns.Shown(m, "boss"), p = tonumber(m.p),
-        n = tonumber(n) or CountNow(m, data, kills, known), time = tonumber(when) or 0, char = char, group = ns.GroupOf(m) }
+        n = tonumber(n) or CountNow(m, data, kills, known), time = tonumber(when) or 0, char = char, group = m.kind == "dungeon" and ns.GroupOf(m) == "repeat" and "dungeon" or ns.GroupOf(m) }
     end
   end
   for id, d in pairs(type(db.drops) == "table" and db.drops or {}) do
@@ -603,7 +673,7 @@ function ns.GetDrops()
       local n = tonumber(m.n) or 0
       local rarity = n == 0 and id and finds[id] or nil
       out[#out + 1] = { id = id, name = name, boss = ns.Shown(m, "boss"), p = p, n = rarity or n, time = 0, old = true, rarity = rarity and true or nil,
-        group = ns.GroupOf(m) }
+        group = m.kind == "dungeon" and ns.GroupOf(m) == "repeat" and "dungeon" or ns.GroupOf(m) }
     end
   end
   table.sort(out, function(a, b)

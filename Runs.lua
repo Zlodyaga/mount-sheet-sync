@@ -59,17 +59,36 @@ local function Journal()
   return true
 end
 
--- бои с несобранным маунтом из списка в подземелье inst: { [бой в путеводителе] = true }, сколько их
-local function MountBosses(inst)
-  local out, n = {}, 0
+-- босс строки: бой в путеводителе, а где каталог его не знает — сам маунт
+local function BossKey(m)
+  return tonumber(m.je) or "m" .. tostring(m.id or m.name)
+end
+
+
+-- Какие боссы из need убиты этим боем. Сперва по журналу путеводителя, затем по самой строке — номер боя (e) или имя: игра
+-- отдаёт боссов не всех подземелий (у игрока — 38 из 214; Душа Дракона, Каражан, все старые подземелья — без боссов), и
+-- до 3.2.0-alpha3 такие заходы не замерялись никогда.
+local function KilledOf(run, encounterID, name)
+  local out = {}
+  local e = byEncounter[encounterID]
+  if e and e.i == run.inst and e.j and run.need[e.j] then
+    out[e.j] = true
+  end
+  local match, data = ns.Match, MountSheetSyncSheet
+  if type(data) ~= "table" then
+    return out
+  end
+  local known = match.KnownIds(data)
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
-    local je = tonumber(m.je)
-    if je and not out[je] and ns.ItemInstance(m) == inst then
-      out[je] = true
-      n = n + 1
+    local key, row = BossKey(m), m.raw or m
+    if run.need[key] and not out[key] and ns.ItemInstance(m) == run.inst then
+      local rec = { boss = name or "", encounterID = encounterID, kind = row.kind == "raid" and "raid" or "party" }
+      if match.Fits(row, rec, match.RecordName(rec), known) then
+        out[key] = true
+      end
     end
   end
-  return out, n
+  return out
 end
 
 -- заход на одной из сложностей строки (d пусто — любая; сложность захода неизвестна — тоже)
@@ -84,6 +103,32 @@ local function DiffFits(r, d)
     end
   end
   return false
+end
+
+-- бои с несобранным маунтом из списка в подземелье inst на сложности diff (nil — ещё не известна, любая):
+-- { [босс, BossKey] = true }, сколько их
+local function MountBosses(inst, diff)
+  local out, n = {}, 0
+  for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
+    local key = BossKey(m)
+    if not out[key] and ns.ItemInstance(m) == inst and DiffFits({ diff = diff }, (m.raw or m).d) then
+      out[key] = true
+      n = n + 1
+    end
+  end
+  return out, n
+end
+
+-- Сложность идущего захода стала известна: боссы — только её. Маунтов на ней нет — это не заход за маунтом.
+local function SetDiff(db, run, diff)
+  if run.diff ~= diff then
+    local n
+    run.diff = diff
+    run.need, n = MountBosses(run.inst, diff)
+    if n == 0 then
+      db.runOpen = nil
+    end
+  end
 end
 
 local NOTE_MAX = 3   -- маунтов в строке, остальные — «и ещё N»
@@ -140,12 +185,13 @@ local function Close(db)
   db.runs = type(db.runs) == "table" and db.runs or {}
   local key = tostring(run.inst)
   local list = type(db.runs[key]) == "table" and db.runs[key] or {}
-  list[#list + 1] = { start = run.start, secs = secs, char = run.char, diff = run.diff, kills = run.kills,
+  list[#list + 1] = { start = run.start, secs = secs, char = run.char, owner = run.owner, diff = run.diff, kills = run.kills,
                       long = secs > LONG or nil }
   while #list > KEEP do
     table.remove(list, 1)
   end
   db.runs[key] = list
+  ns.History.Run(db, list[#list], 1)
 end
 
 local function Where()
@@ -163,20 +209,35 @@ local function Where()
 end
 ns.RunsWhere = Where   -- /mss check: в каком подземелье путеводителя игрок сейчас
 
+-- Новый заход с момента start, если здесь есть за чем идти.
+local function Begin(db, inst, map, diff, start)
+  local player = ns.GetPlayer()
+  local need, n = MountBosses(inst, diff)
+  if n > 0 then
+    db.runOpen = { owner = player.key, inst = inst, map = map, diff = diff, start = start, char = player.name,
+                   kills = 0, need = need, got = {} }
+  end
+end
+
 -- Сложность не известна при входе: спросить игру ещё раз чуть позже; узнали (или так и нет) — в заход и строка «Здесь маунт».
-local function LaterDiff(db, inst, map, tries)
+local function LaterDiff(db, inst, map, tries, since)
   C_Timer.After(DIFF_RETRY, function()
     local inst2, map2, diff = Where()
     if inst2 ~= inst or map2 ~= map then
       return   -- уже вышел
     end
     if not diff and tries < DIFF_TRIES then
-      LaterDiff(db, inst, map, tries + 1)
+      LaterDiff(db, inst, map, tries + 1, since)
       return
     end
     local run = db.runOpen
-    if diff and type(run) == "table" and run.map == map and not run.diff then
-      run.diff = diff
+    if diff and type(run) == "table" and run.map == map then
+      if run.diff and run.diff ~= diff then   -- вернулся на другую сложность: это уже другой заход
+        Close(db)
+        Begin(db, inst, map, diff, since)
+      else
+        SetDiff(db, run, diff)
+      end
     end
     EnterNote(db, inst, map, diff, time())
   end)
@@ -195,20 +256,18 @@ function ns.RunsOnZone()
     if diff or not C_Timer then
       EnterNote(db, inst, map, diff, now)
     else
-      LaterDiff(db, inst, map, 1)
+      LaterDiff(db, inst, map, 1, now)
     end
-    if run and run.map == map and (not run.left or now - run.left <= RESUME) then
+    local player = ns.GetPlayer()
+    if run and run.map == map and (not run.owner or run.owner == player.key)
+      and (not run.diff or not diff or run.diff == diff) and (not run.left or now - run.left <= RESUME) then
       run.left = nil   -- тот же заход
       return
     end
     if run then
       Close(db)
     end
-    local need, n = MountBosses(inst)
-    if n > 0 then
-      db.runOpen = { inst = inst, map = map, diff = diff, start = now, char = UnitName and UnitName("player") or nil,
-                     kills = 0, need = need, got = {} }
-    end
+    Begin(db, inst, map, diff, now)
   elseif run then
     if not run.left then
       run.left = now
@@ -219,7 +278,7 @@ function ns.RunsOnZone()
 end
 
 --- Убит босс (ENCOUNTER_END, успех): босс с маунтом в идущем заходе — время до него идёт в заход.
-function ns.RunsOnKill(encounterID, difficultyID)
+function ns.RunsOnKill(encounterID, difficultyID, name)
   local db = DB()
   local run = db and type(db.runOpen) == "table" and db.runOpen or nil
   if not run or run.left or Secret(encounterID) or not Journal() then
@@ -227,15 +286,20 @@ function ns.RunsOnKill(encounterID, difficultyID)
   end
   local diff = not Secret(difficultyID) and tonumber(difficultyID) or nil
   if not run.diff and diff and diff > 0 then
-    run.diff = diff   -- при входе игра сложность не назвала — бой называет
+    SetDiff(db, run, diff)   -- при входе игра сложность не назвала — бой называет
   end
-  local e = byEncounter[tonumber(encounterID) or 0]
-  local je = e and e.i == run.inst and e.j
-  if not je or type(run.need) ~= "table" or not run.need[je] or (type(run.got) == "table" and run.got[je]) then
+  if db.runOpen ~= run or type(run.need) ~= "table" then
     return
   end
+  local new = false
   run.got = type(run.got) == "table" and run.got or {}
-  run.got[je] = true
+  for key in pairs(KilledOf(run, tonumber(encounterID) or 0, not Secret(name) and type(name) == "string" and name or nil)) do
+    new = new or not run.got[key]
+    run.got[key] = true
+  end
+  if not new then
+    return
+  end
   run.last = time()
   run.kills = (run.kills or 0) + 1
   for j in pairs(run.need) do
@@ -273,6 +337,24 @@ function ns.RunAverage(inst, d)
   return sum / n, n
 end
 
+-- Пока своего захода нет — грубая оценка для «Плана»: минуты одному, со снаряжением нынешнего уровня, от входа до босса с маунтом.
+-- [бой в путеводителе] или map = { [карта] } — где боя каталог не знает. Сложностей и подземелий последнего дополнения
+-- здесь нет: одному их не пройти. Окулуса — тоже: сундук только в случайном героическом. В «Попытках» и «Мин.» оценок нет — там только свои заходы (решение пользователя, 3.0.7).
+local GUESS = {
+  [726] = 12, [819] = 6, [828] = 15, [869] = 35, [959] = 25, [1438] = 30, [1737] = 25, [1861] = 12, [1987] = 6, [2031] = 30,
+  [2334] = 15, [2343] = 30, [2375] = 18, [2439] = 12, [2441] = 30, [2464] = 35, [2519] = 30, [1651] = 3, [1553] = 3,
+  [1576] = 12, [1649] = 25, [1616] = 3, [1617] = 4, [1636] = 25, [198] = 12, [194] = 4, [155] = 4, [331] = 13, [333] = 20,
+  [1835] = 3, [2095] = 12, [2172] = 12, [2158] = 12, [2331] = 18, [2355] = 12, [2396] = 12, [2455] = 18, [2561] = 20,
+  [2582] = 20, [456] = 6, [542] = 8, [643] = 8, [533] = 6, [115] = 6, [111] = 4, [176] = 4, [181] = 6,
+  map = { [1651] = 15, [2289] = 10, [568] = 10, [595] = 20 },
+}
+
+--- Оценка захода к боссу строки, секунды; nil — не знаем (нынешние рейды и подземелья).
+function ns.RunGuess(item)
+  local min = GUESS[tonumber(item.je)] or not item.je and GUESS.map[tonumber(item.im)]
+  return min and min * 60 or nil
+end
+
 function ns.RunMinutes(secs)
   return math.max(1, math.floor(secs / 60 + 0.5))
 end
@@ -288,15 +370,18 @@ function ns.SetRunCounted(inst, i, yes)
   if type(r) ~= "table" then
     return
   end
+  ns.History.Run(DB(), r, -1)
   r.off = not yes or nil
   if r.long then
     r.on = yes or nil
   end
+  ns.History.Run(DB(), r, 1)
 end
 
 function ns.DeleteRun(inst, i)
   local list = ns.Runs(inst)
   if list and list[i] then
+    ns.History.Run(DB(), list[i], -1)
     table.remove(list, i)
   end
 end
@@ -308,9 +393,9 @@ frame:RegisterEvent("ENCOUNTER_END")
 frame:SetScript("OnEvent", function(_, event, ...)
   local call = ns.SafeCall or pcall
   if event == "ENCOUNTER_END" then
-    local encounterID, _, difficultyID, _, success = ...
+    local encounterID, name, difficultyID, _, success = ...
     if not Secret(success) and (success == 1 or success == true) then
-      call(ns.RunsOnKill, encounterID, difficultyID)
+      call(ns.RunsOnKill, encounterID, difficultyID, name)
     end
   else
     call(ns.RunsOnZone)

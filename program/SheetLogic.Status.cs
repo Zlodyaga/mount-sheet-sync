@@ -71,7 +71,7 @@ namespace MountSheetSync
             foreach (object o in J.Arr(J.Get(req, "chars")))
             {
                 Dictionary<string, object> c = J.Obj(o) ?? new Dictionary<string, object>();
-                HashSet<string> keys = CharacterKeys(c);
+                HashSet<string> keys = PreferredOwners(CharacterKeys(c), order.Select(k => Norm(chars[k]["name"])));
                 List<object> sheets = new List<object>();
                 bool found = false;
                 foreach (string k in order)
@@ -346,10 +346,15 @@ namespace MountSheetSync
             item["names"] = Unique(names.Where(n => n.Length > 0)).Cast<object>().ToList();
             item["d"] = DifficultyIds(diff);
             // номера боёв: аддон узнаёт убийство по encounterID, даже если игра пишет имя иначе («Галеон» / «Галлеон»)
-            List<long> encounters = Encounters.IdsFor(names);
+            List<long> all = Encounters.IdsFor(names);
+            List<long> encounters = AtPlace(all, place);
             if (encounters.Count > 0)
             {
                 item["e"] = encounters.Select(e => (object)(double)e).ToList();
+            }
+            if (all.Count > 1)
+            {
+                item["amb"] = true;   // у имени несколько боёв (Аттумен): чужой номер — не эта строка (аддон 3.0.15, как RowMatch)
             }
             if (yes)
             {

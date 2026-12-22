@@ -8,6 +8,7 @@ Mount Sheet Sync — окно, иконка и настройки: основа
   UI.Rows.lua      — строки списков: ячейки, сетка «Все персонажи», щелчки и подсказки, левая панель персонажей;
   UI.Views.lua     — столбцы и содержимое вкладок: «Осталось», сетка, «Достижения», «Попытки», «Журнал», «Выпавшие»;
   UI.Window.lua    — рамка окна, шапка таблицы, UI.Refresh, выбор вкладки и персонажа, UI.Toggle;
+  UI.Tour.lua      — инструкция «?»: шаги каждой вкладки и пример с вымышленными персонажами;
   UI.Settings.lua  — окно настроек и сведения для отчёта об ошибке;
   UI.Minimap.lua   — значок LibDataBroker, меню аддонов у миникарты, своя кнопка.
 
@@ -52,8 +53,8 @@ local KIND_COLOR = {
 
 -- Вкладки по порядку; в db.tab хранится ключ.
 local TAB_LEFT, TAB_ACH, TAB_ATTEMPTS, TAB_LOG, TAB_DROPS = 1, 2, 3, 4, 5
-local TAB_KEYS = { "left", "ach", "attempts", "log", "drops" }
-local TAB_LABELS = { "tab_left", "tab_ach", "tab_attempts", "tab_log", "tab_drops" }
+local TAB_KEYS = { "left", "ach", "attempts", "log", "drops", "plan", "group" }
+local TAB_LABELS = { "tab_left", "tab_ach", "tab_attempts", "tab_log", "tab_drops", "tab_plan", "tab_group" }
 local ALL_CHARS = {}      -- selectedChar: первая строка слева, «Все персонажи»
 local FILTER_KINDS = { "all", "raid", "dungeon", "world", "rare" }
 
@@ -100,7 +101,7 @@ local function AttachTooltip(widget, titleKey, textKey)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(L[titleKey], 1, 0.82, 0)
     if textKey then
-      GameTooltip:AddLine(L[textKey], 1, 1, 1, true)
+      GameTooltip:AddLine(type(textKey) == "function" and textKey() or L[textKey], 1, 1, 1, true)
     end
     GameTooltip:Show()
   end)
@@ -176,7 +177,7 @@ local function FillBrokerTooltip(tooltip)
   if db then
     local left = ns.GetRemaining and ns.GetRemaining()
     if left and left.state == "ok" then
-      tooltip:AddLine(string.format(L.tip_left, left.left, left.total), 1, 1, 1)
+      tooltip:AddLine(string.format(L.tip_left, left.left, left.total) .. ns.HiddenNote(), 1, 1, 1)
     end
     tooltip:AddLine(string.format(L.tip_week, ns.CountThisWeek()), 1, 1, 1)
     local last = db.kills[#db.kills]
@@ -185,7 +186,9 @@ local function FillBrokerTooltip(tooltip)
     end
   end
   local state = ns.ProgramState()
-  if state == "oldaddon" or state == "oldprogram" then
+  if ns.standalone then
+    tooltip:AddLine(ns.ModeDetails(), 0.6, 0.6, 0.6, true)
+  elseif state == "oldaddon" or state == "oldprogram" then
     tooltip:AddLine(L["window_" .. state], 0.6, 0.6, 0.6, true)
   elseif state ~= "online" then
     tooltip:AddLine(L.tip_offline_short, 0.6, 0.6, 0.6, true)

@@ -55,6 +55,7 @@ MakeFont("MSSFontGold", "PTSans-Regular.ttf", 12, Hex("d8c98f"))
 MakeFont("MSSFontSmall", "PTSans-Regular.ttf", 12, Hex("b3aa95"))   -- 11 px в игре расплывался
 MakeFont("MSSFontHead", "PTSans-Bold.ttf", 11, Hex("a89f8b"))
 MakeFont("MSSFontDim", "PTSans-Regular.ttf", 13, Hex("a89f8b"))
+MakeFont("MSSFontNumber", "PTSans-Bold.ttf", 21, COLOR.gold, true)
 MakeFont("MSSFontTitle", "PTSans-Bold.ttf", 15, COLOR.gold, true)
 MakeFont("MSSFontButton", "PTSans-Bold.ttf", 14, COLOR.gold, true)
 MakeFont("MSSFontWarn", "PTSans-Bold.ttf", 12, Hex("ffa04d"), true)
@@ -95,6 +96,18 @@ function Skin.Panel(parent)
 end
 
 -- Кнопка: красная с золотой рамкой.
+function Skin.Secondary(parent,width,height)
+  local b=CreateFrame("Button",nil,parent)
+  b:SetSize(width,height)
+  Fill(b,"Round3",COLOR.line,0,0)
+  Fill(b,"Round3",COLOR.raised,1,1)
+  Hover(b,"Round3")
+  local label=b:CreateFontString(nil,"OVERLAY","MSSFontStrong")
+  label:SetPoint("CENTER")
+  b:SetFontString(label)
+  return b
+end
+
 function Skin.Button(parent, width, height)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(width, height)
@@ -120,6 +133,20 @@ function Skin.Chip(parent, height)
   text:SetPoint("CENTER")
   b:SetFontString(text)
   b.label = text
+  return b
+end
+
+-- Кружок «?» - пояснение при наведении.
+function Skin.Help(parent)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(16, 16)
+  b.line = Fill(b, "Pill", COLOR.goldLine, 0, 0)
+  b.fill = Fill(b, "Pill", COLOR.raised, 1, 1)
+  Hover(b, "Pill")
+  b.label = b:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
+  b.label:SetPoint("CENTER")
+  b.label:SetText("?")
+  b.label:SetTextColor(COLOR.gold[1], COLOR.gold[2], COLOR.gold[3])
   return b
 end
 
@@ -162,7 +189,7 @@ function Skin.TabState(b, on)
 end
 
 function Skin.TabWidth(b, minimum)
-  b:SetWidth(math.max(minimum, b.label:GetStringWidth() + 28))
+  b:SetWidth(math.max(minimum, b.label:GetStringWidth() + 14))
 end
 
 -- Галочка или круглый переключатель (radio = true): надпись справа — в c.Text, щелчок засчитывается и по ней.
@@ -204,8 +231,8 @@ function Skin.EditBox(parent, width, height)
 end
 
 -- Окно: тень, рамка, полоса заголовка, крестик; перетаскивается и закрывается по Esc.
-function Skin.Window(name, width, height, strata)
-  local f = CreateFrame("Frame", name, UIParent)
+function Skin.Window(name, width, height, strata, parent)
+  local f = CreateFrame("Frame", name, parent or UIParent)
   f:SetSize(width, height)
   f:SetFrameStrata(strata)
   f:SetToplevel(true)

@@ -181,6 +181,15 @@ function ns.AccessCheck(instance)
       db.access[instance] = true   -- общий на аккаунт: другим персонажам проверять больше не нужно
     end
   end
+  -- Never infer another character's quest progress from the active one.
+  -- An unfinished quest in the log can be abandoned between visits.
+  if db and open ~= nil and not a.account and ns.GetPlayer then
+    local key = ns.GetPlayer().key
+    db.personalAccess = db.personalAccess or {}
+    local known = db.personalAccess[key] or {}
+    db.personalAccess[key] = known
+    known[instance] = open and (not a.inlog or QuestDone(a.quests[1], false)) or nil
+  end
   local L = ns.L or {}
   local text = L["access_" .. a.hint] or ""
   if text:find("%%s") then
@@ -193,10 +202,10 @@ function ns.AccessCheck(instance)
   return result
 end
 
--- При входе в игру: открытый доступ «на весь аккаунт» запоминается сразу, а не при первом Ctrl + щелчке.
+-- При входе запоминаем общий доступ и подтверждённые личные задания для плана альтов.
 function ns.RememberAccess()
   for instance, a in pairs(ns.ACCESS) do
-    if a.account then
+    if a.account or a.quests or a.ach then
       pcall(ns.AccessCheck, instance)
     end
   end

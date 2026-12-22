@@ -2,6 +2,57 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.2.0
+The addon now works fully without the Windows program (see 3.1.0 below), and the window has three new places: Plan, Group and History. "Group" and guild sharing are new and few players have used them yet - please report anything odd, `/mss test` makes a report to copy.
+
+**Plan**
+- Which old raids and dungeons to run now in 15, 30, 60 or 120 minutes, or with no limit, for this character or all of them. Each row is one stop with travel included; click it for directions. Until you have your own runs, the time is an estimate.
+- Press "Start" and after every boss the plan fits into the time that is left, on your other characters too.
+- It says what it leaves out: raids the story still keeps closed (click for the next step), world bosses, rares and current raids.
+
+**Group**
+- Goals where company helps: mount achievements, current mythic raids, world bosses and rares with several spawn points. Click a goal and the addon searches the game's premade groups; "Create group" opens the game's form with the right raid, or shows what to press if the game does not allow that.
+- An achievement card lists what is still missing. The goals you marked come first.
+- "Guild": optional sharing between guild members who have this addon. Off by default, enabled per character and guild; you choose what to share. See who looks for what, search for up to 10 goals at once (each search ends after two hours), whisper or invite.
+- "Help": everything guildmates look for or need, also raids that are not on your own list.
+
+**Dropped > History**
+- Drops this week and in 30 days, measured farming time, records and totals by character. A recap of last week opens once after the reset (can be turned off) and can be copied for Discord.
+
+**Left**
+- Normal dungeons can be repeated as often as you like, so they have their own section "Repeatable" and are not part of the week's number.
+- Heroic dungeons (Anzu, Kael'thas and others) come back every day. The addon used to hide them until the weekly reset.
+- "Hide" is now "Show": a gold button means the kind is shown. The buttons are in the all-characters grid too, and while something is hidden the first line says so - a click brings everything back.
+- The list of characters stands beside this tab only; every other tab uses the whole width.
+
+**Also new**
+- "?" in the top right corner walks you through the open tab step by step, on made-up characters. A new player sees a short note on the first opening.
+- Settings are split into four sections: General, Display, Messages and Data.
+- The tooltip in "Attempts" shows how rare such a dry streak is.
+- `/mss test`: a live check in the game with a report to copy. It lists no group and sends no messages.
+
+**Fixed**
+- Run times are now recorded in every raid and dungeon. In most of them (Dragon Soul, Karazhan, old dungeons) nothing was measured.
+- Marking a boss by hand in "Log": outside Russian most names were not recognised, though the addon said "marked". Now any name you see works, a typo is reported at once, and a right-click on the row takes a wrong mark back.
+- "Clear log" made bosses killed this week available again. Now the last seven days stay.
+- With a long kill log, a boss already killed this week could be counted a second time.
+- Two manual marks in the same second could merge into one, and a kill in the same second as an attempt correction was missed.
+- Less memory used after an evening of looting ordinary creatures.
+
+## 3.1.0
+- Without the program, alts that have not logged in since the weekly reset show their full list, with no "(?)" after the name.
+- Switching to standalone mode now uses realm-specific character keys when importing farming exclusions.
+- Manage standalone characters in Settings or with /mss chars. Right-click a name to hide it, or turn off automatic additions. Hidden characters still contribute to mount attempts.
+- The standalone log keeps up to 400 counted entries without losing attempt totals. Resolve differences in bulk or postpone the choice until your next login.
+- Track mounts, weekly progress, attempts and rewards without the Windows companion. Log in with each character to update progress.
+- Use /mss mode auto, local or program to choose the data source. When reconnecting, choose which attempt counts to keep.
+
+## 3.0.15
+- The attempt count in the game no longer misses a kill made in the same second as the program's list, or with the clock set back: with the next version of the program it adds every kill the sheet has not got yet, never one it already has.
+- Two characters with the same name on different realms no longer share progress: a kill goes to the one with the realm in the sheet's name. Two bosses with the same name in different raids (Attumen in Karazhan and Return to Karazhan) are told apart by the encounter.
+- Without the program, the empty "Remaining" tab now says what the addon already does on its own, when the list will appear, that a Google sheet is optional, and how to check the setup (/mss check).
+- The tooltip of the "Chance" column says that the chance of each single attempt does not grow.
+
 ## 3.0.14
 - The kill log no longer drops records the program has not read yet (more than 450 kills in one session, the program off for weeks, many alts): they stay up to 45 days, and if any are removed anyway, the chat says how many.
 - The chance over all attempts no longer rounds to a false 100% or 0%: 99.5% stays 99.5%, very high is shown as >99.99%, very low as <0.1%, and from 99% on with hundredths.
