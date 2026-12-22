@@ -216,7 +216,7 @@ local function view(r, items, road, tick)
       t.runs > 0 and string.format(L.plan_runs,t.runs) or L.plan_guess}
     list[#list+1] = P.PlanPlace({plan=true,cols=cols,stripe=i%2==0,tip=tip,values={
       num=tostring(i), place=place..(diff ~= "" and " |cff8c8c8c"..diff.."|r" or ""), boss=boss, mount=mount,
-      min="~"..short(secs), chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
+      min=t.runs > 0 and "~"..short(secs) or "|cff8c8c8c~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
   end
   local head
   if #r.order > 0 then

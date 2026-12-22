@@ -237,6 +237,7 @@ function D.button(f,x,y,w,str,fn,style,active)
   if style=="sent" then skin.ChipState(b,true) end
   b:SetScript("OnClick",fn)
   b:EnableMouse(fn~=nil)
+  b:SetAlpha((fn or style=="sent") and 1 or .45)
   return b
 end
 function D.check(f,x,y,str,on,fn)
@@ -386,6 +387,17 @@ function UI.Group(sel,all)
   D.fill(f,284,31,1,427)
   for _,c in ipairs(all) do if not sel and c.current then sel=c end end
   local goals=ns.GroupGoals(sel)
+  if guild then
+    -- The guild shares mounts, not raids: an achievement of several raids is one card here.
+    local one,seen={},{}
+    for _,v in ipairs(goals) do
+      if not seen[v.m.id] then
+        seen[v.m.id]=true
+        one[#one+1]={m=v.m,section=v.section,key=v.key,map=v.map,d=v.d}
+      end
+    end
+    goals=one
+  end
   local t=goals[1]
   for _,v in ipairs(goals) do if v.key==selected then t=v end end
   local peers,online,classes={}

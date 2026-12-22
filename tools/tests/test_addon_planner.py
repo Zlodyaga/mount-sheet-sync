@@ -103,7 +103,7 @@ tooLong = openPlan()
 ns.RunAverage, ns.RunGuess = real, guess
 """)
 g = env.g.guessed
-check("no own runs: the estimate of the farthest boss, and the tooltip says so", g[2]["values"].min=="~21" and "оценка" in str(list(g[2].tip.values())[-1]),
+check("no own runs: the estimate of the farthest boss, and the tooltip says so", g[2]["values"].min=="|cff8c8c8c~21|r" and "оценка" in str(list(g[2].tip.values())[-1]),
       (g[2]["values"].min, list(g[2].tip.values())))
 check("nothing fits: the shortest target and its time", "30" in env.g.tooLong[1].text and "91" in env.g.tooLong[1].text, env.g.tooLong[1].text)
 rows = env.g.openPlan()

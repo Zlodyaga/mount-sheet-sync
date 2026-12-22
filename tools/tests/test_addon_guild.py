@@ -197,6 +197,15 @@ check("a card: search for it", z("card('Boss1') and press(l.gg_find) and G.Curre
 check("another card: its own button, a second search beside the first", z("card('Boss2') and press(l.gg_find) and G.Current().search[117] and G.Current().search[118] and true"))
 check("cancelling one keeps the other", z("press(l.gg_cancel) and G.Current().search[117] and not G.Current().search[118]"))
 check("the common list shows my own search; cancel all", z("card(l.gg_who) and seen(l.gg_you)>0 and press(l.gg_stopall) and not G.Current().search"))
+two.L.execute("""
+local s=G.Current()
+s.search,s.untilTime={},time()+7200
+for i=1,10 do s.search[1000+i]=1 end
+MSS_NS.GroupGoals=function() local m={id=117,boss="Glory",mount="M"} return {{section=1,key="a",m=m,raid="One"},{section=1,key="b",m=m,raid="Two"}} end
+MSS_NS.UI.Refresh()
+""")
+check("ten searches: the button is dim and does nothing", z("card('Glory')") and z("not press(l.gg_find) and seen('10/10')==1"))
+check("an achievement of several raids is one card in the guild", z("seen('One')==0 and seen('Two')==0 and seen('Glory')>=1"))
 loader = b.L.eval("function(src) assert(loadstring(src,'@Guild.lua'))('MountSheetSync', MSS_NS) end")
 loader((Path(__file__).resolve().parents[2]/"Guild.lua").read_text(encoding="utf-8"))
 check("reload same guild",y("G=MSS_NS.Guild G.Sync() return G.Current().on"))

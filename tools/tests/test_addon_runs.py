@@ -195,6 +195,23 @@ L.execute('Fire("ENCOUNTER_END", 1180, "Верховная жрица Килна
 check("…and by name, a dungeon row without any number", runs(76) == 1 and ns.Runs(76)[1].secs == 240, runs(76))
 g.Leave()
 
+# leaving and coming back on another difficulty is another run, known at once or a moment later
+g.Advance(700)
+g.Enter(967)
+g.Advance(300)
+g.Leave()
+g.Advance(60)
+L.execute('MOCK.inst = { name = "x", type = "raid", diff = 5, max = 10, id = 967 }; Fire("PLAYER_ENTERING_WORLD")')
+run = g.MountSheetSyncDB.runOpen
+check("back on another difficulty: a new run", run.diff == 5 and run.start == g.MOCK.now, (run.diff, g.MOCK.now - run.start))
+g.Advance(100)
+g.Leave()
+at = g.MOCK.now
+L.execute('MOCK.inst = { name = "x", type = "raid", diff = 0, max = 10, id = 967 }; Fire("PLAYER_ENTERING_WORLD"); MOCK.inst.diff = 3; RunTimers()')
+run = g.MountSheetSyncDB.runOpen
+check("…also when the game tells it later, from the entry", run.diff == 3 and run.start == at, (run.diff, run.start - at))
+g.Leave()
+
 # an estimate is for the plan only: «Мин.» stays with own runs
 check("the plan's estimate: by the fight, by the map, none for current raids", (ns.RunGuess(L.table_from({"je": 331})), ns.RunGuess(L.table_from({"im": 2289})),
       ns.RunGuess(L.table_from({"je": 2740, "im": 2913}))) == (780, 600, None))

@@ -86,7 +86,7 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
       rows[#rows+1]=function(row)
         D.fill(row,0,3,24,24,nil,ns.MountIcon(id) or 134400)
         D.text(row,32,6,480,boss.."  |cffc99cff"..mount.."|r","Strong",D.gold)
-        row:SetScript("OnClick",function() open(id) end)
+        if known(id) then row:SetScript("OnClick",function() open(id) end) end
       end
       if mine and mine[id] then
         rows[#rows+1]=function(row)

@@ -195,20 +195,35 @@ local function Where()
 end
 ns.RunsWhere = Where   -- /mss check: в каком подземелье путеводителя игрок сейчас
 
+-- Новый заход с момента start, если здесь есть за чем идти.
+local function Begin(db, inst, map, diff, start)
+  local player = ns.GetPlayer()
+  local need, n = MountBosses(inst)
+  if n > 0 then
+    db.runOpen = { owner = player.key, inst = inst, map = map, diff = diff, start = start, char = player.name,
+                   kills = 0, need = need, got = {} }
+  end
+end
+
 -- Сложность не известна при входе: спросить игру ещё раз чуть позже; узнали (или так и нет) — в заход и строка «Здесь маунт».
-local function LaterDiff(db, inst, map, tries)
+local function LaterDiff(db, inst, map, tries, since)
   C_Timer.After(DIFF_RETRY, function()
     local inst2, map2, diff = Where()
     if inst2 ~= inst or map2 ~= map then
       return   -- уже вышел
     end
     if not diff and tries < DIFF_TRIES then
-      LaterDiff(db, inst, map, tries + 1)
+      LaterDiff(db, inst, map, tries + 1, since)
       return
     end
     local run = db.runOpen
-    if diff and type(run) == "table" and run.map == map and not run.diff then
-      run.diff = diff
+    if diff and type(run) == "table" and run.map == map then
+      if run.diff and run.diff ~= diff then   -- вернулся на другую сложность: это уже другой заход
+        Close(db)
+        Begin(db, inst, map, diff, since)
+      else
+        run.diff = diff
+      end
     end
     EnterNote(db, inst, map, diff, time())
   end)
@@ -227,21 +242,18 @@ function ns.RunsOnZone()
     if diff or not C_Timer then
       EnterNote(db, inst, map, diff, now)
     else
-      LaterDiff(db, inst, map, 1)
+      LaterDiff(db, inst, map, 1, now)
     end
     local player = ns.GetPlayer()
-    if run and run.map == map and (not run.owner or run.owner == player.key) and (not run.left or now - run.left <= RESUME) then
+    if run and run.map == map and (not run.owner or run.owner == player.key)
+      and (not run.diff or not diff or run.diff == diff) and (not run.left or now - run.left <= RESUME) then
       run.left = nil   -- тот же заход
       return
     end
     if run then
       Close(db)
     end
-    local need, n = MountBosses(inst)
-    if n > 0 then
-      db.runOpen = { owner = player.key, inst = inst, map = map, diff = diff, start = now, char = player.name,
-                     kills = 0, need = need, got = {} }
-    end
+    Begin(db, inst, map, diff, now)
   elseif run then
     if not run.left then
       run.left = now
@@ -313,14 +325,14 @@ end
 
 -- Пока своего захода нет — грубая оценка для «Плана»: минуты одному, со снаряжением нынешнего уровня, от входа до босса с маунтом.
 -- [бой в путеводителе] или map = { [карта] } — где боя каталог не знает. Сложностей и подземелий последнего дополнения
--- здесь нет: одному их не пройти. В «Попытках» и «Мин.» оценок нет — там только свои заходы (решение пользователя, 3.0.7).
+-- здесь нет: одному их не пройти. Окулуса — тоже: сундук только в случайном героическом. В «Попытках» и «Мин.» оценок нет — там только свои заходы (решение пользователя, 3.0.7).
 local GUESS = {
   [726] = 12, [819] = 6, [828] = 15, [869] = 35, [959] = 25, [1438] = 30, [1737] = 25, [1861] = 12, [1987] = 6, [2031] = 30,
   [2334] = 15, [2343] = 30, [2375] = 18, [2439] = 12, [2441] = 30, [2464] = 35, [2519] = 30, [1651] = 3, [1553] = 3,
   [1576] = 12, [1649] = 25, [1616] = 3, [1617] = 4, [1636] = 25, [198] = 12, [194] = 4, [155] = 4, [331] = 13, [333] = 20,
   [1835] = 3, [2095] = 12, [2172] = 12, [2158] = 12, [2331] = 18, [2355] = 12, [2396] = 12, [2455] = 18, [2561] = 20,
   [2582] = 20, [456] = 6, [542] = 8, [643] = 8, [533] = 6, [115] = 6, [111] = 4, [176] = 4, [181] = 6,
-  map = { [1651] = 15, [2289] = 10, [568] = 10, [578] = 12, [595] = 20 },
+  map = { [1651] = 15, [2289] = 10, [568] = 10, [595] = 20 },
 }
 
 --- Оценка захода к боссу строки, секунды; nil — не знаем (нынешние рейды и подземелья).
