@@ -247,18 +247,16 @@ local function RemainingView(r, own)
     end
   end
   local hiddenText = ns.HiddenText()
-  if r.total == 0 and #list > (note and 1 or 0) then
+  P.AddHiddenLine(list)
+  if r.total == 0 and #list > (note and 1 or 0) + (hiddenText and 1 or 0) then
     -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
-  elseif r.total == 0 and hiddenText then
-    list[#list + 1] = Line("|cff8c8c8c" .. L.left_all_hidden .. "|r")
-  elseif r.total == 0 then
+  elseif r.total == 0 and not hiddenText then
     list[#list + 1] = Line("|cff8c8c8c" .. L.left_norows .. "|r")
-  elseif r.left == 0 then
-    list[#list + 1] = Line("|cff8cff8c" .. L.left_alldone .. "|r")
+  elseif r.total > 0 and r.left == 0 then
+    list[#list + 1] = Line("|cff8cff8c" .. (hiddenText and L.left_shown_done or L.left_alldone) .. "|r")
   end
   return { list = list, cols = LeftColumns(), remaining = true,
     summary = "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
-      .. (hiddenText and (" (" .. string.format(L.left_hidden, hiddenText) .. ")") or "")
       .. ResetIn() .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r" }
 end
 
@@ -538,9 +536,10 @@ local function GridView(rows, all)
    end
   end
   if shown == 0 then
-    list[#list + 1] = Line("|cff8cff8c" .. L.all_empty .. "|r")
+    list[#list + 1] = Line("|cff8cff8c" .. (ns.HiddenText() and L.left_shown_done or L.all_empty) .. "|r")
   end
-  return { list = list, cols = shown > 0 and cols or nil, grid = shown > 0,
+  P.AddHiddenLine(list)
+  return { list = list, cols = shown > 0 and cols or nil, grid = shown > 0, remaining = true,
     summary = "|cff8c8c8c" .. string.format(L.all_head, toKill, attempts, #all) .. "|r" }
 end
 

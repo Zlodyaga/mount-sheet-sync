@@ -57,6 +57,7 @@ run test_addon_history.py
 run test_addon_planner.py
 run test_addon_repeat.py
 run test_addon_undo.py
+run test_addon_hidden.py
 run test_addon_group.py
 run test_addon_guild.py
 run test_addon_tour.py

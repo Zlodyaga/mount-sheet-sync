@@ -146,7 +146,7 @@ local function ApplyChrome(view)
   if view.remaining then
     local skip = ns.HiddenKinds()
     for _, b in ipairs(S.hideButtons) do
-      Skin.ChipState(b, skip[b.kind] and true or false)
+      Skin.ChipState(b, not skip[b.kind])   -- золотая — показано, как у всех кнопок окна
     end
     -- шапка не наезжает на кнопки: ширина — до надписи «Скрыть:»
     local left, start = S.hideLabel:GetLeft(), S.toolbar:GetLeft()
@@ -439,10 +439,10 @@ local function CreateToolbar(inset)
   S.summaryText:SetJustifyH("LEFT")
   S.frame.summaryText = S.summaryText
   S.focusText = S.toolbar:CreateFontString(nil, "OVERLAY", "MSSFontBody")
-  S.focusText:SetPoint("RIGHT", -4, 0)
-  S.focusText:SetJustifyH("RIGHT")
+  S.focusText:SetPoint("LEFT", 4, 0)
+  S.focusText:SetJustifyH("LEFT")
 
-  -- «Скрыть» на вкладке «Осталось»: кнопки справа налево, нажатая — этот вид скрыт (ns.ToggleHidden)
+  -- «Показать» на вкладке «Осталось», у персонажа и в сетке: кнопки справа налево, серая — этот вид скрыт (ns.ToggleHidden)
   S.hideBar = CreateFrame("Frame", nil, S.toolbar)
   S.hideBar:SetAllPoints()
   S.hideButtons = {}

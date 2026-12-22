@@ -247,6 +247,7 @@ local STEPS={
     letters("tour_parts","below"),
     again("tour_repeat"),
     column("tour_total","left","col_total"),
+    box("tour_hide","below",S.hideLabel,S.hideButtons[1]),
     box("tour_side","right",S.charBox),
   } end,
   ach=function() return {

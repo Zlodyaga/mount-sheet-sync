@@ -330,7 +330,7 @@ local function stamp()
   local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
   local last = kills[#kills]
   local at = finish()
-  return tostring(at and at <= time()).."|"..#kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
+  return tostring(at and at <= time()).."|"..(ns.HiddenText() or "").."|"..#kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
 end
 
 function UI.PlanCheck()
@@ -355,7 +355,9 @@ function UI.StartPlan()
     end
     local items, skipped = targets(ns.GetAllRemaining(),tick)
     local road = matrix()
-    return view(ns.Plan(items,road,budget,tick),items,road,tick,skipped,budget)
+    local v = view(ns.Plan(items,road,budget,tick),items,road,tick,skipped,budget)
+    P.AddHiddenLine(v.list)
+    return v
   end)
   local function step()
     if token ~= generation or not S.frame:IsShown() then return end

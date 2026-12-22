@@ -75,7 +75,12 @@ function ns.GroupGoals(c,guild)
   local faction
   for k,v in pairs(db.chars or {}) do if (v.guid or k)==key then faction=v.faction end end
   local locked={}
-  for _,e in ipairs(c.r.items or {}) do
+  -- "Show" on Left is about that list only: a kind hidden there still has its goals and its lockouts here.
+  local items={}
+  for _,list in ipairs({c.r.items or {},c.r.skipped or {}}) do
+    for _,e in ipairs(list) do items[#items+1]=e end
+  end
+  for _,e in ipairs(items) do
     local m=e.item
     if m.im and m.sep and (e.done or e.killed and e.killed.M) then locked[m.im]=true end
   end
@@ -142,7 +147,7 @@ function ns.GroupGoals(c,guild)
     end
   end
   for n,kind in ipairs({"raid","world"}) do
-    for _,e in ipairs(c.r.items or {}) do
+    for _,e in ipairs(items) do
       if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" then add(e.item,n+1) end
     end
   end
@@ -150,7 +155,7 @@ function ns.GroupGoals(c,guild)
   local mine=guild and ns.Guild and ns.Guild.Current() or {}
   local goals,search=mine.goals or {},mine.search or {}
   for _,kind in ipairs({"rare","raid","dungeon"}) do
-    for _,e in ipairs(kind~="rare" and not guild and {} or c.r.items or {}) do
+    for _,e in ipairs(kind~="rare" and not guild and {} or items) do
       local id=e.item.id
       if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" then
         if kind=="rare" then

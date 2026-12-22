@@ -520,7 +520,7 @@ local function LoginNote()
     return
   end
   if r.left == 0 then
-    Print(string.format(L.login_done, r.name))
+    Print(string.format(L.login_done, r.name) .. ns.HiddenNote())
     return
   end
   -- первое, что ещё не убито, — рейд или подземелье (где), иначе мировой босс или рар (кто)
@@ -532,7 +532,7 @@ local function LoginNote()
       break
     end
   end
-  Print(string.format(L.login_left, r.name, r.left, r.total, tostring(first or "?")))
+  Print(string.format(L.login_left, r.name, r.left, r.total, tostring(first or "?")) .. ns.HiddenNote())
 end
 ns.LoginNote = LoginNote
 
@@ -882,6 +882,9 @@ local function AddManual(text)
     local r = ns.GetRemaining()
     local fits = r.state ~= "ok"
     for _, e in ipairs(r.items or {}) do
+      fits = fits or e.by == rec
+    end
+    for _, e in ipairs(r.skipped or {}) do   -- босс есть, просто его вид сейчас скрыт
       fits = fits or e.by == rec
     end
     if not fits then   -- опечатка или босс, которого в списке нет: сказать сразу, а не молча ничего не отметить

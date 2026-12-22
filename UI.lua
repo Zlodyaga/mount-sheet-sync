@@ -177,7 +177,7 @@ local function FillBrokerTooltip(tooltip)
   if db then
     local left = ns.GetRemaining and ns.GetRemaining()
     if left and left.state == "ok" then
-      tooltip:AddLine(string.format(L.tip_left, left.left, left.total), 1, 1, 1)
+      tooltip:AddLine(string.format(L.tip_left, left.left, left.total) .. ns.HiddenNote(), 1, 1, 1)
     end
     tooltip:AddLine(string.format(L.tip_week, ns.CountThisWeek()), 1, 1, 1)
     local last = db.kills[#db.kills]

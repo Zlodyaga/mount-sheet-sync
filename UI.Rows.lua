@@ -147,6 +147,9 @@ local function FocusColumn(index)
   if not S.gridShown or not c or slot < 1 or slot > grid.shown then
     S.columnGlow:Hide()
     S.focusText:SetText("")
+    if S.gridShown then
+      S.summaryText:Show()
+    end
     return
   end
   S.columnGlow:ClearAllPoints()
@@ -155,6 +158,7 @@ local function FocusColumn(index)
   S.columnGlow:SetWidth(grid.cell)
   S.columnGlow:Show()
   S.focusText:SetText(string.format(L.all_focus, c.colored))
+  S.summaryText:Hide()   -- на его месте: справа кнопки «Показать»
 end
 
 local function GridHover(button)
@@ -182,7 +186,11 @@ local function ClickRow(button, mouse)
   if not elem then
     return
   end
-  if elem.plan or IsControlKeyDown() then
+  if elem.showHidden then
+    ns.ShowHidden()
+    UI.StartPlan()   -- только если открыт «План»
+    UI.Refresh()
+  elseif elem.plan or IsControlKeyDown() then
     if elem.route then
       ShowRoute(elem)
       if elem.plan and not elem.closed then UI.PlanGo() end   -- поехали: время вечера пошло
@@ -597,11 +605,19 @@ local function Line(text, entry, tip)
   return { text = text, entry = entry, tip = tip }
 end
 
+-- Скрытые виды строк: одна строка вверху списка, сетки и «Плана» — ищут пропавшее именно там. Щелчок возвращает всё.
+local function AddHiddenLine(list)
+  local text = ns.HiddenText()
+  if text then
+    table.insert(list, 1, { text = "|cffff9a4d" .. string.format(L.hidden_line, text) .. "|r", showHidden = true })
+  end
+end
+
 local function GroupLine(kind)
   return { text = "|cffffd200" .. ns.KindTitle(kind) .. "|r", group = true }
 end
 
 -- нужны следующим файлам окна
 P.HideTooltip, P.FocusColumn, P.PartsText, P.DrawGrid, P.InitRow, P.DONE_TEXTURE = HideTooltip, FocusColumn, PartsText, DrawGrid, InitRow, DONE_TEXTURE
-P.ClassColored, P.InitCharRow, P.Line, P.GroupLine = ClassColored, InitCharRow, Line, GroupLine
+P.ClassColored, P.InitCharRow, P.Line, P.GroupLine, P.AddHiddenLine = ClassColored, InitCharRow, Line, GroupLine, AddHiddenLine
 P.ShowGridMenu = ShowGridMenu   -- для проверок (test_addon_farm.py)

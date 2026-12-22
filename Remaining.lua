@@ -51,6 +51,19 @@ function ns.HiddenText()
   return #names > 0 and table.concat(names, ", ") or nil
 end
 
+function ns.ShowHidden()   -- вернуть всё сразу: щелчок по строке «Скрыто…» в списке, сетке и «Плане»
+  local db = ns.GetDB()
+  if db then
+    db.hideKinds = nil
+  end
+end
+
+--- « (скрыто: Рейды)» — к сообщениям и подсказкам со счётом; пусто, когда показано всё.
+function ns.HiddenNote()
+  local text = ns.HiddenText()
+  return text and " (" .. string.format(L.left_hidden, text) .. ")" or ""
+end
+
 function ns.GetRemaining()
   local data = MountSheetSyncSheet
   if type(data) ~= "table" or type(data.chars) ~= "table" then
@@ -135,7 +148,9 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local hidden = ns.NotFarmed and ns.NotFarmed(player.key, tonumber(data.generated)) or {}
   local again = ns.FarmAgain and ns.FarmAgain(player.key, tonumber(data.generated)) or {}
   local afterReset = result.afterReset
-  local skip = ns.HiddenKinds()   -- «Скрыть»: только показ
+  -- Скрытые виды: ни в списке, ни в счёте, но строки разбираются как все и лежат в result.skipped — о них спрашивают
+  -- ручная отметка (есть ли такой босс) и «Группа» (откат рейда), им всё равно, что игрок сейчас прячет.
+  local skip, skipped = ns.HiddenKinds(), {}
   local items, left, total = {}, 0, 0
   local now = time()
   -- строки персонажа: из списка и те «не фармлю» (ch.off), что в игре уже вернули, а программа ещё не видела;
@@ -171,10 +186,9 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local marked = {}
   local mine   -- все записи этого персонажа (для раров), один проход по журналу на вызов, а не на каждый рар
   for _, item in ipairs(source) do
+    local items0, left0, total0, marked0 = #items, left, total, #marked
     if type(item) == "table" and OtherSide(item, player.key) then
       -- маунт другой фракции («… [Орда]»): этому персонажу он не выпадет — ни в списке, ни в счёте
-    elseif type(item) == "table" and skip[item.kind] and item.src ~= "reward" then
-      -- скрыто кнопкой «Скрыть» (вкладка «Осталось»): ни в списке, ни в счёте, пока игрок не вернёт
     elseif type(item) == "table" and item.kind == "rare" then
       -- откат свой, неделя ни при чём: последнее убийство этим персонажем из всего журнала. Рары «100 %» и фарм мобов
       -- (item.group) показываем своими группами, но не считаем: это не «убить на этой неделе»
@@ -269,7 +283,17 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
         marked[#marked + 1] = item
       end
     end
+    if type(item) == "table" and skip[item.kind] and item.src ~= "reward" then
+      for i = #items, items0 + 1, -1 do
+        skipped[#skipped + 1], items[i] = items[i], nil
+      end
+      for i = #marked, marked0 + 1, -1 do
+        marked[i] = nil
+      end
+      left, total = left0, total0
+    end
   end
+  result.skipped = skipped
   -- в списке программы уже «Да» (убит на этой неделе): в «Осталось» персонажа таких строк нет, но сетке «Все персонажи»
   -- они нужны — иначе убитый босс выглядит как «не фармит»
   result.marked = marked
@@ -364,7 +388,7 @@ function ns.GetSummary()
   if all == summaryFor then
     return summaryResult
   end
-  local rows, byKey = {}, {}
+  local rows, byKey, skip = {}, {}, ns.HiddenKinds()
   for _, c in ipairs(all) do
     if c.r.state == "ok" then
       for _, entry in ipairs(c.r.items) do
@@ -426,13 +450,13 @@ function ns.GetSummary()
   for _, c in ipairs(all) do
     if c.r.state == "ok" then
       for _, it in ipairs(c.r.off or {}) do
-        local k = summaryKey[it]
-        if not k then
+        local k = not (skip[it.kind] and it.src ~= "reward") and (summaryKey[it] or "") or nil   -- nil: вид скрыт
+        if k == "" then
           k = table.concat({ tostring(it.kind), Norm(it.boss), Norm(it.diff), Norm(it.mount) }, "|")
           summaryKey[it] = k
         end
-        local row = byKey[k]
-        if row == nil then
+        local row = k and byKey[k]
+        if k and row == nil then
           row = { kind = ns.GroupOf(it), item = it, names = {}, total = 0, done = {} }
           byKey[k] = row
           rows[#rows + 1] = row
@@ -660,7 +684,7 @@ function ns.PrintRemaining()
     ns.Print(string.format(L.print_nochar, Safe(r.name or "?")))
     return
   end
-  ns.Print(string.format(L.print_left, Safe(r.name), r.left, r.total, ns.FormatWhen(r.generated)))
+  ns.Print(string.format(L.print_left, Safe(r.name), r.left, r.total, ns.FormatWhen(r.generated)) .. ns.HiddenNote())
   local note = ns.RemainingNote(r)
   if note then
     ns.Print(note)
