@@ -783,6 +783,7 @@ local function CreateWindow()
       elapsedTotal = 0
       UI.RefreshHeader()
       if S.group and S.group:IsShown() then UI.Refresh() end
+      if TAB_KEYS[S.frame.selectedTab] == "plan" then UI.PlanCheck() end   -- время вечера могло выйти
     end
   end)
   S.frame:Hide()

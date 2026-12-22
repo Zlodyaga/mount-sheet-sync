@@ -176,6 +176,8 @@ check("the first ends in its own hour, the second goes on", s3("not G.Current().
 check("...and the guild is told by a message with the second alone", s3("#sent")>s3("before") and s3("sent[#sent]").startswith("1:S::118:"), s3("sent[#sent]"))
 three.L.execute("tick() tick(3600) G.People() n=#sent tick(2) tick(2)")
 check("the last one too, even if the open page noticed it first", s3("not G.Current().search and sent[#sent]")=="1:S::0:0:0:0:", s3("sent[#sent]"))
+three.L.execute("G.Find(117,1) tick(60) tick() G.Find(117,nil) tick() tick() n=#sent tick(7300) tick(2)")
+check("a cancelled search sends nothing more when its time comes", s3("#sent==n"), s3("#sent-n"))
 three.L.execute("local s=G.Current() s.search,s.ends,s.untilTime={[117]=1},nil,time()+600")
 check("a search kept from alpha 7 lives by its old common time", s3("G.Ends(G.Current(),117)-time()")==600)
 two.L.execute("""

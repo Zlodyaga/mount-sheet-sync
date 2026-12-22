@@ -306,18 +306,6 @@ end
 
 P.PlanView = view   -- for the example of the tour
 
--- What the plan was made from: after a kill or a new list it is made again.
-local function stamp()
-  local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
-  local last = kills[#kills]
-  local at = finish()
-  return tostring(at and at <= time()).."|"..#kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
-end
-
-function UI.PlanCheck()
-  if S.planView and S.planStamp ~= stamp() then UI.StartPlan() end
-end
-
 -- The evening's clock: from "Start" (or the first click for directions) the plan fits into what is left, also after a kill
 -- and on another character (the saved settings are common to the account). Half an hour after the end it is forgotten.
 local FORGET = 1800
@@ -335,6 +323,18 @@ end
 function UI.PlanGo()
   if S.demo or minutes == 0 or finish() then return end
   save(time()+minutes*60)
+end
+
+-- What the plan was made from: after a kill or a new list it is made again.
+local function stamp()
+  local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
+  local last = kills[#kills]
+  local at = finish()
+  return tostring(at and at <= time()).."|"..#kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
+end
+
+function UI.PlanCheck()
+  if S.planView and S.planStamp ~= stamp() then UI.StartPlan() end
 end
 
 function UI.StartPlan()

@@ -435,6 +435,7 @@ function UI.Welcome()
     hello.show:SetPoint("RIGHT",hello.ok,"LEFT",-8,0)
     hello.show:SetScript("OnClick",function() hello:Hide() UI.Tour() end)
     hello:SetScript("OnHide",function() ns.GetDB().newcomer=nil end)
+    S.frame:HookScript("OnHide",function() hello:Hide() end)
     S.welcome=hello
   end
   hello.titleText:SetText(L.hello_title)

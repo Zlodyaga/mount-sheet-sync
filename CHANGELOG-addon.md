@@ -34,6 +34,9 @@ The addon and the Windows program are released separately; the program's changes
 - "Invite" beside "Whisper": asks a guildmate into your group at once.
 - A guildmate's search no longer vanishes after a minute while the game's guild list is out of date.
 - Settings are split into four sections: General, Display, Messages and Data.
+- "Plan" has a clock: press "Start" (or click a row for directions) and after every boss the plan fits into the time that is left, on your other characters too, instead of starting the 30 minutes anew.
+- Guild searches: each one ends two hours after you started it; starting another no longer renews the older ones.
+- A new player sees a short note on the first opening: what the list is and where to begin.
 - "Plan" names the old raids the story still keeps closed (click for the next step) and says what else it leaves out.
 - Fixed: pointing at a character on the left lit a yellow column on tabs without the table.
 - The list of characters now stands beside "Left" only; every other tab uses the whole width. In "Group > All players" a button picks whose goals to show.

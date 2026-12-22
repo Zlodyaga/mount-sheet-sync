@@ -160,8 +160,9 @@ local function watch()
   local s=G.Current()
   local at
   for id in pairs(s and searches(s) or {}) do at=math.min(at or math.huge,G.Ends(s,id)) end
-  if not at or watching and watching<=at and watching>time() then return end
-  watching=at
+  if at and watching==at and at>time() then return end
+  watching=at   -- a timer set for another moment finds it changed and does nothing
+  if not at then return end
   C_Timer.After(math.max(1,at-time()+1),function()
     if watching~=at then return end
     watching=nil
