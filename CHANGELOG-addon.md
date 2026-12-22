@@ -11,7 +11,7 @@ The addon and the Windows program are released separately; the program's changes
 - A recap of last week opens once after the reset (can be turned off in the settings). Its text can be copied for Discord; character names are left out unless you tick them.
 - The tooltip in "Attempts" shows how rare such a dry streak is (an estimate from the drop chance).
 - Run times are now recorded in every raid and dungeon. In most of them (Dragon Soul, Karazhan, old dungeons) the game gave the addon no boss list and nothing was measured.
-- Fixed "Group": raids are shown by their full names instead of MSV or HoF, the icon stays when a row is selected, and "Finder" and "Create group" open the game's window or say why they cannot.
+- Fixed "Group": raids are shown by their full names instead of MSV or HoF, the icon stays when a row is selected, and "Open finder" and "Create group" open the game's window or say why they cannot.
 - Fixed: with a long kill log, or after "Clear log", a boss already killed this week could be counted a second time.
 - Fixed without the program: a kill made this week before installing the addon was counted twice, and the kill statistics of characters that log in later were not added to the attempts.
 - Fixed: two manual marks or plan changes in the same second could merge into one, and a kill in the same second as an attempt correction was missed.

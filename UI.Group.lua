@@ -291,7 +291,7 @@ local function listings(f,t)
   local ok,cat,id,capacity=pcall(ns.Activity,t)
   if not ok or not cat then
     criteria(f,t,L.gr_none)
-    D.button(f,683,54,130,L.gr_open,finder,"main")
+    D.button(f,666,54,160,L.gr_open,finder,"main")
     return
   end
   D.button(f,588,54,105,L.gr_refresh,function()
