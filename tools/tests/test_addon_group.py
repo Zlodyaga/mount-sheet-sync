@@ -238,6 +238,7 @@ check("world bosses: the finder's own section", lua.eval("world")=="397", lua.ev
 check("keystone achievements: this season's keys", lua.eval("plus")=="5", lua.eval("plus"))
 check("a dungeon achievement: only the dungeons with something left, heroic", lua.eval("dungeons")=="3" and lua.eval("allDungeons")=="2,3", (lua.eval("dungeons"),lua.eval("allDungeons")))
 check("a raid with every part done is no card", lua.eval("#open==1 and open[1].map==2"), lua.eval("#open"))
+check("«?» at the list of groups: how they are found", lua.eval("(function() for _,b in ipairs(buttons) do if rawget(b,'help')=='about_search' and b:IsShown() then b:GetScript('OnEnter')(b) return #GameTooltip.lines==5 end end end)()"))
 check("a click on a card searches its sections at once", lua.eval("one")=="397" and lua.eval("oneRow"), (lua.eval("one"),lua.eval("oneRow")))
 check("...not again within a minute", lua.eval("again")==1)
 check("one search for all raids and world bosses", lua.eval("every")=="331,332,333,334,397" and lua.eval("everyRow"), lua.eval("every"))

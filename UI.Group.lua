@@ -370,6 +370,7 @@ function D.check(f,x,y,str,on,fn)
   b:SetScript("OnClick",fn)
   return b
 end
+function D.help(f,x,y,key) return P.Help(f,key,widget(f,"help",x,y,skin.Help)) end
 function D.list(f,key,x,y,w,h,extent,rows)
   local holder=widget(f,key,x,y,function(p)
     local frame=CreateFrame("Frame",nil,p)
@@ -525,6 +526,7 @@ local function listings(f,t)
   for i,key in ipairs({"gr_head","gr_leader","gr_size","gr_age"}) do
     D.text(f,({303,507,595,655})[i],105,({200,86,58,66})[i],L[key],"Bold",skin.COLOR.control)
   end
+  D.help(f,808,104,"about_search")
   D.fill(f,296,126,530,1)
   local rows={}
   if query==t.key and updated then
@@ -605,6 +607,7 @@ function UI.Group(sel,chars)
   S.group:Show()
   local f=S.group
   reset(f)
+  S.groupGuild=guild
   D.tabs(f,L.gr_all,L.gr_guild,guild,function(on) guild=on UI.Refresh() end)
   D.text(f,300,6,526,L.gr_scope,"Dim",nil,"RIGHT")
   D.fill(f,284,31,1,427)

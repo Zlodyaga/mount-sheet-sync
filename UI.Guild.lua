@@ -141,11 +141,14 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
   if id and s[1] then
     local n=0
     for _ in pairs(s.goals) do n=n+1 end
-    D.check(f,300,104,L.gg_goal.." "..n.."/10",s.goals[id],function()
+    local goal=D.check(f,300,104,L.gg_goal.." "..n.."/10",s.goals[id],function()
       if s.goals[id] then s.goals[id]=nil elseif n<10 then s.goals[id]=true end
       G.Changed()
       UI.Refresh()
-    end):SetHitRectInsets(0,-130,0,0)
+    end)
+    local w=goal.Text:GetStringWidth()
+    goal:SetHitRectInsets(0,-w-6,0,0)
+    D.help(f,336+w,105,"about_goal")
   end
   if id and s[2] then
     local n=0
@@ -153,6 +156,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     if mine then reason=mine end
     -- Both reasons in sight: one button that changed its own name looked like an action.
     D.text(f,300,136,170,L.gg_why,"Small")
+    D.help(f,804,134,"about_why")
     for i,v in ipairs({"gg_run","gg_reason"}) do
       D.button(f,476+(i-1)*160,131,152,L[v],function()
         reason=i

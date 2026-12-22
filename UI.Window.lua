@@ -578,7 +578,9 @@ local function CreateWindow()
   S.header1 = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
   S.header1:SetPoint("LEFT", S.frame, "TOPLEFT", 16, -48)
   S.header2 = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontGold")
-  S.header2:SetPoint("RIGHT", S.frame, "TOPRIGHT", -16, -48)
+  S.header2:SetPoint("RIGHT", S.frame, "TOPRIGHT", -38, -48)
+  S.weekHelp = P.Help(S.frame, "about_week")
+  S.weekHelp:SetPoint("RIGHT", S.frame, "TOPRIGHT", -16, -48)
 
   -- Слева — все персонажи из таблицы
   local charsTitle = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
@@ -620,6 +622,17 @@ local function CreateWindow()
     end
     tabs[i] = tab
   end
+  -- «?» после вкладок: что на открытой вкладке показано и как это считается
+  S.tabHelp = P.Help(S.frame, function()
+    local key = TAB_KEYS[S.frame.selectedTab] or "left"
+    if key == "group" and S.groupGuild then
+      return "about_guild"
+    elseif key == "left" and S.selectedChar == ALL_CHARS then
+      return "about_all"
+    end
+    return "about_" .. key
+  end)
+  S.tabHelp:SetPoint("LEFT", tabs[#tabs], "RIGHT", 10, 0)
   local selected = TAB_LEFT
   for i, key in ipairs(TAB_KEYS) do
     if ns.GetDB().tab == key then

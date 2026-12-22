@@ -136,6 +136,20 @@ function Skin.Chip(parent, height)
   return b
 end
 
+-- Кружок «?» - пояснение при наведении.
+function Skin.Help(parent)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(16, 16)
+  b.line = Fill(b, "Pill", COLOR.goldLine, 0, 0)
+  b.fill = Fill(b, "Pill", COLOR.raised, 1, 1)
+  Hover(b, "Pill")
+  b.label = b:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
+  b.label:SetPoint("CENTER")
+  b.label:SetText("?")
+  b.label:SetTextColor(COLOR.gold[1], COLOR.gold[2], COLOR.gold[3])
+  return b
+end
+
 function Skin.ChipState(b, on)
   local line, fill, text = on and COLOR.goldLine or COLOR.line, on and COLOR.activeFill or COLOR.raised, on and COLOR.gold or COLOR.text
   b.line:SetVertexColor(line[1], line[2], line[3])

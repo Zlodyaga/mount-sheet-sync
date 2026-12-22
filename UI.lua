@@ -109,6 +109,35 @@ local function AttachTooltip(widget, titleKey, textKey)
   end)
 end
 
+-- Кружок «?»: первая строка текста L[key] - заголовок, каждая следующая - свой абзац. key - ключ или функция, что его даёт.
+local function Help(parent, key, made)
+  local b = made or Skin.Help(parent)
+  b.help = key
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+    if GameTooltip.SetMinimumWidth then
+      GameTooltip:SetMinimumWidth(330)
+    end
+    local first = true
+    for line in L[type(self.help) == "function" and self.help() or self.help]:gmatch("[^\n]+") do
+      if first then
+        GameTooltip:SetText(line, 1, 0.82, 0)
+      else
+        GameTooltip:AddLine(line, 1, 1, 1, true)
+      end
+      first = false
+    end
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function()
+    if GameTooltip.SetMinimumWidth then
+      GameTooltip:SetMinimumWidth(0)
+    end
+    GameTooltip:Hide()
+  end)
+  return b
+end
+
 -- Надпись, которая меняется вместе с языком.
 local function Label(widget, key)
   local function apply()
@@ -390,6 +419,7 @@ P.ROW_HEIGHT, P.CHAR_HEIGHT, P.TOOLBAR_HEIGHT, P.HEAD_HEIGHT, P.SLIDER_ROOM, P.C
 P.CHANCE_BAR_WIDTH, P.GRID_SCROLL, P.GRID_ALL, P.MIN_TEXT_WIDTH, P.TAB_LEFT, P.TAB_ACH = CHANCE_BAR_WIDTH, GRID_SCROLL, GRID_ALL, MIN_TEXT_WIDTH, TAB_LEFT, TAB_ACH
 P.TAB_DROPS, P.TAB_ATTEMPTS, P.TAB_KEYS, P.TAB_LABELS, P.ALL_CHARS, P.FILTER_KINDS, P.L = TAB_DROPS, TAB_ATTEMPTS, TAB_KEYS, TAB_LABELS, ALL_CHARS, FILTER_KINDS, L
 P.Skin, P.relabel, P.tabs, P.filterButtons, P.headCells, P.grid = Skin, relabel, tabs, filterButtons, headCells, grid
+P.Help = Help
 P.FormatDuration, P.AttachTooltip, P.Label, P.MakeButton, P.FormatRow, P.FillBrokerTooltip = FormatDuration, AttachTooltip, Label, MakeButton, FormatRow, FillBrokerTooltip
 P.ConfirmClear, P.SubmitManual, P.Safe, P.FirstLetters, P.ShortDiff, P.ShortBoss = ConfirmClear, SubmitManual, Safe, FirstLetters, ShortDiff, ShortBoss
 P.BossAndDiff, P.StepAside, P.ShowAchievement, P.ShowMountInJournal, P.ShowInGuide = BossAndDiff, StepAside, ShowAchievement, ShowMountInJournal, ShowInGuide
