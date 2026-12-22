@@ -277,6 +277,7 @@ T.deDE = {
   gg_who = "Wer sucht eine Gruppe",
   gg_mine = "Du suchst Ziele: %d, noch %d Min.",
   gg_how = "Die Suche geht auf mehreren Karten zugleich, bis zu 10",
+  gg_asking = "Gilde wird gefragt, Antworten in 10 s",
   gg_stopall = "Alle abbrechen",
   gg_stopone = "Beenden",
   gg_you = "Du",

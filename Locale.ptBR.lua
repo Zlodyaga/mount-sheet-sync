@@ -277,6 +277,7 @@ T.ptBR = {
   gg_who = "Quem procura grupo",
   gg_mine = "Você procura alvos: %d, faltam %d min",
   gg_how = "Dá para procurar em vários cartões de uma vez, até 10",
+  gg_asking = "Perguntando à guilda, até 10 s",
   gg_stopall = "Cancelar tudo",
   gg_stopone = "Parar",
   gg_you = "Você",

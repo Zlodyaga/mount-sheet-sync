@@ -62,8 +62,10 @@ for issue, setup, assertion in [
       receive('1:Q:118:0:0:0:0:')""", "G.Count(118)==1"),
     (1, "G.Save({true}) s=G.Current() s.goals[117]=true guild=nil IsInGuild=function() return true end G.Sync() tick()",
      "db.guild.BGUID==s and not G.Current() and #sent==0"),
-    (1, "C_GuildInfo={GuildRoster=function() end} G.Save({true}) tick() before=#sent local size=GetNumGuildMembers GetNumGuildMembers=function() return 0 end Fire('GUILD_ROSTER_UPDATE') tick() before=before+#sent GetNumGuildMembers=size Fire('GUILD_ROSTER_UPDATE') tick() receive('1:S:117:0:0:0:0:')",
-     "before==0 and #sent==1 and sent[1]:find('1:Q') and G.Count(117)==1"),
+    ("the question does not wait for the list", "C_GuildInfo={GuildRoster=function() end} GetNumGuildMembers=function() return 0 end G.Save({true}) tick() receive('1:S:117:0:0:0:0:')",
+     "sent[1]:find('1:Q') and G.Count(117)==1"),
+    ("a sender the list does not know: a minute", "G.Save({true}) receive('1:S:117:0:0:0:0:','Fake-R') before=G.Count(117) tick(61)",
+     "before==1 and G.Count(117)==0"),
     (2, "G.Save({true}) s=G.Current() s.goals={[117]=true,[118]=true} s.reset=0 C_MountJournal.GetMountInfoByID=function(id) return nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,id==118 end G.People()",
      "s.goals[117] and not s.goals[118]"),
     (3, "G.Save({[5]=true}) tick()", "#sent==0 and not G.Current()"),
@@ -74,8 +76,8 @@ for issue, setup, assertion in [
       N.BossHintLines('X') before=calls receive('1:S::117:120:1:0:')
       lines=N.BossHintLines('X') N.BossHintLines('X')""", "before==0 and calls==1 and #lines==2"),
     (7, """G.Save({true}) receive('1:S::117:120:1:0:')
-      GetGuildRosterInfo=function() return 'A-R',nil,nil,nil,nil,nil,nil,nil,false end""",
-     "G.Count(117)==0 and not G.People()['A-R'].search"),
+      GetGuildRosterInfo=function() return 'A-R',nil,nil,nil,nil,nil,nil,nil,false end before=G.Count(117) tick(61)""",
+     "before==1 and G.Count(117)==0 and not G.People()['A-R'].search"),
     (8, """G.Save({true}) tick() local u=MSS_NS.UI u.Toggle() u.SelectTab(7)
       calls=0 u.RequestRefresh=function() calls=calls+1 end
       for i=1,5 do Fire('GUILD_ROSTER_UPDATE') end tick()""", "calls==1"),
@@ -116,10 +118,9 @@ for m in ["garbage","1:S:99999999:0:0:0:0:","x"*241,"1:S::117:7201:1:0:","1:S:"+
     B.receive(m)
     check("invalid "+m[:16],y("return G.Current().peers['A-R'].help"))
 y("hidden={} local real=issecretvalue issecretvalue=function(x) return rawequal(x,hidden) or real and real(x) end receive(hidden) receive('1:D',hidden)")
-B.receive(msg,"Fake-R")
 B.receive(msg,"B-R")
 B.receive("1:D","A-R","PARTY")
-check("roster, self, channel",y("local p=G.Current().peers return p['A-R'] and not p['Fake-R'] and not p['B-R']"))
+check("roster, self, channel",y("local p=G.Current().peers return p['A-R'] and not p['B-R']"))
 y("local p=G.Current().peers for i=1,199 do p[i]=p['A-R'] end")
 check("200 peers",y("local p=G.Current().peers local n=0 for _ in pairs(p) do n=n+1 end return n")==200)
 y("GetNumGuildMembers=function() return 3 end local old=GetGuildRosterInfo GetGuildRosterInfo=function(i) if i==3 then return 'C-R' end return old(i) end")
@@ -198,6 +199,10 @@ check("the guild tab opens on the common list: the person under both targets", z
 check("a card: search for it", z("card('Boss1') and press(l.gg_find) and G.Current().search[117]==1"))
 check("another card: its own button, a second search beside the first", z("card('Boss2') and press(l.gg_find) and G.Current().search[117] and G.Current().search[118] and true"))
 check("cancelling one keeps the other", z("press(l.gg_cancel) and G.Current().search[117] and not G.Current().search[118]"))
+check("the common list can be refreshed", two.L.execute("""
+tick(20) card(l.gg_who) local n=#sent
+press(l.gr_refresh) tick() local asking=seen(l.gg_asking) press(l.gr_refresh) tick(2)
+return asking==1 and #sent==n+1 and sent[#sent]:find('^1:Q')~=nil"""))
 check("the common list shows my own search; cancel all", z("card(l.gg_who) and seen(l.gg_you)>0 and press(l.gg_stopall) and not G.Current().search"))
 two.L.execute("""
 local s=G.Current()

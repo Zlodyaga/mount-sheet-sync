@@ -277,6 +277,7 @@ T.esES = {
   gg_who = "Quién busca grupo",
   gg_mine = "Buscas objetivos: %d, quedan %d min",
   gg_how = "Puedes buscar en varias tarjetas a la vez, hasta 10",
+  gg_asking = "Preguntando a la hermandad, hasta 10 s",
   gg_stopall = "Cancelar todo",
   gg_stopone = "Parar",
   gg_you = "Tú",

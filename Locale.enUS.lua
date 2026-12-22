@@ -280,6 +280,7 @@ T.enUS = {
   gg_who = "Looking for a group",
   gg_mine = "You are looking for: %d, %d min left",
   gg_how = "You can search on several cards at once, up to 10",
+  gg_asking = "Asking the guild, answers take up to 10 s",
   gg_stopall = "Cancel all",
   gg_stopone = "Stop",
   gg_you = "You",

@@ -186,7 +186,7 @@ local function finish()
   if not wasOpen then S.frame:Hide() end
   table.insert(r.out,1,"Mount Sheet Sync live test (/mss test)")
   table.insert(r.out,2,string.format("Problems: %d; screen %dx%d, scale %.2f",r.bad,UIParent:GetWidth(),UIParent:GetHeight(),S.frame:GetEffectiveScale()))
-  run=nil
+  run,S.testing=nil,nil
   ns.ShowCheck(table.concat(r.out,"\n").."\n\n"..ns.SelfCheck())
 end
 local function next_()
@@ -214,6 +214,7 @@ function ns.SelfTest()
   local guild,every=UI.GroupProbe.state()
   run={out={},bad=0,blocked={},i=0,at=GetTime(),open=open,tab=ns.GetDB().tab,char=S.selectedChar,history=S.showHistory,
     guild=guild,every=every,count=ns.Count,finderWas=PVEFrame and PVEFrame:IsShown()}
+  S.testing=true   -- страница гильдии не шлёт запрос
   ns.Count=function() end   -- проверка — не использование вкладок
   watch=watch or CreateFrame("Frame")
   watch:SetScript("OnEvent",onEvent)

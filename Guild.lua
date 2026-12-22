@@ -6,6 +6,10 @@ local prefix="MSSGroup1"
 local state,owner,tag,me,valid
 local joined   -- the guild was seen this session: "not in a guild" is then true, not a login that has not loaded yet
 local pending,last,delay,rates=nil,0,1,{}
+-- The game's guild list is old until it is asked for, so it cannot say who is here. A message can: it comes from a member who
+-- is online. heard[name] - when; met[name] - has written this session.
+local HEARD=60
+local heard,met={},{}
 local function safe(v)
   if not (issecretvalue and issecretvalue(v)) then return v end
 end
@@ -29,6 +33,9 @@ local function roster()
     local name,_,_,_,_,_,_,_,online,_,class=GetGuildRosterInfo(i)
     name=full(name)
     if name and name~=me then classes[name]=safe(class) members[name]=safe(online) or false end
+  end
+  for name,at in pairs(heard) do
+    if time()-at<HEARD then members[name]=true else heard[name]=nil end
   end
   return members,classes
 end
@@ -121,7 +128,7 @@ local function queue(kind,wait)
     local ok,res=pcall(C_ChatInfo.SendAddonMessage,prefix,msg,"GUILD")
     local e=(Enum or {}).SendAddonMessageResult or {}
     if not ok or (issecretvalue and issecretvalue(res)) or res~=nil and
-       (res==e.AddonMessageThrottle or res==e.ChannelThrottle or res==e.AddOnMessageLockdown or res==e.InChatMessagingLockdown) then
+       (res==e.NotInGuild or res==e.AddonMessageThrottle or res==e.ChannelThrottle or res==e.AddOnMessageLockdown or res==e.InChatMessagingLockdown) then
       delay=math.min(60,delay*2)
       queue(k,delay)
     else
@@ -133,16 +140,44 @@ end
 function G.Changed()
   if G.Current() then queue("S",1) end
 end
-local function refresh()
+local function shown()
   local ui=ns.UI
-  if ui and ui.state.group and ui.state.group:IsShown() and ui.state.frame:IsShown() then ui.RequestRefresh() end
+  return ui and ui.state.group and ui.state.group:IsShown() and ui.state.frame:IsShown()
 end
-local waiting,scheduled
-local function request()
-  waiting=true
-  if C_GuildInfo and C_GuildInfo.GuildRoster then
-    pcall(C_GuildInfo.GuildRoster)
-  end
+local function refresh()
+  if shown() then ns.UI.RequestRefresh() end
+end
+-- Ask the game for a fresh guild list. It answers at most once in 10 seconds, whoever asked, and silently ignores the rest:
+-- ask again until the list comes, a few times.
+local scheduled,stale,retry
+local function request(tries)
+  stale=true
+  if retry then return end
+  if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) end
+  retry=true
+  C_Timer.After(11,function()
+    retry=nil
+    if stale and G.Current() and (tries or 0)<5 then request((tries or 0)+1) end
+  end)
+end
+-- The guild page is on the screen: who is online, every minute; everybody's searches again, every five.
+local seenAt,queried=0,0
+function G.Open()
+  if not G.Current() then return end
+  if time()-seenAt>=60 then seenAt=time() request() end
+  if time()-queried>=300 then queried=time() queue("Q",1) end
+end
+-- The "Refresh" button: ask at once, and say for how long the answers may still be coming.
+local ASK,asked=10,0
+function G.Asking() return time()-asked<ASK end
+function G.Refresh()
+  if not G.Current() or G.Asking() then return end
+  seenAt,queried,asked=time(),time(),time()
+  request()
+  pending=nil   -- an answer waiting for its turn goes together with the question
+  queue("Q",0)
+  C_Timer.After(ASK,function() refresh() end)
+  refresh()
 end
 function G.Sync()
   local db=ns.GetDB()
@@ -152,8 +187,7 @@ function G.Sync()
   local guild=identity()
   if guild==tag and owner==guid and me then return end
   frame:UnregisterEvent("CHAT_MSG_ADDON")
-  waiting=false
-  pending,state,tag,owner,rates=nil,nil,guild,guid,{}
+  pending,state,tag,owner,rates,heard,met=nil,nil,guild,guid,{},{},{}
   me=full(UnitName("player"))
   if not tag then return end
   joined=true
@@ -166,6 +200,8 @@ function G.Sync()
       C_ChatInfo.RegisterAddonMessagePrefix(prefix)
       frame:RegisterEvent("CHAT_MSG_ADDON")
       request()
+      queried=time()
+      queue("Q",2)
     elseif state and not state.on and state.pendingDelete and me then
       C_ChatInfo.RegisterAddonMessagePrefix(prefix)
       queue("D",1)   -- switched off, but /reload or logout came before the message
@@ -194,9 +230,8 @@ function G.Save(options)
   if state.on then
     C_ChatInfo.RegisterAddonMessagePrefix(prefix)
     frame:RegisterEvent("CHAT_MSG_ADDON")
-    if active then queue("S",1) else request() end
+    if active then queue("S",1) else request() queried=time() queue("Q",1) end
   elseif active then
-    waiting=false
     frame:UnregisterEvent("CHAT_MSG_ADDON")
     state.peers={}
     queue("D",1)
@@ -251,12 +286,21 @@ local function receive(pre,msg,channel,sender)
   local name=full(sender)
   if not name or name==me or (msg~="1:D" and rates[name]==time()) then return end
   if msg=="1:D" and not state.peers[name] then return end
-  if roster()[name]==nil then return end
-  if msg=="1:D" then rates[name]=nil state.peers[name]=nil refresh() return end
+  local members=roster()
+  if msg=="1:D" then rates[name],met[name]=nil,nil state.peers[name]=nil refresh() return end
   rates[name]=time()
   local p,k=parse(msg)
   if not p then return end
-  if k=="Q" then queue("S",math.random(2,12)) end
+  heard[name]=time()
+  if not members[name] then request() end   -- not in the list yet, or "offline" there
+  -- Whoever writes for the first time may not have heard us: he has just come, or his question got lost.
+  -- In a big guild the answers are spread over 12 seconds.
+  if k=="Q" or not met[name] then
+    local n=0
+    for _,on in pairs(members) do if on then n=n+1 end end
+    queue("S",math.random(1,math.min(12,2+math.floor(n/5))))
+  end
+  met[name]=true
   clean(state)
   local count=0
   for _ in pairs(state.peers) do count=count+1 end
@@ -316,10 +360,9 @@ frame:SetScript("OnEvent",function(_,event,...)
     end
     G.Sync()
     if event=="GUILD_ROSTER_UPDATE" then
-      if waiting and G.Current() and (safe(GetNumGuildMembers()) or 0)>0 then
-        waiting=false
-        queue("Q",1)
-      end
+      -- true - the game only says that something has changed, the list itself is still old
+      if not safe((...)) then stale=nil
+      elseif shown() and G.Current() then request() end
       if not scheduled then
         scheduled=true
         C_Timer.After(1,function() scheduled=false refresh() end)

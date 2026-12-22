@@ -113,9 +113,11 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
   D.text(f,300,43,360,L.gg_who,"Title")
   local n=0
   for _ in pairs(mine or {}) do n=n+1 end
-  D.text(f,300,66,360,n>0 and string.format(L.gg_mine,n,minutes(s.untilTime)) or L.gg_how,"Small")
+  local asking=not UI.state.demo and G.Asking()
+  D.text(f,300,66,n>0 and 250 or 415,asking and L.gg_asking or n>0 and string.format(L.gg_mine,n,minutes(s.untilTime)) or L.gg_how,"Small")
+  D.button(f,721,54,105,L.gr_refresh,not asking and G.Refresh or nil)
   if n>0 then
-    D.button(f,666,54,160,L.gg_stopall,function()
+    D.button(f,555,54,160,L.gg_stopall,function()
       s.search=nil
       G.Changed()
       UI.Refresh()
@@ -136,6 +138,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     editing=true
     UI.Refresh()
   end)
+  if not UI.state.demo and not UI.state.testing then G.Open() end
   local id=not whole and t and t.m.id
   local mine=id and s.search and s.search[id]
   if id and s[1] then

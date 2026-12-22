@@ -277,6 +277,7 @@ T.frFR = {
   gg_who = "Qui cherche un groupe",
   gg_mine = "Vos recherches : %d, encore %d min",
   gg_how = "Recherche possible sur plusieurs cartes à la fois, 10 au plus",
+  gg_asking = "Question à la guilde, réponses en 10 s",
   gg_stopall = "Tout annuler",
   gg_stopone = "Arrêter",
   gg_you = "Vous",
