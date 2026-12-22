@@ -25,8 +25,14 @@ check("unknowns separate", len(r.unknownTime)==len(r.unknownChance)==1 and r.sec
 for p, winner in [(.091,1),(.089,0)]:
     r = plan([(200,1,90,1,.1),(200,2,10,2,p)],300)
     check("comfort threshold "+str(p), r.order[1].index==winner)
+r = plan([(600,1,100,1,.2),(180,2,300,2,.01)],1800)
+check("a cheap extra try is not dropped for less travel", len(r.order)==2 and r.tries==2)
 r = plan([(60,z,100,i,.01) for i,z in enumerate([1,2,1,2])])
 check("zones together", r.travel==200)
+L.execute("function alts(a,b) return a and a.char==b.char and 360 or 330 end")
+t = env.g.MSS_NS.Plan(L.table_from([dict(index=i,char=c,seconds=300,drops={i:.01}) for i,c in enumerate([1,1,1,2,2,2,3,3])], recursive=True), env.g.alts)
+seq = [x.char for x in t.order.values()]
+check("no going back to a character already played", len(seq)==8 and sum(a!=b for a,b in zip(seq,seq[1:]))==2, seq)
 rng = Random(8)
 for size in range(2,6):
     rows = [(rng.randint(50,150),i%2,rng.randint(10,110),i%3,rng.random()) for i in range(size)]
@@ -68,15 +74,13 @@ end
 """)
 before = env.chat()
 rows = env.g.openPlan()
-check("one shared run, road included, no locked or waiting rows",len(rows)==5 and
-      rows[3]["values"].chance=="28%" and rows[3]["values"].min=="~10" and
-      rows[5]["values"].mount=="rare" and rows[3].route, len(rows))
+stop = rows[2]["values"]
+check("one shared run with the road in one row: place, bosses, time, chance; then what was left out", len(rows)==3 and stop.num=="1"
+      and stop.chance=="28%" and stop.min=="~10" and rows[2].route and "2" in rows[1].text and "28%" in rows[1].text, [r.text for r in rows.values()])
+check("bosses with an unknown time are not rows, only counted once", "1" in rows[3].text and not any(r["values"] and r["values"].mount=="rare" for r in rows.values()), rows[3].text)
+tip = list(rows[2].tip.values())
+check("the tooltip: run and road apart, from own runs", any("5,0" in str(t) for t in tip) and str(tip[-1]).endswith(": 1."), tip)
 check("quiet",env.chat()==before)
-L.execute("noP = MSS_NS.GetAllRemaining()[1].r.items[6].item; noP.p = nil")
-rows = env.g.openPlan()
-check("no time and no chance: listed once", sum(1 for r in rows.values() if r["values"] and r["values"].mount=="rare")==1,
-      [r["values"] and r["values"].mount for r in rows.values()])
-L.execute("noP.p = .03")
 check("refresh uses snapshot",L.eval("(function() local u=MSS_NS.UI local v=u.state.planView u.Refresh() return u.state.planView==v end)()"))
 L.execute("""
 Enum = {UIMapType={Continent=2}}
@@ -87,7 +91,32 @@ end
 C_Map.GetMapInfo = function(id) return {mapID=id,mapType=2,name="Zone"} end
 """)
 rows = env.g.openPlan()
-check("starting at entrance", rows[3]["values"].min=="~5,5" and "Zone" in rows[2].text)
+check("starting at entrance", rows[2]["values"].min=="~5,5", rows[2]["values"].min)
+L.execute("""
+local ns = MSS_NS
+local real, guess = ns.RunAverage, ns.RunGuess
+ns.RunAverage = function() end
+ns.RunGuess = function(it) return it.p == .1 and 600 or it.p == .2 and 1200 or nil end
+guessed = openPlan()
+ns.RunGuess = function() return 5400 end
+tooLong = openPlan()
+ns.RunAverage, ns.RunGuess = real, guess
+""")
+g = env.g.guessed
+check("no own runs: the estimate of the farthest boss, and the tooltip says so", g[2]["values"].min=="|cff8c8c8c~21|r" and "оценка" in str(list(g[2].tip.values())[-1]),
+      (g[2]["values"].min, list(g[2].tip.values())))
+check("nothing fits: the shortest target and its time", "30" in env.g.tooLong[1].text and "91" in env.g.tooLong[1].text, env.g.tooLong[1].text)
+rows = env.g.openPlan()
+L.execute("""
+local ns = MSS_NS
+local v = ns.UI.state.planView
+table.insert(ns.GetDB().kills, {id="new",time=time(),boss="?",kind="raid"})
+ns.UI.Refresh()
+for i=1,10 do RunTimers() end
+remade = ns.UI.state.planView ~= v
+table.remove(ns.GetDB().kills)
+""")
+check("a kill makes the plan again", env.g.remade)
 L.execute("""
 local ns = MSS_NS
 local chars = ns.GetAllRemaining()
@@ -103,7 +132,10 @@ function toggleEveryone()
 end
 """)
 both = env.g.toggleEveryone()
-check("alt travel and switch",both and any(t.plan and t["values"].min=="~11" for t in both.values()))
+heads = [t.text for t in both.values() if t.text] if both else []
+check("characters are headings with the switch time; the row keeps only its run and road", any("5,5" in t for t in heads)
+      and all(t["values"].min in ("~5,5","~5,0") for t in both.values() if t.plan), (heads, [t["values"].min for t in both.values() if t.plan]))
+check("the choice is remembered", ns.GetDB().plan.all is True and ns.GetDB().plan.min==30)
 for code in ["deDE","enUS","esES","frFR","ptBR","ruRU"]:
     ns.SetLanguage(code)
     env.g.openPlan()
@@ -115,14 +147,15 @@ local.ns.UI.Toggle()
 local.ns.UI.SelectTab(6)
 for _ in range(50):
     local.g.RunTimers()
-check("standalone",len(local.ns.UI.state.planView.list)>1)
+check("standalone: a fresh player without a single run gets a plan",sum(1 for r in local.ns.UI.state.planView.list.values() if r.plan)>1,
+      [r.text for r in local.ns.UI.state.planView.list.values()][:3])
 local.L.execute("""
 local ns = MSS_NS
 for _,k in ipairs(ns.HIDE_KINDS) do ns.ToggleHidden(k) end
 ns.UI.SelectTab(6)
 for i=1,20 do RunTimers() end
 """)
-check("all kinds hidden",len(local.ns.UI.state.planView.list)==1)
+check("all kinds hidden",not any(r.plan for r in local.ns.UI.state.planView.list.values()))
 
 L.execute("""
 local t={}

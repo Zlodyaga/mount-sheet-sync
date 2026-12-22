@@ -11,7 +11,7 @@ local function gain(t, miss)
 end
 
 local function evaluate(order, road, tick)
-  local miss, expected, travel, seconds, none, legs = {}, 0, 0, 0, 1, {}
+  local miss, expected, travel, seconds, none, legs, tries = {}, 0, 0, 0, 1, {}, 0
   for i,t in ipairs(order) do
     if tick and i%10 == 0 then tick() end
     local d = road(order[i-1], t)
@@ -19,11 +19,30 @@ local function evaluate(order, road, tick)
     travel, seconds = travel + d, seconds + legs[i]
     expected = expected + gain(t, miss)
     for id,p in pairs(t.drops) do
+      tries = tries + 1
       miss[id] = (miss[id] or 1) * (1-p)
       none = none * (1-p)
     end
   end
-  return {order=order, legs=legs, travel=travel, seconds=seconds, expected=expected, chance=1-none}
+  return {order=order, legs=legs, travel=travel, seconds=seconds, expected=expected, chance=1-none, tries=tries}
+end
+
+-- Each character is played once: everything with one, then the next. Returns the stops that still fit.
+local function together(order, road, limit)
+  local chars, by, out, left = {}, {}, {}, limit
+  for _,t in ipairs(order) do
+    local c = t.char or 0
+    if not by[c] then by[c], chars[#chars+1] = {}, c end
+    local list = by[c]
+    list[#list+1] = t
+  end
+  for _,c in ipairs(chars) do
+    for _,t in ipairs(by[c]) do
+      local cost = t.seconds + road(out[#out], t)
+      if cost <= left then out[#out+1], left = t, left-cost end
+    end
+  end
+  return out
 end
 
 function ns.Plan(targets, road, limit, tick)
@@ -72,11 +91,12 @@ function ns.Plan(targets, road, limit, tick)
         end
       end
     end
+    order = together(order, road, limit)
     -- Adjacent exchange changes only the three incident edges.
     for i=1,#order-1 do
       if tick and i%10 == 0 then tick() end
       local a,b,c,d = order[i-1],order[i],order[i+1],order[i+2]
-      if road(a,c)+road(c,b)+(d and road(b,d) or 0) <
+      if b.char == c.char and road(a,c)+road(c,b)+(d and road(b,d) or 0) <
          road(a,b)+road(b,c)+(d and road(c,d) or 0) then
         order[i],order[i+1] = c,b
       end
@@ -104,8 +124,10 @@ function ns.Plan(targets, road, limit, tick)
   if #known <= 5 and limit < math.huge then
     local function visit(path, used, left)
       offer(path)
+      local at, closed = path[#path], {}
+      for _,t in ipairs(path) do if t.char ~= at.char then closed[t.char] = true end end
       for i,t in ipairs(known) do
-        if not used[i] then
+        if not used[i] and not (t.char and closed[t.char]) then
           local cost = t.seconds + road(path[#path], t)
           if cost <= left then
             local copy = {unpack(path)}
@@ -121,8 +143,11 @@ function ns.Plan(targets, road, limit, tick)
   if #options == 0 then offer({}) end
   local result, shortest
   for _,r in ipairs(options) do
-    if r.expected == best and (not result or r.travel < result.travel) then result = r end
-    if r.expected >= best*(1-COMFORT_LOSS) and
+    if r.expected == best and (not result or r.seconds < result.seconds) then result = r end
+  end
+  for _,r in ipairs(options) do
+    -- Comfort may swap stops, not drop tries there is time for.
+    if r.expected >= best*(1-COMFORT_LOSS) and r.tries >= result.tries and
        (not shortest or r.travel < shortest.travel or
         r.travel == shortest.travel and r.expected > shortest.expected) then shortest = r end
   end

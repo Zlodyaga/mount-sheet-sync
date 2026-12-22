@@ -615,8 +615,8 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     local titles=de and {"Alle Erfolge","Ruhm 5/9","Ruhige Runde","Noch zwei Erfolge"} or
         {"Все ачивки","Слава рейдеру 5/9","Без спешки","Добиваем 2 ачивки"}
     local names={"Torvin","Kaelia","Ellin","Eltara"}
-    C_LFGList={GetAvailableCategories=function() return {1} end,GetAvailableActivities=function() return {1} end,
-      GetActivityInfoTable=function() return {mapID=123,maxNumPlayers=30} end,Search=function() end,
+    C_LFGList={GetAvailableCategories=function() return {3} end,GetAvailableActivities=function() return {1} end,
+      GetActivityInfoTable=function() return {mapID=123,maxNumPlayers=30,fullName=de and "Der Traumriss (Heroisch)" or "Разлом Снов (героический)"} end,Search=function() end,
       GetFilteredSearchResults=function() return 4,{1,2,3,4} end,
       GetSearchResultInfo=function(i) return {name=titles[i],leaderName=names[i],activityIDs={1},
         numMembers=26-i*4,age=i*i*120,isDelisted=false} end,
@@ -626,7 +626,31 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
     ui.Refresh()
     """)
+    picture("every")
+    L.execute("""
+    local function card(title)
+      for _,b in ipairs(ALL_REGIONS) do
+        local r=b._type=="FontString" and b:GetText()==title and b._parent:GetScript("OnClick") and b
+        while r and r:IsShown() and r._parent do r=r._parent end
+        if r and r:IsShown() then b._parent:GetScript("OnClick")() return end
+      end
+    end
+    card(goals and goals[1].m.boss or de and "Ruhm des Schlachtzüglers" or "Слава рейдеру Полночи")
+    Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    ui.Refresh()
+    """)
     picture("all")
+    L.execute("""
+    local results,criteria,maps=C_LFGList.GetFilteredSearchResults,GetAchievementCriteriaInfo,MSS_NS.ACH_MAPS
+    IsInGuild=function() return true end
+    C_LFGList.GetFilteredSearchResults=function() return 0,{} end
+    GetAchievementCriteriaInfo=function(_,i) return "Glory part "..i,nil,i<=5 end
+    press(l.gr_refresh)
+    Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
+    ui.Refresh()
+    C_LFGList.GetFilteredSearchResults,GetAchievementCriteriaInfo=results,criteria
+    """)
+    picture("nobody")
     L.execute("""
     UnitName=function() return de and "Eira" or "Эйра" end
     UnitGUID=function() return "EiraGUID" end
@@ -648,13 +672,59 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     local s=MSS_NS.Guild.Current()
     s.goals[117]=true
     for i,name in ipairs({"Torvin","Kaelia","Ellin","Eltara"}) do
-      s.peers[name.."-Fjord"]={reset=time()+3600,untilTime=time()+2880,reason=2,search=i==1 and 117,
+      s.peers[name.."-Fjord"]={reset=time()+3600,untilTime=time()+2880,search=i==1 and {[117]=2} or nil,
         goals=i<4 and {[117]=true} or {},help=i==4,drops=i==4 and {[117]={day=math.floor(time()/86400),n=42}} or {}}
     end
     C_MountJournal.GetMountInfoByID=function() return de and "Onyxdrache" or "Ониксовый дракон" end
+    s.search,s.untilTime={[117]=1,[119]=2},time()+6600
+    s.peers["Torvin-Fjord"].search[121]=1
     ui.Refresh()
     """)
     picture("guild")
+    L.execute("""
+    for _,b in ipairs(ALL_REGIONS) do
+      local r=b._type=="FontString" and b:GetText()==(de and "Sha des Zorns" or "Ша Злости") and b._parent:GetScript("OnClick") and b
+      while r and r:IsShown() and r._parent do r=r._parent end
+      if r and r:IsShown() then b._parent:GetScript("OnClick")() break end
+    end
+    """)
+    picture("card")
+    L.execute("MSS_NS.UI.SelectTab(6) for i=1,60 do RunTimers() end")
+    picture("plan")
+    # every step of the «?» tour of every tab: tour_<tab>_<step>.json
+    L.execute("""
+    function tour(view)
+      local s=ui.state
+      s.showHistory=view=="history"
+      s.selectedChar=view=="all" and ui.private.ALL_CHARS or nil
+      ui.SelectTab(({left=1,all=1,ach=2,attempts=3,log=4,drops=5,history=5,plan=6,group=7,guild=7})[view])
+      if (view=="guild")~=(s.groupGuild or false) then
+        for _,b in ipairs(ALL_REGIONS) do
+          if b._type=="Button" and b._parent==s.group and b._points[1].x==(view=="guild" and 121 or 6) then b:GetScript("OnClick")() break end
+        end
+      end
+      ui.Tour()
+      return #s.tour.steps
+    end
+    """)
+    for view in ("left", "all", "ach", "attempts", "log", "drops", "history", "plan", "group", "guild"):
+        for step in range(1, L.eval("tour('%s')" % view) + 1):
+            picture("tour_%s_%d" % (view, step))
+            L.execute("ui.TourStep(1)")
+    # a rare: its own card among all players' goals
+    L.execute("""
+    n=MSS_NS
+    local rare
+    for _,m in ipairs(n.CATALOG.items) do if m.id==265 then rare=m end end
+    local goals=n.GroupGoals()
+    for i=#goals,3,-1 do goals[i]=nil end
+    goals[3]={section=4,key="rare",m=rare}
+    tour("group") ui.TourStop()
+    for _,b in ipairs(ALL_REGIONS) do
+      if b._type=="FontString" and b:GetText()==n.Shown(rare,"mount") and b._points[1].x==43 and b._parent:GetScript("OnClick") then b._parent:GetScript("OnClick")() break end
+    end
+    """)
+    picture("rare")
     sys.exit(0)
 click_all()
 dump_layout(win, os.path.join(LAYOUT_DIR, "layout_all.json"))

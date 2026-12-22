@@ -168,4 +168,52 @@ L.execute('MOCK.inst = { name = "x", type = "raid", diff = 0, max = 25, id = 631
 L.execute('Fire("ENCOUNTER_END", 1101, "Лорд Ребрад", 5, 10, 1)')
 check("…or the first boss fight tells it (ENCOUNTER_END)", g.MountSheetSyncDB.runOpen.diff == 5, g.MountSheetSyncDB.runOpen.diff)
 g.Leave()
+
+# 3.2.0-alpha3: the game gives bosses of a few instances only (Dragon Soul, Karazhan, old dungeons have none): the run is
+# recognised by the row itself, by the fight number or the name
+g.Advance(700)
+L.execute("""
+local j, s = MountSheetSyncDB.journal, MountSheetSyncSheet
+j.instances[3] = { id = 187, name = "Душа Дракона", raid = true, map = 967 }
+j.instances[4] = { id = 76, name = "Зул'Гуруб", map = 859 }
+MountSheetSyncDB.journal = { instances = j.instances, encounters = j.encounters }
+s.mounts[3] = { kind = "raid", mount = "Эксперимент 12-Б", boss = "Ультраксион", names = { "ультраксион" }, e = { 1297 }, n = 1, p = 0.01, id = 9003, je = 331, im = 967 }
+s.mounts[4] = { kind = "dungeon", mount = "Тигр", boss = "Верховная жрица Килнара", names = { "верховная жрица килнара" }, n = 1, p = 0.01, id = 9004, im = 859 }
+s.generated = s.generated + 1
+""")
+g.Enter(967)
+g.Advance(780)
+L.execute('Fire("ENCOUNTER_END", 1292, "Морхок", 6, 25, 1)')
+check("no bosses in the journal: another boss does not end the run", runs(187) == 0 and g.MountSheetSyncDB.runOpen is not None)
+L.execute('Fire("ENCOUNTER_END", 1297, "Ultraxion", 6, 25, 1)')
+check("…the mount boss by its fight number does — 13 min", runs(187) == 1 and ns.Runs(187)[1].secs == 780, runs(187))
+g.Leave()
+g.Advance(700)
+L.execute('MOCK.inst = { name = "x", type = "party", diff = 2, max = 5, id = 859 }; Fire("PLAYER_ENTERING_WORLD")')
+g.Advance(240)
+L.execute('Fire("ENCOUNTER_END", 1180, "Верховная жрица Килнара", 2, 5, 1)')
+check("…and by name, a dungeon row without any number", runs(76) == 1 and ns.Runs(76)[1].secs == 240, runs(76))
+g.Leave()
+
+# leaving and coming back on another difficulty is another run, known at once or a moment later
+g.Advance(700)
+g.Enter(967)
+g.Advance(300)
+g.Leave()
+g.Advance(60)
+L.execute('MOCK.inst = { name = "x", type = "raid", diff = 5, max = 10, id = 967 }; Fire("PLAYER_ENTERING_WORLD")')
+run = g.MountSheetSyncDB.runOpen
+check("back on another difficulty: a new run", run.diff == 5 and run.start == g.MOCK.now, (run.diff, g.MOCK.now - run.start))
+g.Advance(100)
+g.Leave()
+at = g.MOCK.now
+L.execute('MOCK.inst = { name = "x", type = "raid", diff = 0, max = 10, id = 967 }; Fire("PLAYER_ENTERING_WORLD"); MOCK.inst.diff = 3; RunTimers()')
+run = g.MountSheetSyncDB.runOpen
+check("…also when the game tells it later, from the entry", run.diff == 3 and run.start == at, (run.diff, run.start - at))
+g.Leave()
+
+# an estimate is for the plan only: «Мин.» stays with own runs
+check("the plan's estimate: by the fight, by the map, none for current raids", (ns.RunGuess(L.table_from({"je": 331})), ns.RunGuess(L.table_from({"im": 2289})),
+      ns.RunGuess(L.table_from({"je": 2740, "im": 2913}))) == (780, 600, None))
+check("…never in the average", ns.RunAverage(759, L.table(14)) is None or ns.Runs(759) is not None)
 env.finish()

@@ -290,6 +290,7 @@ function UI.Refresh()
     key = table.concat({ "attempts", tostring(rows), st.sort, tostring(st.desc), st.kind, tostring(st.hideZero) }, "|")
     build = function() return AttemptsView(rows, #all) end
   elseif TAB_KEYS[tab] == "plan" then
+    UI.PlanCheck()
     key = S.planView or "planning"
     build = function() return S.planView or {plan=true, list={}} end
   elseif tab == TAB_DROPS then
@@ -525,9 +526,11 @@ local function CreateToolbar(inset)
 
   local addButton = MakeButton(S.logBar, "button_mark", 100, "tip_mark", SubmitManual)
   addButton:SetPoint("LEFT", S.editBox, "RIGHT", 8, 0)
+  S.addButton = addButton
 
   local scanButton = MakeButton(S.logBar, "button_scan", 156, "tip_scan", function() ns.RequestScan() end)
   scanButton:SetPoint("LEFT", addButton, "RIGHT", 6, 0)
+  S.scanButton = scanButton
 
   local line = S.toolbar:CreateTexture(nil, "ARTWORK")
   line:SetPoint("BOTTOMLEFT", -5, -2)
@@ -577,7 +580,12 @@ local function CreateWindow()
   S.header1 = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
   S.header1:SetPoint("LEFT", S.frame, "TOPLEFT", 16, -48)
   S.header2 = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontGold")
-  S.header2:SetPoint("RIGHT", S.frame, "TOPRIGHT", -16, -48)
+  S.header2:SetPoint("RIGHT", S.frame, "TOPRIGHT", -38, -48)
+  -- «?»: пройти по открытой вкладке (UI.Tour.lua)
+  S.help = Skin.Help(S.frame)
+  AttachTooltip(S.help, "tour_open", "tour_hint")
+  S.help:SetScript("OnClick", function() UI.Tour() end)
+  S.help:SetPoint("RIGHT", S.frame, "TOPRIGHT", -16, -48)
 
   -- Слева — все персонажи из таблицы
   local charsTitle = S.frame:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
@@ -680,6 +688,7 @@ local function CreateWindow()
   -- Внизу: отправка в таблицу, подсказка, настройки; редкое (чат, очистка журнала, отчёт об ошибке) — в настройках
   local syncButton = MakeButton(S.frame, "button_sync", 156, "tip_sync", function() ns.SyncNow() end)
   syncButton:SetPoint("BOTTOMLEFT", 12, 10)
+  S.syncButton = syncButton
 
   local gear = CreateFrame("Button", nil, S.frame)
   gear:SetSize(26, 26)
@@ -693,6 +702,7 @@ local function CreateWindow()
   gearIcon:SetVertexColor(0.85, 0.83, 0.77)
   gear:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
   gear:SetScript("OnClick", function() UI.ToggleSettings() end)
+  S.gear = gear
   AttachTooltip(gear, "settings_title", "tip_settings")
 
   -- Без программы (или пока она не подключена к таблице) строка заметнее: значок предупреждения, оранжевый текст;
@@ -706,6 +716,7 @@ local function CreateWindow()
   warn:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
   warn:SetPoint("LEFT", syncButton, "RIGHT", 10, 0)
   S.frame.offlineIcon = warn
+  S.footerHint = hint
   local hover = CreateFrame("Frame", nil, S.frame)
   hover:SetPoint("TOPLEFT", hint, "TOPLEFT", 0, 2)
   hover:SetPoint("BOTTOMRIGHT", hint, "BOTTOMRIGHT", 0, -2)
