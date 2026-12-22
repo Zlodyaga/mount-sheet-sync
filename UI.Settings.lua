@@ -136,7 +136,8 @@ function ns.BugReport()
     for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
       rows = rows + (type(ch) == "table" and type(ch.items) == "table" and #ch.items or 0)
     end
-    add("List from the sheet: %s by program %s, characters %d, rows %d, attempt rows %s", Ago(data.generated), tostring(data.version),
+    -- without the program the addon makes the list itself, for the week: there is no date of the sheet to show
+    add("List %s, characters %d, rows %d, attempt rows %s", ns.standalone and "made by the addon" or "from the sheet: "..Ago(data.generated).." by program "..tostring(data.version),
       type(data.chars) == "table" and #data.chars or 0, rows, type(data.mounts) == "table" and tostring(#data.mounts) or "none")
   else
     add("List from the sheet: none")

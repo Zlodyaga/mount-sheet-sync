@@ -48,7 +48,8 @@ end
 ---------------------------------------------------------------------------
 local function goals(guild)
   local me
-  for _,c in ipairs(ns.GetSummary() or {}) do if c.current then me=c end end
+  for _,c in ipairs(ns.GetAllRemaining() or {}) do if c.current then me=c end end
+  if not me then add("--","character","this one is not in the list, the group finder has nothing to try") end
   return ns.GroupGoals(me,guild)
 end
 local function finder()
@@ -64,7 +65,7 @@ local function finder()
     if ns.Activities(t) then any=any or t else without[#without+1]=tostring(t.m.boss) end
     if t.section==4 then rare=rare or t end
   end
-  add("OK","goals","%d, without a finder section: %s",#list,#without>0 and table.concat(without,", ") or "none")
+  add(#list>0 and "OK" or "--","goals","%d, without a finder section: %s",#list,#without>0 and table.concat(without,", ") or "none")
 
   if #missing>0 then return end
   if IsInGroup and IsInGroup() or C_LFGList.HasActiveEntryInfo and public(C_LFGList.HasActiveEntryInfo()) then
@@ -157,7 +158,7 @@ local function guide(name)
 end
 local function view(v)
   local t=debugprofilestop and debugprofilestop()
-  show(v)
+  if v[1]=="plan" then UI.Refresh() else show(v) end   -- the plan is open already and ready, opening it again would start it anew
   local spent=t and debugprofilestop()-t or 0
   local found=texts(S.frame,{n=0,cut=0})
   add(found.n>0 and "OK" or "!!","view "..v[1],"%.0f ms, %d texts, %d cut%s",spent,found.n,found.cut,#found>0 and ": "..table.concat(found," | ") or "")
@@ -191,14 +192,34 @@ local function finish()
   run,S.testing=nil,nil
   ns.ShowCheck(table.concat(r.out,"\n").."\n\n"..ns.SelfCheck())
 end
+-- The plan is made in slices after the tab opens: wait for it, then measure the tab with its rows.
+local function planReady()
+  if S.planView then
+    local stops,text=0,nil
+    for _,e in ipairs(S.planView.list or {}) do
+      if e.plan then stops=stops+1 elseif not text then text=e.text end
+    end
+    add("OK","plan","%d stops in %.1f s; %s",stops,GetTime()-run.planAt,tostring(text and text:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","") or "no summary"))
+    return true
+  elseif GetTime()-run.planAt>10 then
+    add("!!","plan","not ready in 10 seconds")
+    return true
+  end
+end
 local function next_()
   if not run then return end
   if not S.frame:IsShown() then
     add("--","stopped","the window was closed")
     return finish()
   end
+  local v=VIEWS[run.i+1]
+  if v and v[1]=="plan" then
+    if not run.planAt then run.planAt=GetTime() step("view plan",function() show(v) end) end
+    local ready=true   -- an error is reported once and does not hold the rest
+    step("plan",function() ready=planReady() end)
+    if not ready and GetTime()-run.planAt<=10 then return C_Timer.After(.1,function() next_() end) end
+  end
   run.i=run.i+1
-  local v=VIEWS[run.i]
   if v then
     step("view "..v[1],function() view(v) end)
     step("guide "..v[1],function() guide(v[1]) end)

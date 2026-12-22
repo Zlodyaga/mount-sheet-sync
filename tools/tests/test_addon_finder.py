@@ -31,7 +31,7 @@ goals = {
   { section = 1, key = "ds", map = 967, d = { 5 }, m = { id = 445, boss = "Dragons", mount = "A", kind = "raid", place = "Dragon Soul" } },
   { section = 4, key = "tlpd", m = rare },
 }
-ns.GroupGoals = function() return goals end
+ns.GroupGoals = function(c) return c and c.who and c.current and goals or {} end   -- as the real one: nobody - no goals
 EC, SP = LFGListFrame.EntryCreation, LFGListFrame.SearchPanel
 ui.Toggle()
 ui.SelectTab(7)
@@ -142,7 +142,7 @@ lines = report.split("\n\n")[0].split("\n")
 bad = [x for x in lines if x.startswith("[!!]")]
 check("...ends with a report without problems", len(lines) > 25 and not bad and lines[1].startswith("Problems: 0;"), bad or lines)
 for want in ("[OK] finder: all functions present", "[OK] form: Dragons: activity 334, open true; own title allowed; the game's button waits for: GROUP_FINDER_PLAYSTYLE_REQUIRED",
-             "[OK] form for a rare:", "[OK] search by title: panel open true, category 6", "[OK] search answer: ok, 3 groups", "[OK] refused by the game: nothing"):
+             "[OK] goals: %d," % z("#goals"), "[OK] plan: ", "[OK] form for a rare:", "[OK] search by title: panel open true, category 6", "[OK] search answer: ok, 3 groups", "[OK] refused by the game: nothing"):
     check("...line «%s»" % want, any(x.startswith(want) for x in lines), lines[:14])
 for view in ("left", "all", "ach", "attempts", "log", "drops", "history", "plan", "group", "guild"):
     check("...«%s» drawn and its guide passed" % view, any(x.startswith("[OK] view %s:" % view) for x in lines) and any(x.startswith("[OK] guide %s:" % view) for x in lines),

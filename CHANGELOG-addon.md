@@ -34,6 +34,7 @@ The addon and the Windows program are released separately; the program's changes
 - "Invite" beside "Whisper": asks a guildmate into your group at once.
 - A guildmate's search no longer vanishes after a minute while the game's guild list is out of date.
 - Settings are split into four sections: General, Display, Messages and Data.
+- Fixed /mss test: it found no goals of the current character and skipped the whole group finder part. It also waits for the Plan and reports how many stops it has.
 - "Hide" on "Left" is now "Show": a gold button means the kind is shown, as everywhere else in the window. The buttons are in the all-characters grid too, and while something is hidden the first line of the list, the grid and the Plan says so - a click brings everything back.
 - Fixed: raids or rares hidden from "Left" also vanished from "Group"; a manual mark of a boss of a hidden kind was reported as unknown; hidden raids could still appear in the grid as grey rows.
 - "Plan" has a clock: press "Start" (or click a row for directions) and after every boss the plan fits into the time that is left, on your other characters too, instead of starting the 30 minutes anew.
