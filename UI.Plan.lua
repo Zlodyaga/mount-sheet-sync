@@ -61,8 +61,11 @@ local function common(a,b)
   return ids
 end
 
+-- Besides the stops: what the plan has to leave out. closed - raids the story keeps shut for this character,
+-- unseen - characters whose access nobody has checked yet, rest - mounts without an entrance or an estimate.
 local function targets(all, tick)
   local out, got, chances, access = {}, {}, {}, {}
+  local skipped = {closed={}, unseen={}, rest={}}
   local data, db = MountSheetSyncSheet or {}, ns.GetDB()
   for _,id in ipairs(db.collection and db.collection.ids or {}) do
     got[id] = true
@@ -88,11 +91,29 @@ local function targets(all, tick)
       for _,entry in ipairs(c.r.items or {}) do
         if entry.item.sep and entry.item.im then separate[entry.item.im] = entry end
       end
-      local hidden = ns.NotFarmed(c.who.key, tonumber(data.generated))
+      local hidden, shut = ns.NotFarmed(c.who.key, tonumber(data.generated)), {}
+      local function chance(item)
+        local p = tonumber(item.p) or chances[item.id] or chances[item.kind.."|"..ns.Norm(item.mount)]
+        return p and p > 0 and p <= 1 and p or nil
+      end
+      local function leaveOut(item, inst)
+        if not (ns.RunGuess(item) and chance(item)) then
+          skipped.rest[#skipped.rest+1] = item
+        elseif c.current then
+          local t = shut[inst]
+          if not t then
+            t = {item=item, none=1, mounts={}, bosses={}}
+            shut[inst], skipped.closed[#skipped.closed+1] = t,t
+          end
+          t.none = t.none*(1-chance(item))
+          t.mounts[#t.mounts+1], t.bosses[#t.bosses+1] = ns.Shown(item,"mount"), ns.Shown(item,"boss")
+        elseif not (db.personalAccess and db.personalAccess[c.who.key]) and not shut.unseen then
+          shut.unseen, skipped.unseen[#skipped.unseen+1] = true, P.Safe(c.name)
+        end
+      end
       local function add(item, inst, part, d)
         local id = tonumber(item.id) or ns.Norm(item.mount)
-        local p = tonumber(item.p) or chances[item.id] or chances[item.kind.."|"..ns.Norm(item.mount)]
-        if not p or p <= 0 or p > 1 then p = nil end
+        local p = chance(item)
         local key = item.kind..":"..tostring(inst or item.im or item.boss)..":"..(part or "")..(p and "" or "?")
         local t = groups[key]
         local run = inst or (item.kind == "raid" or item.kind == "dungeon") and item.im
@@ -166,6 +187,8 @@ local function targets(all, tick)
                 add(item,inst,nil,item.d)
               end
             end
+          else
+            leaveOut(item,inst)
           end
         end
       end
@@ -177,7 +200,7 @@ local function targets(all, tick)
     if a.map ~= b.map then return (a.map or -1) < (b.map or -1) end
     return a.index < b.index
   end)
-  return out
+  return out, skipped
 end
 
 local function decimal(text)
@@ -194,7 +217,7 @@ local function placeOf(t)
 end
 
 -- One row is one stop: where to go, whom to kill, how long it takes with the road, the chance.
-local function view(r, items, road, tick)
+local function view(r, items, road, tick, skipped)
   local cols = P.PlanColumns({
     {key="num",w=30}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss"},
     {key="mount",flex=1.1,label="col_mount"}, {key="min",w=62,label="col_min"}, {key="chance",w=70,label="col_drop_chance"},
@@ -236,16 +259,37 @@ local function view(r, items, road, tick)
     else head = everyone and L.plan_none or L.plan_other end
   end
   table.insert(list,1,P.Line(head))
-  -- Bosses with an unknown wait or time only pad a plan: say how many mounts were left out.
-  local left, n = {}, 0
-  for _,part in ipairs({r.unknownTime,r.unknownChance}) do
-    for _,t in ipairs(part) do
-      for _,name in ipairs(t.mounts) do
-        if not left[name] then left[name],n = true,n+1 end
-      end
+  local function note(text) list[#list+1] = P.Line("|cff8c8c8c"..text.."|r") end
+  -- A click on such a row tells the next step of the story (UI.Route.lua).
+  if skipped and #skipped.closed > 0 then
+    list[#list+1] = P.Line("|cffffd200"..L.plan_closed.."|r")
+    for i,t in ipairs(skipped.closed) do
+      local place, diff = placeOf(t)
+      local values = {num="", place=place..(diff ~= "" and " "..diff or ""), min="",
+        boss=P.Safe(table.concat(t.bosses,", ")), mount=P.Safe(table.concat(t.mounts,", ")), chance=ns.FormatDropChance(1-t.none) or "?"}
+      local tip = {values.place, values.boss, values.mount, L.plan_closed}
+      for key,text in pairs(values) do values[key] = "|cff8c8c8c"..text.."|r" end
+      list[#list+1] = P.PlanPlace({plan=true,closed=true,cols=cols,stripe=i%2==0,tip=tip,values=values}, t.item)
     end
   end
-  if n > 0 then list[#list+1] = P.Line("|cff8c8c8c"..string.format(L.plan_rest,n).."|r") end
+  if skipped and #skipped.unseen > 0 then note(string.format(L.plan_unseen,table.concat(skipped.unseen,", "))) end
+  -- Bosses with an unknown wait or time only pad a plan: say how many mounts were left out, by kind.
+  local seen, count = {}, {}
+  local function leave(item, name)
+    local kind = item.kind == "world" and "kind_world" or item.kind == "rare" and "kind_rare" or "plan_current"
+    if not seen[name] then seen[name], count[kind] = true, (count[kind] or 0)+1 end
+  end
+  for _,part in ipairs({r.unknownTime,r.unknownChance}) do
+    for _,t in ipairs(part) do
+      for _,name in ipairs(t.mounts) do leave(t.item,name) end
+    end
+  end
+  for _,item in ipairs(skipped and skipped.rest or {}) do leave(item,ns.Shown(item,"mount")) end
+  local parts = {}
+  for _,kind in ipairs({"plan_current","kind_world","kind_rare"}) do
+    if count[kind] then parts[#parts+1] = L[kind].." - "..count[kind] end
+  end
+  if #parts > 0 then note(string.format(L.plan_rest,table.concat(parts,", "))) end
   return {list=list,plan=true,cols=cols}
 end
 
@@ -272,9 +316,9 @@ function UI.StartPlan()
     if n%60 == 0 then coroutine.yield() end
   end
   local job = coroutine.create(function()
-    local items = targets(ns.GetAllRemaining(),tick)
+    local items, skipped = targets(ns.GetAllRemaining(),tick)
     local road = matrix()
-    return view(ns.Plan(items,road,minutes > 0 and minutes*60 or nil,tick),items,road,tick)
+    return view(ns.Plan(items,road,minutes > 0 and minutes*60 or nil,tick),items,road,tick,skipped)
   end)
   local function step()
     if token ~= generation or not S.frame:IsShown() then return end
