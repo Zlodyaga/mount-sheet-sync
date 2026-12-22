@@ -1095,6 +1095,7 @@ local function ShowHelp()
     CMD .. "/mss drop|r — " .. L.help_drop,
     CMD .. "/mss rarity|r — " .. L.help_rarity,
     CMD .. "/mss check|r — " .. L.help_check,
+    CMD .. "/mss test|r — " .. L.help_test,
     CMD .. "/mss list|r — " .. L.help_list,
     CMD .. "/mss add " .. L.help_add_arg .. "|r — " .. L.help_add,
     CMD .. "/mss scan|r — " .. L.help_scan,
@@ -1150,6 +1151,11 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
     -- самопроверка в игре (Check.lua): окно с выделенным текстом — прислать автору
     if ns.ShowCheck then
       SafeCall(ns.ShowCheck)
+    end
+  elseif cmd == "test" then
+    -- то же и нажатия: поиск групп, все вкладки, инструкция (SelfTest.lua)
+    if ns.SelfTest then
+      SafeCall(ns.SelfTest)
     end
   elseif cmd == "tip" then
     -- проверка подсказки о боссе: пишет в чат, что видит аддон при наведении (до /reload)

@@ -689,6 +689,27 @@ if os.getenv("MSS_GROUP_LAYOUT"):
     end
     """)
     picture("card")
+    # my goals on top, what the achievement still asks for: one thing left, then many
+    L.execute("""
+    function pick(title)
+      for _,b in ipairs(ALL_REGIONS) do
+        local r=b._type=="FontString" and b:GetText()==title and b._parent:GetScript("OnClick") and b
+        while r and r:IsShown() and r._parent do r=r._parent end
+        if r and r:IsShown() then b._parent:GetScript("OnClick")() return end
+      end
+    end
+    MSS_NS.Guild.Current().goals={[117]=true,[121]=true}
+    local parts=de and {"Mimirons Schrott","Kein Regen","Knochenlos","Eisstillstand","Neun Leben","Hart wie Stein","Ohne Licht","Drei Lichter"} or
+      {"Железный человек без единой ошибки","Ни капли дождя","Кости не нужны","Холодная голова","Девять жизней","Крепче камня","Без света","Три огонька"}
+    GetAchievementNumCriteria=function() return 13 end
+    GetAchievementCriteriaInfo=function(_,i) return parts[i] or "x",8,i>left,0,0,nil,0,2900+i end
+    left=1
+    pick(de and "Ruhm des Schlachtzüglers" or "Слава рейдеру Полночи")
+    """)
+    picture("goals")
+    L.execute("left=8 MSS_NS.UI.Refresh()")
+    picture("goals_many")
+    L.execute("GetAchievementNumCriteria=function() return 9 end GetAchievementCriteriaInfo=function(_,i) return 'Part '..i,8,i<=5,0,0,nil,0,0 end")
     L.execute("MSS_NS.UI.SelectTab(6) for i=1,60 do RunTimers() end")
     picture("plan")
     # every step of the «?» tour of every tab: tour_<tab>_<step>.json

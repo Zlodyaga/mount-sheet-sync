@@ -163,7 +163,7 @@ local goals={}
 for i=1,2 do goals[i]={section=1,key="k"..i,m={id=116+i,boss="Boss"..i,mount="Mount"..i}} end
 MSS_NS.GroupGoals=function() return goals end
 C_LFGList={GetAvailableCategories=function() return {} end}
-local function visible(r)
+function visible(r)
   while r do if r.IsShown and not r:IsShown() then return false end r=r._parent end
   return true
 end
@@ -206,6 +206,75 @@ MSS_NS.UI.Refresh()
 """)
 check("ten searches: the button is dim and does nothing", z("card('Glory')") and z("not press(l.gg_find) and seen('10/10')==1"))
 check("an achievement of several raids is one card in the guild", z("seen('One')==0 and seen('Two')==0 and seen('Glory')>=1"))
+# my goals on top, what is left of the achievement, its window
+two.L.execute("""
+ui=MSS_NS.UI
+local s=G.Current()
+s.search,s.goals=nil,{}
+MSS_NS.GroupGoals=function() return {
+  {section=1,key="g",m={id=117,ach=500,boss="Glory",mount="M"},also={id=119,ach=500,boss="Glory",mount="Second"}},
+  {section=2,key="b",m={id=118,boss="Boss2",mount="N"}}} end
+GetAchievementNumCriteria=function() return 13 end
+GetAchievementCriteriaInfo=function(_,i) return "Part "..i,8,i<=12-(more or 0),0,0,nil,0,600+i end
+GetAchievementInfo=function(id) return id,"n",0,false,0,0,0,"about "..id end
+opened=nil
+ui.private.ShowAchievement=function(id) opened=id end
+ui.Refresh()
+function order(...)   -- the texts of the list on the left, from top to bottom
+  local want,at={...},{}
+  for i,r in ipairs(FRAMES) do
+    if visible(r) and r._parent and r._parent._pool then
+      for _,k in ipairs(r._children) do
+        if k._type=="FontString" and visible(k) then
+          for n,w in ipairs(want) do if k:GetText()==w and not at[n] then at[n]=i end end
+        end
+      end
+    end
+  end
+  for n=1,#want do if not at[n] or n>1 and at[n]<=at[n-1] then return false end end
+  return true
+end
+function tip(label)
+  for _,b in ipairs(ALL_REGIONS) do
+    if b._type=="FontString" and visible(b) and b:GetText()==label and b._parent:GetScript("OnEnter") then
+      b._parent:GetScript("OnEnter")(b._parent)
+      return table.concat(GameTooltip.lines,"|")
+    end
+  end
+end
+""")
+check("no goals yet: no section of its own", z("seen(l.gg_mygoals)==0 and order('Glory','Boss2')"))
+check("one achievement with two mounts: both on the card", z("seen('M, Second')>=1"))
+check("what is left: only the open part, the count above", z("card('Glory') and seen('- Part 13')==1 and seen('- Part 12')==0 and seen(l.gr_todo..' (1)')==1"))
+check("a click on the part opens it", z("card('- Part 13') and opened==613"), z("opened"))
+check("the button opens the whole achievement", z("press(l.gr_openach) and opened==500"), z("opened"))
+check("the line «done 12 of 13» too, its tooltip lists the rest",
+      z("card(string.format(l.gr_done,12,13)) and opened==500 and tip(string.format(l.gr_done,12,13)):find('- Part 13',1,true)~=nil"))
+check("the tooltip of a part says what to do", "about 613" in str(z("tip('- Part 13')")), z("tip('- Part 13')"))
+two.L.execute("more=8 ui.Refresh()")
+check("many parts: five and «N more»", z("seen('- Part 9')==1 and seen('- Part 10')==0 and seen('- '..string.format(l.gr_more,4))==1"))
+two.L.execute("""
+G.Current().goals={[118]=true}
+ui.Refresh()
+""")
+check("my goals come first under their own heading", z("order(l.gg_mygoals..' 1/10','Boss2',l.gr_ach,'Glory')"))
+two.L.execute("G.Current().goals={[119]=true} ui.Refresh()")
+check("the second mount of the achievement, ticked in an older version, counts for the card",
+      z("G.Current().goals[117] and not G.Current().goals[119] and order(l.gg_mygoals..' 1/10','Glory',l.gr_hard,'Boss2')"))
+two.L.execute("""
+other=nil
+for _,m in ipairs(MSS_NS.CATALOG.items) do if m.kind=="raid" and m.id==349 then other=m end end
+G.Current().goals={[349]=true}
+ui.Refresh()
+""")
+check("a goal the list no longer has is still shown and can be taken back",
+      z("order(l.gg_mygoals..' 1/10',MSS_NS.Shown(other,'boss')) and card(MSS_NS.Shown(other,'boss'))"))
+two.L.execute("""
+for _,b in ipairs(ALL_REGIONS) do
+  if b._type=="CheckButton" and visible(b) and b._parent==ui.state.group then b:GetScript("OnClick")(b) break end
+end
+""")
+check("taken back: the section is gone", z("not next(G.Current().goals) and seen(l.gg_mygoals)==0"))
 loader = b.L.eval("function(src) assert(loadstring(src,'@Guild.lua'))('MountSheetSync', MSS_NS) end")
 loader((Path(__file__).resolve().parents[2]/"Guild.lua").read_text(encoding="utf-8"))
 check("reload same guild",y("G=MSS_NS.Guild G.Sync() return G.Current().on"))

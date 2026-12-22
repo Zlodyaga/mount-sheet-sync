@@ -113,6 +113,15 @@ function ns.GroupGoals(c,guild)
     local todo=section==1 and ns.AchievementMaps(m.ach)
     -- One raid of several: nothing left there, nothing to look for.
     if todo and (raid or m.place~=place) and map and todo.known[map] and not todo[map] then return end
+    -- One achievement gives both mounts (Glory of the Ulduar Raider): one card, not two that look the same.
+    if section==1 and m.group=="raid" then
+      for _,v in ipairs(out) do
+        if v.m.ach==m.ach and v.key:match(":(.*)$")==tostring(raid or place or "") then
+          v.also=m
+          return
+        end
+      end
+    end
     out[#out+1]={m=m,section=section,map=map,d=section==2 and {16} or m.d or SIZE[m.ach],todo=todo or nil,
       key=m.id..":"..(raid or place or ""),raid=place and (m.place~=place or type(RAIDS[place])=="table") and (i.name or place)}
   end
@@ -332,6 +341,26 @@ local function event(_,e,name,what)
 end
 
 -- Each recycled ScrollBox row owns its regions, as does the static header.
+local function mounts(v)
+  local str=P.Safe(ns.Shown(v.m,"mount"))
+  return v.also and str..", "..P.Safe(ns.Shown(v.also,"mount")) or str
+end
+-- What an achievement still asks for: {{name, ach - the achievement of this part}}, done, total.
+local function parts(t)
+  local left,done,ach={},0,t.m.ach
+  local total=ach and GetAchievementNumCriteria and public(GetAchievementNumCriteria(ach)) or 0
+  local maps=ns.ACH_MAPS and ns.ACH_MAPS[ach]
+  for i=1,total do
+    local name,kind,yes,_,_,_,_,part=GetAchievementCriteriaInfo(ach,i)
+    name,part=public(name),public(part)
+    local map=maps and maps[part or 0]
+    if public(yes) then done=done+1
+    elseif public(yes)==false and type(name)=="string" and name~="" and (not t.raid or not map or map==t.map) then
+      left[#left+1]={name=P.Safe(name),ach=public(kind)==8 and part or nil}
+    end
+  end
+  return left,done,total
+end
 local skin=P.Skin
 local D={gold={1,.82,.29},purple={.79,.61,1},green={.36,.91,.53}}
 local function reset(parent)
@@ -395,6 +424,62 @@ function D.button(f,x,y,w,str,fn,style,active)
   b:SetAlpha((fn or style=="sent") and 1 or .45)
   return b
 end
+-- Text that opens something; tip(tooltip) fills the tooltip.
+function D.link(f,x,y,w,str,fn,tip,color)
+  local b=widget(f,"link",x,y,function(p)
+    local v=CreateFrame("Button",nil,p)
+    v.label=v:CreateFontString(nil,"OVERLAY","MSSFontName")
+    v.label:SetAllPoints()
+    v.label:SetJustifyH("LEFT")
+    v.label:SetWordWrap(false)
+    v:SetScript("OnLeave",function(self)
+      self.label:SetTextColor(unpack(self.color))
+      GameTooltip:Hide()
+    end)
+    return v
+  end)
+  b.color=color or D.gold
+  b:SetSize(w,18)
+  b.label:SetText(str)
+  b.label:SetTextColor(unpack(b.color))
+  b:SetScript("OnClick",fn)
+  b:SetScript("OnEnter",function(self)
+    self.label:SetTextColor(1,1,1)
+    GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+    tip(GameTooltip)
+    GameTooltip:Show()
+  end)
+  return b
+end
+-- "What is left to do" in two columns from y down, at most max lines; a click opens that part in the game's window.
+local function todo(f,t,y,max)
+  local left=parts(t)
+  local function open(id) return function() P.ShowAchievement(id or t.m.ach) end end
+  D.button(f,650,y-4,176,L.gr_openach,open())
+  if #left==0 then return y+30 end
+  D.text(f,300,y,340,L.gr_todo.." ("..#left..")","Strong",D.gold)
+  local shown=#left>max and max-1 or #left
+  local rows=math.ceil(math.min(#left,max)/2)
+  if max>6 and #left<=9 then rows=#left end   -- room enough for one column with whole names
+  local wide=rows==#left and rows>1 or #left==1
+  for i=1,shown+(shown<#left and 1 or 0) do
+    local e=i<=shown and left[i]
+    local col,row=math.floor((i-1)/rows),(i-1)%rows
+    D.link(f,300+col*266,y+26+row*20,wide and 520 or 256,"- "..(e and e.name or string.format(L.gr_more,#left-shown)),open(e and e.ach),function(tip)
+      if e then
+        tip:SetText(e.name)
+        local about=e.ach and GetAchievementInfo and public(select(8,GetAchievementInfo(e.ach)))
+        if about and about~="" then tip:AddLine(P.Safe(about),1,1,1,true) end
+      else
+        tip:SetText(L.gr_todo)
+        for n=shown+1,#left do tip:AddLine(left[n].name,1,1,1) end
+      end
+      tip:AddLine(L.gr_openhint,.6,.6,.6)
+    end,skin.COLOR.text)
+  end
+  return y+26+rows*20+10
+end
+D.todo=todo
 function D.check(f,x,y,str,on,fn)
   local b=widget(f,"check",x,y,skin.Check)
   b.Text:SetText(str)
@@ -566,30 +651,14 @@ local function create(t)
 end
 
 -- No groups on the right: what to do next, and what the achievement still asks for.
-local function criteria(f,t,str,found)
-  local left={}
-  local parts=t.m and ns.ACH_MAPS and ns.ACH_MAPS[t.m.ach]
-  if t.m and t.m.ach and GetAchievementNumCriteria then
-    for i=1,public(GetAchievementNumCriteria(t.m.ach)) or 0 do
-      local name,_,yes,_,_,_,_,part=GetAchievementCriteriaInfo(t.m.ach,i)
-      name=public(name)
-      local map=parts and parts[public(part) or 0]
-      if public(yes)==false and type(name)=="string" and name~="" and (not t.raid or not map or map==t.map) then
-        left[#left+1]=P.Safe(name)
-      end
-    end
-  end
-  local y=#left>0 and 142 or 200
+local function criteria(f,t,str)
+  local ach=t.m and t.m.ach
+  local y=ach and 142 or 200
   D.empty(f,str,y)
   if t.m and IsInGuild and public(IsInGuild()) then
     D.button(f,454,y+26,210,L.gr_askguild,function() guild,whole=true,false UI.Refresh() end)
   end
-  if #left==0 then return end
-  D.text(f,300,y+66,500,L.gr_todo,"Strong",D.gold)
-  for i=1,math.min(#left,18) do
-    local col=i>9 and 1 or 0
-    D.text(f,300+col*262,y+90+(i-1-col*9)*20,254,(i==18 and #left>18) and "..." or "- "..left[i])
-  end
+  if ach then todo(f,t,y+66,18) end
 end
 -- A rare: how such groups are found, how many places to watch and what is known about it.
 local function rare(f,t)
@@ -668,14 +737,16 @@ local function header(f,t)
   D.fill(f,298,43,48,48,nil,ns.MountIcon(m.id) or 134400)
   local w=guild and 300 or t.section==4 and 464 or 230   -- up to the buttons on the right
   D.text(f,356,39,w,title(t),"Title")
-  D.text(f,356,58,w,P.Safe(ns.Shown(m,"mount")),"Name",D.purple)
+  D.text(f,356,58,w,mounts(t),"Name",D.purple)
   if m.ach and GetAchievementNumCriteria then
-    local total,done=public(GetAchievementNumCriteria(m.ach)) or 0,0
-    for i=1,total do
-      local _,_,yes=GetAchievementCriteriaInfo(m.ach,i)
-      if public(yes) then done=done+1 end
-    end
-    D.text(f,356,76,230,v and P.Safe(ns.Shown(m,"boss"))..": "..done.."/"..total or string.format(L.gr_done,done,total),"Small")
+    local left,done,total=parts(t)
+    D.link(f,356,76,230,v and P.Safe(ns.Shown(m,"boss"))..": "..done.."/"..total or string.format(L.gr_done,done,total),
+      function() P.ShowAchievement(m.ach) end,function(tip)
+        tip:SetText(P.Safe(ns.Shown(m,"boss")))
+        if #left>0 then tip:AddLine(L.gr_todo..":",1,.82,.29) end
+        for i=1,math.min(#left,20) do tip:AddLine("- "..left[i].name,1,1,1) end
+        tip:AddLine(L.gr_openhint,.6,.6,.6)
+      end)
   elseif t.section>3 then
     local diff=P.ShortDiff(m.diff)
     D.text(f,356,76,290,P.Safe(ns.Shown(m,"place"))..(diff~="" and " - "..diff or ""),"Small")
@@ -723,11 +794,26 @@ function UI.Group(sel,chars)
     for _,v in ipairs(goals) do
       local card=seen[v.m.id]
       if not card then
-        card={m=v.m,section=v.section,key=v.key,map=v.map,d=v.d}
+        card={m=v.m,also=v.also,section=v.section,key=v.key,map=v.map,d=v.d}
         seen[v.m.id],one[#one+1]=card,card
       elseif v.key==selected then card.key=v.key end
     end
     goals=one
+    -- My goals are always in sight, even those the list no longer has: or they could not be taken back.
+    local s=select(3,ns.Guild.Info())
+    for _,mine in ipairs(s and s.on and {s.goals or {},s.search or {}} or {}) do
+      for _,v in ipairs(goals) do
+        local id=v.also and v.also.id
+        if id and mine[id] then mine[id],mine[v.m.id]=nil,mine[id] end
+      end
+      for id in pairs(mine) do
+        local item=not seen[id] and ns.Guild.Item(id)
+        if item then
+          seen[id]={m=item,section=item.ach and 1 or ({world=3,rare=4})[item.kind] or 5,key=id..":mine"}
+          goals[#goals+1]=seen[id]
+        end
+      end
+    end
   end
   local t=goals[1]
   for _,v in ipairs(goals) do if v.key==selected then t=v end end
@@ -737,7 +823,7 @@ function UI.Group(sel,chars)
   local all=whole and (guild or joint)
   local peers,online,classes={}
   local function known(id)
-    for _,v in ipairs(goals) do if v.m.id==id then return v.m,v.key end end
+    for _,v in ipairs(goals) do if v.m.id==id or v.also and v.also.id==id then return v.m,v.key end end
   end
   local function open(id)
     local _,key=known(id)
@@ -759,7 +845,8 @@ function UI.Group(sel,chars)
     else header(f,t) listings(f,t) end
   end
   local rows,last={}
-  local mine=active and select(3,ns.Guild.Info()).search or {}
+  local info=active and select(3,ns.Guild.Info()) or {}
+  local mine,wanted=info.search or {},info.goals or {}
   if joint then
     rows[1]=function(row)
       if all then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
@@ -781,11 +868,15 @@ function UI.Group(sel,chars)
       row:SetScript("OnClick",function() whole=true UI.Refresh() end)
     end
   end
-  for _,v in ipairs(goals) do
+  local sorted,own={},0
+  for _,v in ipairs(goals) do if wanted[v.m.id] then own=own+1 sorted[own]=v end end
+  for _,v in ipairs(goals) do if not wanted[v.m.id] then sorted[#sorted+1]=v end end
+  for i,v in ipairs(sorted) do
     local section
-    if last~=v.section then
-      last=v.section
-      section=({L.gr_ach,L.gr_hard,L.kind_world,L.kind_rare,L.gr_old})[last]
+    local group=i<=own and 0 or v.section
+    if last~=group then
+      last=group
+      section=group==0 and L.gg_mygoals.." "..own.."/10" or ({L.gr_ach,L.gr_hard,L.kind_world,L.kind_rare,L.gr_old})[group]
     end
     if section then
       rows[#rows+1]=function(row) D.text(row,6,15,254,section,"Strong",D.gold) end
@@ -796,7 +887,7 @@ function UI.Group(sel,chars)
       if v==t and not all then D.fill(row,0,0,260,41,skin.COLOR.activeFill) end
       D.fill(row,6,6,30,30,nil,ns.MountIcon(m.id) or 134400)
       D.text(row,43,3,190,title(v),"Bold")
-      D.text(row,43,20,190,P.Safe(ns.Shown(m,"mount")),"Body",D.purple)
+      D.text(row,43,20,190,mounts(v),"Body",D.purple)
       if count then D.text(row,232,11,24,count,"Strong",D.green,"RIGHT") end
       if mine[m.id] then D.fill(row,0,0,3,41,D.gold) end
       row:SetScript("OnClick",function()
@@ -808,6 +899,9 @@ function UI.Group(sel,chars)
   end
   D.list(f,"goals",5,32,260,418,42,rows)
 end
+
+-- For /mss test (SelfTest.lua): the same functions the buttons call.
+UI.GroupProbe={create=create,byName=byName,state=function() return guild,whole end,show=function(on,every) guild,whole=on,every end}
 
 -- The tour's example: the same drawing with its own search and card; the real ones come back untouched.
 local draw=UI.Group

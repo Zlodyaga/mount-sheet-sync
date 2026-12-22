@@ -173,7 +173,7 @@ end
 
 -- what: nil — сведения для отчёта об ошибке; "check" — самопроверка (/mss check, Check.lua)
 local reportWhat, reportRelabel
-local function ShowReport(what)
+local function ShowReport(what,text)
   if not reportFrame then
     reportFrame = Skin.Window(REPORT_NAME, 520, 300, "DIALOG")
     reportFrame:SetPoint("CENTER", 0, 40)
@@ -216,15 +216,15 @@ local function ShowReport(what)
   end
   reportWhat = what
   reportRelabel()
-  reportFrame.text = what == "check" and ns.SelfCheck() or ns.BugReport()
+  reportFrame.text = text or what == "check" and ns.SelfCheck() or ns.BugReport()
   reportBox:SetText(reportFrame.text)
   reportFrame:Show()
   reportBox:SetFocus()
   reportBox:HighlightText()
 end
 UI.ShowReport = ShowReport
-function ns.ShowCheck()
-  ShowReport("check")
+function ns.ShowCheck(text)
+  ShowReport("check",text)
 end
 
 local function CreateSettings()

@@ -174,6 +174,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
   end
   local rows,drops,names={},{},{}
   local top=whole and 96 or id and s[2] and 162 or 130
+  if id and t.m.ach then top=D.todo(f,t,top+6,6) end
   for name in pairs(peers) do names[#names+1]=name end
   table.sort(names)
   if whole then
@@ -218,7 +219,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     end
   end
   if #rows>0 then D.list(f,"people",298,top,518,(#drops>0 and 405 or 440)-top,30,rows)
-  else D.empty(f,whole and L.gg_nobody or L.gg_empty) end
+  else D.empty(f,whole and L.gg_nobody or L.gg_empty,math.max(218,top+16)) end
   if #drops>0 then
     D.fill(f,298,412,528,1)
     D.list(f,"drops",298,418,518,29,28,drops)

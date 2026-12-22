@@ -76,5 +76,6 @@ Import.lua
 Holidays.lua
 Runs.lua
 Check.lua
+SelfTest.lua
 Routes.lua
 Map.lua
