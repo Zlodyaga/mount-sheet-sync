@@ -26,8 +26,9 @@ namespace MountSheetSync
         bool lastSheet;
         string lastStorage = "";
         bool stopped;
+        readonly Dictionary<string, DateTime> ours = new Dictionary<string, DateTime>();   // время изменения файла после нашей записи
 
-        /// <summary>Из цикла синхронизации: не чаще раза в минуту (или сразу, если настройки поменялись).</summary>
+        /// <summary>Из цикла синхронизации: не чаще раза в минуту (или сразу, если поменялись настройки или файл заменили).</summary>
         public void Beat(Settings settings)
         {
             lock (gate)
@@ -43,7 +44,7 @@ namespace MountSheetSync
                     wowPath = settings.WowPath;
                     nextRescan = DateTime.MinValue;
                 }
-                if (now < nextBeat && sheet == lastSheet && settings.Mode == lastStorage && now < nextRescan)
+                if (now < nextBeat && sheet == lastSheet && settings.Mode == lastStorage && now < nextRescan && !Replaced())
                 {
                     return;
                 }
@@ -64,6 +65,29 @@ namespace MountSheetSync
                 nextBeat = now + Every;
                 WriteAll(Text(UnixNow(), sheet, lastStorage));
             }
+        }
+
+        /// <summary>
+        /// Файл не наш: приложение CurseForge поставило новую версию аддона с пустым Program.lua. /reload раньше
+        /// следующей отметки показывал бы работающую программу выключенной.
+        /// </summary>
+        bool Replaced()
+        {
+            foreach (string dir in dirs)
+            {
+                string addonDir = SheetData.AddonDir(dir);
+                if (!Directory.Exists(addonDir))
+                {
+                    continue;
+                }
+                string path = Path.Combine(addonDir, FileName);
+                DateTime was;
+                if (!ours.TryGetValue(path, out was) || !File.Exists(path) || File.GetLastWriteTimeUtc(path) != was)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>Программа закрывается: аддон при следующем входе сразу увидит, что её нет.</summary>
@@ -112,7 +136,9 @@ namespace MountSheetSync
                 }
                 try
                 {
-                    FileUtil.WriteAtomic(Path.Combine(addonDir, FileName), text);
+                    string path = Path.Combine(addonDir, FileName);
+                    FileUtil.WriteAtomic(path, text);
+                    ours[path] = File.GetLastWriteTimeUtc(path);
                 }
                 catch (IOException)
                 {

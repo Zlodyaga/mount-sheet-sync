@@ -58,6 +58,7 @@ check("…no character names, realms or texts from the game file", r["statsNoNam
 check("…characters as a range", r["statsBuckets"] == "0 1 2-5 6-10 11+", r["statsBuckets"])
 check("2.10.6: a game file held by another program is named as unread, the other one is read", r["busyRead"] == "1|True|False" and r["freeRead"] == "2|0", (r["busyRead"], r["freeRead"]))
 check("the list of sent kills replaced by an import is read again, a removed one is forgotten", r["ledgerSwapped"] == "True!|False|True" and r["ledgerDropped"] == "False", (r["ledgerSwapped"], r["ledgerDropped"]))
+check("\"the program is running\" is written again at once when an addon update replaced the file, and only then", r["markReplaced"] == "True|True|True", r["markReplaced"])
 check("a request to mark a character again waits while a game file is held, then it is done", r["replayWaits"] == "True|True" and r["replayDone"] == "False", (r["replayWaits"], r["replayDone"]))
 check("…the week reset waits for it: that file's kills could not be marked again", "сброс недели подождёт" in r["busyReset"], r["busyReset"])
 check("2.10.6: moving the data takes the list of what is sent along; none there - the old one is put aside", r["sentTaken"] == "new" and r["sentDropped"] == "False|new", (r["sentTaken"], r["sentDropped"]))

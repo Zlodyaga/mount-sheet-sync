@@ -11,6 +11,7 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - A character put back into the table while the addon's file is busy gets its marks of this week when the file can be read.
 - Moving the data from a spreadsheet this computer has never synced: kills it does not have are now sent to it (the program took them for sent).
 - If another program holds the addon's file, it is read again on the next pass, not only after the game changes it; the weekly reset waits for it, so nobody's marks of the new week are lost.
+- After an addon update the program says "I am running" to the addon at once. A `/reload` within a minute of the update used to show the running program as switched off.
 
 ## 2.10.5
 - "Settings" has a "Check for updates now" button: no need to restart the program or toggle the test-versions tick to see a new version. The tick counts right away, without "Save".

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 
@@ -276,6 +277,26 @@ namespace MountSheetSync
             Program.TakeSent(null, ledger);
             mine.Refresh();
             r["ledgerDropped"] = mine.Contains("B") + "";
+            // отметка «программа запущена»: файл заменили обновлением аддона — вернуть сразу, свой не трогать.
+            // Папки игры — только эта временная (поле, а не поиск: настоящую игру тест не трогает).
+            string game = Path.Combine(args[0], "mark-game");
+            string markFile = Path.Combine(SheetData.AddonDir(game), ProgramMark.FileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(markFile));
+            ProgramMark beat = new ProgramMark();
+            Settings bs = new Settings();
+            BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+            typeof(ProgramMark).GetField("dirs", hidden).SetValue(beat, new List<string> { game });
+            typeof(ProgramMark).GetField("wowPath", hidden).SetValue(beat, bs.WowPath);
+            typeof(ProgramMark).GetField("nextRescan", hidden).SetValue(beat, DateTime.MaxValue);
+            beat.Beat(bs);
+            string marks = File.ReadAllText(markFile).Contains("seen = 1") + "";
+            DateTime first = File.GetLastWriteTimeUtc(markFile);
+            Thread.Sleep(30);
+            beat.Beat(bs);
+            marks += "|" + (File.GetLastWriteTimeUtc(markFile) == first);
+            File.WriteAllText(markFile, "MountSheetSyncProgram = nil\r\n");
+            beat.Beat(bs);
+            r["markReplaced"] = marks + "|" + File.ReadAllText(markFile).Contains("seen = 1");
             SyncEngine.AskReplay(rs, new[] { "Эйра" });
             SyncEngine waits = new SyncEngine(rs, new SentLedger(Path.Combine(args[0], "waits-sent.txt")));
             File.WriteAllText(svA, "MountSheetSyncDB = { [\"kills\"] = { } }");
