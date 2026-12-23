@@ -29,16 +29,24 @@
 
 ## Как это выглядит
 
-| Все персонажи | «Осталось» любого персонажа | Настройки |
-| --- | --- | --- |
-| ![Все персонажи](docs/screens/addon-all.png) | ![Осталось](docs/screens/addon-remaining.png) | ![Настройки](docs/screens/addon-settings.png) |
-
-| Попытки | Журнал убийств |
+| Все персонажи | План |
 | --- | --- |
-| ![Попытки](docs/screens/addon-attempts.png) | ![Журнал](docs/screens/addon-log.png) |
+| ![Все персонажи](docs/screens/addon-all.png) | ![План](docs/screens/addon-plan.png) |
 
-Картинки — от версии 3.0, до «Плана», «Группы» и «Истории»; новые будут позже. Они нарисованы по настоящей разметке аддона
-скриптом `tools/screens/render.py`, имена вымышленные.
+| Группа: открытые группы | Группа: гильдия |
+| --- | --- |
+| ![Группа: открытые группы](docs/screens/addon-group.png) | ![Группа: гильдия](docs/screens/addon-guild.png) |
+
+| Осталось | Попытки |
+| --- | --- |
+| ![Осталось](docs/screens/addon-remaining.png) | ![Попытки](docs/screens/addon-attempts.png) |
+
+| История | Настройки |
+| --- | --- |
+| ![История](docs/screens/addon-history.png) | ![Настройки](docs/screens/addon-settings.png) |
+
+Нарисованы по настоящему окну аддона (версия 3.2.0, без программы) скриптом `tools/screens/gallery.py`; персонажи,
+игроки и числа вымышленные.
 
 | Программа в трее | Её настройки |
 | --- | --- |

@@ -67,11 +67,12 @@ e2e (`e2e_google`, `e2e_chars` и др.) на Windows тоже идут (про�
 ## Скриншоты окон аддона
 
 `test_addon_left.py` выгружает разметку окна (кадры, размеры, якоря, цвета, шрифты, текстуры) в `tools/layout_left.json`,
-`layout_all.json`, `layout_attempts.json`, `layout_log.json`, `layout_settings.json`; `python tools/screens/render.py` рисует их в браузере
-(playwright, Chromium) в `docs/screens/addon-*.png`: шрифты и текстуры — настоящие из `Media`, порядок слоёв и кадров как в игре,
-слой HIGHLIGHT не рисуется. Персонажи — вымышленные из `wb_left.json`, классы — из `MountSheetSyncDB.chars` в тесте. На время
-выгрузки тест ставит обычную неделю: программа запущена, таблица сброшена. Значки маунтов — заглушки с первой буквой названия.
-Новая картинка на CurseForge получает новый адрес: его надо подставить в `docs/curseforge-description.md` и на сайте.
+`layout_all.json`, `layout_attempts.json`, `layout_log.json`, `layout_settings.json` (сама выгрузка — `layout_dump.py`); `render.main(папка, куда, screens=…)`
+рисует их в браузере (playwright, Chromium): шрифты и текстуры — настоящие из `Media`, порядок слоёв и кадров как в игре,
+слой HIGHLIGHT не рисуется. Это для просмотра при правках. **Картинки аддона для README и CurseForge** — `python tools/screens/gallery.py [en|ru]`
+(с 3.2.0): тот же аддон без программы на своём каталоге (`Standalone.lua`), шесть вымышленных персонажей, гильдия и группы;
+номера мест и названия — из таблиц игры (wago.tools, кеш во временной папке). Пишет `docs/screens/en/addon-*.png` и `docs/screens/addon-*.png`,
+для английских говорит, что осталось кириллицей (должно быть пусто).
 
 Перед выпуском — ручная проверка в игре по списку `docs/ingame-check.md` (что нажать и что должно появиться; для аддона 3.0.5 и программы 2.10.1).
 
@@ -191,8 +192,9 @@ Rarity на один маунт — одна правка с наибольши�
 Нет своего Chromium у Playwright (после обновления) — `render.py` и `program.py` берут установленный Edge или Chrome
 (`launch_browser`). Картинка «What it does» для описания и галереи CurseForge — `python tools/screens/features.py` > `docs/screens/en/features.png`
 и русская `docs/screens/features.png` (оба языка за раз; рамки вырезок — `LANGS[...]["crops"]`, у русского окна кнопки чуть в других местах):
-8 карточек — вырезки английских снимков окна (рамки в пикселях снимков, после `english.py`), строки чата текстами `Locale.enUS.lua`,
-оповещение о выпадении и две схемы карты. Аддон — `python tools/screens/english.py` — запускает `test_addon_left.py` с `MSS_SCREEN_LANG=enUS` (аддон на английском, названия боссов, маунтов и мест — словарём `names`, как шлёт программа, из `sheet-i18n.json` и каталога; раскладки — в `tools/screens/layouts-en/`, проверки про русское окно в этом режиме падают — так и задумано) и рисует их в `docs/screens/en/` с вымышленными персонажами латиницей (`names_en.py`). Скажет, что осталось кириллицей (норма — «Русский» в списке языков). Значки маунтов — `icons.py` (кеш `tools/screens/.cache`). Картинка «Выпавших» — `layout_drops.json`; на «Попытках» для картинки — замеры заходов и включённый Rarity.
+8 карточек — вырезки английских снимков окна (рамки в пикселях снимков, после `gallery.py`), строки чата текстами `Locale.enUS.lua`,
+оповещение о выпадении и две схемы карты. Значки маунтов — `icons.py` (кеш `tools/screens/.cache`); маунтов без значка на сервере
+Blizzard на картинках нет (`NO_ICON` в `gallery.py`). `MSS_SCREEN_LANG=enUS` у `test_addon_left.py` — раскладки на другом языке для просмотра.
 
 ## Автономный режим
 

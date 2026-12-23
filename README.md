@@ -35,16 +35,24 @@ from your game when it runs in that language.
 
 ## Screenshots
 
-| All characters | “Remaining” of any character | Settings |
-| --- | --- | --- |
-| ![All characters](docs/screens/en/addon-all.png) | ![Remaining](docs/screens/en/addon-remaining.png) | ![Settings](docs/screens/en/addon-settings.png) |
-
-| Attempts | Kill log |
+| All characters | Plan |
 | --- | --- |
-| ![Attempts](docs/screens/en/addon-attempts.png) | ![Kill log](docs/screens/en/addon-log.png) |
+| ![All characters](docs/screens/en/addon-all.png) | ![Plan](docs/screens/en/addon-plan.png) |
 
-The pictures are from version 3.0, before Plan, Group and History; new ones are on the way. They are drawn from the addon's real layout with
-`tools/screens/render.py`, and the character names are made up.
+| Group: open groups | Group: your guild |
+| --- | --- |
+| ![Group: open groups](docs/screens/en/addon-group.png) | ![Group: your guild](docs/screens/en/addon-guild.png) |
+
+| Remaining | Attempts |
+| --- | --- |
+| ![Remaining](docs/screens/en/addon-remaining.png) | ![Attempts](docs/screens/en/addon-attempts.png) |
+
+| History | Settings |
+| --- | --- |
+| ![History](docs/screens/en/addon-history.png) | ![Settings](docs/screens/en/addon-settings.png) |
+
+Drawn from the addon's real window, version 3.2.0 without the Windows program, by `tools/screens/gallery.py`; the characters,
+players and numbers are made up.
 
 | The tray program | Its settings |
 | --- | --- |

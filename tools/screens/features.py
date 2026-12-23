@@ -1,12 +1,11 @@
 """The "What it does" picture for the CurseForge description and gallery: eight cards instead of a wall of text.
 
-Each card is a title, one line and a piece of the real thing: crops of the addon's window pictures (render.py,
-english.py), chat lines with the addon's own texts (Locale.enUS.lua / Locale.ruRU.lua), the drop notice and two map
+Each card is a title, one line and a piece of the real thing: crops of the addon's window pictures (gallery.py), chat lines with the addon's own texts (Locale.enUS.lua / Locale.ruRU.lua), the drop notice and two map
 sketches (the game's map is not ours to draw). Fonts are the addon's own (Media). Both languages at once:
 
     python3 tools/screens/features.py     -> docs/screens/en/features.png, docs/screens/features.png
 
-Run english.py / render.py first when the window changed: the crops come from their pictures. Crop boxes are in their
+Run gallery.py first when the window changed: the crops come from their pictures. Crop boxes are in their
 pixels (2x); the Russian window has its buttons in slightly other places (CROPS).
 """
 import base64
@@ -32,7 +31,7 @@ W = 1200
 LANGS = {
     "en": {
         "dir": os.path.join(SCREENS, "en"), "locale": "Locale.enUS.lua",
-        "crops": {"all": (982, 318, 2115, 625), "runs": (1657, 318, 2115, 670), "rarity": (1830, 254, 2009, 304)},
+        "crops": {"all": (982, 318, 2115, 625), "runs": (1634, 318, 2115, 670)},
         "names": {"exp": "Experiment 12-B", "onyx": "Heavenly Onyx Cloud Serpent", "inv": "Invincible", "lk": "The Lich King",
                   "head": "Mimiron's Head", "yogg": "Yogg-Saron", "galleon_m": "Son of Galleon", "galleon": "Galleon",
                   "sha": "Sha of Anger", "icc": "Icecrown Citadel", "tlpd": "Time-Lost Proto-Drake", "huolon": "Huolon (flies)"},
@@ -50,7 +49,7 @@ LANGS = {
     },
     "ru": {
         "dir": SCREENS, "locale": "Locale.ruRU.lua",
-        "crops": {"all": (982, 318, 2115, 625), "runs": (1660, 318, 2115, 670), "rarity": (1838, 254, 1998, 304)},
+        "crops": {"all": (982, 318, 2115, 625), "runs": (1634, 318, 2115, 670)},
         "names": {"exp": "Эксперимент 12-Б", "onyx": "Небесный ониксовый облачный змей", "inv": "Непобедимый",
                   "lk": "Король-лич", "head": "Голова Мимирона", "yogg": "Йогг-Сарон", "galleon_m": "Сын Галеона",
                   "galleon": "Галлеон", "sha": "Ша Злости", "icc": "Цитадель Ледяной Короны",
@@ -175,7 +174,6 @@ def visuals(lang):
         map_routes(n),
         alert(L, n),
         "<img class='shot' src='%s'>" % crop(cfg["dir"], "addon-attempts.png", c["runs"]),
-        "<img class='btn' src='%s'>" % crop(cfg["dir"], "addon-attempts.png", c["rarity"]) +
         chat_block([(L["rarity_plan"] % 2, white)], [("  %s (%s): 33 > 41" % (n["galleon_m"], n["galleon"]), white)],
                    [("  %s (%s): 55 > 62" % (n["onyx"], n["sha"]), white)], [(L["rarity_confirm"], gold)]),
     ]

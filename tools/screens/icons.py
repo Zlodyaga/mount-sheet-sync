@@ -78,7 +78,10 @@ def for_layouts(texts, extra=None):
     ids, spell_of = name_to_id(extra), spells()
     out = {}
     for text in texts:
-        for label in set(re.findall(r"\|cffc9a0ff(.*?)\|r", text)):
+        # purple by a code inside the text, or the whole text is purple
+        labels = set(re.findall(r"\|cffc9(?:a0|9c)ff(.*?)\|r", text))
+        labels |= {x["text"] for x in json.loads(text) if x.get("text") and (x.get("textColor") or [0])[0] == .79}
+        for label in labels:
             label = re.sub(r"\|T.*?\|t", "", label)
             mid = ids.get(label) or ids.get(re.sub(r"\s*\([^)]*\)$", "", label))   # «… (Cataclysm)»
             if mid and label not in out:

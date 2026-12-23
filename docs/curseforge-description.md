@@ -2,7 +2,7 @@
 
 **All your alts in one table, and a plan for the 30 minutes you have.** See which bosses are still worth killing this week on each character, count every attempt, and let the addon pick the next raids and dungeons. It works entirely in WoW: no Windows program and no Google account needed.
 
-![All your characters in one table: what is still to kill this week](https://media.forgecdn.net/attachments/2227/159/addon-all-png.png)
+![All your characters in one table: what is still to kill this week](https://media.forgecdn.net/attachments/2466/136/mss-all-characters-png.png)
 
 ## All your alts in one table
 
@@ -10,15 +10,17 @@
 - N, H and M lockouts apart. Heroic dungeons come back every day; normal dungeons you can repeat have their own section.
 - Kills are recorded automatically, with difficulty. Buttons show or hide raids, dungeons, world bosses or rares, and you choose which characters farm what.
 
-![The list of any character](https://media.forgecdn.net/attachments/2227/160/addon-remaining-png.png)
-
 ## Plan: what fits into your time
+
+![A two-hour plan across three characters](https://media.forgecdn.net/attachments/2466/137/mss-plan-png.png)
 
 - Pick 15, 30, 60 or 120 minutes, or no limit, for this character or all of them. Each row is one stop with travel included.
 - Press **Start**, and after every boss the plan fits into the time that is left, on your other characters too.
 - Until the addon has your own run times, the time is an estimate. World bosses, rares and current raids are not planned.
 
 ## Group: when a mount needs company
+
+![Open groups for the mounts you still need](https://media.forgecdn.net/attachments/2466/138/mss-group-png.png)
 
 - Achievement mounts with what is still missing, current mythic raids, world bosses and rares with several spawn points.
 - Click a goal to search the game's premade groups, or open the game's own form to list yours.
