@@ -171,6 +171,7 @@ T.ptBR = {
   tip_col_drop_total = "A chance de ganhar a montaria em todas as tentativas até o drop: 1 - (1 - chance) ^ tentativas.",
   drops_who = "Caiu para: %s",
   map_routes_pick = "Qual rota mostrar",
+  map_routes_all = "Mostrar todos",
   tip_details = "%s - cliques e detalhes",
   settings_details = "Dica da linha: detalhes",
   settings_details_key = "Enquanto %s estiver pressionada",

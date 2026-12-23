@@ -93,6 +93,15 @@ MountSheetSyncSheet={generated=time(), chars={{name=me.name,keys={s.Norm(me.name
 s.StartMode()
 """)
 check("expired plan reissued", L.eval("db.kills[1] and db.kills[1].kind=='plan' and db.kills[1].time==time()"))
+# two namesakes, one short name in the sheet: "not farming" goes to one of them - the character that is played
+L.execute("""
+db.mode="auto" db.kills={} s.Journal.Attach(db)
+db.chars.twin={name=me.name, realm="Another", guid="TWIN"}
+db.standalone.active=nil db.standalone.off={}
+MountSheetSyncSheet={generated=time(), chars={{name=me.name,keys={s.Norm(me.name)},items={},off={r}}}, mounts={}, seen={}}
+s.StartMode()
+""")
+check("a namesake on another realm does not take over the list of the other", L.eval("next(db.standalone.off[me.key] or {})~=nil and not next(db.standalone.off.TWIN or {})"))
 stress = start(with_sheet=False)
 L = stress.L
 L.execute("""

@@ -920,7 +920,20 @@ local function AddManual(text)
       for _, e in ipairs(list) do look(e.item, e.done) end
     end
     for _, item in ipairs(r.marked or {}) do look(item, true) end
-    for _, item in ipairs(r.off or {}) do look(item, false) end
+    for _, item in ipairs(r.off or {}) do
+      -- «не фармлю»: убит ли он на этой неделе, знает только журнал (рара и подземелье можно убить снова)
+      local killed = false
+      if type(item) == "table" and (item.kind == "raid" or item.kind == "world") then
+        for _, k in ipairs(db.kills) do
+          if k.charKey == player.key and k.weekEnd == rec.weekEnd and k.boss and k.kind ~= "plan" and k.kind ~= "attempts"
+             and k.kind ~= "mount" and M.Fits(item, k, M.RecordName(k), known) then
+            killed = true
+            break
+          end
+        end
+      end
+      look(item, killed)
+    end
   end
   if found and not open then
     Print(string.format(L.manual_already, boss, player.name))

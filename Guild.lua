@@ -34,7 +34,9 @@ local function identity()
   -- A guild of a connected realm: right after login the game may not name its realm yet. No realm and a saved guild of the
   -- same name elsewhere - wait, rather than take it for another guild (or another one for it).
   local mine=((ns.GetDB() or {}).guild or {})[safe(UnitGUID("player")) or 0]
-  if not realm and own and mine and mine.tag~=name.."-"..own and guildName(mine.tag)==name then
+  -- The same for a character that is new here when the choice is for all of them: the guild may be a namesake elsewhere.
+  local all=own and not mine and ((ns.GetDB() or {}).guildChoice or {})[name.."-"..own]
+  if not realm and own and (all and all.all or mine and mine.tag~=name.."-"..own and guildName(mine.tag)==name) then
     if not unsure then unsure=time() C_Timer.After(21,function() G.Sync() ns.UI.RequestRefresh() end) end
     if time()-unsure<20 then return end
   end

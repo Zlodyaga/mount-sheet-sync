@@ -57,6 +57,12 @@ check("the tip of a rare names its assault, its 7 attempts stay", hali[7] == new
 again = run({"sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "10"}})
 check("the second run changes nothing", again["changed"] is False, again.get("changed"))
 
+# the collection was compared with the table before these rows: it has to be compared once more, or a collected one stays "No"
+seen = run({"sheets": [{"name": "Редкие монстры", "rows": sheet}], "mode": "upgrade", "properties": {"layout": "9", "collectionChecked": "1797932400"}})
+check("new rows: the collection is compared again", seen["properties"].get("collectionChecked") == "0", seen["properties"])
+named = run({"sheets": [{"name": "Мировые боссы", "rows": [["Собрано?", "Маунт"], ["Нет", "М"]]}, {"name": "Мои рары", "rows": sheet}], "mode": "upgrade", "properties": {"layout": "9"}})
+check("the player has renamed the sheet of rares: no second one is made", [s["name"] for s in named["sheets"]] == ["Мировые боссы", "Мои рары"], [s["name"] for s in named["sheets"]])
+
 ok = sum(c for _, c in checks)
 print("\n%d/%d checks passed" % (ok, len(checks)))
 sys.exit(ok != len(checks))

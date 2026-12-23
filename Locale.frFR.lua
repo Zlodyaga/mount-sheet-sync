@@ -171,6 +171,7 @@ T.frFR = {
   tip_col_drop_total = "La chance d'obtenir la monture sur toutes les tentatives jusqu'au butin : 1 - (1 - chance) ^ tentatives.",
   drops_who = "Tombé pour : %s",
   map_routes_pick = "Quel trajet afficher",
+  map_routes_all = "Tout afficher",
   tip_details = "%s - clics et détails",
   settings_details = "Infobulle de ligne : détails",
   settings_details_key = "Tant que %s est enfoncée",

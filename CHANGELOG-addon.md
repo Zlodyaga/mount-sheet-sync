@@ -10,7 +10,12 @@ The addon and the Windows program are released separately; the program's changes
 - "Group": a search above the list of goals, by mount, boss or raid, in your language or in English.
 - "Group" > "All players" looks for groups by itself when you open the page, if the last answer is over a minute old. The game allows a search only on a click, so while the page stays open new groups come with "Refresh"; the line at the bottom says so.
 - "Group": a goal clicked right after the common search shows its groups at once instead of "press Refresh", pressing "Refresh" twice no longer loses the answer, numbers on the left older than five minutes disappear, and only a group leader can apply.
+- World map: rares with one known spawn point are shown too. Until now the addon's icon stood only on maps with 29 of the 101 rares; the Vale of N'Zoth, Maldraxxus, Revendreth and others had none. New: spawn points of the alpacas, the Elusive Quickhoof, the kodo, Fabious, Maelie and of three rares of Tanaan, the patrols of Ha-Li and Houndlord Ren, "Show all" in the list. A point of a mount you catch tells how, and which N'Zoth assault is on.
+- Ctrl-click on a rare with several spawn points opens its map with the points already drawn. In Arathi each faction sees only its own of the two captains, and the map of Vashj'ir shows Poseidus.
 - A boss marked by hand twice is counted once, and a boss that is already killed is no longer called unknown.
+- The same for a boss you do not farm. "Refresh" in "Group" pressed again while the answer is on its way no longer loses it.
+- "The same for all my characters": a character new to the exchange first waits until the game names the realm of the guild, so nothing goes to a guild of the same name elsewhere.
+- Two characters of the same name on different realms no longer share "Not farming" marks when the addon goes on without the Windows program.
 - Two characters of the same name on different realms no longer share kills in "All characters".
 - "Plan" says that the time is up without reopening the window, and follows a change of the language at once.
 - With the Windows program back and "The numbers differ" still open: a kill made meanwhile is not lost, and a number set by hand or taken from Rarity is taken as the answer.

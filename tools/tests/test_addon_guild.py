@@ -83,10 +83,12 @@ for issue, setup, assertion in [
       q[1]() guild='Test' Fire('PLAYER_GUILD_UPDATE') q[2]()""", "#q==2 and G.Current()"),
     ("the next character: filled in, but not joined by itself", """G.Save({true,false,true}) tick() nick='C' n=#sent G.Sync() tick()""",
      "not G.Current() and n==#sent and G.Choice()[1] and G.Choice()[3] and not G.Choice()[2]"),
-    ("for all my characters: the next one joins with the same", """G.Save({true,false,true,all=true}) tick() nick='C' G.Sync() tick(3)
-      local s=G.Current()""", "s and s[1] and not s[2] and s[3] and s~=db.guild.BGUID and sent[#sent]:find('^1:Q')~=nil"),
-    ("...an edit on one is an edit on all", """G.Save({true,all=true}) nick='C' G.Sync() G.Save({true,true}) nick='B' G.Sync()""", "G.Current()[2] and G.Choice().all"),
-    ("...off on one is off on all, and each asks to delete its data", """G.Save({true,all=true}) nick='C' G.Sync() tick(3) G.Save(nil) tick(3)
+    ("for all my characters: the next one joins with the same", """G.Save({true,false,true,all=true}) tick() nick='C' n=#sent G.Sync() tick(5) early=G.Current() or #sent>n tick(17) G.Sync() tick(3)
+      local s=not early and G.Current()""", "s and s[1] and not s[2] and s[3] and s~=db.guild.BGUID and sent[#sent]:find('^1:Q')~=nil"),
+    ("...but not in a guild of the same name on another realm", """G.Save({true,all=true}) tick() nick='C' n=#sent G.Sync() tick(5)
+      GetGuildInfo=function() return guild,nil,nil,'Other' end G.Sync() tick(30)""", "n==#sent and not G.Current() and G.Info()=='Test-Other'"),
+    ("...an edit on one is an edit on all", """G.Save({true,all=true}) nick='C' G.Sync() tick(25) G.Save({true,true}) nick='B' G.Sync()""", "G.Current()[2] and G.Choice().all"),
+    ("...off on one is off on all, and each asks to delete its data", """G.Save({true,all=true}) nick='C' G.Sync() tick(25) G.Save(nil) tick(3)
       one=sent[#sent] nick='B' G.Sync() off=not G.Current() tick(3) nick='D' G.Sync()""", "one=='1:D' and off and sent[#sent]=='1:D' and not G.Current()"),
     ("...really left the guild: a new invite does not switch it on", """G.Save({true,all=true}) guild=nil Fire('PLAYER_GUILD_UPDATE') tick(11)
       guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current()"),

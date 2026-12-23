@@ -132,12 +132,12 @@ namespace MountSheetSync
                 return null;
             }
             IStructuredBook book = Book();
+            Upgrade(book);   // до проверки: новые строки каталога тоже надо сверить с коллекцией
             string stamp = game.CollectionUpdated.ToString(CultureInfo.InvariantCulture);
             if (!force && book.GetProperty(CollectionSync.CheckedProperty) == stamp)
             {
                 return null;
             }
-            Upgrade(book);
             CollectionResult res;
             try
             {

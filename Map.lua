@@ -47,7 +47,8 @@ local function MountName(id)
 end
 
 -- Карта материка показывает то же, что карты её зон: точки пересчитываются через место зоны на материке.
-local PARENTS = { [424] = { 371, 418, 379, 388, 422 } }   -- Пандария: зоны завоевателей Зандалари
+-- У Вайш'ира (203) своих точек нет: Посейдус плавает по картам двух его частей.
+local PARENTS = { [203] = { 204, 205 }, [424] = { 371, 418, 379, 388, 422 } }   -- Пандария: зоны завоевателей Зандалари
 local merged = {}
 
 local function Moved(points, minX, maxX, minY, maxY)
@@ -59,17 +60,46 @@ local function Moved(points, minX, maxX, minY, maxY)
   return out
 end
 
+-- Данные самой карты: места и маршруты (Routes.lua) и рары с одной известной точкой (ns.RARE_SPOTS, каталог), которых
+-- там нет. До 3.2.3 вторых на карте не было вовсе: значок не появлялся ни в доле, ни в Малдраксусе.
+local ownList
+local function OwnList(mapID)
+  if not ownList then
+    ownList = {}
+    local drawn = {}
+    for id, list in pairs(ns.RARE_ROUTES) do
+      ownList[id] = {}
+      for i, e in ipairs(list) do
+        ownList[id][i], drawn[e.mount] = e, true
+      end
+    end
+    local rest = {}
+    for mount, s in pairs(ns.RARE_SPOTS or {}) do
+      if s.x and not drawn[mount] then
+        rest[#rest + 1] = mount
+      end
+    end
+    table.sort(rest)
+    for _, mount in ipairs(rest) do
+      local s = ns.RARE_SPOTS[mount]
+      ownList[s.map] = ownList[s.map] or {}
+      table.insert(ownList[s.map], { mount = mount, spawns = { s.x * 100, s.y * 100 } })
+    end
+  end
+  return ownList[mapID]
+end
+
 local function MapList(mapID)
   local children = PARENTS[mapID]
   if not children or not (C_Map and C_Map.GetMapRectOnMap) then
-    return ns.RARE_ROUTES[mapID]
+    return OwnList(mapID)
   end
   if merged[mapID] then
     return merged[mapID]
   end
   local list, byMount = {}, {}
   local complete = true
-  for _, e in ipairs(ns.RARE_ROUTES[mapID] or {}) do
+  for _, e in ipairs(OwnList(mapID) or {}) do
     list[#list + 1] = e
   end
   for _, child in ipairs(children) do
@@ -77,7 +107,7 @@ local function MapList(mapID)
     if not (ok and type(minX) == "number" and type(maxY) == "number" and maxX > minX and maxY > minY) then
       complete = false   -- карта зоны ещё не известна игре: собрать заново при следующем показе
     else
-      for _, e in ipairs(ns.RARE_ROUTES[child] or {}) do
+      for _, e in ipairs(OwnList(child) or {}) do
         local to = byMount[e.mount]
         if not to then
           to = { mount = e.mount, spawns = {}, lines = {}, places = {}, seen = {} }
@@ -187,6 +217,10 @@ local function OnThisMap(entrance, mapID)
   return minX + entrance.x * (maxX - minX), minY + entrance.y * (maxY - minY)
 end
 
+-- Последний расчёт входов: карта зовёт нас на каждый шаг масштаба, а список «Осталось» и карта те же.
+-- Не дольше 5 секунд: сразу после входа игра может ещё не знать, где зона лежит на материке.
+local pinned, pinnedOf, pinnedMap, pinnedLang, pinnedAt
+
 -- { { x, y, place, rows = { "Босс - маунт", … }, raid } } — по входу на подземелье, где ещё что-то осталось.
 function ns.EntrancePins(mapID)
   local out = {}
@@ -197,6 +231,11 @@ function ns.EntrancePins(mapID)
   if not ok or type(r) ~= "table" or r.state ~= "ok" or type(r.items) ~= "table" then
     return out
   end
+  local lang = ns.CurrentLanguage and ns.CurrentLanguage()
+  if pinned and pinnedOf == r and pinnedMap == mapID and pinnedLang == lang and time() - pinnedAt < 5 then
+    return pinned
+  end
+  pinned, pinnedOf, pinnedMap, pinnedLang, pinnedAt = out, r, mapID, lang, time()
   local byInstance = {}
   for _, e in ipairs(r.items) do
     local item = e.item
@@ -205,7 +244,7 @@ function ns.EntrancePins(mapID)
       local entrance = found and instance and ns.ENTRANCES[instance]
       if entrance and entrance.x then
         local pin = byInstance[instance]
-        if not pin then
+        if pin == nil then   -- false - уже знаем: на этой карте его нет
           local x, y = OnThisMap(entrance, mapID)
           if x then
             pin = { x = x, y = y, place = ns.Shown(item, "place"), rows = {}, raid = item.kind == "raid" }
@@ -298,13 +337,25 @@ local function DotEnter(self)
   if place then
     GameTooltip:AddLine(place, 1, 1, 1, true)
   end
-  local wait = RareWait(self.mount)
+  local caught = ns.CAUGHT and ns.CAUGHT[self.mount]
+  local wait = not caught and RareWait(self.mount) or nil
   if wait and wait > 0 then
     GameTooltip:AddLine(string.format(L.map_routes_wait, ns.FormatDuration and ns.FormatDuration(wait) or tostring(wait)), 1, 0.5, 0.4, true)
   elseif wait then
     GameTooltip:AddLine(L.map_routes_ready, 0.55, 1, 0.55, true)
   end
   GameTooltip:AddLine(string.format(L.map_routes_spawn, self.x, self.y), 0.8, 0.8, 0.8, true)
+  local assault, right
+  if ns.AssaultNote then
+    assault, right = ns.AssaultNote(self.mount)
+  end
+  if assault then
+    GameTooltip:AddLine(assault, right and 0.55 or 1, right and 1 or 0.6, right and 0.55 or 0.2, true)
+  end
+  local how = caught and ns.FarmTip and ns.FarmTip(self.mount)
+  if how then
+    GameTooltip:AddLine(how, 0.8, 0.8, 0.8, true)
+  end
   GameTooltip:Show()
 end
 
@@ -454,6 +505,35 @@ function ns.SetRouteShown(mapID, mount, on)
   Refresh()
 end
 
+-- Галочки маунтов карты; их больше одного - последней «Показать всех».
+local function AddMounts(root, mapID, entries)
+  for _, e in ipairs(entries) do
+    local mount = e.mount
+    root:CreateCheckbox(MountName(mount), function()
+      return ns.RouteShown(mapID, mount)
+    end, function()
+      ns.SetRouteShown(mapID, mount, not ns.RouteShown(mapID, mount))
+    end)
+  end
+  if #entries < 2 then
+    return
+  end
+  local function All()
+    for _, e in ipairs(entries) do
+      if not ns.RouteShown(mapID, e.mount) then
+        return false
+      end
+    end
+    return true
+  end
+  root:CreateCheckbox(L.map_routes_all, All, function()
+    local on = not All()
+    for _, e in ipairs(entries) do
+      ns.SetRouteShown(mapID, e.mount, on)
+    end
+  end)
+end
+
 local function OnClick(self)
   local mapID = MapID()
   local entries = ns.RouteEntries(mapID)
@@ -474,14 +554,7 @@ local function OnClick(self)
         end
         Refresh()
       end)
-      for _, e in ipairs(entries) do
-        local mount = e.mount
-        root:CreateCheckbox(MountName(mount), function()
-          return ns.RouteShown(mapID, mount)
-        end, function()
-          ns.SetRouteShown(mapID, mount, not ns.RouteShown(mapID, mount))
-        end)
-      end
+      AddMounts(root, mapID, entries)
     end)
     return
   end
@@ -491,14 +564,7 @@ local function OnClick(self)
   end
   MenuUtil.CreateContextMenu(self, function(_, root)
     root:CreateTitle(L.map_routes_pick)
-    for _, e in ipairs(entries) do
-      local mount = e.mount
-      root:CreateCheckbox(MountName(mount), function()
-        return ns.RouteShown(mapID, mount)
-      end, function()
-        ns.SetRouteShown(mapID, mount, not ns.RouteShown(mapID, mount))
-      end)
-    end
+    AddMounts(root, mapID, entries)
   end)
 end
 

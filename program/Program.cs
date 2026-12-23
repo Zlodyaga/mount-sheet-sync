@@ -493,6 +493,7 @@ namespace MountSheetSync
         public static void ImportToLocal(Settings settings)
         {
             string file = AppPaths.LocalBookFile;
+            lock (SyncEngine.Gate)
             using (LocalBook.Exclusive(file))
             {
                 GoogleBook book = GoogleBook.Load(settings.SpreadsheetId);
@@ -563,6 +564,7 @@ namespace MountSheetSync
             }
             LocalBook local;
             byte[] sentLocal = null;
+            lock (SyncEngine.Gate)
             using (LocalBook.Exclusive(file))
             {
                 local = LocalBook.Load(file);

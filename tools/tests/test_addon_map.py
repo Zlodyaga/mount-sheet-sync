@@ -72,7 +72,7 @@ before = len(g.MENUS)
 g.Click()
 menu = g.MENUS[len(g.MENUS)]
 boxes = [menu["items"][i] for i in range(1, len(menu["items"]) + 1) if menu["items"][i]["kind"] == "checkbox"]
-check("a click opens a list of the three mounts instead of drawing", len(g.MENUS) == before + 1 and len(boxes) == 3 and g.Drawn().dots == 0, len(boxes))
+check("a click opens a list of the three mounts and «show all» instead of drawing", len(g.MENUS) == before + 1 and len(boxes) == 4 and g.Drawn().dots == 0, len(boxes))
 boxes[0]["cb"]()
 check("the first one on: its spawn point", g.Drawn().dots == 1 and boxes[0]["on"]() and not boxes[1]["on"]())
 boxes[1]["cb"]()
@@ -87,6 +87,11 @@ C_MountJournal.GetMountInfoByID,issecretvalue=old,secret
 check("hidden mount names use numeric labels", L.eval('MENUS[#MENUS].items[2].text:sub(1,1)=="#"'))
 boxes[0]["cb"]()
 check("the first one off: only the second is left", g.Drawn().dots == 1 and not boxes[0]["on"]() and boxes[1]["on"]())
+boxes[3]["cb"]()
+check("…«show all»: every one of them", g.Drawn().dots >= 3 and all(boxes[i]["on"]() for i in range(4)), g.Drawn().dots)
+boxes[3]["cb"]()
+check("…again: none", g.Drawn().dots == 0 and not any(boxes[i]["on"]() for i in range(4)))
+boxes[1]["cb"]()
 g.GoTo(120)
 check("Storm Peaks again: its own state, not the Jade Forest's", g.Drawn().dots == 4)
 g.GoTo(371)
@@ -169,6 +174,31 @@ moxo_n = [e for e in ns.RouteEntries(62).values() if e.mount == 1203]
 check("Darkshore: the Horde sees Athil Dewfire's spot, the Alliance Moxo's; an unknown faction gets the mount once in the list",
       len(moxo) == 1 and abs(moxo[0].spawns[2] - 75.0) < 0.01 and len(moxo_a) == 1 and abs(moxo_a[0].spawns[2] - 19.6) < 0.01 and len(moxo_n) == 1,
       (len(moxo), len(moxo_a), len(moxo_n)))
+
+# 3.2.3: rares with one known point (ns.RARE_SPOTS) are on the map too; the Vale of N'Zoth had none, its serpent neither
+g.GoTo(1530)
+vale = {e.mount: e for e in ns.RouteEntries(1530).values()}
+check("the Vale: the serpent, Anh-De, and the patrols of Ha-Li and Ren", set(vale) == {1297, 1311, 1327, 1328} and g.Drawn().button
+      and abs(vale[1311].spawns[1] - 27) < 0.01 and len(vale[1297].lines) == 1, sorted(vale))
+L.execute("""C_MapExplorationInfo = { GetExploredMapTextures = function() return { { fileDataIDs = { 3155841 } } } end }
+C_QuestLog = C_QuestLog or {} C_QuestLog.GetTitleForQuestID = function(q) return "Q" .. q end""")
+ns.SetRouteShown(1530, 1311, True)
+dot = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)] if r._type == "Frame" and r._shown and r._mouseClick is False and r.mount == 1311][0]
+dot._scripts.OnEnter(dot)
+tt = " / ".join(str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1))
+check("…its point: which assault is on, how to catch it, not «can kill it»", "Q56064" in tt and "лассо" in tt and "убить" not in tt, tt)
+ns.SetRouteShown(1530, 1311, False)
+L.execute('UnitFactionGroup = function() return MOCK_FACTION end')
+def arathi(side):
+    g.MOCK_FACTION = side
+    return {e.mount for e in ns.RouteEntries(14).values()}
+check("Arathi: the captain for the Horde, Helgrim for the Alliance, the others for both",
+      {1173, 1183} <= arathi("Horde") and 1174 not in arathi("Horde") and {1174, 1183} <= arathi("Alliance") and 1173 not in arathi("Alliance"))
+g.MOCK_FACTION = None
+check("Tanaan: the four rares' three mounts, each with their points", {e.mount: len(e.spawns) for e in ns.RouteEntries(534).values()} == {611: 6, 622: 6, 643: 6})
+L.execute("RECT = C_Map.GetMapRectOnMap C_Map.GetMapRectOnMap = function(c, p) if p == 203 then return 0, 0.5, 0, 0.5 end return RECT(c, p) end")
+check("Vashj'ir as a whole shows Poseidus from the maps of its parts", [e.mount for e in ns.RouteEntries(203).values()] == [420])
+L.execute("C_Map.GetMapRectOnMap = RECT")
 
 # entrances of what is left for this character (raids and dungeons of «Осталось»), behind their own tick in the menu
 L.execute("""

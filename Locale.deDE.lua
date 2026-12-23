@@ -171,6 +171,7 @@ T.deDE = {
   tip_col_drop_total = "Die Chance auf das Reittier über alle Versuche bis zum Drop: 1 - (1 - Chance) ^ Versuche.",
   drops_who = "Gedroppt bei: %s",
   map_routes_pick = "Wessen Route zeigen",
+  map_routes_all = "Alle zeigen",
   tip_details = "%s - Klicks und Details",
   settings_details = "Zeilen-Tooltip: Details",
   settings_details_key = "Solange %s gedrückt ist",

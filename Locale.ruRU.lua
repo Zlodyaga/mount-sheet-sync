@@ -171,6 +171,7 @@ T.ruRU = {
   tip_col_drop_total = "Шанс получить маунт за все попытки к моменту выпадения: 1 - (1 - шанс) ^ попыток.",
   drops_who = "Выпал у: %s",
   map_routes_pick = "Чей маршрут показать",
+  map_routes_all = "Показать всех",
   tip_details = "%s - управление и подробности",
   settings_details = "Подсказка строки: подробности",
   settings_details_key = "Пока зажат %s",

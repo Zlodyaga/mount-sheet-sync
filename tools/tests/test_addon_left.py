@@ -1534,6 +1534,10 @@ def rare_route(r):
     r.MockClick(r)
     check("3.0.5: …a rare with several spawn points (any rare of Voidstorm): the zone's map opens, no pin", g.MOCK_WORLDMAP == 2405
           and g.ROUTE.waypoint is None and "открыта карта его зоны" in chat_all(), (g.MOCK_WORLDMAP, chat_all()[-200:]))
+    r.elem.spot, r.elem.spotMount = spots[1329], 1329
+    r.MockClick(r)
+    check("3.2.3: …its known points (the alpacas of Uldum) are switched on, no icon to look for", g.MOCK_WORLDMAP == 1527 and g.MSS_NS.RouteShown(1527, 1329), g.MOCK_WORLDMAP)
+    r.elem.spotMount = None
     w = g.MountSheetSyncFrame
     hidden = w is not None and not w._shown
     L.execute("WorldMapFrame:Hide()")

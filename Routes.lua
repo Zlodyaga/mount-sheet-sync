@@ -5,12 +5,16 @@ local _, ns = ...
 ns.RARE_ROUTES = {
   [14] = {
     { mount = 1173, spawns = { 48.8, 40.1 },   -- Knight-Captain Aldrin
+      faction = "Horde",   -- only this faction meets it
       lines = { } },
     { mount = 1174, spawns = { 53.4, 57.6 },   -- Doomrider Helgrim
+      faction = "Alliance",   -- only this faction meets it
       lines = { } },
   },
   [62] = {
     { mount = 1199, spawns = { 49.5, 24.9 },   -- Agathe Wyrmwood / Blackpaw
+      lines = { } },
+    { mount = 1201, spawns = { 41.3, 65.5, 44, 67.6, 41.3, 54, 38, 66, 39.2, 56.5, 44, 65 },   -- Frightened Kodo
       lines = { } },
     { mount = 1203, spawns = { 64.9, 19.6 },   -- Moxo the Beheader
       faction = "Alliance",   -- only this faction meets it
@@ -98,6 +102,16 @@ ns.RARE_ROUTES = {
     { mount = 627, spawns = { 23.2, 65.6, 51.6, 50.4, 64.6, 52, 58.4, 19.2, 63.6, 80.4 },   -- Gorok
       places = { 6869, 0, 0, 6775, 6779 },
       lines = { } },
+    { mount = 657, spawns = { 13.2, 50.6 },   -- Nok-Karosh
+      lines = { } },
+  },
+  [534] = {
+    { mount = 611, spawns = { 46.8, 52.6, 14.4, 61.2, 32, 74 },   -- Doomroller, Terrorfist, Vengeance
+      lines = { } },
+    { mount = 622, spawns = { 46.8, 52.6, 14.4, 61.2, 32, 74 },   -- Doomroller, Terrorfist, Vengeance
+      lines = { } },
+    { mount = 643, spawns = { 46.8, 52.6, 14.4, 61.2, 32, 74 },   -- Doomroller, Terrorfist, Vengeance
+      lines = { } },
   },
   [535] = {
     { mount = 630, spawns = { 55, 81.4, 62.2, 32.8, 62.6, 46.2, 67.3, 59.7, 79.8, 55.6 },   -- Silthide
@@ -123,9 +137,29 @@ ns.RARE_ROUTES = {
       seen = { 57.4, 57.8, 57.6, 57.8, 57.8, 58.8, 58, 57.4, 65, 57.2, 65.4, 36.2, 65.6, 57, 66, 58.8, 66.4, 59.8, 66.6, 57.6, 67.2, 57.4, 67.2, 59, 68, 58.8, 68.2, 58.4, 68.6, 58.4, 68.6, 58.6, 72.4, 54.4, 73, 50.8, 73, 53.6, 73.8, 50.8, 74.2, 41.6, 74.4, 43.6 },   -- sightings: a cloud, no known route
       lines = { } },
   },
+  [864] = {
+    { mount = 1324, spawns = { 26.4, 52.5, 29, 66, 31.1, 67.3, 42, 60, 43, 69, 51.1, 85.9, 52.5, 89, 54, 82, 54.6, 53.2, 55, 73 },   -- Elusive Quickhoof
+      lines = { } },
+  },
   [1355] = {
     { mount = 1257, spawns = { 53.7, 42.1, 56.9, 50.2, 58.1, 41.7, 62.5, 59.4, 64.6, 51.5 },   -- Soundless
       lines = { } },
+    { mount = 1258, spawns = { 48.8, 84.2, 39, 51.8, 27, 31.4, 39, 11.2, 75.8, 52 },   -- Fabious
+      lines = { } },
+  },
+  [1527] = {
+    { mount = 1329, spawns = { 15, 62, 24, 9, 27, 48, 30, 29, 39, 8, 41, 70, 47, 48, 52, 19, 55, 69, 62.7, 53.4, 63, 14.5, 70, 39, 76.6, 68.1 },   -- Friendly Alpaca
+      lines = { } },
+  },
+  [1530] = {
+    { mount = 1297, spawns = { 37.3, 36.3 },   -- Ha-Li
+      lines = {
+        { 37.3, 36.3, 34, 33.8, 29.1, 39.3, 31.5, 43.9, 37.3, 36.3, 37.3, 36.3 },
+      } },
+    { mount = 1327, spawns = { 13.1, 25.8 },   -- Houndlord Ren
+      lines = {
+        { 13.1, 25.8, 11.8, 30.5, 8.9, 35.7 },
+      } },
   },
   [1543] = {
     { mount = 1502, spawns = { 28.3, 15.5, 17.7, 49.5, 28.1, 64.7 },   -- Fallen Charger
@@ -137,6 +171,8 @@ ns.RARE_ROUTES = {
       } },
   },
   [1961] = {
+    { mount = 1511, spawns = { 30, 55.6, 35.9, 46.5, 38.4, 31.4, 39.7, 34.9, 41.1, 39.8, 41.3, 27.5, 42.8, 60.4, 43, 32.6, 43.2, 31.3, 49.3, 41.7, 50.3, 22.9, 59.8, 15.1, 61.3, 40.4, 62.4, 49.7, 67.5, 29.3, 35.8, 62.2 },   -- Maelie the Wanderer
+      lines = { } },
     { mount = 1514, spawns = { 53, 22.3, 44.6, 29, 47.1, 36.1, 56.3, 66.1, 28.3, 60.2 },   -- Konthrogz the Obliterator
       places = { 13624, 13626, 0, 13631, 13700 },
       lines = { } },

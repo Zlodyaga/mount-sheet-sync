@@ -174,6 +174,7 @@ T.enUS = {
   tip_col_drop_total = "The chance to get the mount over all the attempts up to the drop: 1 - (1 - chance) ^ attempts.",
   drops_who = "Dropped for: %s",
   map_routes_pick = "Whose route to show",
+  map_routes_all = "Show all",
   tip_details = "%s - clicks and details",
   settings_details = "Row tooltip: details",
   settings_details_key = "While %s is held",

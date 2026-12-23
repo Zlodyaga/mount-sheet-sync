@@ -621,6 +621,24 @@ namespace MountSheetSync
             ids[id] = when;
         }
 
+        /// <summary>Файл заменили (перенос данных: Program.TakeSent) — прочитать его заново.</summary>
+        public void Refresh()
+        {
+            if (path != null && StampOf() != stamp)
+            {
+                ids.Clear();
+                Load();
+            }
+        }
+
+        string stamp;
+
+        string StampOf()
+        {
+            FileInfo f = new FileInfo(path);
+            return f.Exists ? f.LastWriteTimeUtc.Ticks + "/" + f.Length : "";
+        }
+
         /// <summary>Забыть всё отправленное — для новой таблицы.</summary>
         public void Clear()
         {
@@ -629,12 +647,20 @@ namespace MountSheetSync
 
         void Load()
         {
-            if (path == null || !File.Exists(path))
+            if (path == null)
             {
                 return;
             }
+            string now = StampOf();
+            if (!File.Exists(path))
+            {
+                stamp = now;
+                return;
+            }
             long cutoff = Epoch.Now - KeepDays * 86400L;
-            foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            stamp = now;   // только после чтения: занятый файл прочитается в следующий раз
+            foreach (string line in lines)
             {
                 string[] parts = line.Split('\t');
                 long t;
@@ -661,6 +687,7 @@ namespace MountSheetSync
                   .Append(kv.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("\r\n");
             }
             FileUtil.WriteAtomic(path, sb.ToString());
+            stamp = StampOf();
         }
     }
 }

@@ -416,6 +416,12 @@ local function ShowRoute(elem)
       ns.Print(string.format(L.route_boss, name))
       Mz.Hint(s.map)
     elseif not s.x and pcall(OpenWorldMap, s.map) then
+      -- карту открыли ради этого рара: его точки сразу на ней, не искать значок (если они известны)
+      for _, e in ipairs(ns.RouteEntries(s.map)) do
+        if e.mount == elem.spotMount and not ns.RouteShown(s.map, e.mount) then
+          ns.SetRouteShown(s.map, e.mount, true)
+        end
+      end
       ns.Print(string.format(L.route_zone, name))
       StepAside(WorldMapFrame)
     else

@@ -152,6 +152,7 @@ local function WithPlace(elem, item)
   elem.encounter = tonumber(item.je)
   elem.world = item.kind == "world" or nil
   elem.spot = item.kind == "rare" and ns.RARE_SPOTS and ns.RARE_SPOTS[tonumber(item.id)] or nil
+  elem.spotMount = elem.spot and tonumber(item.id) or nil
   elem.route = (elem.instance and (item.kind == "raid" or item.kind == "dungeon")) or (elem.world and elem.encounter ~= nil)
     or elem.spot ~= nil or nil
   elem.placeName = ns.Shown(item, "place")

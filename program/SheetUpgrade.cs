@@ -100,7 +100,7 @@ namespace MountSheetSync
                     done.Add(Tr.L("формат «Попыток» и «Шанса за все попытки» в строках, скрытых фильтром ({0})", fixedSheets));
                 }
             }
-            string moved = null;
+            string moved = null, rares = null;
             if (layout < 5)
             {
                 moved = MoveRares(book, req, memory);
@@ -111,10 +111,10 @@ namespace MountSheetSync
             }
             if (layout < 6 && moved == null)   // перенос уже взял весь нынешний каталог рар
             {
-                string added = AddRares(book, req, memory, null);
-                if (added != null)
+                rares = AddRares(book, req, memory, null);
+                if (rares != null)
                 {
-                    done.Add(added);
+                    done.Add(rares);
                 }
             }
             if (layout < 6)
@@ -167,6 +167,7 @@ namespace MountSheetSync
                 string friendly = AddRares(book, req, memory, Friendly);   // только новые: убранное игроком не возвращаем
                 if (friendly != null)
                 {
+                    rares = friendly;
                     done.Add(friendly);
                 }
                 if (layout >= 7)   // виду 6 тексты уже обновил шаг вида 7
@@ -177,6 +178,11 @@ namespace MountSheetSync
                         done.Add(Tr.L("уточнённые советы по фарму ({0})", texts));
                     }
                 }
+            }
+            if ((moved != null || rares != null) && book.GetProperty(CollectionSync.CheckedProperty) != null)
+            {
+                // у новых строк «Собрано?» — «Нет»: с этой коллекцией таблицу надо сверить ещё раз
+                book.SetProperty(CollectionSync.CheckedProperty, "0");
             }
             book.Apply(req, Property, Current.ToString(CultureInfo.InvariantCulture));
             foreach (Action a in memory)
@@ -522,7 +528,7 @@ namespace MountSheetSync
             Catalog catalog = Catalog.Embedded();
             SheetEntry world = SheetLogic.ByName(book, SheetBuilder.WorldSheet);
             SheetEntry rare = SheetLogic.ByName(book, SheetBuilder.RareSheet);
-            if (catalog.Rare == null || (rare == null && world == null))
+            if (catalog.Rare == null || (rare == null && (world == null || only != null)))   // only: лист был — его переименовали или убрали
             {
                 return null;
             }

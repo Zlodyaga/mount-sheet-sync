@@ -353,6 +353,32 @@ local function Compare()
   frame:Show()
 end
 
+-- Whose list each character of the sheet is. Namesakes of two realms may share one short name there: the list belongs to the
+-- one named with the realm, else to the character that is played, else to the first realm - as the window has it.
+local function Owners()
+  local order, player, owned, out = {}, ns.GetPlayer(), {}, {}
+  for key, c in pairs(db.chars or {}) do
+    local ch = type(c) == "table" and ns.Match.FindCharacter(source, c)
+    if ch then
+      local id, realm, rank = c.guid or key, tostring(c.realm or ""), 3
+      if id == player.key then rank = 2 end
+      for _, k in ipairs(type(ch.keys) == "table" and ch.keys or {}) do
+        if k == ns.Norm(c.name .. "-" .. realm) or k == ns.Norm(c.name .. "-" .. realm:gsub(" ", "")) then rank = 1 end
+      end
+      order[#order + 1] = { ch = ch, id = id, rank = rank, realm = realm }
+    end
+  end
+  table.sort(order, function(a, b)
+    if a.rank ~= b.rank then return a.rank < b.rank end
+    if a.realm ~= b.realm then return a.realm < b.realm end
+    return tostring(a.id) < tostring(b.id)
+  end)
+  for _, o in ipairs(order) do
+    if not owned[o.ch] then owned[o.ch], out[o.id] = true, o.ch end
+  end
+  return out
+end
+
 -- "Not farming" as the companion's list has it, then the marks of the log it has not seen yet. Kept in program mode too: an
 -- update of the addon empties SheetData.lua, and without the companion running nothing else knows these marks (3.2.3).
 local known
@@ -362,8 +388,9 @@ local function ImportOff(valid)
       known = {}
       for _, item in ipairs(catalog.items) do known[ns.AttemptKey(item)] = true end
     end
+    local owners = Owners()
     for key, c in pairs(db.chars or {}) do
-      local ch = ns.Match.FindCharacter(source, c)
+      local ch = owners[c.guid or key]
       if ch then
         local off = {}
         for _, item in ipairs(ch.off or {}) do

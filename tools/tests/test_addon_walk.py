@@ -26,6 +26,18 @@ check("marked again: said that it is marked, no second attempt", ev("N2 == N1 an
 L.execute("s.AddManual('абвгд') SAID = said()")
 check("a name that fits nothing: still said", "такого босса нет" in ev("SAID"), ev("SAID"))
 
+# the same for a boss that is "not farmed": the list does not say "killed", the log does
+L.execute("""
+OFF = nil
+local rows = {}
+for _, e in ipairs(s.GetRemaining().items) do rows[e.item.boss] = (rows[e.item.boss] or 0) + 1 end
+for _, e in ipairs(s.GetRemaining().items) do if e.item.kind == "raid" and not e.done and rows[e.item.boss] == 1 and not e.item.boss:find("Любой", 1, true) then OFF = e.item break end end
+PLAN = s.AddPlan(OFF, "row", false) s.BuildStandalone()
+local off = false for _, i in ipairs(s.GetRemaining().off or {}) do if i.boss == OFF.boss then off = true end end ISOFF = off
+K0 = #db.kills FIRST = s.AddManual(OFF.boss) K1 = #db.kills SECOND = s.AddManual(OFF.boss) K2 = #db.kills
+""")
+check("a boss that is not farmed, marked twice: one attempt", ev("ISOFF and FIRST and K1 == K0 + 1 and K2 == K1 and not SECOND"), (ev("PLAN"), ev("ISOFF"), ev("K0"), ev("K1"), ev("K2")))
+
 # namesakes: the short name in the sheet and the name with the realm
 L.execute(r"""
 local item = { kind = "world", boss = "Ша Злости", mount = "M", names = { s.Norm("Ша Злости") }, diff = "", d = {} }

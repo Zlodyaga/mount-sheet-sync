@@ -316,8 +316,8 @@ local function search(t,auto)
   if not ok or not cat then return end
   -- Clicking through the cards: one request at a time and not more often than every 3 seconds, or the game refuses.
   local since=time()-sentAt
-  -- "Refresh" pressed twice: the second would be refused, and the refusal would wipe the answer to the first.
-  if not auto and searching and since<3 and query==t.key then return end
+  -- "Refresh" pressed twice: the second would be refused, and the refusal would wipe the answer to the first (up to 10 seconds: it may never come).
+  if not auto and searching and since<10 and query==t.key then return end
   if auto and (query==t.key and updated and time()-updated<60 or since<3 or searching and since<10 or PVEFrame and PVEFrame:IsShown()
      or refused("Search")) then return end
   results,query,updated,wait={},t.key,nil,nil

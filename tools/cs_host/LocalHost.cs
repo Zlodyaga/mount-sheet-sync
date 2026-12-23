@@ -250,6 +250,43 @@ namespace MountSheetSync
             }
             r["freeRead"] = busy.ReadAllRecords(new[] { svA, svB }).Count + "|" + busy.Unread.Count;
 
+            // просьба отметить заново ждёт занятый файл; список отправленного, который заменили на диске, перечитывается
+            Settings rs = new Settings();
+            string replayFile = AppPaths.SentFileFor(rs) + ".replay";
+            string ledger = Path.Combine(args[0], "ledger.txt");
+            SentLedger mine = new SentLedger(ledger);
+            mine.Mark("A", Epoch.Now);
+            mine.Save();
+            mine.Refresh();
+            string same = mine.Contains("A") + "";
+            Program.TakeSent(new UTF8Encoding(false).GetBytes("B\t" + Epoch.Now + "\r\nCC\t" + Epoch.Now + "\r\n"), ledger);
+            using (new FileStream(ledger, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                try
+                {
+                    mine.Refresh();
+                }
+                catch (IOException)
+                {
+                    same += "!";
+                }
+            }
+            mine.Refresh();
+            r["ledgerSwapped"] = same + "|" + mine.Contains("A") + "|" + mine.Contains("B");
+            Program.TakeSent(null, ledger);
+            mine.Refresh();
+            r["ledgerDropped"] = mine.Contains("B") + "";
+            SyncEngine.AskReplay(rs, new[] { "Эйра" });
+            SyncEngine waits = new SyncEngine(rs, new SentLedger(Path.Combine(args[0], "waits-sent.txt")));
+            File.WriteAllText(svA, "MountSheetSyncDB = { [\"kills\"] = { } }");
+            using (new FileStream(svB, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                r["replayWaits"] = waits.SyncAll(new[] { svA, svB }).NothingToSend + "|" + File.Exists(replayFile);
+            }
+            File.WriteAllText(svB, "MountSheetSyncDB = { [\"kills\"] = { } }");
+            waits.SyncAll(new[] { svA, svB });
+            r["replayDone"] = File.Exists(replayFile) + "";
+
             // список отправленного при переносе данных: свой — переезжает, нет его — прежний убран, но сохранён рядом
             string led = Path.Combine(args[0], "sent-test.txt");
             File.WriteAllText(led, "old");

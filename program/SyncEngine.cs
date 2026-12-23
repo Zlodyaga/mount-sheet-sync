@@ -519,8 +519,31 @@ namespace MountSheetSync
             return reset;
         }
 
-        /// <summary>extra — запись от самой программы (автоматический «Сброс недели»), её нет в файлах игры.</summary>
+        /// <summary>
+        /// Запись убийств и список отправленного — одно целое: перенос данных (Program.ImportToLocal, ExportToGoogle) ждёт, пока
+        /// проход закончится, иначе скопировал бы таблицу и список из разных моментов — убийство потерялось бы или посчиталось дважды.
+        /// Брать до LocalBook.Exclusive, не после.
+        /// </summary>
+        public static readonly object Gate = new object();
+
         public SyncSummary SyncAll(IList<string> files, Dictionary<string, object> extra = null)
+        {
+            lock (Gate)
+            {
+                try
+                {
+                    sent.Refresh();
+                }
+                catch (IOException ex)
+                {
+                    throw new SyncException(ex.Message);   // список отправленного занят: без него убийства ушли бы второй раз
+                }
+                return SyncOnce(files, extra);
+            }
+        }
+
+        /// <summary>extra — запись от самой программы (автоматический «Сброс недели»), её нет в файлах игры.</summary>
+        SyncSummary SyncOnce(IList<string> files, Dictionary<string, object> extra)
         {
             SyncSummary sum = new SyncSummary();
             if (Settings.IsLocal && Settings.HasOwnBook && Settings.AutoAddCharacters)
@@ -536,6 +559,12 @@ namespace MountSheetSync
             foreach (string name in sum.AddedCharacters)
             {
                 replay.Add(SheetLogic.Norm(name));
+            }
+            if (Unread.Count > 0 && replay.Count > 0)
+            {
+                // записи этих персонажей могут быть в занятом файле: просьба ждёт, пока прочитаются все
+                AskReplay(Settings, sum.AddedCharacters);
+                replay.Clear();
             }
             List<Dictionary<string, object>> pending = GetSendList(records, replay);
             if (Unread.Count > 0 && pending.Count > 0 && IsReset(pending[0]))
@@ -561,7 +590,7 @@ namespace MountSheetSync
             }
             if (pending.Count == 0)
             {
-                ClearReplay(Settings);
+                DropReplay();
                 sum.NothingToSend = true;
                 return sum;
             }
@@ -596,7 +625,7 @@ namespace MountSheetSync
                 sent.Save();
                 sum.SentRecords += batch.Count;
             }
-            ClearReplay(Settings);
+            DropReplay();
             // более ранние «Сбросы недели» перекрыты последним
             long t = Epoch.Now;
             foreach (Dictionary<string, object> r in records)
@@ -669,6 +698,14 @@ namespace MountSheetSync
             {
             }
             return names;
+        }
+
+        void DropReplay()
+        {
+            if (Unread.Count == 0)
+            {
+                ClearReplay(Settings);
+            }
         }
 
         static void ClearReplay(Settings settings)

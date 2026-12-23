@@ -313,7 +313,7 @@ FRIENDLY = [
     (1201, 148790, "Battle for Azeroth", 62, None,
      F[0] + " Изредка появляется на юге Темных берегов (фаза Битвы за Азерот): его нужно успокоить раньше других.",
      F[1] + " Appears rarely in the south of Darkshore (the Battle for Azeroth phase): calm it before others do."),
-    (1258, 65090, "Battle for Azeroth", 1355, (28, 32),
+    (1258, 65090, "Battle for Azeroth", 1355, None,
      "Появляется раз в 2–8 часов. Его нужно сфотографировать камерой СЕЛФИ 2.0, не вступая с ним в бой.",
      "Appears every 2-8 hours. Take a picture of it with the SELFIE Camera MkII while not in combat with it."),
     (1311, 163042, "Battle for Azeroth", 1530, (27, 55),

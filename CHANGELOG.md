@@ -6,6 +6,9 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - 12 more mounts in the catalog, the ones you catch, feed or photograph: Ivory Cloud Serpent, Elusive Quickhoof, Fabious, Sinrunner Blanchy, Springfur Alpaca, Frightened Kodo, Long-Forgotten Hippogryph, Voidtalon of the Dark Star, Sundancer, Darkmaul, Maelie the Wanderer, Echo of Aln'sharan. Existing tables get them by themselves (layout 10); rows you have deleted do not come back.
 - The tips of the N'Zoth rares name the assault they need.
 - "Export to a Google spreadsheet": a kill made while the spreadsheet is being created is no longer lost.
+- Moving the data between this computer and Google waits for the running synchronization, and the list of sent kills is read again afterwards: a kill made at that moment is neither lost nor counted twice.
+- New catalog mounts you already have are marked as collected at once. A renamed "Rare monsters" sheet does not get a second one beside it.
+- A character put back into the table while the addon's file is busy gets its marks of this week when the file can be read.
 - Moving the data from a spreadsheet this computer has never synced: kills it does not have are now sent to it (the program took them for sent).
 - If another program holds the addon's file, it is read again on the next pass, not only after the game changes it; the weekly reset waits for it, so nobody's marks of the new week are lost.
 

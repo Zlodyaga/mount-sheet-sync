@@ -171,6 +171,7 @@ T.esES = {
   tip_col_drop_total = "La probabilidad de conseguir la montura en todos los intentos hasta el botín: 1 - (1 - prob.) ^ intentos.",
   drops_who = "Cayó para: %s",
   map_routes_pick = "Qué ruta mostrar",
+  map_routes_all = "Mostrar todos",
   tip_details = "%s - clics y detalles",
   settings_details = "Descripción de la fila: detalles",
   settings_details_key = "Mientras se mantiene %s",

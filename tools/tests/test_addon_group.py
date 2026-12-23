@@ -323,15 +323,17 @@ event("LFG_LIST_SEARCH_RESULTS_RECEIVED")
 clock=clock+4
 clickText("Dragons") clickText("Oondasta")
 slow=calls
--- Refresh while another is on its way: the refusal of the first does not lose the second
-clock=clock+4
+-- Refresh while another is on its way: not a second one within 10 seconds; the refusal of the first does not lose the second
+clock=clock+4 early=calls
+press(l.gr_refresh) early=calls-early
+clock=clock+7
 press(l.gr_refresh)
 event("LFG_LIST_SEARCH_FAILED","throttled") answer()
 kept=shown("g2")
 -- ...nor does it stay on the screen: the second has answered "nothing"
 local found=C_LFGList.GetFilteredSearchResults
 clock=clock+100
-press(l.gr_refresh) clock=clock+4 press(l.gr_refresh)
+press(l.gr_refresh) clock=clock+11 press(l.gr_refresh)
 event("LFG_LIST_SEARCH_FAILED","throttled")
 C_LFGList.GetFilteredSearchResults=function() return 0,{} end
 answer()
@@ -352,6 +354,7 @@ C_LFGList.GetSearchResultInfo=old
 time=realTime
 """)
 check("clicking through cards fast: one search, the next one later", lua.eval("fast")==1 and lua.eval("slow")==2, (lua.eval("fast"),lua.eval("slow")))
+check("Refresh again 4 seconds later, the answer still on its way: no second search to lose it", lua.eval("early")==0, lua.eval("early"))
 check("a refused search does not lose the answer to the next one", lua.eval("kept"))
 check("...and its refusal does not stand beside that answer", not lua.eval("stale"))
 check("a group taken off the list leaves the number on the left, each group read once", "0" in lua.eval("left").split(",") and lua.eval("once")<=3, (lua.eval("left"),lua.eval("once")))
