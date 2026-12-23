@@ -6,7 +6,7 @@
 | --- | --- |
 | Код | GitHub `Zlodyaga/mount-sheet-sync` (ветка `main`) |
 | Сайт | GitHub Pages `Zlodyaga/zlodyaga.github.io` → https://zlodyaga.github.io/ (`index.html` — кнопки «Download for Windows» = `releases/latest/download/MountSheetSync.exe` и «Addon on CurseForge», шаги на EN и RU; `privacy.html`; `code-signing.html`) |
-| Аддон | CurseForge, проект 1761349 (`mount-sheet-sync`); описание — `docs/curseforge-description.md`, правится в консоли автора CurseForge (поле react-mde) |
+| Аддон | CurseForge, проект 1761349 (`mount-sheet-sync`); описание — `docs/curseforge-description.md`, правится в консоли автора CurseForge (с декабря 2026 редактор TipTap в режиме Markdown: каждая строка - отдельный абзац, `element.editor`; простого textarea больше нет) |
 | Выпуски программы | GitHub Releases: `MountSheetSync-<версия>.zip` (всё), `MountSheetSync.exe` (одна программа), `MountSheetSync-addon-only-<тег>.zip` |
 | Google | проект Google Cloud `mount-sheet-sync`: OAuth-клиент (Desktop), экран согласия External / In production |
 
