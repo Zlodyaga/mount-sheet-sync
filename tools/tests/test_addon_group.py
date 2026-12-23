@@ -324,6 +324,7 @@ clock=clock+4
 clickText("Dragons") clickText("Oondasta")
 slow=calls
 -- Refresh while another is on its way: the refusal of the first does not lose the second
+clock=clock+4
 press(l.gr_refresh)
 event("LFG_LIST_SEARCH_FAILED","throttled") answer()
 kept=shown("g2")
@@ -354,6 +355,76 @@ check("clicking through cards fast: one search, the next one later", lua.eval("f
 check("a refused search does not lose the answer to the next one", lua.eval("kept"))
 check("...and its refusal does not stand beside that answer", not lua.eval("stale"))
 check("a group taken off the list leaves the number on the left, each group read once", "0" in lua.eval("left").split(",") and lua.eval("once")<=3, (lua.eval("left"),lua.eval("once")))
+# 3.2.3: "All players" asks anew at every click that opens it; the search above the list
+lua.execute("""
+local ns,ui=MSS_NS,MSS_NS.UI
+local l=ui.private.L
+local S=ui.state
+time=function(t) if t then return realTime(t) end return clock end
+clock=clock+1000
+S.group:Hide() ui.Refresh()
+local function event(e,why) S.group:GetScript("OnEvent")(nil,e,why) end
+local function tab(text) for _,b in ipairs(buttons) do if b._type=="Button" and b:GetText()==text and b:GetScript("OnClick") and b:IsShown() then b:GetScript("OnClick")(b) return true end end end
+local function page(text) for _,b in ipairs(buttons) do if b._type=="FontString" and b._text==text and b._parent==S.group and b:IsShown() then return b end end end
+groupTab=nil
+for _,b in ipairs(buttons) do if b._type=="Button" and b._id==7 then groupTab=b end end
+calls=0
+ui.SelectTab(7) byCode=calls
+groupTab:GetScript("OnClick")(groupTab) opening=calls
+answer()
+clock=clock+20 groupTab:GetScript("OnClick")(groupTab) soon=calls
+clock=clock+61 groupTab:GetScript("OnClick")(groupTab) minute=calls
+answer()
+-- the common answer is the card's too while the game does not let us ask again
+clickText("Oondasta") card=calls==minute and shown("g2") and not shown("g1")
+-- Refresh pressed twice
+clock=clock+10
+press(l.gr_refresh) local n=calls press(l.gr_refresh) twice=calls-n
+answer()
+-- the numbers of the other cards are not kept for ever
+local function numbers() local v={} for _,b in ipairs(buttons) do if b._type=="FontString" and b:IsShown() and b._parent:IsShown() and tonumber(b._text) and b._parent:GetScript("OnClick") then v[#v+1]=b._text end end return #v end
+now=numbers() clickText("Dragons") answer() clock=clock+400 ui.Refresh() old=numbers()
+-- an application in a group of another leader
+IsInGroup=function() return true end UnitIsGroupLeader=function() return false end
+applied=0 C_LFGList.ApplyToGroup=function() applied=applied+1 end GetLFGRoles=function() return false,false,false,true end
+joined=press(l.gr_join) IsInGroup=nil
+-- the search
+local box=S.groupSearch
+function typed(text) box:SetText(text) box:GetScript("OnTextChanged")(box,true) RunTimers() ui.Refresh() end
+local function row(text) for _,b in ipairs(buttons) do if b._type=="FontString" and b._text==text and b:IsShown() and b._parent:IsShown() and b._parent:GetScript("OnClick") then return true end end return false end
+local cards=function() return tostring(row("Dragons"))..tostring(row("Oondasta")) end
+A=cards()
+box:SetFocus()
+typed("OOND") B=cards()..tostring(box._focus and box:IsShown())
+typed("dra gon") C=cards()
+typed("zzz") N=cards()..tostring(shown(l.gr_nofind))
+clock=clock+100 calls=0
+typed("dragon") box:GetScript("OnEnterPressed")(box) E=calls
+box:GetScript("OnEscapePressed")(box) RunTimers() X=cards()
+typed("dragon") S.group:Hide() empty=box:GetText() ui.Refresh() Y=cards()
+ui.SelectTab(1) ui.SelectTab(7)
+clickText(l.gr_everything) clock=clock+100 clickText(l.gr_everything)
+ui.SelectTab(1) event("LFG_LIST_SEARCH_RESULTS_RECEIVED") clock=clock+1
+calls=0 groupTab:GetScript("OnClick")(groupTab) back=calls==0 and shown("g1")
+clock=clock+400 ui.Refresh() stay=numbers()
+clickText("Dragons") answer() clock=clock+301 ui.Refresh() gone5=numbers()
+box:SetText("oond") calls=0 box:GetScript("OnEnterPressed")(box) enter=calls==1 and shown(l.gr_looking)
+box:GetScript("OnEscapePressed")(box)
+time=realTime
+""")
+check("left and back at once: the answer that came meanwhile is there", lua.eval("back"))
+check("numbers of the common answer stay while it is the one shown, then age", lua.eval("stay")>lua.eval("gone5"), (lua.eval("stay"),lua.eval("gone5")))
+check("Enter before the game tells of the typed text: the new text counts", lua.eval("enter"))
+check("opening the page by a click searches, by code never", lua.eval("byCode")==0 and lua.eval("opening")==1, (lua.eval("byCode"),lua.eval("opening")))
+check("...the tab clicked again: only when the answer is a minute old", lua.eval("soon")==1 and lua.eval("minute")==2, (lua.eval("soon"),lua.eval("minute")))
+check("a card right after the common search shows its groups from it", lua.eval("card"))
+check("Refresh twice in a row: one search", lua.eval("twice")==0, lua.eval("twice"))
+check("numbers five minutes old are gone", lua.eval("now")>0 and lua.eval("old")<=1, (lua.eval("now"),lua.eval("old")))
+check("in a group of another leader: said so, no application", lua.eval("joined") and lua.eval("applied")==0, (lua.eval("joined"),lua.eval("applied")))
+check("the search: any case, every word, the box keeps the keyboard", (lua.eval("A"),lua.eval("B"),lua.eval("C"))==("truetrue","falsetruetrue","truefalse"), (lua.eval("A"),lua.eval("B"),lua.eval("C")))
+check("...nothing found: said so", lua.eval("N")=="falsefalsetrue", lua.eval("N"))
+check("...Enter opens the first one and searches for its groups", lua.eval("E")==1, lua.eval("E"))
+check("...Esc and leaving the page bring the whole list back", lua.eval("X")=="truetrue" and lua.eval("empty")=="" and lua.eval("Y")=="truetrue", (lua.eval("X"),lua.eval("empty"),lua.eval("Y")))
 lua.execute("""
 MSS_NS.GetAchievementRows=function() return {{id=99994,group="raid",kind="raid",ach=4602,place="One",mount="A"},{id=99993,group="raid",kind="raid",ach=4603,place="One",mount="B"}} end
 MSS_NS.ACH_MAPS={}

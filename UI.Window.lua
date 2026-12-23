@@ -620,6 +620,9 @@ local function CreateWindow()
     end
     tab:SetScript("OnClick", function(self)
       UI.SelectTab(self:GetID())
+      if TAB_KEYS[self:GetID()] == "group" then
+        UI.GroupClick()
+      end
     end)
     if i == 1 then
       tab:SetPoint("BOTTOMLEFT", S.frame, "TOPLEFT", 20, -94)

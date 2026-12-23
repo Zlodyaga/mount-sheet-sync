@@ -286,8 +286,10 @@ local function closeFinder()
   if PVEFrame and PVEFrame:IsShown() and not (InCombatLockdown and InCombatLockdown()) then pcall(HideUIPanel,PVEFrame) end
 end
 local helping   -- the page "Help": what the others need
+local opened   -- what "All players" shows now: the card or all of them; nil on the guild's pages
 local whole=true   -- the common list instead of one card: all searches of the guild, all raids of the finder
 local counts,sentAt={},0
+local counted={}   -- when: a number five minutes old says nothing any more
 -- One of our searches is over (or never left): the next answers are not ours.
 local function settled() searching=searching and searching>1 and searching-1 or nil end
 local function unsent() query=nil settled() end
@@ -314,6 +316,8 @@ local function search(t,auto)
   if not ok or not cat then return end
   -- Clicking through the cards: one request at a time and not more often than every 3 seconds, or the game refuses.
   local since=time()-sentAt
+  -- "Refresh" pressed twice: the second would be refused, and the refusal would wipe the answer to the first.
+  if not auto and searching and since<3 and query==t.key then return end
   if auto and (query==t.key and updated and time()-updated<60 or since<3 or searching and since<10 or PVEFrame and PVEFrame:IsShown()
      or refused("Search")) then return end
   results,query,updated,wait={},t.key,nil,nil
@@ -559,6 +563,7 @@ function D.list(f,key,x,y,w,h,extent,rows)
   end)
   holder:SetSize(w,h)
   holder.box:SetDataProvider(CreateDataProvider(rows),ScrollBoxConstants.RetainScrollPosition)
+  return holder
 end
 function D.empty(f,str,y)
   D.text(f,294,y or 218,530+D.B,str,"Dim",nil,"CENTER")
@@ -587,12 +592,84 @@ function ns.GroupResults(read,by)
   end
   return out
 end
+local WORLDWIDE={[265]="TLPD"}
 local function title(v)
   return P.Safe(v.raid or ns.Shown(v.m,"boss") or v.m.place or "-")
 end
+-- The search above the list on the left. Its box is not one of the pooled widgets: those are hidden at every redraw, and
+-- the box would lose the keyboard at each letter.
+local filter,filtered,first="",""
+local function filterBox(f)
+  local box=S.groupSearch
+  if not box then
+    box=skin.EditBox(f,250,24)
+    box:SetTextInsets(8,24,0,0)
+    local hint=box:CreateFontString(nil,"ARTWORK","MSSFontDim")
+    hint:SetPoint("LEFT",8,0)
+    hint:SetPoint("RIGHT",-24,0)
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(false)
+    local clear=CreateFrame("Button",nil,box)
+    clear:SetSize(22,22)
+    clear:SetPoint("RIGHT",-1,0)
+    local x=clear:CreateFontString(nil,"ARTWORK","MSSFontName")
+    x:SetPoint("CENTER")
+    x:SetText("x")
+    clear:SetScript("OnClick",function() box.empty() end)
+    clear:Hide()
+    box.hint,box.clear=hint,clear
+    local function changed()
+      local str=box:GetText() or ""
+      hint:SetShown(str=="")
+      clear:SetShown(str~="")
+      if ns.Norm(str)~=filter then
+        filter=ns.Norm(str)
+        UI.RequestRefresh()
+      end
+    end
+    box:SetScript("OnTextChanged",changed)
+    -- The game tells of a changed text later, and not at all while the box is hidden: here at once.
+    function box.empty()
+      box:SetText("")
+      box:ClearFocus()
+      changed()
+    end
+    box:SetScript("OnEscapePressed",box.empty)
+    -- Enter is a key press: the game allows a search for groups on it, as on a click.
+    box:SetScript("OnEnterPressed",function(self)
+      self:ClearFocus()
+      changed()
+      if S.refreshQueued then UI.Refresh() end   -- typed and entered at once: the list is still the old one
+      if filter~="" and first then first() end
+    end)
+    S.groupSearch=box
+  end
+  box.hint:SetText(L.gr_search)
+  box:SetWidth(250+D.A)
+  box:ClearAllPoints()
+  box:SetPoint("TOPLEFT",f,"TOPLEFT",8,-35)
+  box:Show()
+end
+-- Every word has to be there: in the names on the card or in the English ones.
+local function fits(v)
+  if filter=="" then return true end
+  local en=ns.CATALOG.names.en or {}
+  local m,str=v.m,{ns.Norm(v.raid or ""),ns.Norm(v.places or "")}
+  for _,item in ipairs({v.m,v.also}) do
+    for _,k in ipairs({"mount","boss","place"}) do
+      str[#str+1]=ns.Norm(ns.Shown(item,k) or "")
+      if item[k] then str[#str+1]=ns.Norm(item[k]) str[#str+1]=ns.Norm(en[item[k]] or "") end
+    end
+  end
+  str[#str+1]=ns.Norm(WORLDWIDE[m.id] or "")
+  local all=table.concat(str,"|")
+  for word in filter:gmatch("%S+") do
+    if not all:find(word,1,true) then return false end
+  end
+  return true
+end
 local function length(s) return select(2,s:gsub("[^\128-\191]","")) end
 -- What to look for: the name in the player's language and the one the whole world writes.
-local WORLDWIDE={[265]="TLPD"}
 local function words(m)
   local function plain(s)
     s=tostring(s):gsub("%s+/.*$",""):gsub("%s+%S*%s*%d+$","")
@@ -793,12 +870,15 @@ local function listings(f,t)
   end
   D.fill(f,296,126,530+D.B,1)
   local rows={}
-  if query==t.key and updated then
+  -- The common search has this card's groups too: shown at once when the game does not let us ask again yet.
+  local ours=query==t.key or query=="*" and cat==3
+  if ours and updated then
     local read=ns.GroupRead(results)
     -- Groups of every card at once: the numbers on the left, again after each change of the list.
     for _,v in ipairs(t.goals or {}) do
       local _,_,own=ns.Activities(v)
       counts[v.key]=own and v.cat==3 and #ns.GroupResults(read,own) or nil
+      counted[v.key]=updated
     end
     for n,r in ipairs(ns.GroupResults(read,by)) do
       local rid,v,section=r.id,r.info,r.section
@@ -807,6 +887,9 @@ local function listings(f,t)
       local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
       local sent=unknown or status~="none" or public(pending)
       local function join()
+        if IsInGroup and IsInGroup() and UnitIsGroupLeader and not UnitIsGroupLeader("player") then
+          return ns.Print(L.gr_leaderonly)
+        end
         local ok,_,tank,heal,damage=pcall(GetLFGRoles)
         if not ok or not (public(tank) or public(heal) or public(damage)) then return finder() end
         action("ApplyToGroup",a.ApplyToGroup,rid,public(tank) or false,public(heal) or false,public(damage) or false)
@@ -825,11 +908,11 @@ local function listings(f,t)
         elseif not unknown then D.button(row,422+D.B,7,94,not sent and L.gr_join or GOOD[status] and _G[GOOD[status]] or L.gr_sent,not sent and join or nil,sent and "sent" or nil) end
       end
     end
-    if t.m then counts[t.key]=#rows end
+    if t.m then counts[t.key],counted[t.key]=#rows,updated end
     D.text(f,298,428,510+D.B,string.format(L.gr_updated,date("%H:%M",updated)),"Small")
   end
   if #rows>0 then D.list(f,"results",296,128,518+D.B,292,38,rows)
-  else criteria(f,t,wait and L.gr_wait or blocked and L.gr_blocked or query==t.key and (updated and L.gr_empty or L.gr_looking) or L.gr_start) end
+  else criteria(f,t,wait and L.gr_wait or blocked and L.gr_blocked or ours and (updated and L.gr_empty or L.gr_looking) or L.gr_start) end
 end
 local function header(f,t)
   local m,v=t.m,t.raid
@@ -875,19 +958,34 @@ function UI.Group(sel,chars)
         "LFG_LIST_SEARCH_RESULT_UPDATED","LFG_LIST_APPLICATION_STATUS_UPDATED","LFG_LIST_SEARCH_FAILED","LFG_LIST_AVAILABILITY_UPDATE"}
     f:SetScript("OnShow",function()
       for _,e in ipairs(events) do f:RegisterEvent(e) end
+      -- Back within a minute: the last answer still stands (the game would not search again at once anyway).
+      local since=time()-sentAt
+      if since>=60 then query,searching,updated,results,counts=nil,nil,nil,{},{}
+      elseif searching and since>=10 then searching=nil if not updated then query=nil end end
     end)
-    f:SetScript("OnHide",function() for _,e in ipairs(events) do f:UnregisterEvent(e) end
-      query,searching,results,counts=nil,nil,{},{}
+    f:SetScript("OnHide",function()
+      for _,e in ipairs(events) do
+        -- an answer on its way is still taken
+        if not (searching and (e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" or e=="LFG_LIST_SEARCH_FAILED")) then f:UnregisterEvent(e) end
+      end
+      wait,blocked=nil,false
+      if S.groupSearch then S.groupSearch.empty() end   -- next time the whole list
       if S.groupTitle then S.groupTitle:Hide() end
     end)
     f:Hide()
   end
-  S.group:Show()
+  if not S.group:IsShown() then S.group:Show() end
   local f=S.group
   D.fit()
   reset(f)
   S.groupGuild=helping and "help" or guild
-  D.tabs(f,{L.gr_all,L.gr_guild,L.gh_tab},helping and 3 or guild and 2 or 1,function(i) guild,helping=i==2,i==3 UI.Refresh() end)
+  D.tabs(f,{L.gr_all,L.gr_guild,L.gh_tab},helping and 3 or guild and 2 or 1,function(i)
+    guild,helping=i==2,i==3
+    UI.Refresh()
+    UI.GroupClick()
+  end)
+  opened=nil
+  if S.groupSearch then S.groupSearch:SetShown(not helping) end
   D.fill(f,284,31,1,427)
   if helping then
     ns.Guild.Sync()
@@ -910,8 +1008,9 @@ function UI.Group(sel,chars)
         for _,c in ipairs(chars) do
           root:CreateRadio(P.ClassColored(c.name,c.classFile),function() return c==sel end,function()
             S.groupChar=not c.current and key(c) or nil
-            query,updated,results,counts="",nil,{},{}   -- the other one's goals: an answer still on its way is taken and not shown
+            query,updated,results,counts,wait,blocked="",nil,{},{},nil,false   -- the other one's goals: an answer still on its way is taken and not shown
             UI.Refresh()
+            UI.GroupClick()
           end)
         end
       end)
@@ -927,6 +1026,7 @@ function UI.Group(sel,chars)
         card={m=v.m,also=v.also,section=v.section,key=v.key,map=v.map,d=v.d}
         seen[v.m.id],one[#one+1]=card,card
       elseif v.key==selected then card.key=v.key end
+      card.places=(card.places or "").." "..(v.raid or "")   -- for the search: the card itself names no raid
     end
     goals=one
     -- My goals are always in sight, even those the list no longer has: or they could not be taken back.
@@ -951,6 +1051,7 @@ function UI.Group(sel,chars)
   local every={key="*",goals=goals}
   local joint=not guild and ns.Activities(every)   -- nil: nothing of the list is in the finder's raids
   local all=whole and (guild or joint)
+  opened=not guild and (all and every or t) or nil
   local peers,online,classes={}
   local function known(id)
     for _,v in ipairs(goals) do if v.m.id==id or v.also and v.also.id==id then return v.m,v.key end end
@@ -974,6 +1075,9 @@ function UI.Group(sel,chars)
       listings(f,every)
     else header(f,t) listings(f,t) end
   end
+  if guild and not active then   -- the form: nothing to choose from yet
+    if S.groupSearch then S.groupSearch:Hide() end
+  else filterBox(f) end
   local rows,last={}
   local info=active and select(3,ns.Guild.Info()) or {}
   local mine,wanted=info.search or {},info.goals or {}
@@ -1001,7 +1105,9 @@ function UI.Group(sel,chars)
   local sorted,own={},0
   for _,v in ipairs(goals) do if wanted[v.m.id] then own=own+1 sorted[own]=v end end
   for _,v in ipairs(goals) do if not wanted[v.m.id] then sorted[#sorted+1]=v end end
-  for i,v in ipairs(sorted) do
+  local top=#rows
+  first=nil
+  for i,v in ipairs(sorted) do if fits(v) then
     local section
     local group=i<=own and 0 or v.section
     if last~=group then
@@ -1011,7 +1117,13 @@ function UI.Group(sel,chars)
     if section then
       rows[#rows+1]=function(row) D.text(row,6,15,254+D.A,section,"Strong",D.gold) end
     end
-    local count=guild and ns.Guild.Count(v.m.id,peers) or counts[v.key]
+    local count=guild and ns.Guild.Count(v.m.id,peers) or (query=="*" or time()-(counted[v.key] or time())<300) and counts[v.key] or nil
+    local function choose()
+      selected,whole,blocked,wait=v.key,false,false,nil
+      if not guild then search(v,true) end
+      UI.Refresh()
+    end
+    first=first or choose
     rows[#rows+1]=function(row)
       local m=v.m
       if v==t and not all then D.fill(row,0,0,260+D.A,41,skin.COLOR.activeFill) end
@@ -1020,14 +1132,22 @@ function UI.Group(sel,chars)
       D.text(row,43,20,190+D.A,mounts(v),"Body",D.purple)
       if count then D.text(row,232+D.A,11,24,count,"Strong",D.green,"RIGHT") end
       if mine[m.id] then D.fill(row,0,0,3,41,D.gold) end
-      row:SetScript("OnClick",function()
-        selected,whole,blocked,wait=v.key,false,false,nil
-        if not guild then search(v,true) end
-        UI.Refresh()
-      end)
+      row:SetScript("OnClick",choose)
     end
+  end end
+  if #rows==top and filter~="" then
+    rows[#rows+1]=function(row) D.text(row,6,12,248+D.A,L.gr_nofind,"Dim") end
   end
-  D.list(f,"goals",5,32,260+D.A,418,42,rows)
+  local list=D.list(f,"goals",5,64,260+D.A,386,42,rows)
+  if filter~=filtered then filtered=filter list.box:ScrollToBegin() end
+end
+-- The game searches for groups only on a click or a key press, never by a timer. So every click that opens this page asks
+-- anew when there is no answer yet or it is over a minute old. Call it only from OnClick.
+function UI.GroupClick()
+  if S.group and S.group:IsShown() and opened then
+    search(opened,true)
+    UI.Refresh()
+  end
 end
 
 -- For /mss test (SelfTest.lua): the same functions the buttons call.

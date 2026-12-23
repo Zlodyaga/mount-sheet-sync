@@ -5,6 +5,9 @@ The addon and the Windows program are released separately; the program's changes
 ## 3.2.3
 - New in the settings: "Optimization". One bar shows how much the addon does in combat, each choice makes it longer or shorter, and "Measure on this computer" puts a mark on it: past it the load may be noticeable. Three ready sets, or choose each function yourself. What is recorded does not depend on it.
 - "Group" > "Guild": your choice is no longer forgotten at login. The next character finds the form filled in, and "The same for all my characters in this guild" makes it unnecessary.
+- "Group": a search above the list of goals, by mount, boss or raid, in your language or in English.
+- "Group" > "All players" looks for groups by itself when you open the page, if the last answer is over a minute old. The game allows a search only on a click, so while the page stays open new groups come with "Refresh"; the line at the bottom says so.
+- "Group": a goal clicked right after the common search shows its groups at once instead of "press Refresh", pressing "Refresh" twice no longer loses the answer, numbers on the left older than five minutes disappear, and only a group leader can apply.
 - A boss marked by hand twice is counted once, and a boss that is already killed is no longer called unknown.
 - Two characters of the same name on different realms no longer share kills in "All characters".
 - "Plan" says that the time is up without reopening the window, and follows a change of the language at once.
