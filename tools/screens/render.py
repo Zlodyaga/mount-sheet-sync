@@ -1,11 +1,11 @@
-"""Draw the addon's windows for the README and CurseForge from the layouts test_addon_left.py dumps (tools/layout_*.json):
+"""Draw the addon's windows from the layouts test_addon_left.py and gallery.py dump (layout_dump.py):
 the real frames, sizes, anchors, colours and texts of the addon, with its own fonts and Media textures (render.html).
-Not a game screenshot: the characters come from the test fixture. Mount icons are the game's own, from Blizzard's icon server
+Not a game screenshot: the characters are made up. Mount icons are the game's own, from Blizzard's icon server
 (icons.py, cached in tools/screens/.cache, not kept in the repository); without one, a stand-in letter.
 
   python3 tools/tests/test_addon_left.py     -> tools/layout_*.json
-  python3 tools/screens/render.py            -> docs/screens/addon-*.png
-  python3 tools/screens/english.py           -> docs/screens/en/addon-*.png (the same in English, for CurseForge)
+  python3 tools/screens/render.py [folder]   -> addon-*.png to look at (default: mss-layouts in the temp folder)
+  python3 tools/screens/gallery.py           -> the pictures of the README and CurseForge, both languages (docs/screens)
 """
 import base64
 import glob
@@ -13,6 +13,7 @@ import json
 import os
 import struct
 import sys
+import tempfile
 import zlib
 
 from playwright.sync_api import sync_playwright
@@ -72,12 +73,12 @@ def font_faces():
     return "\n".join(css)
 
 
-def main(layouts=os.path.join(ROOT, "tools"), out=OUT, fix_text=None, names=None, icons_enabled=True):
-    """layouts — folder with layout_*.json; fix_text — applied to the layout's JSON text (english.py: Latin names);
-    names — the test's Russian > English names (english.py), so the icons find the fixture's own mount wording."""
+def main(layouts=os.path.join(ROOT, "tools"), out=OUT, fix_text=None, names=None, icons_enabled=True, screens=None):
+    """layouts — folder with layout_*.json; fix_text — applied to the layout's JSON text (Latin names);
+    names — the test's Russian > English names, so the icons find the fixture's own mount wording."""
     os.makedirs(out, exist_ok=True)
     texts = {}
-    for _, layout_file in SCREENS:
+    for _, layout_file in screens or SCREENS:
         text = open(os.path.join(layouts, layout_file), encoding="utf-8").read()
         texts[layout_file] = fix_text(text) if fix_text else text
     import icons   # real mount icons (game art: downloaded into tools/screens/.cache, not kept in the repository)
@@ -91,7 +92,7 @@ def main(layouts=os.path.join(ROOT, "tools"), out=OUT, fix_text=None, names=None
     page_html = open(os.path.join(HERE, "render.html"), encoding="utf-8").read().replace("/*FONT_FACES*/", font_faces())
     with sync_playwright() as p:
         browser = launch_browser(p)
-        for name, layout_file in SCREENS:
+        for name, layout_file in screens or SCREENS:
             layout = json.loads(texts[layout_file])
             page = browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=2)
             inject = "<script>window.LAYOUT=%s;window.OPT=%s;window.MASKS=%s;window.ICONS=%s;</script>" % (
@@ -112,6 +113,4 @@ def main(layouts=os.path.join(ROOT, "tools"), out=OUT, fix_text=None, names=None
 
 
 if __name__ == "__main__":
-    # the test's own mount wording > English (english.py writes it): more rows find their icon
-    known = os.path.join(HERE, "layouts-en", "names.json")
-    sys.exit(main(names=json.load(open(known, encoding="utf-8")) if os.path.exists(known) else None))
+    sys.exit(main(out=sys.argv[1] if len(sys.argv) > 1 else os.path.join(tempfile.gettempdir(), "mss-layouts")))

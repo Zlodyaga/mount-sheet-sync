@@ -173,6 +173,8 @@ function mediaName(x) {
 function rowLabel(x) {
   const texts = L.filter(y => y.parent === x.parent && y.type === "FontString" && y.text && y.shown);
   const mount = texts.find(y => y.textColor && y.textColor[0] === .79 && y.textColor[2] === 1) || texts.find(y => /^\|cffc9a0ff/.test(y.text)) || texts[0];   // the mount's name is purple
+  const part = mount && /\|cffc99cff(.*?)\|r/.exec(mount.text);   // a boss and his mount in one line (Group > Guild)
+  if (part) return part[1];
   return mount ? mount.text.replace(/\|c[0-9a-fA-F]{8}|\|r|\|T.*?\|t/g, "") || "?" : "?";
 }
 function standIn(el, x) {
