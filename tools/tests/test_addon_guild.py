@@ -224,6 +224,12 @@ tick(20) card(l.gg_who) local n=#sent
 press(l.gr_refresh) tick() local asking=seen(l.gg_asking) press(l.gr_refresh) tick(2)
 return asking==1 and #sent==n+1 and sent[#sent]:find('^1:Q')~=nil"""))
 check("the common list shows my own search; cancel all", z("card(l.gg_who) and seen(l.gg_you)>0 and press(l.gg_stopall) and not G.Current().search"))
+# 3.2.2: "Need help" chosen on one goal used to stand on every other goal too
+check("«Нужна помощь» on one goal, nothing is sent yet", z("card('Boss1') and press(l.gg_reason) and not G.Current().search"))
+check("…the next goal keeps «Пойти вместе»", z("card('Boss2') and press(l.gg_find) and G.Current().search[118]==1"), z("(G.Current().search or {})[118]"))
+check("…back on the first its own choice is kept", z("card('Boss1') and press(l.gg_find) and G.Current().search[117]==2"), z("(G.Current().search or {})[117]"))
+check("…changing a running search changes that goal alone", z("press(l.gg_run) and G.Current().search[117]==1 and card('Boss2') and press(l.gg_reason) and G.Current().search[118]==2 and G.Current().search[117]==1"))
+two.L.execute("card(l.gg_who) press(l.gg_stopall) tick(2)")
 # the page "Help": what the others need, also what is not on my own list; "Invite" beside "Whisper"
 two.L.execute("""
 tick(20)

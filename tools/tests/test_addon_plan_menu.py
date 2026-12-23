@@ -58,8 +58,8 @@ check("the row is gone from «Осталось» right away", r.left == left0 - 
                   for i in range(1, len(r["items"]) + 1)), r.left)
 check("chat explains and says how to undo", "не фармлю на Эйра" in env.chat() and "«Что фармить…»" in env.chat(), env.chat().split("\n")[-1])
 g.RunTimers()
-check("window refreshed, tab title updated", not any(t.startswith(boss0) for t in w.shown_rows())
-      and w.tabs[0]._text == "Осталось (%d)" % (left0 - 1), w.tabs[0]._text)
+check("window refreshed, the number on the left updated", not any(t.startswith(boss0) for t in w.shown_rows())
+      and [str(f.count._text) for f in w.pool(24) if f.sel._shown] == [str(left0 - 1)], [str(f.count._text) for f in w.pool(24)])
 # whole place
 rb = row_buttons()
 target_place = None

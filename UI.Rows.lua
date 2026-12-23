@@ -519,12 +519,22 @@ local function InitCharRow(button, elem)
     button:SetHeight(CHAR_HEIGHT)
     button.sel = button:CreateTexture(nil, "BACKGROUND")
     button.sel:SetAllPoints()
-    button.sel:SetColorTexture(0.227, 0.184, 0.071)
+    button.sel:SetColorTexture(0.141, 0.122, 0.071)   -- спокойнее вкладки над списком: главная из двух - она
+    button.mark = button:CreateTexture(nil, "ARTWORK")
+    button.mark:SetPoint("TOPLEFT")
+    button.mark:SetPoint("BOTTOMLEFT")
+    button.mark:SetWidth(3)
+    button.mark:SetColorTexture(Skin.COLOR.goldLine[1], Skin.COLOR.goldLine[2], Skin.COLOR.goldLine[3])
+    button.split = button:CreateTexture(nil, "ARTWORK")   -- «Все персонажи» отдельно от имён
+    button.split:SetPoint("BOTTOMLEFT", 4, 0)
+    button.split:SetPoint("BOTTOMRIGHT", -4, 0)
+    button.split:SetHeight(1)
+    button.split:SetColorTexture(Skin.COLOR.line[1], Skin.COLOR.line[2], Skin.COLOR.line[3])
     button.hl = button:CreateTexture(nil, "HIGHLIGHT")
     button.hl:SetAllPoints()
     button.hl:SetColorTexture(1, 1, 1, 0.08)
     button.name = button:CreateFontString(nil, "OVERLAY", "MSSFontName")
-    button.name:SetPoint("LEFT", 6, 0)
+    button.name:SetPoint("LEFT", 9, 0)
     button.name:SetPoint("RIGHT", -30, 0)
     button.name:SetJustifyH("LEFT")
     button.name:SetWordWrap(false)
@@ -578,6 +588,8 @@ local function InitCharRow(button, elem)
   end
   button.elem = elem
   button.sel:SetShown(elem.selected)
+  button.mark:SetShown(elem.selected)
+  button.split:SetShown(elem.all and not elem.selected)
   if elem.all then
     button.name:SetText("|cffffd200" .. L.side_all .. "|r")
     button.count:SetText(elem.total > 0 and tostring(elem.total) or DONE_MARK)
@@ -596,7 +608,7 @@ end
 
 function UI.RefreshHeader()
   local player = ns.GetPlayer()
-  S.header1:SetText(string.format("%s — %s", player.name or "?", player.realm or "?"))
+  S.header1:SetText(string.format(L.header_playing, string.format("%s — %s", player.name or "?", player.realm or "?")))
   local untilReset = ns.SecondsUntilReset()
   S.header2:SetText(string.format(L.header_week, ns.CountThisWeek(), untilReset and FormatDuration(untilReset) or "?"))
 end

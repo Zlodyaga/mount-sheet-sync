@@ -235,8 +235,8 @@ def settings_part(kind, text):
 
 fontstrings = [r for r in regions("FontString") if under_window(r)]
 texts = [str(r._text) for r in fontstrings if r._text]
-check("header: character and realm", "Эйра — Ревущий фьорд" in texts)
-check("header: this week count and time to reset", any(t.startswith("Записей за эту неделю: ") and "до сброса недели: 2 д 23 ч" in t for t in texts))
+check("header: who is played now, character and realm", any("Сейчас в игре:" in t and t.endswith("Эйра — Ревущий фьорд") for t in texts))
+check("header: this week count and time to reset", any(t.startswith("Записей в журнале за неделю: ") and "до сброса недели: 2 д 23 ч" in t for t in texts))
 check("3.0: the window opens on «Осталось»", win.selectedTab == 1 and g.MountSheetSyncDB.tab is None)
 click(button("Журнал"))
 check("journal tab remembered", win.selectedTab == 4 and g.MountSheetSyncDB.tab == "log")
@@ -306,7 +306,7 @@ r = kills()[-1]
 check("confirm -> reset record + reload", r["kind"] == "reset" and r["id"].startswith("R-") and r["char"] == "Эйра"
       and abs(r["weekEnd"] - (NOW + UNTIL_RESET)) <= 300 and g.RELOADED is True)
 check("reset shown in the list", "— Сброс недели —" in list_rows()[0])
-check("reset is not counted as a kill this week", int([t for t in [str(x._text) for x in fontstrings] if t.startswith("Записей за эту неделю")][0].split(":")[1].split()[0]) >= 0)
+check("reset is not counted as a kill this week", int([t for t in [str(x._text) for x in fontstrings] if t.startswith("Записей в журнале за неделю")][0].split(":")[1].split()[0]) >= 0)
 
 g.RELOADED = False
 click(button("Отправить в таблицу"))

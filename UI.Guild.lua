@@ -2,7 +2,8 @@ local _,ns=...
 local UI,G=ns.UI,ns.Guild
 local P=UI.private
 local L=P.L
-local draft,editing,scope,reason,errorText={},false,nil,1
+local draft,editing,scope,errorText={},false,nil
+local reasons={}   -- [mount] = 1 "go together" / 2 "need help": every goal has its own choice
 local function update()
   draft,editing,scope,errorText={},false,nil,nil
   UI.Refresh()
@@ -277,12 +278,13 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
   if id and s[2] then
     local n=0
     for _ in pairs(s.search or {}) do n=n+1 end
-    if mine then reason=mine end
+    if mine then reasons[id]=mine end   -- stays chosen when the search ends
+    local reason=reasons[id] or 1
     -- Both reasons in sight: one button that changed its own name looked like an action.
     D.text(f,300,136,170,L.gg_why,"Small")
     for i,v in ipairs({"gg_run","gg_reason"}) do
       D.button(f,476+(i-1)*160,131,152,L[v],function()
-        reason=i
+        reasons[id]=i
         if mine then s.search[id]=i G.Changed() end
         UI.Refresh()
       end,"chip",reason==i)

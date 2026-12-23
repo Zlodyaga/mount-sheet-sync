@@ -26,7 +26,7 @@ SavedVariables. Игра сохраняет файл
 
 local ADDON_NAME, ns = ...
 
-local VERSION = "3.2.1"
+local VERSION = "3.2.2"
 local DUPLICATE_WINDOW = 60           -- ENCOUNTER_END и BOSS_KILL об одном бое, сек; короче самого быстрого повтора подземелья
 
 local PREFIX = "|cff4fc3f7Mount Sheet Sync:|r "

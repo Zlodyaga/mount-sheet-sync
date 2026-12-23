@@ -227,7 +227,8 @@ end
 local function view(r, items, road, tick, skipped, budget)
   local cols = P.PlanColumns({
     {key="num",w=30}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss"},
-    {key="mount",flex=1.1,label="col_mount"}, {key="min",w=62,label="col_min"}, {key="chance",w=70,label="col_drop_chance"},
+    {key="mount",flex=1.1,label="col_mount"}, {key="min",w=62,label="col_min",tip="tip_plan_min"},
+    {key="chance",w=112,label="plan_chance",tip="tip_plan_chance"},
   }, S.listWidth)
   local list, tries, chars, last = {}, 0, 0, nil
   for i,t in ipairs(r.order) do
@@ -253,7 +254,7 @@ local function view(r, items, road, tick, skipped, budget)
   end
   local head
   if #r.order > 0 then
-    head = string.format(L.plan_total,tries,math.ceil(r.seconds/60),chars,ns.FormatChance(1,r.chance))
+    head = string.format(L.plan_total,#r.order,tries,math.ceil(r.seconds/60),chars,ns.FormatChance(1,r.chance))
   else
     local best, cost
     for _,t in ipairs(items) do

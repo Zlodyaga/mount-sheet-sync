@@ -157,6 +157,7 @@ local function ApplyChrome(view)
     S.summaryText:SetWidth(0)
   end
   S.logBar:SetShown(view.log and true or false)
+  S.toolbarLine:SetShown(not view.group)   -- у «Группы» под подвкладками своя черта
   S.headRow:SetShown(view.cols ~= nil)
   S.shownHead = view.cols
   if view.cols then
@@ -178,20 +179,6 @@ local function ApplyChrome(view)
     S.gridSlider:SetWidth(grid.shown * grid.cell)
     S.gridSlider:SetMinMaxValues(0, #grid.chars - grid.shown)
     S.gridSlider:SetValue(grid.offset)
-  end
-end
-
-local function UpdateTabTitle(r, total)
-  local tab = tabs[TAB_LEFT]
-  local title = L.tab_left
-  if total then
-    title = string.format(L.tab_left_n, total)
-  elseif r.state == "ok" then
-    title = string.format(L.tab_left_n, r.left)
-  end
-  if tab:GetText() ~= title then
-    tab:SetText(title)
-    Skin.TabWidth(tab, S.frame.minTabWidth)
   end
 end
 
@@ -249,7 +236,6 @@ function UI.Refresh()
   RefreshChars(all, sel)
   local own = ns.GetRemaining()
   local showAll = S.selectedChar == ALL_CHARS and #all > 1
-  UpdateTabTitle(sel and sel.r or own, showAll and TotalLeft(all) or nil)
 
   local tab = S.frame.selectedTab
   if S.dropTabs then S.dropTabs:Hide() end
@@ -358,7 +344,7 @@ function UI.SortAttempts(sort)
     st.desc = not st.desc
   else
     st.sort = sort
-    st.desc = sort ~= "name" and sort ~= "boss"
+    st.desc = sort ~= "name" and sort ~= "boss" and sort ~= "min"   -- короткие заходы - сверху
   end
   S.listBox:ScrollToBegin()
   UI.Refresh()
@@ -547,6 +533,7 @@ local function CreateToolbar(inset)
   line:SetPoint("BOTTOMRIGHT", 5, -2)
   line:SetHeight(1)
   line:SetColorTexture(1, 1, 1, 0.06)
+  S.toolbarLine = line
 end
 
 local function CreateWindow()
@@ -602,8 +589,9 @@ local function CreateWindow()
   side:SetPoint("TOPLEFT", 12, -94)
   side:SetPoint("BOTTOMLEFT", 12, 44)
   side:SetWidth(SIDE_WIDTH)
+  side:SetFrameLevel(S.frame:GetFrameLevel() + 5)   -- низ вкладок уходит под панель, как справа
   S.charBox = CreateList(side, CHAR_HEIGHT, InitCharRow)
-  S.charBox:SetPoint("TOPLEFT", 4, -4)
+  S.charBox:SetPoint("TOPLEFT", 4, -7)
   S.charBox:SetPoint("BOTTOMRIGHT", -14, 4)
 
   -- Справа — список, вкладки над ним (низ вкладок уходит под панель: у неё кадр выше)
@@ -618,11 +606,9 @@ local function CreateWindow()
     tab:SetID(i)
     tab:SetText(L[key])
     Skin.TabWidth(tab, S.frame.minTabWidth)
-    if i ~= TAB_LEFT then   -- у «Осталось» заголовок с числом ставит UpdateTabTitle
-      relabel[#relabel + 1] = function()
-        tab:SetText(L[key])
-        Skin.TabWidth(tab, S.frame.minTabWidth)
-      end
+    relabel[#relabel + 1] = function()
+      tab:SetText(L[key])
+      Skin.TabWidth(tab, S.frame.minTabWidth)
     end
     tab:SetScript("OnClick", function(self)
       UI.SelectTab(self:GetID())
