@@ -906,7 +906,7 @@ function ns.AddManual(text)
   return ok and added or false
 end
 
--- «Настройки > Быстродействие»: одно из трёх значений по выбору игрока. db.speed: "light" | "full"; нет поля — обычно.
+-- «Настройки > Оптимизация»: одно из трёх значений по выбору игрока. db.speed: "light" | "full"; нет поля — обычно.
 -- Только показ и темп расчётов: на запись убийств, попыток и отметок выбор не влияет.
 function ns.BySpeed(light, normal, full)
   local speed = db and db.speed

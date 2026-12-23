@@ -455,7 +455,7 @@ local function CreateSettings()
     dependent[#dependent + 1] = { check = DefaultOnCheck(page, 6, -218 - i * 24, unpack(note)), needs = talks }
   end
 
-  -- Быстродействие: один выбор из трёх (ns.BySpeed), под каждым - что от него меняется
+  -- Оптимизация: один выбор из трёх (ns.BySpeed), под каждым - что от него меняется
   page, Head = AddPage("settings_page_speed")
   Head(0, "speed_head")
   local y = -24

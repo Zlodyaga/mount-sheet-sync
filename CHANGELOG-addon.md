@@ -3,7 +3,7 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.2.3
-- New in the settings: "Performance". "Save resources" for a weak computer (the window updates less often, nothing extra in combat, fewer points on the map), "Normal", or "No limits" for a fast one. What is recorded does not depend on it.
+- New in the settings: "Optimization". "Save resources" for a weak computer (the window updates less often, nothing extra in combat, fewer points on the map), "Normal", or "No limits" for a fast one. What is recorded does not depend on it.
 - "Not farming" marks no longer disappear. An addon update empties the list the Windows program had written, and without the program running the addon forgot which bosses you do not farm. It keeps them itself now. Already lost? Start the program once and `/reload`: the marks come back from its list.
 - "Group" no longer stutters while a search is open: the list was drawn anew at every change of any listed group, now at most once a second. The "Guild" and "Help" pages are not redrawn by the finder at all, and a forming raid no longer redraws them many times a second.
 - The lists of all your characters are no longer rebuilt every minute, only when something has changed or a cooldown ends. "Again in ..." of an open window counts down, and a rare whose cooldown is over comes back by itself.
