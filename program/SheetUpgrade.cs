@@ -237,9 +237,10 @@ namespace MountSheetSync
 
         /// <summary>
         /// Вид 9 (2.10.5): уточнённые шансы каталога — и в готовой таблице. База Rarity, откуда они взяты, поправилась (восемь маунтов
-        /// с раров Midnight — 1 из 500, было 1 из 100), остальные сверены с ней и с Wowhead 23.12.2026. Маунт — по «ID в игре»; меняется
-        /// только ячейка с прежним числом каталога: поправленное игроком остаётся. «Попыток» не трогаем, «Шанс за все попытки»
-        /// (формула) — заново от нового числа.
+        /// с раров Midnight — 1 из 500, было 1 из 100), остальные сверены с ней и с Wowhead 23.12.2026. Маунт — по «ID в игре», а где его ещё нет
+        /// (колонку добавляет CollectionSync, позже) — по названию и боссу. Меняется только ячейка с прежним числом каталога:
+        /// поправленное игроком остаётся. «Попыток» не трогаем, «Шанс за все попытки» — заново от нового числа, если там
+        /// наша формула (её значение — ровно от прежнего шанса).
         /// </summary>
         sealed class ChanceFix
         {
@@ -282,10 +283,32 @@ namespace MountSheetSync
             new ChanceFix(2775, 0.01, 0.002), // Панго Сухокожих
         };
 
+        static readonly System.Text.RegularExpressions.Regex PlainChance =
+            new System.Text.RegularExpressions.Regex(@"^\s*~?\s*\d+(?:[.,]\d+)?\s*%\s*$");
+
+        /// <summary>В ячейке прежнее число каталога: 0,01, «1%», «~1%»; «&lt;1%» и «1% (моя оценка)» — слова игрока.</summary>
+        static bool IsOldChance(object cell, double old)
+        {
+            string text = cell as string;
+            return (text == null || PlainChance.IsMatch(text)) && Math.Abs(SheetLogic.DropChance(cell) - old) <= old * 0.001;
+        }
+
+        /// <summary>Значение «Шанса за все попытки» — от нашей формулы с прежним шансом (на компьютере значения формул нет).</summary>
+        static bool IsOurTotal(object total, object attempts, double old)
+        {
+            double n;
+            if (!(total is double) || !SheetLogic.AttemptCount(attempts, out n) || n <= 0)
+            {
+                return !(total is double);
+            }
+            return Math.Abs((double)total - SheetLogic.ChanceValue(n, old)) < 1e-6;
+        }
+
         /// <summary>Запросы — первыми в пакете: колонки ещё там, где в памяти. Возвращает, сколько строк поправлено.</summary>
         static int FixChances(IStructuredBook book, List<object> req)
         {
             Dictionary<long, ChanceFix> fixes = ChanceFixes.ToDictionary(f => f.Id);
+            MountIndex index = MountIndex.For(Catalog.Embedded());
             int count = 0;
             List<string> sheets = new List<string>(Masters);
             sheets.Add(SheetBuilder.RareSheet);
@@ -300,21 +323,30 @@ namespace MountSheetSync
                 int cId = SheetLogic.FindCol(e.Data[0], "^id в игре$", -1);
                 int cAttempts = SheetLogic.FindCol(e.Data[0], SheetLogic.AttemptsPattern, -1);
                 int cChance = SheetLogic.FindCol(e.Data[0], "^шанс за все попытки$", -1);
-                if (cDrop < 0 || cId < 0)
+                int cMount = SheetLogic.FindCol(e.Data[0], "маунт", -1);
+                int cBoss = SheetLogic.FindCol(e.Data[0], "босс", -1);
+                string kind = MountIndex.KindOfSheet(e.Name);
+                if (cDrop < 0)
                 {
                     continue;
                 }
                 for (int r = 1; r < e.Data.Count; r++)
                 {
                     object[] row = e.Data[r];
+                    long id = cId >= 0 && cId < row.Length ? MountIndex.IdOf(row[cId]) : 0;
+                    if (id <= 0 && cMount >= 0 && cMount < row.Length)
+                    {
+                        id = index.Find(kind, row[cMount], cBoss >= 0 && cBoss < row.Length ? row[cBoss] : "");
+                    }
                     ChanceFix fix;
-                    if (row.Length <= Math.Max(cDrop, cId) || !fixes.TryGetValue(MountIndex.IdOf(row[cId]), out fix)
-                        || e.Formulas.Contains(SheetLogic.Key(r, cDrop)) || Math.Abs(SheetLogic.DropChance(row[cDrop]) - fix.Old) > fix.Old * 0.001)
+                    if (row.Length <= cDrop || !fixes.TryGetValue(id, out fix)
+                        || e.Formulas.Contains(SheetLogic.Key(r, cDrop)) || !IsOldChance(row[cDrop], fix.Old))
                     {
                         continue;
                     }
                     req.Add(SheetBuilder.UpdateCells((int)e.SheetId, r, cDrop, new List<object[]> { new[] { fix.New } }));
-                    if (cAttempts >= 0 && cChance >= 0 && e.Formulas.Contains(SheetLogic.Key(r, cChance)))
+                    if (cAttempts >= 0 && cChance >= 0 && row.Length > Math.Max(cAttempts, cChance)
+                        && e.Formulas.Contains(SheetLogic.Key(r, cChance)) && IsOurTotal(row[cChance], row[cAttempts], fix.Old))
                     {
                         object formula = new SheetBuilder.Formula(SheetLogic.ChanceFormula(cAttempts, r, SheetLogic.DropChance(fix.New)));
                         req.Add(SheetBuilder.UpdateCells((int)e.SheetId, r, cChance, new List<object[]> { new[] { formula } }));

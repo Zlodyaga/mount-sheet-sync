@@ -53,12 +53,12 @@ DUNG = ["Собрано?", "Аддон", "Подземелье / активно�
 
 
 def rare(mount, chance, attempts, mid):
-    return ["Нет", "Midnight", "Eversong Woods", mount, "рар", "Без отката", "", "", chance, attempts, 0.122, "", mid]
+    return ["Нет", "Midnight", "Eversong Woods", mount, "рар", "Без отката", "", "", chance, attempts, 1 - (1 - 0.01) ** attempts, "", mid]
 
 
 SHEETS = [
     {"name": "Подземелья", "rows": [DUNG, ["Нет", "BfA", "Freehold", "Живец", "Босс", "Харлан Свити", "Эпохальный", "Еженедельно",
-                                                     "", "~1%", 7, 0.07, "", "Фармится", "", 995]], "grid": 16, "formulas": [[1, 11]]},
+                                                     "", "~1%", 7, 1 - 0.99 ** 7, "", "Фармится", "", 995]], "grid": 16, "formulas": [[1, 11]]},
     {"name": "Редкие монстры", "rows": [RARE, rare("Кобальтовый дракондор", 0.01, 13, 2758), rare("Лазурный крылобег", 0.05, 13, 2762),
                                                   rare("Чужая строка", 0.01, 2, 555)],
      "grid": 13, "formulas": [[1, 10], [2, 10], [3, 10]]},
@@ -78,6 +78,26 @@ check("layout 9: nothing more to do", again["changed"] is False)
 twice = run(up["sheets"], "8")
 check("the step again (a batch that failed half-way): nothing to correct, only the layout is stored",
       not cells(twice) and twice["properties"].get("layout") == "9", cells(twice))
+
+# the player's own words and formula (Codex): «<1%», a note after the number, another formula
+OWN = [rare("Кобальтовый дракондор", "<1%", 13, 2758), rare("Лазурный крылобег", "1% (моя оценка)", 13, 2762), rare("Панго Сухокожих", 0.01, 13, 2775)]
+OWN[2][10] = 0.5
+own = run([{"name": "Редкие монстры", "rows": [RARE] + OWN, "grid": 13, "formulas": [[1, 10], [2, 10], [3, 10]]}], "8")
+check("«<1%» and «1% (моя оценка)» are the player's words: they stay", [x[8] for x in rows(own, "Редкие монстры")[1:3]] == ["<1%", "1% (моя оценка)"]
+      and not any(k[1] in (1, 2) for k in cells(own)), cells(own))
+check("the player's own formula of the total chance stays, the chance itself is corrected",
+      [(k[2], v) for k, v in cells(own).items() if k[1] == 3] == [(8, 0.002)], cells(own))
+
+# a spreadsheet that has no «ID в игре» yet (CollectionSync adds it after the upgrade): by the name and the boss
+noid = [{"name": s["name"], "rows": [x[:-1] for x in s["rows"]], "grid": s["grid"] - 1, "formulas": s["formulas"]} for s in SHEETS]
+n = run(noid, "8")
+check("no «ID в игре» column: the mount is found by its name", rows(n, "Подземелья")[1][9] == "~0.5%" and
+      [x[8] for x in rows(n, "Редкие монстры")[1:]] == [0.002, 0.05, 0.01], cells(n))
+# local data: the formula has no value there
+loc = json.loads(json.dumps(SHEETS))
+loc[1]["rows"][1][10] = ""
+check("a formula cell without a value (data on the computer) is rewritten too",
+      any(k[1:] == (1, 10) and "2/1000" in str(v) for k, v in cells(run(loc, "8")).items()))
 
 # the step writes exactly what the catalog says now
 now = {}
