@@ -1049,6 +1049,9 @@ local function SetAttempts(m, n)
   end
   db.attemptEdits = type(db.attemptEdits) == "table" and db.attemptEdits or {}
   db.attemptEdits[ns.AttemptKey(m)] = { n = n, time = stamp, id = rec.id }   -- id: таблица учла правку, когда он в seen (3.0.15)
+  if ns.CountSet then
+    ns.CountSet(m, n)
+  end
   Print(string.format(L.attempts_set, ns.Shown(m, "mount") or "?", n))
   return true
 end

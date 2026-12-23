@@ -80,12 +80,13 @@ local function InstanceLines(instanceID, limit)
   local lines = {}
   if EJ_GetEncounterInfoByIndex and instanceID then
     local index = 1
-    while #lines < limit do
+    while #lines < limit and index <= 40 do
       local name = EJ_GetEncounterInfoByIndex(index, instanceID)
-      if type(name) ~= "string" or Secret(name) or name == "" then
+      local hidden = Secret(name)   -- скрыто одно имя - остальные боссы не пропадают
+      if not hidden and (type(name) ~= "string" or name == "") then
         break
       end
-      local boss = ns.BossHintLines(name, 6)
+      local boss = hidden and {} or ns.BossHintLines(name, 6)
       if #boss > 0 then
         lines[#lines + 1] = "|cffffd100" .. name:gsub("|", "||") .. "|r"
         for _, line in ipairs(boss) do

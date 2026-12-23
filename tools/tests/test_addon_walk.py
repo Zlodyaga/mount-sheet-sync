@@ -1,5 +1,6 @@
 """What a walk through the ordinary tabs found (3.2.3): namesakes, a second mark by hand, the end of the plan's time, the language."""
 from addon_env import start
+from window_helpers import Window
 
 env = start(with_sheet=False)
 L, g, check = env.L, env.g, env.check
@@ -68,4 +69,66 @@ LANGUAGE = s.UI.state.planView ~= V2
 ev = L.eval
 check("the plan's last minute: «time is up» in the open window, not after it is opened again", ev("SAME and OVER"), (ev("SAME"), ev("OVER")))
 check("another language: the open plan is made again in it", ev("LANGUAGE"))
+
+# "the numbers differ" is open and the player goes on: a kill the sheet does not know, numbers set by hand
+third = start(with_sheet=False)
+L, g = third.L, third.g
+ev = L.eval
+L.execute(r"""
+s, db = MSS_NS, MountSheetSyncDB
+for i = 1, 20 do RunTimers() end
+me = s.GetPlayer()
+local world = {}
+for _, m in ipairs(MountSheetSyncSheet.mounts) do if m.kind == "world" and m.id then world[#world + 1] = m end end
+A, B, C = world[1], world[2], world[3]
+function row(m, n) local t = {} for k, v in pairs(m) do t[k] = v end t.n = n return t end
+function kill(m, i) s.Journal.Add({ id = "w" .. i, kind = "world", char = me.name, charKey = me.key, time = time(), weekEnd = s.WeekEnd(), boss = m.boss, difficultyID = 0 }) end
+db.standalone.attempts[A.id], db.standalone.attempts[B.id], db.standalone.attempts[C.id] = 1, 2, 5
+sheet = { generated = time(), chars = {}, mounts = { row(A, 10), row(B, 20) }, seen = {}, known = s.CATALOG.known }
+MountSheetSyncSheet = sheet
+s.StartMode()
+ASKED = not s.standalone and #s.differences
+kill(C, 1)
+s.SetAttempts(sheet.mounts[1], 25)
+LEFT, WHO = #s.differences, s.differences[1] and s.differences[1].row.id == B.id
+s.ResolveAll(false)
+db.mode = "local" s.StartMode()
+NC, NA, NB = db.standalone.attempts[C.id], db.standalone.attempts[A.id], db.standalone.attempts[B.id]
+""")
+check("two numbers differ: asked", ev("ASKED") == 2, ev("ASKED"))
+check("a kill of a boss the sheet does not have is not lost on the way back", ev("NC") == 6, ev("NC"))
+check("a number set meanwhile is the answer for its mount, the other question stays", ev("LEFT == 1 and WHO and NA == 25 and NB == 20"),
+      (ev("LEFT"), ev("NA"), ev("NB")))
+
+# a character forgotten while the window is open; the key held before the mouse came; an invitation the game refuses
+fourth = start(with_sheet=False)
+L, g = fourth.L, fourth.g
+ev = L.eval
+w = Window(fourth)
+n = len(w.char_rows())
+L.execute("SlashCmdList.MOUNTSHEETSYNC('forget Элтара') for i = 1, 5 do RunTimers() end")
+check("/mss forget: gone from the open window at once", len(w.char_rows()) < n and not any("Элтара" in r[0] for r in w.char_rows()), (n, w.char_rows()))
+L.execute("DOWN = true IsAltKeyDown = function() return DOWN end GameTooltip.AddLine = function(_, t) LINES = LINES + 1 end LINES = 0")
+
+
+def lines(run):
+    L.execute("LINES = 0")
+    run()
+    return ev("LINES")
+
+
+for row in [f for f in w.pool(22) if f.elem.tip is not None and f.elem.entry is not None]:   # a row with more to tell
+    row.IsMouseOver = lambda *_: True
+    L.execute("DOWN = false")
+    short = lines(lambda: row._scripts.OnEnter(row))
+    row._scripts.OnLeave(row)
+    row._scripts.OnEvent = None
+    L.execute("DOWN = true")
+    full = lines(lambda: row._scripts.OnEnter(row))
+    if full > short:
+        break
+L.execute("DOWN = false")
+handler = row._scripts.OnEvent
+folded = lines(lambda: handler(row, "MODIFIER_STATE_CHANGED")) if handler is not None else None
+check("Alt held before the mouse came, then released: the tooltip folds", full > short == folded, (full, short, folded))
 env.finish()

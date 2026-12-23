@@ -278,6 +278,10 @@ local function ShowRowTooltip(button, event)
       for _, line in ipairs(help) do
         GameTooltip:AddLine(line, 0.6, 0.6, 0.6, true)
       end
+      if shift and keyName then   -- клавишу зажали ещё до наведения: отпустят - свернуть
+        button:SetScript("OnEvent", ShowRowTooltip)
+        button:RegisterEvent("MODIFIER_STATE_CHANGED")
+      end
     else
       GameTooltip:AddLine(string.format(L.tip_details, keyName), 0.6, 0.6, 0.6, true)
       button:SetScript("OnEvent", ShowRowTooltip)

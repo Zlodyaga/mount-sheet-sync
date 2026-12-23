@@ -352,7 +352,7 @@ local function event(_,e,name,what)
     if e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" then
       local ok,_,list=pcall(C_LFGList.GetFilteredSearchResults)
       results=ok and public(list) or {}
-      updated=time()
+      updated,wait=time(),nil   -- the refusal was of an earlier one
     elseif e=="LFG_LIST_SEARCH_FAILED" then
       -- Two were on their way: the answer to the other one is still to come.
       if not searching then results,query={},nil end

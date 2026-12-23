@@ -171,7 +171,12 @@ function ns.ForgetCharacter(text)
   for _, key in ipairs(removed) do
     db.chars[key] = nil
   end
-  if #removed > 0 and ns.BuildStandalone then ns.BuildStandalone() end
+  if #removed > 0 then
+    if ns.BuildStandalone then
+      ns.BuildStandalone()
+    end
+    ns.Changed()   -- открытое окно показывало бы убранного до смены вкладки
+  end
   return removed
 end
 

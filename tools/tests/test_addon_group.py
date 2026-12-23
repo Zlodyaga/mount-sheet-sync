@@ -327,6 +327,15 @@ slow=calls
 press(l.gr_refresh)
 event("LFG_LIST_SEARCH_FAILED","throttled") answer()
 kept=shown("g2")
+-- ...nor does it stay on the screen: the second has answered "nothing"
+local found=C_LFGList.GetFilteredSearchResults
+clock=clock+100
+press(l.gr_refresh) clock=clock+4 press(l.gr_refresh)
+event("LFG_LIST_SEARCH_FAILED","throttled")
+C_LFGList.GetFilteredSearchResults=function() return 0,{} end
+answer()
+stale=shown(l.gr_wait)
+C_LFGList.GetFilteredSearchResults=found
 -- a group leaves the list: gone from the number on the left too
 clock=clock+100
 clickText(l.gr_everything) answer()
@@ -343,6 +352,7 @@ time=realTime
 """)
 check("clicking through cards fast: one search, the next one later", lua.eval("fast")==1 and lua.eval("slow")==2, (lua.eval("fast"),lua.eval("slow")))
 check("a refused search does not lose the answer to the next one", lua.eval("kept"))
+check("...and its refusal does not stand beside that answer", not lua.eval("stale"))
 check("a group taken off the list leaves the number on the left, each group read once", "0" in lua.eval("left").split(",") and lua.eval("once")<=3, (lua.eval("left"),lua.eval("once")))
 lua.execute("""
 MSS_NS.GetAchievementRows=function() return {{id=99994,group="raid",kind="raid",ach=4602,place="One",mount="A"},{id=99993,group="raid",kind="raid",ach=4603,place="One",mount="B"}} end

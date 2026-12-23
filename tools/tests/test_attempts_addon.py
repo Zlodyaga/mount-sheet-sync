@@ -256,6 +256,10 @@ buttons[0]._scripts.OnEnter(buttons[0])
 gt = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
 check("raid page (before any boss): the icon shows the mounts of all its bosses, by boss", g.EJ_INST == 1193 and buttons[0]._shown
       and any("Сильвана Ветрокрылая" in t for t in gt) and any("Отмщение" in t for t in gt) and not any("Кто-то" in t for t in gt), gt)
+L.execute('_first = EJ_BOSSES[1193][1]; EJ_BOSSES[1193][1] = "SECRET"')
+g.EncounterJournal_DisplayInstance(1193)
+check("…one boss's name is hidden by the game: the mounts of the others stay", buttons[0]._shown)
+L.execute('EJ_BOSSES[1193][1] = _first')
 g.EncounterJournal_DisplayInstance(999)
 check("…another raid without such mounts: the icon goes away (no old hint left over)", not buttons[0]._shown)
 g.EncounterJournal_DisplayEncounter(2435)

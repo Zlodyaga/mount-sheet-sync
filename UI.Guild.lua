@@ -64,8 +64,7 @@ local function invite(row,D,name)
   local inside=not UI.state.demo and grouped(name)
   local sent=not inside and time()-(invited[name] or 0)<10
   D.button(row,424+D.B,3,92,inside and L.gg_ingroup or sent and L.gg_invited or L.gg_invite,fn and not inside and not sent and function()
-    invited[name]=time()
-    pcall(fn,name)   -- the game itself says why not: a full group, not the leader, already elsewhere
+    invited[name]=pcall(fn,name) and time() or nil   -- the game itself says why not: a full group, not the leader, already elsewhere
     C_Timer.After(10,function() UI.RequestRefresh() end)
     UI.Refresh()
   end or nil)

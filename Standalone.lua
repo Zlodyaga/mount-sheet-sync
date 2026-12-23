@@ -180,7 +180,12 @@ function ns.LocalForget(rec)
   end
 end
 
-local updateComparison
+local updateComparison, onEdit, resolving
+function ns.CountSet(m, n)
+  if resolving or not (state and state.active) or not m.id then return end
+  state.attempts[Counter(m)] = n
+  if onEdit then onEdit(m) end
+end
 function ns.FoldLocal(rec)
   if ns.standalone then
     Fold(MountSheetSyncSheet)
@@ -282,6 +287,16 @@ local function Compare()
         data.mounts[#data.mounts+1] = row
       end
     end
+    -- A mount the sheet does not have: its kill becomes "seen" here too, so it has to be counted here.
+    local listed = {}
+    Each(source, function(m) listed[Counter(m)] = true end)
+    for _, m in ipairs(catalog.mounts) do
+      if m.id and not listed[Counter(m)] then
+        local row = Copy(m)
+        row.n = state.attempts[Counter(m)] or 0
+        data.mounts[#data.mounts+1] = row
+      end
+    end
     Fold(data)
     for _, d in ipairs(diff) do
       d.ours = state.attempts[Counter(d.row)]
@@ -292,9 +307,19 @@ local function Compare()
   function ns.ResolveCount(localValue, index)
     index = index or 1
     local d = diff[index]
-    if not d or (localValue and not ns.SetAttempts(d.row, d.ours)) then return end
+    resolving = true
+    local sent = d and (not localValue or ns.SetAttempts(d.row, d.ours))
+    resolving = false
+    if not sent then return end
     state.attempts[Counter(d.row)] = localValue and d.ours or d.theirs
     table.remove(diff, index)
+    Refresh()
+  end
+  -- The number was set in the game (the "Attempts" tab, Rarity) while the question is open: that is the answer.
+  onEdit = function(m)
+    for i = #diff, 1, -1 do
+      if Counter(diff[i].row) == Counter(m) then table.remove(diff, i) end
+    end
     Refresh()
   end
   function ns.ResolveAll(localValue)
@@ -365,7 +390,7 @@ local function ImportOff(valid)
 end
 
 function ns.StartMode()
-  updateComparison = nil
+  updateComparison, onEdit = nil, nil
   started = started or GetTime()
   db = ns.GetDB()
   db.mode = db.mode or "auto"

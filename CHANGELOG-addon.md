@@ -8,6 +8,8 @@ The addon and the Windows program are released separately; the program's changes
 - A boss marked by hand twice is counted once, and a boss that is already killed is no longer called unknown.
 - Two characters of the same name on different realms no longer share kills in "All characters".
 - "Plan" says that the time is up without reopening the window, and follows a change of the language at once.
+- With the Windows program back and "The numbers differ" still open: a kill made meanwhile is not lost, and a number set by hand or taken from Rarity is taken as the answer.
+- Smaller things: `/mss forget` updates the open window, "Group" does not say "wait" beside an answer that has come, a refused guild invitation is not shown as sent, a row's tooltip folds when Alt is released, the Adventure Guide icon does not lose the other bosses when the game hides one name.
 - The mount journal is read in small portions after login instead of all at once.
 - "Not farming" marks no longer disappear. An addon update empties the list the Windows program had written, and without the program running the addon forgot which bosses you do not farm. It keeps them itself now. Already lost? Start the program once and `/reload`: the marks come back from its list.
 - "Group" no longer stutters while a search is open: the list was drawn anew at every change of any listed group, now at most once a second. The "Guild" and "Help" pages are not redrawn by the finder at all, and a forming raid no longer redraws them many times a second.
