@@ -3,6 +3,10 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.2.3
+- "Group" > "Guild": the form now says what it is for and what the guild will see, instead of "Sharing off". Your goals and the group search are ticked the first time; nothing is shown until you press "Show to the guild".
+- "Turn on for my other characters" taken off: characters that had joined only by that tick stop being shown too. The button that stops it for everybody says so.
+- "Guild": how long your search still runs is shown on the card, the eleventh goal is dimmed instead of silently refused, and empty pages explain what to do. Applying to a group as a member and listing a second group say what is wrong.
+- "Plan" is made again without a character you have just removed from the list. If you removed the only one, "Remaining" says how to bring it back.
 - "Remove from list" (right-click a character on the left) and `/mss forget <name>` now work with the companion app running too: the character disappears from the addon at once, its marks in the spreadsheet stay. `/mss chars` opens the list with ticks to bring it back. Characters you had unticked without the app are no longer brought back by it.
 - `/mss forget`: a forgotten character that you had unticked before comes back at the next login, as the message says; without the companion app a namesake on another realm is no longer taken for the character you play; the open list of characters follows at once.
 - Fixed (since 3.2.3-alpha1): one refused search when "Group" was opened switched the search for groups off completely.

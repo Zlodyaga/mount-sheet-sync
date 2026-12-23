@@ -447,7 +447,7 @@ local function LoadPage(page)
       note = not ok and "speed_stopped" or nil
       RefreshSettings()
     end) then
-      note = not Load.Measuring() and "speed_combat" or nil
+      note = not Load.Measuring() and (InCombatLockdown and InCombatLockdown() and "speed_combat" or "speed_stopped") or nil
     end
     RefreshSettings()
   end)
@@ -707,6 +707,7 @@ local function CreateRoster()
   for i, delta in ipairs({-1, 1}) do
     local b = Skin.Button(f, 44, 26)
     b:SetPoint("BOTTOMLEFT", 20 + (i-1)*128, 16)
+    f[delta < 0 and "prev" or "next"] = b
     b:SetText(delta < 0 and "<" or ">")
     b:SetScript("OnClick", function() UI.ShowRoster(f.offset + delta * #f.rows) end)
   end
@@ -724,6 +725,7 @@ function UI.ShowRoster(offset)
   local pages = math.max(1, math.ceil(#list / size))
   f.offset = math.max(0, math.min(tonumber(offset) or 0, (pages-1)*size))
   f.page:SetText(string.format("%d / %d", 1 + f.offset/size, pages))
+  for _, part in ipairs({ f.page, f.prev, f.next }) do part:SetShown(pages > 1) end
   f.titleText:SetText(L.roster_title)
   f.heading:SetText(L.roster_listed)
   f.last:SetText(L.roster_seen)
@@ -749,6 +751,7 @@ end
 
 -- Список поменяли не здесь (правый щелчок, /mss forget): открытое окно показывало бы старые галочки.
 function UI.RosterChanged()
+  S.planStamp = nil   -- the plan is made again without the hidden one
   if rosterFrame and rosterFrame:IsShown() then
     UI.ShowRoster(rosterFrame.offset)
   end

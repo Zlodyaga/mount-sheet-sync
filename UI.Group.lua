@@ -811,7 +811,8 @@ local function create(t)
   local _,ids,by=ns.Activities(t)
   local e=ids and by[ids[#ids]]
   local info=e and public(C_LFGList.GetActivityInfoTable(e.id))
-  if not info or C_LFGList.HasActiveEntryInfo and public(C_LFGList.HasActiveEntryInfo()) then finder() return end
+  if info and C_LFGList.HasActiveEntryInfo and public(C_LFGList.HasActiveEntryInfo()) then ns.Print(L.gr_already) info=nil end
+  if not info then finder() return end
   if byGame(e,info) or refused("CreateListing") then return steps(e,info) end
   if not finder() then return end
   local frame=LFGListFrame
@@ -893,7 +894,7 @@ local function listings(f,t)
       local sent=unknown or status~="none" or public(pending)
       local function join()
         if IsInGroup and IsInGroup() and UnitIsGroupLeader and not UnitIsGroupLeader("player") then
-          return ns.Print(L.gr_leaderonly)
+          return ns.Print(L.gr_joinonly)
         end
         local ok,_,tank,heal,damage=pcall(GetLFGRoles)
         if not ok or not (public(tank) or public(heal) or public(damage)) then return finder() end
@@ -1101,7 +1102,7 @@ function UI.Group(sel,chars)
       for _,p in pairs(peers) do if p.search then n=n+1 end end
       if whole then D.fill(row,0,0,260+D.A,41,skin.COLOR.activeFill) end
       D.text(row,6,12,220+D.A,L.gg_who,"Bold")
-      D.text(row,232+D.A,11,24,n,"Strong",D.green,"RIGHT")
+      D.text(row,232+D.A,11,24,n,"Strong",n>0 and D.green or skin.COLOR.control,"RIGHT")
       row:SetScript("OnClick",function() whole=true UI.Refresh() end)
     end
   end
@@ -1120,7 +1121,7 @@ function UI.Group(sel,chars)
     if section then
       rows[#rows+1]=function(row) D.text(row,6,15,254+D.A,section,"Strong",D.gold) end
     end
-    local count=guild and ns.Guild.Count(v.m.id,peers) or (query=="*" or time()-(counted[v.key] or time())<300) and counts[v.key] or nil
+    local count=active and ns.Guild.Count(v.m.id,peers) or not guild and (query=="*" or time()-(counted[v.key] or time())<300) and counts[v.key] or nil
     local function choose()
       selected,whole,blocked,wait=v.key,false,false,nil
       if not guild then search(v,"Card") end
@@ -1133,7 +1134,7 @@ function UI.Group(sel,chars)
       D.fill(row,6,6,30,30,nil,ns.MountIcon(m.id) or 134400)
       D.text(row,43,3,190+D.A,title(v),"Bold")
       D.text(row,43,20,190+D.A,mounts(v),"Body",D.purple)
-      if count then D.text(row,232+D.A,11,24,count,"Strong",D.green,"RIGHT") end
+      if count then D.text(row,232+D.A,11,24,count,"Strong",count~=0 and D.green or skin.COLOR.control,"RIGHT") end
       if mine[m.id] then D.fill(row,0,0,3,41,D.gold) end
       row:SetScript("OnClick",choose)
     end

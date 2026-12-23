@@ -82,8 +82,8 @@ function ns.SetListed(key, listed)
   state.skipped[key] = not listed or nil
   ns.rev = (ns.rev or 0) + 1   -- the program's list stays as it is, Remaining.lua leaves the character out
   ns.BuildStandalone()
-  ns.UI.Refresh()
   ns.UI.RosterChanged()
+  ns.UI.Refresh()
 end
 
 function ns.BuildStandalone()

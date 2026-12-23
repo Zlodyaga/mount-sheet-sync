@@ -271,6 +271,7 @@ function G.Sync()
     db.guild=db.guild or {}
     state=state or {tag=tag,peers={},goals={},reset=ns.WeekEnd() or time()}
     db.guild[guid]=state
+    if not state.on then state.auto=true end   -- joined by "for all my characters", not by the player on this one
     state.on,state.pendingDelete=true,nil
     for i=1,5 do state[i]=choice[i] end
   elseif not choice and state and state.on then   -- chosen before 3.2.3
@@ -309,6 +310,12 @@ function G.Save(options)
   db.guild=db.guild or {}
   db.guildChoice=db.guildChoice or {}
   local old=G.Choice()
+  -- The tick "for all" taken off: whoever joined only by it leaves too, and asks to delete the data at the next login.
+  if options and options.all==false and old and old.all then
+    for guid,s in pairs(db.guild) do
+      if guid~=owner and s.tag==tag and s.on and s.auto then s.on,s.pendingDelete,s.auto=false,true,nil end
+    end
+  end
   if options then
     local c={all=old and old.all}
     if options.all~=nil then c.all=options.all or nil end
@@ -324,7 +331,7 @@ function G.Save(options)
   state=state or {tag=tag,peers={},goals={},reset=ns.WeekEnd() or time()}
   db.guild[owner]=state
   local active=state.on
-  state.on=options~=nil
+  state.on,state.auto=options~=nil,nil
   if state.on then state.pendingDelete=nil elseif active then state.pendingDelete=true end
   for i=1,5 do state[i]=options and options[i] or false end
   state[5]=state[4] and state[5]

@@ -50,7 +50,7 @@ local LIST_WORDS = ns.LIST_WORDS
 --- No sheet to name: the program says so in Program.lua; no program at all counts too.
 function ns.UsesListWords()
   local p = MountSheetSyncProgram
-  return type(p) ~= "table" or p.storage == "local"
+  return ns.standalone or type(p) ~= "table" or p.storage == "local"
 end
 
 ns.L = setmetatable({}, {

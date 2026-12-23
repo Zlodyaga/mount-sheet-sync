@@ -152,7 +152,7 @@ def gorok_tip():
     d._scripts.OnEnter(d)
     return [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
 tt = gorok_tip()
-check("a rare of this character's list, not killed: «can kill it now» at its spawn point", "Этот персонаж может убить его сейчас" in tt, tt)
+check("a rare of this character's list, not killed: its loot can still be had, said at its spawn point", "Добычу с него этот персонаж ещё может получить" in tt, tt)
 L.execute("""
 local t = MountSheetSyncDB.kills
 t[#t + 1] = { id = "D-x-50992-1", boss = "Горок", kind = "world", difficultyID = 0, char = MOCK.name, realm = MOCK.realm, charKey = MOCK.guid,

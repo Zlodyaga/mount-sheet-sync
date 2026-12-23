@@ -90,6 +90,9 @@ for issue, setup, assertion in [
     ("...an edit on one is an edit on all", """G.Save({true,all=true}) nick='C' G.Sync() tick(25) G.Save({true,true}) nick='B' G.Sync()""", "G.Current()[2] and G.Choice().all"),
     ("...off on one is off on all, and each asks to delete its data", """G.Save({true,all=true}) nick='C' G.Sync() tick(25) G.Save(nil) tick(3)
       one=sent[#sent] nick='B' G.Sync() off=not G.Current() tick(3) nick='D' G.Sync()""", "one=='1:D' and off and sent[#sent]=='1:D' and not G.Current()"),
+    ("...the tick taken off: who joined only by it leaves and asks to delete its data, who joined itself stays", """G.Save({true}) nick='E' G.Sync() G.Save({true,all=true})
+      nick='C' G.Sync() tick(25) joined=G.Current() nick='E' G.Sync() G.Save({true,all=false}) stays=G.Current() tick(3)
+      nick='B' G.Sync() self=G.Current() nick='C' G.Sync() tick(3)""", "joined and stays and self and not G.Current() and sent[#sent]=='1:D'"),
     ("...really left the guild: a new invite does not switch it on", """G.Save({true,all=true}) guild=nil Fire('PLAYER_GUILD_UPDATE') tick(11)
       guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current()"),
     ("goals stay with the player, unsent, while sharing is off", """G.Save({true}) G.Current().goals[117]=true
@@ -260,6 +263,21 @@ end
 z = lambda code: two.L.execute("return "+code)
 check("the guild tab opens on the common list: the person under both targets", z("seen('A') and seen(l.gg_reason)==1 and seen(l.gg_run)==1"),
       (z("seen(l.gg_reason)"), z("seen(l.gg_run)")))
+two.L.execute("""
+ui=MSS_NS.UI
+keep,saved=G.Current(),db.guildChoice
+db.guildChoice=nil keep.on=false ui.SelectTab(1) G.Sync() ui.SelectTab(7) ui.Refresh()
+function ticks()
+  local t={}
+  for _,b in ipairs(ALL_REGIONS) do if b._type=="CheckButton" and visible(b) and b._parent==ui.state.group then t[#t+1]=tostring(b.Text:GetText())..tostring(b:GetChecked()) end end
+  return table.concat(t,";")
+end
+FORM,TITLE,ZERO=ticks(),seen(l.gg_title),0
+for _,b in ipairs(ALL_REGIONS) do if b._type=="FontString" and visible(b) and tostring(b:GetText())=="0" then ZERO=ZERO+1 end end
+keep.on,db.guildChoice=true,saved ui.SelectTab(1) ui.SelectTab(7) ui.Refresh() ui=nil
+""")
+check("the form says what for; goals and search are ticked, the rest is not; no numbers before anyone is seen",
+      z("TITLE==1 and FORM:find(l.gg_1..'true',1,true) and FORM:find(l.gg_2..'true',1,true) and FORM:find(l.gg_3..'false',1,true) and FORM:find(l.gg_4..'false',1,true) and ZERO==0"), (z("FORM"),z("TITLE"),z("ZERO")))
 check("a card: search for it", z("card('Boss1') and press(l.gg_find) and G.Current().search[117]==1"))
 check("another card: its own button, a second search beside the first", z("card('Boss2') and press(l.gg_find) and G.Current().search[117] and G.Current().search[118] and true"))
 check("cancelling one keeps the other", z("press(l.gg_cancel) and G.Current().search[117] and not G.Current().search[118]"))

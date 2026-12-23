@@ -264,7 +264,11 @@ local function view(r, items, road, tick, skipped, budget)
       end
     end
     if best then head = string.format(L.plan_empty,math.floor((budget or minutes*60)/60),(placeOf(best)),math.ceil(cost/60))
-    else head = everyone and L.plan_none or L.plan_other end
+    else
+      local shown = 0
+      for _,c in ipairs(ns.RosterList()) do if ns.IsListed(c.key) then shown = shown+1 end end
+      head = (everyone or shown < 2) and L.plan_none or L.plan_other
+    end
   end
   table.insert(list,1,P.Line(head))
   local function note(text) list[#list+1] = P.Line("|cff8c8c8c"..text.."|r") end

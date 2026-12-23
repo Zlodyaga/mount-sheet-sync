@@ -11,15 +11,17 @@ end
 -- What was chosen for this guild before, also by another character: nothing to fill in again.
 local function prefill()
   draft={}
-  for k,v in pairs(G.Choice() or {}) do draft[k]=v end
+  -- The first time the goals and the search are ticked: nothing goes out before the button, and later only what the player picks.
+  for k,v in pairs(G.Choice() or {true,true}) do draft[k]=v end
 end
 local function short(name)
   local nick,realm=name:match("^([^-]+)%-(.+)$")
   return P.Safe(realm==GetNormalizedRealmName() and nick or name)
 end
 local function consent(f,D,tag,me,on)
-  D.text(f,322,52,480,on and L.gg_edit or L.gg_off,"Title")
-  D.text(f,322,80,480,P.Safe(tag).." - "..(draft.all and L.gg_identity_all or L.gg_identity)..": "..short(me))
+  D.text(f,322,47,493,L.gg_title,"Title")
+  D.text(f,322,71,493,L.gg_intro,"Name")
+  D.text(f,322,101,493,draft.all and L.gg_identity_all or string.format(L.gg_identity,short(me)),"Strong",D.gold)
   for i=1,5 do
     local function toggle()
       draft[i]=not draft[i]
@@ -27,13 +29,12 @@ local function consent(f,D,tag,me,on)
       errorText=nil
       UI.Refresh()
     end
-    D.check(f,i==5 and 346 or 322,85+i*27,L["gg_"..i],draft[i],(i~=5 or draft[4]) and toggle or nil)
+    D.check(f,i==5 and 346 or 322,97+i*27,L["gg_"..i],draft[i],(i~=5 or draft[4]) and toggle or nil)
   end
-  D.check(f,322,255,L.gg_all,draft.all,function() draft.all=not draft.all UI.Refresh() end)
-  D.text(f,322,287,493,L.gg_warn,"Small")
-  D.text(f,322,306,493,L.gg_exp,"Small")
+  D.check(f,322,266,L.gg_all,draft.all,function() draft.all=not draft.all UI.Refresh() end)
+  D.text(f,322,298,493,L.gg_warn,"Small")
   if errorText then D.text(f,322,325,480,errorText,"Warn") end
-  D.button(f,322,347,148,on and L.gg_edit or L.gg_on,function()
+  D.button(f,322,347,190,on and L.gg_save or L.gg_on,function()
     draft.all=draft.all or false
     if G.Info()==tag and G.Save(draft)==false then
       errorText=L.gg_choose
@@ -41,14 +42,17 @@ local function consent(f,D,tag,me,on)
     end
     update()
   end,"main")
-  D.button(f,480,347,134,L.gg_later,function()
+  D.button(f,522,347,134,on and L.gg_undo or L.gg_later,function()
     if not on then UI.SelectTab(1) end
     update()
   end)
-  if on then D.button(f,322,388,372,L.gg_stop,function()
-    if G.Info()==tag then G.Save(nil) end
-    update()
-  end) end
+  if on then
+    D.button(f,322,388,240,(G.Choice() or {}).all and L.gg_stopchars or L.gg_stop,function()
+      if G.Info()==tag then G.Save(nil) end
+      update()
+    end)
+    D.text(f,322,416,493,L.gg_exp,"Small")
+  end
 end
 -- Already in my group? The names of the game's list are full, its functions want them short on the same realm.
 local function grouped(name)
@@ -149,7 +153,7 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
   local n=0
   for _ in pairs(mine or {}) do n=n+1 end
   local asking=not UI.state.demo and G.Asking()
-  D.text(f,300,66,(n>0 and 250 or 415)+D.B,asking and L.gg_asking or n>0 and string.format(L.gg_mine,n) or L.gg_how,"Small")
+  D.text(f,300,66,(n>0 and 250 or 415)+D.B,asking and L.gg_asking or n>0 and string.format(L.gg_mine,n) or s[2] and L.gg_how or L.gg_noseek,"Small")
   D.button(f,721+D.B,54,105,L.gr_refresh,not asking and G.Refresh or nil)
   if n>0 then
     D.button(f,555+D.B,54,160,L.gg_stopall,function()
@@ -275,11 +279,11 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
   if id and s[1] then
     local n=0
     for _ in pairs(s.goals) do n=n+1 end
-    local goal=D.check(f,300,104,L.gg_goal.." "..n.."/10",s.goals[id],function()
-      if s.goals[id] then s.goals[id]=nil elseif n<10 then s.goals[id]=true end
+    local goal=D.check(f,300,104,L.gg_goal.." "..n.."/10",s.goals[id],(s.goals[id] or n<10) and function()
+      s.goals[id]=not s.goals[id] or nil
       G.Changed()
       UI.Refresh()
-    end)
+    end or nil)
     goal:SetHitRectInsets(0,-130,0,0)
   end
   if id and s[2] then
@@ -301,7 +305,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
       UI.Refresh()
     end or nil,mine and "secondary" or "main")
     if n>0 then
-      D.text(f,640+D.B,104,186,string.format(L.gg_count,n),"Small",nil,"RIGHT")
+      D.text(f,600+D.B,104,226,mine and string.format(L.gg_left,minutes(G.Ends(s,id)),n) or string.format(L.gg_count,n),"Small",nil,"RIGHT")
     end
   end
   local rows,drops,names={},{},{}
@@ -351,7 +355,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     end
   end
   if #rows>0 then D.list(f,"people",298,top,518+D.B,(#drops>0 and 405 or 440)-top,30,rows)
-  else D.empty(f,whole and L.gg_nobody or L.gg_empty,math.max(218,top+16)) end
+  else D.empty(f,whole and (s[2] and L.gg_nobody or L.gg_nobody:match("^(.-%.)") or L.gg_nobody) or L.gg_empty,math.max(218,top+16)) end
   if #drops>0 then
     D.fill(f,298,412,528+D.B,1)
     D.list(f,"drops",298,418,518+D.B,29,28,drops)
