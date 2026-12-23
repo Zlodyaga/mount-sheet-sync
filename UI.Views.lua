@@ -51,7 +51,7 @@ local function AttemptsColumns()
       { key = "chance", w = 50, right = true, bold = true, label = "col_chance", sort = "p", tip = "tip_col_chance", span = CHANCE_BAR_WIDTH + COLUMN_GAP },
       { key = "bar", w = CHANCE_BAR_WIDTH },
       { key = "left", w = 56, right = true, bold = true, label = "col_left", sort = "left", tip = "tip_col_left" },
-      { key = "min", w = 40, right = true, label = "col_min", sort = "value", tip = "tip_col_min" },
+      { key = "min", w = 40, right = true, label = "col_min", sort = "min", tip = "tip_col_min" },
     }, S.listWidth)
   end
   return attemptsCols
@@ -551,6 +551,9 @@ local function AttemptsState()
   end
   local st = db.attemptsView
   st.sort = st.sort or "p"
+  if st.sort == "value" then   -- до 3.2.2 «Мин.» сортировала по шансу за минуту
+    st.sort, st.desc = "min", false
+  end
   st.kind = st.kind or "all"
   if st.desc == nil then
     st.desc = true
@@ -569,8 +572,8 @@ local function AttemptsSorted(rows, st)
     m.runAvg = ns.RunAverage and ns.RunAverage(ns.ItemInstance(m), (m.raw or m).d) or nil   -- средний заход, секунды (Runs.lua)
   end
   local function value(m)
-    if st.sort == "value" then
-      return m.runAvg and m.p / m.runAvg or -1   -- шанс за минуту; без замеров — в конце
+    if st.sort == "min" then
+      return m.runAvg or 0
     elseif st.sort == "name" or st.sort == "boss" then
       return tostring(m[st.sort] or "")
     elseif st.sort == "p" then
@@ -579,6 +582,9 @@ local function AttemptsSorted(rows, st)
     return m[st.sort] or 0
   end
   table.sort(out, function(a, b)
+    if st.sort == "min" and (a.runAvg == nil) ~= (b.runAvg == nil) then
+      return a.runAvg ~= nil   -- без замеров - в конце при любом порядке
+    end
     local x, y = value(a), value(b)
     if x == y then
       return a.name < b.name
@@ -629,7 +635,8 @@ local function AttemptsView(rows, chars)
       min = m.runAvg and ("~" .. ns.RunMinutes(m.runAvg)) or "|cff8c8c8c-|r",
     } }, m)
   end
-  return { list = list, cols = cols, attempts = true, count = #sorted }
+  return { list = list, cols = cols, attempts = true, count = #sorted,
+    empty = string.format(L.attempts_none, L.attempts_filter_all, L.attempts_hide_zero) }
 end
 
 -- нужны следующим файлам окна

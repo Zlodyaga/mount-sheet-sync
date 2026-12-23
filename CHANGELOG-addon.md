@@ -2,6 +2,12 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.2.2
+- The top left corner of the window is tidier: the tabs no longer cover the list of characters, the number stands only beside each name (not on the tab as well), "All characters" is set apart from the names, and the top line says who you are playing now.
+- "Attempts": a click on "Min" sorts by the minutes shown, short runs first. It used to sort by chance per minute, which "Plan" now does better. An empty list after a filter says why it is empty and how to undo it.
+- "Plan": "Chance per run" instead of "Chance" (in "Attempts" that word means the chance over all attempts), and the first line counts runs and mount attempts separately.
+- Clearer words: "Log records this week", the two chat lines "at login" and "entering an instance", "You are looking for a group, goals: 2".
+
 ## 3.2.1
 - Corrected drop chances of 23 mounts. Eight mounts from any rare of a Midnight zone (Cobalt Dragonhawk, Cerulean Hawkstrider, Amani Sharptalon and others) were counted at 1% per attempt; it is about 0.2%. Dungeon mounts such as Sharkbait and the Underrot Crawg are 0.5%, not 1%. Your attempts do not change, only the chance and the order in "Plan".
 - If you use the Windows program, the chances in your list are corrected by the program 2.10.5.

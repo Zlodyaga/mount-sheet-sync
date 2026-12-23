@@ -7,7 +7,7 @@
 ## Notes-esMX: Todos tus personajes en una tabla: qué jefes con montura aún merecen la pena esta semana y un plan para el tiempo que tienes. Funciona por sí solo; el programa complementario es opcional.
 ## Notes-ptBR: Todos os seus personagens em uma tabela: quais chefes com montaria ainda valem a pena nesta semana e um plano para o tempo que você tem. Funciona sozinho; o programa complementar é opcional.
 ## Notes-ruRU: Все персонажи в одной таблице: каких боссов с маунтами ещё стоит убить на этой неделе, и план на ваше время. Работает сам по себе; программа для Windows необязательна.
-## Version: 3.2.1
+## Version: 3.2.2
 ## Category: Collections
 ## Category-deDE: Kriegsmeutesammlungen
 ## Category-esES: Colecciones de banda guerrera
