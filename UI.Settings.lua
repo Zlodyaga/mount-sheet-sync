@@ -549,7 +549,7 @@ local function CreateSettings()
       end
     end)
   end
-  local roster = MakeButton(page, "roster_title", 200, not ns.standalone and "roster_program" or nil, UI.ShowRoster)
+  local roster = MakeButton(page, "roster_title", 200, not ns.standalone and "roster_program" or nil, function() UI.ShowRoster() end)
   roster:SetPoint("TOPLEFT", 6, -168)
 
   Head(-212, "settings_other")
@@ -686,6 +686,10 @@ local function CreateRoster()
   f.auto:SetScript("OnClick", function(self)
     if ns.standalone then ns.GetDB().standalone.autoAdd = not not self:GetChecked() end
   end)
+  f.note = f:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
+  f.note:SetPoint("TOPLEFT", 20, -42)
+  f.note:SetWidth(580)
+  f.note:SetJustifyH("LEFT")
   f.heading = f:CreateFontString(nil, "OVERLAY", "MSSFontBody")
   f.heading:SetPoint("TOPLEFT", 20, -74)
   f.last = f:CreateFontString(nil, "OVERLAY", "MSSFontBody")
@@ -713,12 +717,9 @@ local function CreateRoster()
 end
 
 function UI.ShowRoster(offset)
-  if not ns.standalone then
-    DEFAULT_CHAT_FRAME:AddMessage(L.roster_program)
-    return
-  end
   rosterFrame = rosterFrame or CreateRoster()
-  local f, state, list = rosterFrame, ns.GetDB().standalone, ns.ListCharacters()
+  local f, state, list = rosterFrame, ns.GetDB().standalone, ns.RosterList()
+  local skipped = state.skipped or {}
   if type(offset) ~= "number" then f:Hide() end
   local size = #f.rows
   local pages = math.max(1, math.ceil(#list / size))
@@ -730,14 +731,17 @@ function UI.ShowRoster(offset)
   f.done:SetText(L.roster_done)
   f.auto.Text:SetText(L.roster_auto)
   f.auto:SetChecked(state.autoAdd ~= false)
+  f.auto:SetShown(ns.standalone and true or false)   -- новых в список программы добавляет она сама
+  f.note:SetText(L.roster_program)
+  f.note:SetShown(not ns.standalone)
   for i, row in ipairs(f.rows) do
     local c = list[f.offset+i]
     row:SetShown(c ~= nil)
     if c then
       row.key = c.key
-      row:SetChecked(not state.skipped[c.key])
-      row.Text:SetText(P.ClassColored(c.name, ns.GetDB().chars[c.key].classFile)
-        .. " - " .. (c.realm or "?") .. (c.level and " (" .. c.level .. ")" or ""))
+      row:SetChecked(not skipped[c.key])
+      row.Text:SetText(P.ClassColored(c.name, (ns.GetDB().chars[c.key] or {}).classFile)
+        .. (c.realm and " - " .. c.realm or "") .. (c.level and " (" .. c.level .. ")" or ""))
       row.last:SetText(c.seen and date("%d.%m.%Y %H:%M", c.seen) or "-")
     end
   end

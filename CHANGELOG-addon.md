@@ -3,12 +3,14 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.2.3
+- "Remove from list" (right-click a character on the left) and `/mss forget <name>` now work with the companion app running too: the character disappears from the addon at once, its marks in the spreadsheet stay. `/mss chars` opens the list with ticks to bring it back. Characters you had unticked without the app are no longer brought back by it.
+- Fixed (since 3.2.3-alpha1): one refused search when "Group" was opened switched the search for groups off completely.
 - New in the settings: "Optimization". One bar shows how much the addon does in combat, each choice makes it longer or shorter, and "Measure on this computer" puts a mark on it: past it the load may be noticeable. Three ready sets, or choose each function yourself. What is recorded does not depend on it.
 - "Group" > "Guild": your choice is no longer forgotten at login. The next character finds the form filled in, and "The same for all my characters in this guild" makes it unnecessary.
 - 12 mounts you catch, feed or photograph instead of killing: Ivory Cloud Serpent, Elusive Quickhoof, Fabious, Sinrunner Blanchy, Springfur Alpaca, Frightened Kodo, Long-Forgotten Hippogryph, Voidtalon of the Dark Star, Sundancer, Darkmaul, Maelie the Wanderer, Echo of Aln'sharan. They are in "Rare monsters: 100% drop" with a tip on how to get them.
 - N'Zoth's assaults: the tooltip of the Ivory Cloud Serpent and of five rares of the Vale and Uldum names the assault they need and says whether it is the one that is on now.
 - "Group": a search above the list of goals, by mount, boss or raid, in your language or in English.
-- "Group" > "All players" looks for groups by itself when you open the page, if the last answer is over a minute old. The game allows a search only on a click, so while the page stays open new groups come with "Refresh"; the line at the bottom says so.
+- "Group" > "All players" looks for groups by itself when you come back to the page, if the last answer is over a minute old. The game allows a search only on a click, so while the page stays open new groups come with "Refresh"; the line at the bottom says so.
 - "Group": a goal clicked right after the common search shows its groups at once instead of "press Refresh", pressing "Refresh" twice no longer loses the answer, numbers on the left older than five minutes disappear, and only a group leader can apply.
 - World map: rares with one known spawn point are shown too. Until now the addon's icon stood only on maps with 29 of the 101 rares; the Vale of N'Zoth, Maldraxxus, Revendreth and others had none. New: spawn points of the alpacas, the Elusive Quickhoof, the kodo, Fabious, Maelie and of three rares of Tanaan, the patrols of Ha-Li and Houndlord Ren, "Show all" in the list. A point of a mount you catch tells how, and which N'Zoth assault is on.
 - Ctrl-click on a rare with several spawn points opens its map with the points already drawn. In Arathi each faction sees only its own of the two captains, and the map of Vashj'ir shows Poseidus.

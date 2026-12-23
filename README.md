@@ -11,7 +11,7 @@ It works in the game on its own: install it, log in, type `/mss`.
 - **Attempts, and Dropped > History:** which attempt this is, the chance to have seen the mount by now, drops and farming time. Attempts from before the addon come from the game's own kill statistics.
 - **The way there:** Ctrl + click a row to mark the entrance, the rare or the world boss.
 
-Useful commands: `/mss help` lists them all, `/mss chars` chooses the characters (without the program), `/mss check` and `/mss test` make a report to copy when something is wrong. The “?” in the window explains the open tab.
+Useful commands: `/mss help` lists them all, `/mss chars` chooses the characters, `/mss check` and `/mss test` make a report to copy when something is wrong. The “?” in the window explains the open tab.
 
 ## The Windows program (optional)
 

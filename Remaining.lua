@@ -321,6 +321,7 @@ end
 -- Все персонажи из таблицы: { { name, classFile, current, r }, … }, r — как у ns.GetRemaining().
 -- Текущий персонаж первым, дальше — у кого больше осталось, потом по имени. Пересчёт — только когда
 -- поменялись список из таблицы, журнал, неделя или персонаж.
+local allFull = {}   -- и убранные из списка: для окна «Персонажи в списке»
 local allKey, allResult, allAt, allTill
 
 function ns.GetAllRemaining()
@@ -339,10 +340,11 @@ function ns.GetAllRemaining()
     return allResult
   end
   -- персонажи этого аккаунта (класс и GUID) по ключу, как в таблице
-  local byKey, byShort, taken, own = {}, {}, {}, nil
-  for _, c in pairs(db and type(db.chars) == "table" and db.chars or {}) do
+  local byKey, byShort, taken, own, keyOf = {}, {}, {}, nil, {}
+  for k, c in pairs(db and type(db.chars) == "table" and db.chars or {}) do
     if type(c) == "table" and c.name then
       local realm = tostring(c.realm or "")
+      keyOf[c] = k
       byKey[Norm(c.name .. "-" .. realm)] = c
       byKey[Norm(c.name .. "-" .. (realm:gsub(" ", "")))] = c
       local short = Norm(c.name)   -- в таблице ключ обычно просто имя листа
@@ -376,9 +378,22 @@ function ns.GetAllRemaining()
     end
   end
   local list = {}
+  -- Убранные из списка в игре (ns.SetListed). Без программы их нет уже в data; список программы целый, убираем здесь —
+  -- только показ: в таблице персонаж и его отметки остаются.
+  local skipped = not ns.standalone and db and type(db.standalone) == "table" and db.standalone.skipped or {}
+  allFull = {}
   for _, ch in ipairs(data.chars) do
-    if type(ch) == "table" then
-      local known = knownOf[ch]
+    local known = type(ch) == "table" and knownOf[ch]
+    local listKey = type(ch) == "table" and (ch.listKey or known and keyOf[known] or "sheet:" .. tostring(ch.name))
+    local before = known and "sheet:" .. tostring(ch.name)
+    if before and skipped[before] then   -- убран, когда персонажа здесь ещё не знали, а потом им вошли
+      skipped[listKey], skipped[before] = true, nil
+    end
+    if listKey then
+      allFull[#allFull + 1] = { key = listKey, name = known and known.name or tostring(ch.name), realm = known and known.realm,
+        level = known and known.level, seen = known and known.seen }
+    end
+    if listKey and not skipped[listKey] then
       local who
       if ch == current then
         who = player
@@ -388,7 +403,7 @@ function ns.GetAllRemaining()
         who = { name = ch.name, key = "?" }   -- персонаж с другого аккаунта: его записей здесь нет
       end
       list[#list + 1] = {
-        listKey = ch.listKey,
+        listKey = listKey,
         who = who,
         name = tostring(ch.name or who.name or "?"),
         classFile = known and known.classFile or nil,
@@ -410,6 +425,25 @@ function ns.GetAllRemaining()
   for _, c in ipairs(list) do
     allTill = Sooner(allTill, c.r.till)
   end
+  return list
+end
+
+--- Все персонажи списка, и убранные из него: { { key, name, realm, level, seen }, … }.
+function ns.RosterList()
+  if ns.standalone then
+    return ns.ListCharacters()
+  end
+  ns.GetAllRemaining()
+  local list = {}
+  for i, c in ipairs(allFull) do
+    list[i] = c
+  end
+  table.sort(list, function(a, b)
+    if a.name ~= b.name then
+      return a.name < b.name
+    end
+    return a.key < b.key
+  end)
   return list
 end
 

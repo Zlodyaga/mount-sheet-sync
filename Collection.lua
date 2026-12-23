@@ -365,8 +365,22 @@ end
 function ns.ForgetCommand(text)
   local Print = ns.Print or print
   if not Text(text) then
-    Print(string.format(ns.L.forget_need_name, (ns.GetPlayer and ns.GetPlayer().name) or "Name"))
+    ns.UI.ShowRoster()   -- без имени: снять галочку в списке
     return
+  end
+  if not ns.standalone then
+    -- Список — из программы: удалённый из памяти аддона персонаж так и остался бы в нём.
+    local hidden = {}
+    for _, c in ipairs(ns.RosterList()) do
+      if Lower(c.key) == Lower(Text(text)) or Lower(c.name) == Lower(Text(text)) then
+        ns.SetListed(c.key, false)
+        hidden[#hidden + 1] = c.name
+      end
+    end
+    if #hidden > 0 then
+      Print(string.format(ns.L.roster_removed, table.concat(hidden, ", ")))
+      return
+    end
   end
   local removed = ns.ForgetCharacter(text)
   if #removed == 0 then

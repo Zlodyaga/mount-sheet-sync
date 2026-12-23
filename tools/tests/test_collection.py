@@ -270,7 +270,7 @@ check("/mss forget by name (Cyrillic upper case)", sorted(py(db.chars)) == ["М�
 g.SlashCmdList["MOUNTSHEETSYNC"]("forget Тралл")
 check("/mss forget unknown: explained", "Персонажа «Тралл» в списке нет" in chat_all().split("\n")[-1])
 g.SlashCmdList["MOUNTSHEETSYNC"]("forget")
-check("/mss forget without a name: hint", "Укажите имя персонажа" in chat_all().split("\n")[-1])
+check("/mss forget without a name: the list with ticks", bool(L.eval("MountSheetSyncRoster:IsShown()")))
 g.SlashCmdList["MOUNTSHEETSYNC"]("help")
 out = chat_all()
 check("/mss help mentions chars and forget", "/mss chars" in out and "/mss forget" in out)

@@ -217,12 +217,30 @@ s.StartMode()
 check("new stays excluded", L.eval("db.standalone.skipped[new] and #s.GetAllRemaining()==2"))
 L.execute("""
 db.mode="program"
-sheet={chars={}, mounts={}, generated=time()}
+local function row() return {kind="raid", boss="X", mount="Y", id=1} end
+sheet={chars={{name="Newcomer",keys={"newcomer"},items={row()}},{name="Чужой",keys={"чужой"},items={row()}},
+  {name=db.chars[key].name,keys={s.Norm(db.chars[key].name)},items={row()}}}, mounts={}, generated=time()}
 MountSheetSyncSheet=sheet
 s.StartMode()
-s.SetListed(new,true)
-s.SetListed(key,false)
-s.UI.ShowRoster()
+function names() local t={} for _,c in ipairs(s.GetAllRemaining()) do t[c.name]=c end return t end
 """)
-check("program owns roster", L.eval("MountSheetSyncSheet==sheet and db.standalone.skipped[new] and not db.standalone.skipped[key]"))
+first = L.eval("db.standalone.skipped[new] and names().Newcomer==nil and names()['Чужой']~=nil and #s.GetAllRemaining()==2")
+check("program: what was unticked without it stays out", first)
+L.execute("""
+s.SetListed(new,true)
+back=#s.GetAllRemaining()==3
+s.UI.ShowRoster()
+for _, r in ipairs(frame.rows) do if r:IsShown() and r.key==key then click(r,false) end end
+""")
+check("program: a tick in the window hides and brings back", L.eval("back and MountSheetSyncSheet==sheet and #sheet.chars==3 and names()[db.chars[key].name]==nil and frame.note:IsShown() and not frame.auto:IsShown()"))
+L.execute("SlashCmdList.MOUNTSHEETSYNC('forget Чужой')")
+check("program: /mss forget hides a character of another account, the memory of the others stays",
+      L.eval("names()['Чужой']==nil and #s.RosterList()==3 and db.chars[key]~=nil") and "Чужой" in roster.chat().split("\n")[-1], roster.chat()[-200:])
+L.execute("""
+db.chars["Чужой-Мир"]={name="Чужой",realm="Мир",guid="Player-9"}
+s.rev=(s.rev or 0)+1
+""")
+check("...and stays hidden once the player logs in with it", L.eval("names()['Чужой']==nil and db.standalone.skipped['Чужой-Мир']==true"))
+L.execute("frame:Hide() SlashCmdList.MOUNTSHEETSYNC('forget')")
+check("/mss forget without a name opens the list", L.eval("frame:IsShown()"))
 env.finish()

@@ -71,8 +71,10 @@ function ns.OnNewCharacter(key)
 end
 
 function ns.SetListed(key, listed)
-  if not ns.standalone or not db.chars[key] then return end
+  if not key or ns.standalone and not db.chars[key] then return end
+  state.skipped = state.skipped or {}
   state.skipped[key] = not listed or nil
+  ns.rev = (ns.rev or 0) + 1   -- the program's list stays as it is, Remaining.lua leaves the character out
   ns.BuildStandalone()
   ns.UI.Refresh()
 end

@@ -277,6 +277,7 @@ local function finder()
   PVEFrame:Raise()
   return true
 end
+local searchWay="SearchClick"   -- how the last search was started: its refusal may come later
 local activeAction,updated,searching,quiet,asked
 -- What the game has refused: remembered until a new build of the game or a new version of the addon.
 local function build() return tostring((select(2,GetBuildInfo()))).."/"..tostring(ns.VERSION) end
@@ -286,7 +287,7 @@ local function closeFinder()
   if PVEFrame and PVEFrame:IsShown() and not (InCombatLockdown and InCombatLockdown()) then pcall(HideUIPanel,PVEFrame) end
 end
 local helping   -- the page "Help": what the others need
-local opened   -- what "All players" shows now: the card or all of them; nil on the guild's pages
+local opened   -- what "All players" shows or showed last: the card or all of them
 local whole=true   -- the common list instead of one card: all searches of the guild, all raids of the finder
 local counts,sentAt={},0
 local counted={}   -- when: a number five minutes old says nothing any more
@@ -296,20 +297,23 @@ local function unsent() query=nil settled() end
 local function action(key,fn,...)
   if refused(key) then
     blocked=true
-    if key=="Search" then unsent() end
+    if key:find("^Search") then unsent() end
     if not quiet then finder() end
     return
   end
   activeAction=key
+  if key:find("^Search") then searchWay=key end
   blocked=false
   local ok,value=pcall(fn,...)
   activeAction=nil
   if not ok or blocked or public(value)==false then
-    if key=="Search" then unsent() end
-    if not quiet then finder() end
+    if key:find("^Search") then unsent() end
+    if not quiet then finder() else blocked=false end   -- not asked for by the player: "Refresh" still works
   end
 end
--- auto - a click on a card: the same search, but no game window and no second one within a minute.
+-- auto - "Card" or "Tab", a click on a card or a tab: the same search, but no game window and no second one within a minute.
+-- Each way has its own refusal: the game refusing one of them (3.2.3, the search after the page was drawn) must not switch
+-- off "Refresh" until the next version.
 local function search(t,auto)
   if t.section==4 then return end   -- everything is mixed in "Custom": only a search by title finds the group (byName)
   local ok,cat,ids=pcall(ns.Activities,t)
@@ -319,11 +323,11 @@ local function search(t,auto)
   -- "Refresh" pressed twice: the second would be refused, and the refusal would wipe the answer to the first (up to 10 seconds: it may never come).
   if not auto and searching and since<10 and query==t.key then return end
   if auto and (query==t.key and updated and time()-updated<60 or since<3 or searching and since<10 or PVEFrame and PVEFrame:IsShown()
-     or refused("Search")) then return end
+     or refused("Search"..auto)) then return end
   results,query,updated,wait={},t.key,nil,nil
   searching=math.min((searching or 0)+1,3)
   asked,quiet,sentAt=t,auto,time()
-  action("Search",C_LFGList.Search,cat,0,0,nil,false,nil,ids)
+  action("Search"..(auto or "Click"),C_LFGList.Search,cat,0,0,nil,false,nil,ids)
   quiet=nil
 end
 local function event(_,e,name,what)
@@ -337,7 +341,7 @@ local function event(_,e,name,what)
       return ns.Print(string.format(L.gr_reopen,hotkey()))
     end
     if not key and type(public(what))=="string" then
-      key=what:match("ApplyToGroup") or what:match("CreateListing") or what:match("Search")
+      key=what:match("ApplyToGroup") or what:match("CreateListing") or what:match("Search") and searchWay
       if what:match("ClearCreationTextFields") then key="CreateListing" end
     end
     if key then
@@ -744,8 +748,8 @@ end
 local function byName(t)
   if not finder() then return end
   local frame=LFGListFrame
-  if not refused("Search") then
-    activeAction="Search"
+  if not refused("SearchClick") then
+    activeAction="SearchClick"
     local ok,why=pcall(function()
       LFGListCategorySelection_SelectCategory(frame.CategorySelection,CUSTOM.cat,0)
       LFGListCategorySelection_StartFindGroup(frame.CategorySelection)
@@ -981,10 +985,9 @@ function UI.Group(sel,chars)
   S.groupGuild=helping and "help" or guild
   D.tabs(f,{L.gr_all,L.gr_guild,L.gh_tab},helping and 3 or guild and 2 or 1,function(i)
     guild,helping=i==2,i==3
-    UI.Refresh()
     UI.GroupClick()
+    UI.Refresh()
   end)
-  opened=nil
   if S.groupSearch then S.groupSearch:SetShown(not helping) end
   D.fill(f,284,31,1,427)
   if helping then
@@ -1009,8 +1012,7 @@ function UI.Group(sel,chars)
           root:CreateRadio(P.ClassColored(c.name,c.classFile),function() return c==sel end,function()
             S.groupChar=not c.current and key(c) or nil
             query,updated,results,counts,wait,blocked="",nil,{},{},nil,false   -- the other one's goals: an answer still on its way is taken and not shown
-            UI.Refresh()
-            UI.GroupClick()
+            UI.Refresh()   -- no search here: see UI.GroupClick
           end)
         end
       end)
@@ -1051,7 +1053,7 @@ function UI.Group(sel,chars)
   local every={key="*",goals=goals}
   local joint=not guild and ns.Activities(every)   -- nil: nothing of the list is in the finder's raids
   local all=whole and (guild or joint)
-  opened=not guild and (all and every or t) or nil
+  if not guild then opened=all and every or t end
   local peers,online,classes={}
   local function known(id)
     for _,v in ipairs(goals) do if v.m.id==id or v.also and v.also.id==id then return v.m,v.key end end
@@ -1087,7 +1089,7 @@ function UI.Group(sel,chars)
       D.text(row,6,12,248+D.A,L.gr_everything,"Bold")
       row:SetScript("OnClick",function()
         whole=true
-        search(every,true)
+        search(every,"Card")
         UI.Refresh()
       end)
     end
@@ -1120,7 +1122,7 @@ function UI.Group(sel,chars)
     local count=guild and ns.Guild.Count(v.m.id,peers) or (query=="*" or time()-(counted[v.key] or time())<300) and counts[v.key] or nil
     local function choose()
       selected,whole,blocked,wait=v.key,false,false,nil
-      if not guild then search(v,true) end
+      if not guild then search(v,"Card") end
       UI.Refresh()
     end
     first=first or choose
@@ -1142,11 +1144,12 @@ function UI.Group(sel,chars)
   if filter~=filtered then filtered=filter list.box:ScrollToBegin() end
 end
 -- The game searches for groups only on a click or a key press, never by a timer. So every click that opens this page asks
--- anew when there is no answer yet or it is over a minute old. Call it only from OnClick.
+-- anew when there is no answer yet or it is over a minute old. Call it only from OnClick and before anything is drawn:
+-- after drawing the page the game has refused (12.1.7). So the first opening only shows the page.
 function UI.GroupClick()
-  if S.group and S.group:IsShown() and opened then
-    search(opened,true)
-    UI.Refresh()
+  if S.group and opened and not guild and not helping then
+    S.group:Show()   -- it listens to the game's answers only while shown
+    search(opened,"Tab")
   end
 end
 

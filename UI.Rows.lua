@@ -558,12 +558,9 @@ local function InitCharRow(button, elem)
         if not e.all then
           MenuUtil.CreateContextMenu(self, function(_, root)
             root:CreateButton(L.roster_remove, function()
-              if ns.standalone then
-                if S.selectedChar == e.name then S.selectedChar = nil end
-                ns.SetListed(e.listKey, false)
-              else
-                UI.ShowRoster()
-              end
+              if S.selectedChar == e.name then S.selectedChar = nil end
+              ns.SetListed(e.listKey, false)
+              ns.Print(string.format(L.roster_removed, Safe(e.name)))
             end)
           end)
         end

@@ -63,7 +63,8 @@ T.enUS = {
   roster_listed = "In list",
   roster_seen = "Last login",
   roster_done = "Done",
-  roster_program = "In the app: Characters and farming > Characters in the spreadsheet…",
+  roster_program = "Characters unticked here are hidden in the addon only, their marks in the spreadsheet stay. The app removes them from it: Characters and farming > Characters in the spreadsheet…",
+  roster_removed = "Removed from the list: %s. To bring back: /mss chars",
   help_chars = "open the character list window without the app",
   help_forget = "remove a character from that list",
   help_forget_arg = "<name>",
@@ -81,7 +82,6 @@ T.enUS = {
   chars_title = "Characters for a new sheet (%d):",
   chars_collected = "Mounts collected: %d of %d.",
   chars_forget_hint = "Remove one: /mss forget <name>",
-  forget_need_name = "Enter a character name, for example: /mss forget %s",
   forget_unknown = "“%s” is not in the list. The list: /mss chars",
   forget_done = "Removed from the list: %s. Logging in with them again brings them back.",
   -- window

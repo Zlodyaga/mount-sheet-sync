@@ -164,17 +164,31 @@ for _,b in ipairs(buttons) do
    while p and p:IsShown() do p=p._parent end
    assert(p,"delisted group still visible") end
 end
-local searches=0
+searches=0
 a.Search=function()
  searches=searches+1
  ui.state.group:GetScript("OnEvent")(nil,"ADDON_ACTION_BLOCKED","MountSheetSync","Search")
 end
 click(l.gr_refresh)
 click(l.gr_refresh)
-assert(searches==1 and MSS_NS.GetDB().groupBlocked.Search=="65001/"..MSS_NS.VERSION)
+assert(searches==1 and MSS_NS.GetDB().groupBlocked.SearchClick=="65001/"..MSS_NS.VERSION)
+-- the game refuses the search of a tab: said nowhere, never tried again that way, "Refresh" still works
+MSS_NS.GetDB().groupBlocked=nil
+local was=time
+time=function() return was()+600 end
+searches=0
+local finderWas=PVEFrame PVEFrame=nil
+ui.GroupClick() ui.Group(c,{c})
+time=function() return was()+900 end
+ui.GroupClick() ui.Group(c,{c})
+tabOnce=searches==1 and MSS_NS.GetDB().groupBlocked.SearchTab~=nil and MSS_NS.GetDB().groupBlocked.SearchClick==nil
+PVEFrame=finderWas
+click(l.gr_refresh)
+tabOnce=tabOnce and searches==2
 """)
 check("answers to an application", (env.g.answers["declined"], env.g.answers["invited"], env.g.answers["applied"], env.g.answers["none"]) ==
       ("Declined!", "Invited!", env.ns.UI.private.L.gr_sent, env.ns.UI.private.L.gr_join), [str(x) for x in env.g.answers.items()])
+check("a refused search of a tab leaves Refresh working", env.g.tabOnce)
 check("click only, secret, escaped, delisted",env.g.escaped and env.g.applied==99)
 check("map and difficulty", lua.eval("(function() local c,ids,by=MSS_NS.Activities(target) return c==4 and #ids==1 and ids[1]==7 and by[7].max==20 end)()"))
 check("unknown map", not lua.eval("MSS_NS.Activities({map=124})"))
