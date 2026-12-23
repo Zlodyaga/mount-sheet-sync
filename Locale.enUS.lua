@@ -199,6 +199,7 @@ T.enUS = {
   speed_fine = "Room to spare: it should not be noticeable.",
   speed_near = "Close to the mark, but it should not be noticeable.",
   speed_over = "Past the mark: the game may stutter while the window is open.",
+  speed_over_help = "Try “%s”.",
   speed_group = "Update the groups found",
   speed_group_tip = "How often “Group” shows what is new while it is open: groups found, members, answers of the guild.",
   speed_3s = "3 s",

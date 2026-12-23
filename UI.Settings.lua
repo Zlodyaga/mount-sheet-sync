@@ -170,7 +170,7 @@ function ns.BugReport()
     end
   end
   local preset = UI.Load.Current()
-  local cost = type(db.loadCost) == "table" and db.loadCost
+  local cost = UI.Load.Cost()
   add("Addons loaded: %d; optimization: %s, measured %s", loaded, preset and UI.Load.PRESETS[preset].key or "custom",
     cost and string.format("group %s, kill %s, tooltips %s ms", tostring(cost.group), tostring(cost.fight), tostring(cost.tip)) or "never")
   local err = ns.lastError
@@ -385,7 +385,7 @@ local function LoadPage(page)
     part:SetHeight(20)
     part:SetColorTexture(c[1], c[2], c[3])
     part.number = bar:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
-    part.number:SetPoint("CENTER", part)
+    part.number:SetPoint("LEFT", part, "LEFT", 4, 0)   -- не по середине: там её закрывала бы черта
     part.number:SetTextColor(0.07, 0.07, 0.05)
     part.number:SetText(tostring(i))
     view.parts[i] = part
@@ -459,6 +459,11 @@ local function LoadPage(page)
   view.state:SetJustifyH("LEFT")
   Note(page, 0, y - 52, "speed_note")
 
+  page:SetScript("OnShow", function()   -- «в бою нельзя», «прерван» — о прошлой попытке
+    note = nil
+    RefreshSettings()
+  end)
+
   refreshers[#refreshers + 1] = function()
     local preset = Load.Current()
     for i, b in ipairs(view.presets) do b.Mark(i == preset) end
@@ -466,7 +471,7 @@ local function LoadPage(page)
     for _, row in ipairs(LOAD_ROWS) do
       for n, choice in ipairs(row) do view.rows[row.key][n].Mark(ns.LoadChoice(row.key) == choice[1]) end
     end
-    local parts, full, sum, measured, at = Load.Bar()
+    local parts, full, sum, measured, at, helps = Load.Bar()
     local x = 0
     for i, part in ipairs(view.parts) do
       local width = parts[i] / full * PAGE_WIDTH
@@ -490,8 +495,8 @@ local function LoadPage(page)
         view.limit:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", line, 5)
       end
     end
-    view.verdict:SetText(not measured and L.speed_wait or sum > Load.LIMIT and L.speed_over
-      or sum > Load.LIMIT * 0.8 and L.speed_near or L.speed_fine)
+    view.verdict:SetText(not measured and L.speed_wait or sum > Load.LIMIT
+      and L.speed_over .. (helps and " " .. string.format(L.speed_over_help, L.speed_light) or "") or sum > Load.LIMIT * 0.8 and L.speed_near or L.speed_fine)
     view.state:SetText(Load.Measuring() and L.speed_measuring or note and L[note]
       or at and string.format(L.speed_measured, date("%d.%m.%Y %H:%M", at)) or "")
   end

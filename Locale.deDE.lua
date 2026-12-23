@@ -196,6 +196,7 @@ T.deDE = {
   speed_fine = "Genug Reserve: sollte nicht spürbar sein.",
   speed_near = "Nahe der Marke, sollte aber nicht spürbar sein.",
   speed_over = "Über der Marke: Bei offenem Fenster kann das Spiel ruckeln.",
+  speed_over_help = "Versuche „%s“.",
   speed_group = "Gefundene Gruppen",
   speed_group_tip = "Wie oft „Gruppe“ Neues zeigt, solange sie offen ist: gefundene Gruppen, Mitglieder, Antworten der Gilde.",
   speed_3s = "3 s",

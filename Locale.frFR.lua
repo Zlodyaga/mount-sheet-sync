@@ -196,6 +196,7 @@ T.frFR = {
   speed_fine = "Il y a de la marge : rien ne devrait se voir.",
   speed_near = "Près du repère, mais rien ne devrait se voir.",
   speed_over = "Au-delà du repère : le jeu peut saccader fenêtre ouverte.",
+  speed_over_help = "Essaie « %s ».",
   speed_group = "Groupes trouvés",
   speed_group_tip = "À quelle fréquence « Groupe » montre les nouveautés quand il est ouvert : groupes trouvés, membres, réponses de la guilde.",
   speed_3s = "3 s",

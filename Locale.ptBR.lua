@@ -196,6 +196,7 @@ T.ptBR = {
   speed_fine = "Há folga: não deve ser notado.",
   speed_near = "Perto da marca, mas não deve ser notado.",
   speed_over = "Além da marca: o jogo pode engasgar com a janela aberta.",
+  speed_over_help = "Tente “%s”.",
   speed_group = "Grupos encontrados",
   speed_group_tip = "Com que frequência “Grupo” mostra novidades enquanto está aberto: grupos encontrados, membros, respostas da guilda.",
   speed_3s = "3 s",

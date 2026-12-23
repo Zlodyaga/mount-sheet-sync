@@ -12,6 +12,7 @@ local Load = {}
 UI.Load = Load
 
 local NORMAL = { group = 1, fight = 0, tip = "on", ready = false }
+local ALLOWED = { group = { [3] = true, [0.25] = true }, fight = { [3] = true }, tip = { off = true }, ready = { [true] = true } }
 Load.PRESETS = {
   { key = "light", load = { group = 3, fight = 3, tip = "off" } },
   { key = "normal", load = {} },
@@ -24,8 +25,8 @@ local CREATURES = 5                                    -- новых сущес�
 function ns.LoadChoice(key)
   local db = ns.GetDB()
   local value = db and type(db.load) == "table" and db.load[key]
-  if value == nil or value == false then return NORMAL[key] end
-  return value
+  if value and ALLOWED[key][value] then return value end
+  return NORMAL[key]   -- нет в сохранениях или испорчено
 end
 
 -- Идёт бой: на сколько отложить перерисовку окна.
@@ -70,15 +71,28 @@ local function parts(cost, group, fight, tip)
   return { cost.group / group, fight > 0 and cost.fight / fight or cost.fight, tip == "on" and cost.tip or 0 }
 end
 
+-- Последний замер; испорченный — как будто его не было.
+function Load.Cost()
+  local cost = ns.GetDB() and ns.GetDB().loadCost
+  if type(cost) ~= "table" then return nil end
+  for _, key in ipairs({ "group", "fight", "tip", "at" }) do
+    local n = cost[key]
+    if type(n) ~= "number" or not (n >= 0 and n < 1e11) then return nil end
+  end
+  return cost
+end
+
 -- Куски полосы, её длина (самый дорогой набор или черта с запасом) и замерено ли.
 function Load.Bar()
-  local saved = ns.GetDB().loadCost
-  local measured = type(saved) == "table" and tonumber(saved.group) and tonumber(saved.fight) and tonumber(saved.tip) and true or false
-  local cost = measured and saved or TYPICAL
+  local saved = Load.Cost()
+  local cost = saved or TYPICAL
   local now = parts(cost, ns.LoadChoice("group"), ns.LoadChoice("fight"), ns.LoadChoice("tip"))
   local most = parts(cost, 0.25, 0, "on")
   local sum, top = now[1] + now[2] + now[3], most[1] + most[2] + most[3]
-  return now, math.max(top, Load.LIMIT) * 1.1, sum, measured, measured and saved.at
+  local light = Load.PRESETS[1].load
+  local save = parts(cost, light.group, light.fight, light.tip)
+  local helps = save[1] + save[2] + save[3] < sum - 0.01   -- «Экономить» убавит
+  return now, math.max(top, Load.LIMIT) * 1.1, sum, saved ~= nil, saved and saved.at, helps
 end
 
 ---------------------------------------------------------------------------
@@ -109,11 +123,30 @@ local function sample()
   return { group = example.group, ns = own, guild = {}, history = {} }   -- остальное — игрока
 end
 
+-- Пока идёт замер, панель закрыта: выдуманные группы не мелькают, и на них нельзя нажать.
+local cover
+local function Cover(on)
+  if not cover then
+    cover = CreateFrame("Frame", nil, S.groupParent)
+    cover:SetAllPoints()
+    cover:EnableMouse(true)
+    local back = cover:CreateTexture(nil, "BACKGROUND")
+    back:SetAllPoints()
+    back:SetColorTexture(P.Skin.COLOR.window[1], P.Skin.COLOR.window[2], P.Skin.COLOR.window[3])
+    cover.text = cover:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
+    cover.text:SetPoint("CENTER")
+  end
+  cover:SetFrameLevel(S.groupParent:GetFrameLevel() + 200)
+  cover.text:SetText(P.L.speed_measuring)
+  cover:SetShown(on)
+end
+
 local function stop(ok)
   local j = job
   job = nil
   S.demo, S.measuring = nil, nil
   UI.GroupProbe.show(j.guild, j.whole, j.help)
+  Cover(false)
   S.shownList = nil
   P.ShowTabState(j.tab)
   if j.open then
@@ -181,6 +214,7 @@ function Load.Measure(wanted, done)
   if not open then S.frame:Show() end
   P.ShowTabState(groupTab())
   S.shownList = nil
+  Cover(true)
   C_Timer.After(0, step)
   return true
 end
@@ -208,5 +242,6 @@ local function prepare()
 end
 
 function ns.PrepareWindow()
+  if not ns.LoadChoice("ready") then return end   -- включили уже в игре — со следующего входа
   C_Timer.After(15, function() ns.SafeCall(prepare) end)
 end

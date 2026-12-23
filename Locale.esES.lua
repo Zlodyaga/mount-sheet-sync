@@ -196,6 +196,7 @@ T.esES = {
   speed_fine = "Hay margen: no debería notarse.",
   speed_near = "Cerca de la marca, pero no debería notarse.",
   speed_over = "Pasada la marca: el juego puede dar tirones con la ventana abierta.",
+  speed_over_help = "Prueba «%s».",
   speed_group = "Grupos encontrados",
   speed_group_tip = "Con qué frecuencia «Grupo» muestra lo nuevo mientras está abierto: grupos encontrados, miembros, respuestas de la hermandad.",
   speed_3s = "3 s",

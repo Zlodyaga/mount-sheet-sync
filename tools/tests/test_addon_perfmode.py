@@ -73,7 +73,7 @@ FAST, SLOW = at(1), at(6)
 SLOWTEXT = v.verdict:GetText()
 at(1.8) NEARTEXT = v.verdict:GetText()
 """)
-check("a slower computer: the mark is further to the left, and “Normal” is past it", ev("SLOW < FAST / 3") and "За чертой" in str(ev("SLOWTEXT")), (ev("FAST"), ev("SLOW"), ev("SLOWTEXT")))
+check("a slower computer: the mark is further to the left, and “Normal” is past it", ev("SLOW < FAST / 3") and "Попробуй «Экономить»" in str(ev("SLOWTEXT")), (ev("FAST"), ev("SLOW"), ev("SLOWTEXT")))
 check("…between them: close to the mark", "Близко" in str(ev("NEARTEXT")), ev("NEARTEXT"))
 L.execute("""
 DRAWN = 0
@@ -84,11 +84,32 @@ GUILD, EVERY = s.UI.GroupProbe.state() s.UI.GroupProbe.show(false, false, false)
 """)
 check("measured on the search page with 100 groups, wherever the player was; the page is put back", ev("DRAWN == 16 and GUILD and EVERY"), (ev("DRAWN"), ev("GUILD"), ev("EVERY")))
 L.execute("OLD = db.loadCost click(v.measure) RunTimers() f.ShowPage(1) turn() f.ShowPage(4)")
-check("another section during the measurement: it stops, the earlier one stays", ev("db.loadCost == OLD and s.UI.state.demo == nil and not s.UI.Load.Measuring()") and "прерван" in str(ev("v.state:GetText()")), ev("v.state:GetText()"))
+check("another section during the measurement: it stops, the earlier one stays", ev("db.loadCost == OLD and s.UI.state.demo == nil and not s.UI.Load.Measuring()") and "Замерено" in str(ev("v.state:GetText()")), ev("v.state:GetText()"))
 L.execute("click(v.measure) RunTimers() s.UI.Tour() T1 = s.UI.state.demo == nil s.UI.SelectTab(3) turn() T2 = s.UI.state.frame.selectedTab == 3 and db.loadCost == OLD and not s.UI.Load.Measuring() s.UI.SelectTab(1)")
 check("the tour does not start over it; another tab opened by the player stops it and stays open", ev("T1 and T2"), (ev("T1"), ev("T2")))
 L.execute("click(v.measure) RunTimers() fight = true turn() A = db.loadCost == OLD and not s.UI.Load.Measuring() click(v.measure) B = v.state:GetText() fight = false")
 check("combat stops it too, and in combat it does not start", ev("A") and "В бою" in str(ev("B")), ev("B"))
+L.execute("f.ShowPage(1) f.ShowPage(4)")
+check("…back in the section later: the earlier measurement, not the old refusal", "Замерено" in str(ev("v.state:GetText()")), ev("v.state:GetText()"))
+L.execute("click(v.measure) RunTimers() local n = 0 for _, r in ipairs(ALL_REGIONS) do if r._type == 'FontString' and r:IsShown() and r:GetText() == s.UI.private.L.speed_measuring and r._parent._parent == s.UI.state.groupParent then n = n + 1 COVER = r._parent end end ONE = n == 1 and COVER:IsShown() turn() GONE = not COVER:IsShown()")
+check("the made-up groups are covered while it runs", ev("ONE and GONE"), (ev("ONE"), ev("GONE")))
+L.execute(r"""
+BAD = {}
+local good = db.loadCost
+for i, c in ipairs({ {group=2}, {group=-200,fight=70,tip=1,at=1}, {group=2,fight=2,tip=2,at="yesterday"}, {group=0/0,fight=2,tip=2,at=1}, "x" }) do
+  db.loadCost = c
+  local ok, err = pcall(click, v.presets[2])
+  if not ok or v.line:IsShown() or widths() > 420 or not s.BugReport():find("measured never") then BAD[#BAD+1] = i..tostring(err) end
+end
+db.loadCost = good
+for i, c in ipairs({ {group="old"}, {fight="fast"}, {group=0}, {ready="no"}, {tip=5}, "x", 7 }) do
+  db.load = c
+  if s.UI.Load.Current() ~= 2 or not pcall(s.ToggleSettings) or not pcall(s.ToggleSettings) then BAD[#BAD+1] = "load"..i end
+end
+db.load = nil f.ShowPage(4)
+BAD = table.concat(BAD, " ")
+""")
+check("spoiled saved variables: “Normal” and no measurement instead of an error", ev("BAD") == "", ev("BAD"))
 L.execute("s.UI.Toggle() WEEKLY = 0 local w = s.UI.Weekly s.UI.Weekly = function(...) WEEKLY = WEEKLY + 1 return w(...) end click(v.measure) turn() s.UI.Weekly = w")
 check("with the window closed: measured without the weekly recap, and it is closed again", ev("db.loadCost ~= OLD and WEEKLY == 0 and not s.UI.state.frame:IsShown()"))
 check("the bug report says what is chosen and measured", "optimization: normal, measured group 2" in str(ev("s.BugReport()")))
@@ -111,6 +132,9 @@ check("a kill is recorded the same way at every choice", ev("kn == kl and kl == 
 # the window made before it is opened
 env2 = start()
 env2.L.execute("s = MSS_NS s.PrepareWindow() for _ = 1, 9 do RunTimers() end A = s.UI.state.frame == nil MountSheetSyncDB.load = {ready=true} s.PrepareWindow() for _ = 1, 9 do RunTimers() end f = s.UI.state.frame B = f ~= nil and not f:IsShown() s.UI.Toggle() C = s.UI.state.frame == f and f:IsShown()")
+env3 = start()
+env3.L.execute("s = MSS_NS s.PrepareWindow() MountSheetSyncDB.load = {ready=true} for _ = 1, 9 do RunTimers() end")
+check("switched on right after login: from the next login, as its tooltip says", env3.L.eval("s.UI.state.frame == nil"))
 check("the window after login: only if chosen, hidden, and the same one opens", env2.L.eval("A and B and C"), [env2.L.eval(x) for x in "ABC"])
 
 # the mount journal at login: in portions, the same result
