@@ -474,11 +474,11 @@ en: That did not work, carrying on ({0})
 @ Данные возвращены из копии за {0}; прежние сохранены: {1}
 en: Data brought back from the copy of {0}; the previous data is kept: {1}
 
-@ Анонимная статистика включена.
-en: Anonymous statistics turned on.
+@ Статистика использования включена.
+en: Usage statistics turned on.
 
-@ Анонимная статистика выключена.
-en: Anonymous statistics turned off.
+@ Статистика использования выключена.
+en: Usage statistics turned off.
 
 @ Данные уже в папке {0}.
 en: The data is already in {0}.

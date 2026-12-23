@@ -183,7 +183,7 @@ namespace MountSheetSync
             }
             r["restoreBadRefused"] = refused && File.ReadAllText(file) == wasCopy;
 
-            // анонимная статистика: что попадает в сообщение
+            // статистика использования: что попадает в сообщение
             string sv = Path.Combine(args[0], "MountSheetSync.lua");
             string yesterday = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd"), todayDay = DateTime.Now.ToString("yyyy-MM-dd");
             File.WriteAllText(sv, "MountSheetSyncDB = {\n[\"addonVersion\"] = \"3.0.7\",\n[\"chars\"] = {\n[\"Тайное Имя-Сервер\"] = { [\"name\"] = \"Тайное Имя\" },\n"

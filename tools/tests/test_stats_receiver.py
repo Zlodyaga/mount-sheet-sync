@@ -1,4 +1,4 @@
-"""The receiver of anonymous statistics (tools/stats/Code.gs, a Google Apps Script web app) in node, with imitations
+"""The receiver of usage statistics (tools/stats/Code.gs, a Google Apps Script web app) in node, with imitations
 of the Google services: what it writes for a good message, what it refuses, what it cleans, and the yearly clean-up.
 
     python3 test_stats_receiver.py

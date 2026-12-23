@@ -565,7 +565,7 @@ namespace MountSheetSync
                     if (Stats.Available && form.StatsChecked != (before.StatsChoice == "yes"))
                     {
                         Stats.Apply(settings, form.StatsChecked);
-                        Log.Write(form.StatsChecked ? Tr.L("Анонимная статистика включена.") : Tr.L("Анонимная статистика выключена."));
+                        Log.Write(form.StatsChecked ? Tr.L("Статистика использования включена.") : Tr.L("Статистика использования выключена."));
                     }
                     try
                     {
