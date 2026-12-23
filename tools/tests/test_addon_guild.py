@@ -91,7 +91,7 @@ for issue, setup, assertion in [
     ("...off on one is off on all, and each asks to delete its data", """G.Save({true,all=true}) nick='C' G.Sync() tick(25) G.Save(nil) tick(3)
       one=sent[#sent] nick='B' G.Sync() off=not G.Current() tick(3) nick='D' G.Sync()""", "one=='1:D' and off and sent[#sent]=='1:D' and not G.Current()"),
     ("...the tick taken off: who joined only by it leaves and asks to delete its data, who joined itself stays", """G.Save({true}) nick='E' G.Sync() G.Save({true,all=true})
-      nick='C' G.Sync() tick(25) joined=G.Current() nick='E' G.Sync() G.Save({true,all=false}) stays=G.Current() tick(3)
+      nick='C' G.Sync() tick(25) joined=G.Current() G.Save({true,false,true}) nick='E' G.Sync() G.Save({true,all=false}) stays=G.Current() tick(3)
       nick='B' G.Sync() self=G.Current() nick='C' G.Sync() tick(3)""", "joined and stays and self and not G.Current() and sent[#sent]=='1:D'"),
     ("...really left the guild: a new invite does not switch it on", """G.Save({true,all=true}) guild=nil Fire('PLAYER_GUILD_UPDATE') tick(11)
       guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current()"),

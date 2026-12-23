@@ -331,7 +331,8 @@ function G.Save(options)
   state=state or {tag=tag,peers={},goals={},reset=ns.WeekEnd() or time()}
   db.guild[owner]=state
   local active=state.on
-  state.on,state.auto=options~=nil,nil
+  state.on=options~=nil
+  if not options or options.all~=nil then state.auto=nil end   -- the form, not the tick of the page "Help"
   if state.on then state.pendingDelete=nil elseif active then state.pendingDelete=true end
   for i=1,5 do state[i]=options and options[i] or false end
   state[5]=state[4] and state[5]
