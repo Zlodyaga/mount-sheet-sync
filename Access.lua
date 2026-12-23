@@ -210,3 +210,47 @@ function ns.RememberAccess()
     end
   end
 end
+
+-- 3.2.3: нападения Н'Зота в доле и Ульдуме (фаза Битвы за Азерот). Некоторые маунты бывают только при одном из трёх, а какое
+-- идёт, игра показывает рисунком карты зоны: номера рисунков и кому что нужно - из HandyNotes (Visions of N'Zoth), номера
+-- заданий - Wowhead (по ним игра даёт название нападения на своём языке). В игре не проверено; рисунок незнаком - молчим.
+local ASSAULTS = {
+  [1530] = { [3155826] = 57728, [3155832] = 57008, [3155841] = 56064 },   -- рой, могу, Темная Империя
+  [1527] = { [3165083] = 56308, [3165092] = 57157, [3165098] = 55350 },   -- акиры, Темная Империя, аматеты
+}
+-- маунт -> карта и задание нужного нападения
+ns.ASSAULT_MOUNTS = {
+  [1311] = { 1530, 57008 }, [1297] = { 1530, 57008 }, [1327] = { 1530, 57008 }, [1328] = { 1530, 57008 },
+  [1317] = { 1527, 55350 }, [1319] = { 1527, 56308 },
+}
+
+--- «Сейчас идёт «Нападение: …»» для подсказки строки и то ли это нападение. nil - маунту нападение не нужно или игра молчит.
+function ns.AssaultNote(id)
+  local need = ns.ASSAULT_MOUNTS[tonumber(id) or 0]
+  local api = C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures
+  if not need or not api then
+    return nil
+  end
+  local ok, list = pcall(api, need[1])
+  local first = ok and type(list) == "table" and list[1]
+  local file = type(first) == "table" and type(first.fileDataIDs) == "table" and first.fileDataIDs[1]
+  if not file or (issecretvalue and issecretvalue(file)) then
+    return nil
+  end
+  local quest = ASSAULTS[need[1]][file]
+  if not quest then
+    return nil
+  end
+  local named, title = false, nil
+  if C_QuestLog and C_QuestLog.GetTitleForQuestID then
+    named, title = pcall(C_QuestLog.GetTitleForQuestID, quest)
+  end
+  if not named or type(title) ~= "string" or (issecretvalue and issecretvalue(title)) or title == "" then
+    title = "?"
+    if C_QuestLog and C_QuestLog.RequestLoadQuestByID then
+      pcall(C_QuestLog.RequestLoadQuestByID, quest)   -- к следующему наведению игра уже знает название
+    end
+  end
+  local right = quest == need[2]
+  return string.format(right and ns.L.assault_right or ns.L.assault_wrong, title), right
+end

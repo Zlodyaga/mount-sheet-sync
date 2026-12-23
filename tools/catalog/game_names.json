@@ -1188,6 +1188,14 @@
    "pt": "Quimera do Vale Gris",
    "ru": "Химера из Ясеневого леса"
   },
+  "1201": {
+   "de": "Verängstigter Kodo",
+   "en": "Frightened Kodo",
+   "es": "Kodo asustado",
+   "fr": "Kodo effrayé",
+   "pt": "Kodo Assustado",
+   "ru": "Испуганный кодо"
+  },
   "1203": {
    "de": "Umbrabrauner Nachtsäbler",
    "en": "Umber Nightsaber",
@@ -1284,6 +1292,14 @@
    "pt": "Planador Silencioso",
    "ru": "Бесшумный скат"
   },
+  "1258": {
+   "de": "Fabius",
+   "en": "Fabious",
+   "es": "Fabius",
+   "fr": "Fabulicieux",
+   "pt": "Quiomem",
+   "ru": "Чудний"
+  },
   "1265": {
    "de": "Unverderbte Leerenschwinge",
    "en": "Uncorrupted Voidwing",
@@ -1332,6 +1348,14 @@
    "pt": "Cascocaso Veloz",
    "ru": "Быстрая чернокопытная лошадь"
   },
+  "1307": {
+   "de": "Sonnentänzer",
+   "en": "Sundancer",
+   "es": "Bailasol",
+   "fr": "Danse-Soleil",
+   "pt": "Dançarino do Sol",
+   "ru": "Солнечный Танцор"
+  },
   "1310": {
    "de": "Schreckliche Fledderschwinge",
    "en": "Horrid Dredwing",
@@ -1339,6 +1363,14 @@
    "fr": "Aile de l’effroi horrible",
    "pt": "Terrorasa Hórrido",
    "ru": "Ужасающий грознокрыл"
+  },
+  "1311": {
+   "de": "Elfenbeinwolkenschlange",
+   "en": "Ivory Cloud Serpent",
+   "es": "Dragón nimbo marfil",
+   "fr": "Serpent-nuage ivoire",
+   "pt": "Serpente das Nuvens Ebúrnea",
+   "ru": "Палевый облачный змей"
   },
   "1314": {
    "de": "Drache der Vier Winde",
@@ -1372,6 +1404,14 @@
    "pt": "Parasita Contorcido",
    "ru": "Извивающийся паразит"
   },
+  "1324": {
+   "de": "Schlüpfriger Flinkhuf",
+   "en": "Elusive Quickhoof",
+   "es": "Pezuñapresta esquiva",
+   "fr": "Vif-sabot insaisissable",
+   "pt": "Casco-veloz Esquivo",
+   "ru": "Неуловимый быстроног"
+  },
   "1326": {
    "de": "Erweckter Gedankenbohrer",
    "en": "Awakened Mindborer",
@@ -1395,6 +1435,14 @@
    "fr": "Xinlao",
    "pt": "Xinlao",
    "ru": "Синьлао"
+  },
+  "1329": {
+   "de": "Frühlingsfellalpaka",
+   "en": "Springfur Alpaca",
+   "es": "Alpaca de pelaje primaveral",
+   "fr": "Alpaga toison-vernale",
+   "pt": "Alpaca Lã de Primavera",
+   "ru": "Курчавая альпака"
   },
   "1366": {
    "de": "Knochenhuftauralus",
@@ -1483,6 +1531,14 @@
    "fr": "Pesteroc prédateur",
    "pt": "Roca-da-peste Predadora",
    "ru": "Хищный чумной рух"
+  },
+  "1414": {
+   "de": "Sündenmähre Graumähne",
+   "en": "Sinrunner Blanchy",
+   "es": "Blanchy correpecados",
+   "fr": "Vicéquin Blanchette",
+   "pt": "Corredora Profana Brancurinha",
+   "ru": "Кошмарная лошадь Савраска"
   },
   "1415": {
    "de": "Waldschlucker",
@@ -1588,6 +1644,14 @@
    "pt": "Couraça-de-cristal-carmesim",
    "ru": "Багровый кристаллошкур"
   },
+  "1507": {
+   "de": "Finsterpranke",
+   "en": "Darkmaul",
+   "es": "Magulladura Oscura",
+   "fr": "Sombres-griffes",
+   "pt": "Malhonegro",
+   "ru": "Темная Лапа"
+  },
   "1509": {
    "de": "Granatklingenschwinge",
    "en": "Garnet Razorwing",
@@ -1595,6 +1659,14 @@
    "fr": "Rasaile grenat",
    "pt": "Talhasa Granada",
    "ru": "Гранатовый острокрыл"
+  },
+  "1511": {
+   "de": "Maelie die Wanderin",
+   "en": "Maelie, the Wanderer",
+   "es": "Maelie la Errante",
+   "fr": "Maélie la Vagabonde",
+   "pt": "Maelie, a Errante",
+   "ru": "Маэли Странница"
   },
   "1514": {
    "de": "Tobender Zerfleischer",
@@ -2115,6 +2187,14 @@
    "fr": "Charogne convalescente",
    "pt": "Carniça Convalescente",
    "ru": "Восстанавливающийся падальщик"
+  },
+  "2749": {
+   "de": "Echo von Aln'sharan",
+   "en": "Echo of Aln'sharan",
+   "es": "Eco de Aln'sharan",
+   "fr": "Écho d’Aln’sharan",
+   "pt": "Eco de Aln'sharan",
+   "ru": "Эхо Альн'ашарана"
   },
   "2751": {
    "de": "Verstärkter Sturmrochen",
@@ -2860,6 +2940,14 @@
    "pt": "Garn Uivo Noturno",
    "ru": "Воющий в ночи гарн"
   },
+  "682": {
+   "de": "Leerenkralle des dunklen Sterns",
+   "en": "Voidtalon of the Dark Star",
+   "es": "Garfavacua de la Estrella Oscura",
+   "fr": "Serre du Vide de l’Étoile noire",
+   "pt": "Rasga-caos da Estrela Negra",
+   "ru": "Коготь Бездны Темной Звезды"
+  },
   "69": {
    "de": "Totenschwurs Todesstreitross",
    "en": "Rivendare's Deathcharger",
@@ -2915,6 +3003,14 @@
    "fr": "Infernal du Brasier infernal",
    "pt": "Infernal Brasavil",
    "ru": "Инфернал пламени Скверны"
+  },
+  "802": {
+   "de": "Lang vergessener Hippogryph",
+   "en": "Long-Forgotten Hippogryph",
+   "es": "Hipogrifo olvidado hace tiempo",
+   "fr": "Hippogriffe oublié depuis longtemps",
+   "pt": "Hipogrifo Esquecido",
+   "ru": "Давно брошенный гиппогриф"
   },
   "846": {
    "de": "Leyfederhippogryph",
@@ -4351,6 +4447,22 @@
    "pt": "Ardena",
    "ru": "Арденвельд"
   },
+  "Azsuna": {
+   "de": "Azsuna",
+   "en": "Azsuna",
+   "es": "Azsuna",
+   "fr": "Azsuna",
+   "pt": "Azsuna",
+   "ru": "Азсуна"
+  },
+  "Bastion": {
+   "de": "Bastion",
+   "en": "Bastion",
+   "es": "Bastión",
+   "fr": "Le Bastion",
+   "pt": "Bastião",
+   "ru": "Бастион"
+  },
   "Darkshore": {
    "de": "Dunkelküste",
    "en": "Darkshore",
@@ -4366,6 +4478,14 @@
    "fr": "Le Tréfonds",
    "pt": "Geodomo",
    "ru": "Подземье"
+  },
+  "Draenor": {
+   "de": "Draenor",
+   "en": "Draenor",
+   "es": "Draenor",
+   "fr": "Draenor",
+   "pt": "Draenor",
+   "ru": "Дренор"
   },
   "Drustvar": {
    "de": "Drustvar",
@@ -4648,7 +4768,7 @@
    "ru": "Нижняя Шахта"
   },
   "Vale of Eternal Blossoms": {
-   "de": "Tal der Ewigen Blüten",
+   "de": "Das Tal der Ewigen Blüten",
    "en": "Vale of Eternal Blossoms",
    "es": "Valle de la Flor Eterna",
    "fr": "Val de l’Éternel printemps",
@@ -4743,6 +4863,12 @@
    "fr": "Alunira",
    "pt": "Alunira"
   },
+  "Альн'ашаран": {
+   "de": "Aln'sharan",
+   "es": "Aln'sharan",
+   "fr": "Aln'sharan",
+   "pt": "Aln'sharan"
+  },
   "Анх-Де Верный": {
    "de": "Anh-De der Loyale",
    "es": "Anh-De el Leal",
@@ -4827,11 +4953,23 @@
    "fr": "Gorok",
    "pt": "Gorok"
   },
+  "Давно брошенный гиппогриф": {
+   "de": "Lang vergessener Hippogryph",
+   "es": "Hipogrifo olvidado hace tiempo",
+   "fr": "Hippogriffe oublié depuis longtemps",
+   "pt": "Hipogrifo Esquecido"
+  },
   "Дормус Погонщик Верблюдов": {
    "de": "Dormus der Kameltreiber",
    "es": "Dormus el Camellero",
    "fr": "Dormus le Collectionneur de dromadaires",
    "pt": "Dormus, o Colecionador de Camelos"
+  },
+  "Дружелюбная альпака": {
+   "de": "Freundliches Alpaka",
+   "es": "Alpaca amistosa",
+   "fr": "Alpaga amical",
+   "pt": "Alpaca Amistosa"
   },
   "Зандаларский завоеватель №1": {
    "de": "Kriegshetzer der Zandalari Nr. 1",
@@ -4863,6 +5001,12 @@
    "fr": "Instructeur Razuvious",
    "pt": "Instrutor Razúvio"
   },
+  "Испуганный кодо": {
+   "de": "Verängstigter Kodo",
+   "es": "Kodo asustado",
+   "fr": "Kodo effrayé",
+   "pt": "Kodo Assustado"
+  },
   "Исхак Повелитель Четырех Ветров": {
    "de": "Ishak von den Vier Winden",
    "es": "Ishak de los Cuatro Vientos",
@@ -4874,6 +5018,12 @@
    "es": "Karokta",
    "fr": "Karokta",
    "pt": "Karokta"
+  },
+  "Коготь Бездны Темной Звезды": {
+   "de": "Leerenkralle des dunklen Sterns",
+   "es": "Garfavacua de la Estrella Oscura",
+   "fr": "Serre du Vide de l’Étoile noire",
+   "pt": "Rasga-caos da Estrela Negra"
   },
   "Коготь Смерти / Кулак Страха / Пушка Смерти / Отмщение": {
    "de": "Todeskralle / Terrorfaust / Verdammniswalze / Rache",
@@ -4977,6 +5127,18 @@
    "fr": "Grand-veneur Ren",
    "pt": "Senhor dos Cães Ren"
   },
+  "Маэли Странница": {
+   "de": "Maelie die Wanderin",
+   "es": "Maelie la Errante",
+   "fr": "Maélie la Vagabonde",
+   "pt": "Maelie, a Errante"
+  },
+  "Мертвая Савраска": {
+   "de": "Tote Graumähne",
+   "es": "Blanchy la Muerta",
+   "fr": "Feu Blanchette",
+   "pt": "Brancurinha Defunta"
+  },
   "Мешок Каши": {
    "de": "Kashas Tasche",
    "es": "Bolsa de Kasha",
@@ -5012,6 +5174,12 @@
    "es": "Silente",
    "fr": "Le grand Silence",
    "pt": "Silente"
+  },
+  "Неуловимый быстроног": {
+   "de": "Schlüpfriger Flinkhuf",
+   "es": "Pezuñapresta esquiva",
+   "fr": "Vif-sabot insaisissable",
+   "pt": "Casco-veloz Esquivo"
   },
   "Нимар Душегуб": {
    "de": "Nimar der Töter",
@@ -5090,6 +5258,12 @@
    "es": "Moxo el Decapitador / Athil Condensafuego",
    "fr": "Moxo le Tranche-Tête / Athil Brûlerosée",
    "pt": "Moxo, o Decapitador / Athil Fogorvalha"
+  },
+  "Палевый облачный змей": {
+   "de": "Elfenbeinwolkenschlange",
+   "es": "Dragón nimbo de marfil",
+   "fr": "Serpent-nuage ivoire",
+   "pt": "Serpente das Nuvens Ebúrnea"
   },
   "Пастух Кравос": {
    "de": "Treiber Kravos",
@@ -5187,6 +5361,12 @@
    "fr": "Brise-Espoir",
    "pt": "Esmaga-esperanças"
   },
+  "Солнечный Танцор": {
+   "de": "Sonnentänzer",
+   "es": "Bailasol",
+   "fr": "Danse-Soleil",
+   "pt": "Dançarino do Sol"
+  },
   "Стаарбс": {
    "de": "Sthaarbs",
    "es": "Sthaarbs",
@@ -5216,6 +5396,12 @@
    "es": "Tahonta",
    "fr": "Tahonta",
    "pt": "Tahonta"
+  },
+  "Темная Лапа": {
+   "de": "Finsterpranke",
+   "es": "Magulladura Oscura",
+   "fr": "Sombres-griffes",
+   "pt": "Malhonegro"
   },
   "Торопун": {
    "de": "Pfadläufer",
@@ -5264,6 +5450,12 @@
    "es": "Huolon",
    "fr": "Huolon",
    "pt": "Huolon"
+  },
+  "Чудний": {
+   "de": "Fabius",
+   "es": "Fabius",
+   "fr": "Fabulicieux",
+   "pt": "Fábulus, o Cavalo-magia"
   },
   "Эонакс": {
    "de": "Aeonaxx",

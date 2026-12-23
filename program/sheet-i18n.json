@@ -19,6 +19,7 @@
   "Алаш'анир": "Alash'anir",
   "Алисразор": "Alysrazor",
   "Алунира": "Alunira",
+  "Альн'ашаран": "Aln'sharan",
   "Альтаирий": "Altairus",
   "Анзу": "Anzu",
   "Анх-Де Верный": "Anh-De the Loyal",
@@ -54,6 +55,7 @@
   "В актуальной версии игры через достижение не получить; историческая строка.": "Not farmable through the achievement in Retail; historical row.",
   "В актуальной версии игры через достижение не получить; может появляться на Чёрном рынке.": "Not farmable through the achievement in Retail; may appear on the Black Market Auction House.",
   "В отличие от старого маунта «Аманийский боевой медведь», этот фармится.": "Unlike the old Amani War Bear, this one is farmable.",
+  "В разных местах Дренора иногда открывается портал «Грань Реальности» и закрывается, как только кто-то вошёл. Яйцо с маунтом — внутри. Маунт гарантирован.": "The portal Edge of Reality opens now and then in different places of Draenor and closes once somebody has entered. The egg with the mount is inside. The mount is guaranteed.",
   "В рейдах Cataclysm пропуска боссов нет": "No official raid skips for Cataclysm",
   "В рейдах Classic, TBC и Cataclysm пропуска боссов нет": "No official raid skips for Classic, TBC and Cataclysm",
   "В рейдах TBC пропуска боссов нет": "No official raid skips for TBC",
@@ -67,6 +69,7 @@
   "Вкусный споролакомец из Гнилотопи": "Tasty sporegrazer from Rotmire",
   "Владыка испытаний: серебро": "Challenge Warlord: Silver",
   "Воздушное судно подавления HK-8": "HK-8 Aerial Oppression Unit",
+  "Время от времени в Азсуне появляются пять эфемерных кристаллов: нужно первым коснуться всех пяти, не умирая и не покидая зону. Маунт гарантирован.": "Five Ephemeral Crystals appear in Azsuna from time to time: be the first to touch all five without dying or leaving the zone. The mount is guaranteed.",
   "Всадник рока Хелгрим": "Doomrider Helgrim",
   "Вырастает из Быстрорастущего гриба (подробности — на Wowhead).": "Grows out of a Rapidly Growing Mushroom (details on Wowhead).",
   "Высокий приоритет: пропуск сильно сокращает путь к Сильване.": "High priority: the skip cuts the way to Sylvanas a lot.",
@@ -93,6 +96,7 @@
   "Госпожа Сашж'ин": "Mistress Sassz'ine",
   "Гробница королей есть в списке подземелий M+ 2-го сезона Midnight: маунт падает с Дазара в эпохальном режиме и в ключах.": "Kings' Rest is in the Midnight Season 2 M+ pool: the mount drops from Dazar on Mythic and in keys.",
   "Гул'дан": "Gul'dan",
+  "Давно брошенный гиппогриф": "Long-Forgotten Hippogryph",
   "Дань бессмертию": "A Tribute to Immortality",
   "Девятка": "The Nine",
   "Дегентрий": "Degentrius",
@@ -107,6 +111,15 @@
   "Дормус Погонщик Верблюдов": "Dormus the Camel-Hoarder",
   "Достижения лучше закрывать группой, если соло-механики ломаются.": "Better to do the achievements in a group if the mechanics break solo.",
   "Дропает предмет, который запускает короткую цепочку.": "Drops an item that starts a short quest chain.",
+  "Дружелюбная альпака": "Friendly Alpaca",
+  "Дружелюбный, бой не нужен. Бродит по Кортии, бывает не каждый день. Её нужно найти и успокоить в шесть разных дней, а потом поговорить с Дзинь-Дзинь (60,7, 21,9). Маунт гарантирован.": "Friendly: no fight needed. Wanders about Korthia, not every day. Find and calm her on six different days, then talk to Tinybell (60.7, 21.9). The mount is guaranteed.",
+  "Дружелюбный, бой не нужен. Изредка появляется в разных местах Вол'дуна. Его нужно накормить салатом из приморской зелени: его продают тортолланы Кул-Тираса и Зандалара. Маунт гарантирован.": "Friendly: no fight needed. Appears rarely, in different places of Vol'dun. Feed it Seaside Leafy Greens Mix, sold by the tortollans of Kul Tiras and Zandalar. The mount is guaranteed.",
+  "Дружелюбный, бой не нужен. Изредка появляется на юге Темных берегов (фаза Битвы за Азерот): его нужно успокоить раньше других. Маунт гарантирован.": "Friendly: no fight needed. Appears rarely in the south of Darkshore (the Battle for Azeroth phase): calm it before others do. The mount is guaranteed.",
+  "Дружелюбный, бой не нужен. Летает над зоной после заданий его легенды. Нужно собрать 500 небесных осколков с мобов зоны, потратить их и добраться до него в воздухе (подробности — на Wowhead). Маунт гарантирован.": "Friendly: no fight needed. Flies over the zone after the quests of his legend. Gather 500 skyshards from the zone's mobs, use them and reach him in the air (details on Wowhead). The mount is guaranteed.",
+  "Дружелюбный, бой не нужен. Нужно накормить десятью вкусными грибами Утробы: они растут в Кортии. Маунт гарантирован.": "Friendly: no fight needed. Feed it ten Tasty Mawshrooms: they grow in Korthia. The mount is guaranteed.",
+  "Дружелюбный, бой не нужен. Появляется в разных местах Ульдума (фаза Битвы за Азерот). Нужно кормить побегами герсали раз в день, семь дней. Маунт гарантирован.": "Friendly: no fight needed. Appears in different places of Uldum (the Battle for Azeroth phase). Feed it Gersahl Greens once a day, seven days. The mount is guaranteed.",
+  "Дружелюбный, бой не нужен. Появляется раз в 1–2 часа и через 5 минут исчезает. Нужно шесть раз, в разные дни, принести ей подарок: овёс, щётку, подковы, воду, попону, яблоки (подробности — на Wowhead). Маунт гарантирован.": "Friendly: no fight needed. Appears every 1-2 hours and is gone after 5 minutes. Bring her a gift on six different days: oats, a brush, horseshoes, water, a blanket, apples (details on Wowhead). The mount is guaranteed.",
+  "Дружелюбный, бой не нужен. Появляется, только пока в доле хозяйничают могу: «Нападение: враждебные кланы». Тогда он прилетает примерно раз в 2 часа. Когда идёт «Темная Империя» или «нескончаемый рой», его не будет: ждать бесполезно. Какое нападение идёт, видно на карте дола и в журнале заданий, когда входишь в дол. Могу приходят на полнедели и только в те недели, когда «Темная Империя» в Ульдуме; смена в Европе — в среду и субботу, в Америке — во вторник и пятницу. На змея нужно набросить лассо клана Цзань-Тень: его изредка роняют могу дола. Маунт гарантирован.": "Friendly: no fight needed. Appears only while the mogu hold the Vale: \"Assault: The Warring Clans\". Then it comes about every 2 hours. During \"The Black Empire\" or \"The Endless Swarm\" it does not come: no use waiting. The map of the Vale and the quest log show which assault is on once you enter the Vale. The mogu come for half a week, only in the weeks when \"The Black Empire\" is in Uldum; the change is on Wednesday and Saturday in Europe, on Tuesday and Friday in America. Use the Zan-Tien Lasso on the serpent: the Vale's mogu drop it rarely. The mount is guaranteed.",
   "Его призывают (подробности — на Wowhead).": "It has to be summoned (details on Wowhead).",
   "Ежедневно / random queue": "Daily / random queue",
   "Еженедельно / M+ по сезону": "Weekly / M+ per season",
@@ -156,6 +169,7 @@
   "Затерянный во времени протодракон": "Time-Lost Proto-Drake",
   "Зул'джан": "Zul'jan",
   "Инструктор Разувий (секрет с конём Храбрецом)": "Instructor Razuvious (the Valiance horse secret)",
+  "Испуганный кодо": "Frightened Kodo",
   "Испытание великого крестоносца": "Trial of the Grand Crusader",
   "Историческая строка; в актуальной версии игры не фармится.": "Historical row; not farmable in Retail.",
   "Исхак Повелитель Четырех Ветров": "Ishak of the Four Winds",
@@ -163,6 +177,7 @@
   "Камнедроб": "Slabhide",
   "Карокта": "Karokta",
   "Кель'тас Солнечный Скиталец": "Kael'thas Sunstrider",
+  "Коготь Бездны Темной Звезды": "Voidtalon of the Dark Star",
   "Коготь Смерти / Кулак Страха / Пушка Смерти / Отмщение": "Deathtalon / Terrorfist / Doomroller / Vengeance",
   "Контрогз Уничтожитель": "Konthrogz the Obliterator",
   "Королева Ансурек": "Queen Ansurek",
@@ -178,6 +193,7 @@
   "Легенда ключей Midnight: 1-й сезон / Затерянное во времени седло": "Keystone Legend: Midnight Season 1 / Timelost Saddle",
   "Легенда ключей Midnight: 2-й сезон": "Keystone Legend: Midnight Season 2",
   "Леди Джайна Праудмур": "Lady Jaina Proudmoore",
+  "Летает на юго-востоке Бастиона. Нужно взять усиление у древнего мемориала рядом, долететь на облачном планере, успокоить его, заговорить и выдержать бой. Маунт гарантирован.": "Flies in the south-east of Bastion. Take the buff at the Ancient Memorial nearby, reach it with a Skystrider Glider, soothe it, talk to it and win the fight. The mount is guaranteed.",
   "Летает по Грозовой Гряде, появляется раз в 6–24 часа (вместо него может появиться Вирагоса). Маунт падает всегда.": "Flies around the Storm Peaks, appears every 6-24 hours (Vyragosa may come instead). The mount always drops.",
   "Летает по Подземью; появляется раз в несколько часов, его нужно оседлать и победить. Маунт падает всегда.": "Flies around Deepholm; appears every few hours, you have to mount it and win. The mount always drops.",
   "Ловчий Аттумен": "Attumen the Huntsman",
@@ -214,6 +230,8 @@
   "Мастер ключей Midnight: 1-й сезон / Затерянное во времени седло": "Keystone Master: Midnight Season 1 / Timelost Saddle",
   "Мастер ключей Midnight: 2-й сезон": "Keystone Master: Midnight Season 2",
   "Мастер-псарь Жэнь": "Houndlord Ren",
+  "Маэли Странница": "Maelie the Wanderer",
+  "Мертвая Савраска": "Dead Blanchy",
   "Мешок Каши": "Kasha's Bag",
   "Мировые боссы BfA сменяются по неделям.": "BfA world boss rotation",
   "Мифик ключей → Затерянное во времени седло": "Keystone Myth → Timelost Saddle",
@@ -246,6 +264,7 @@
   "Неслышимка": "Soundless",
   "Неспокойное Сердце": "Restless Heart",
   "Нет постоянного маршрута": "No fixed route",
+  "Неуловимый быстроног": "Elusive Quickhoof",
   "Неупокоенное чудовище / Сундук претендента": "Unbound Abomination / Challenger's Cache",
   "Нимар Душегуб": "Nimar the Slayer",
   "Новая расцветка Midnight из «Затерянного во времени седла».": "A new Midnight recolor from the Timelost Saddle pool.",
@@ -295,6 +314,7 @@
   "Падает с обычных мобов зоны (видов 25), например: Стрелок из племени Шипошкурых, Лоялист дома Штормсонгов, Канонир из Просоленных мастерских. Отката нет: каждое убийство — попытка.": "Drops from the zone's common mobs (25 kinds), e.g. Briarback Skirmisher, Stormsong Loyalist, Brinebrawn Cannoneer. No cooldown: every kill is an attempt.",
   "Падает с обычных мобов зоны (видов 9), например: Порабощенный проклятием сокольничий, Порабощенный проклятием арбалетчик, Порабощенный проклятием стражник. Отката нет: каждое убийство — попытка.": "Drops from the zone's common mobs (9 kinds), e.g. Hexthralled Falconer, Hexthralled Crossbowman, Hexthralled Guardsman. No cooldown: every kill is an attempt.",
   "Палач Мохо / Атилия Огненная Роса": "Moxo the Beheader / Athil Dewfire",
+  "Палевый облачный змей": "Ivory Cloud Serpent",
   "Пастух Кравос": "Wrangler Kravos",
   "Песчаный проглот Кролок": "Dunegorger Kraulok",
   "Плавает по Вайш'иру (Мерцающий простор, Бездонные глубины), появляется раз в несколько часов. Маунт падает всегда.": "Swims around Vashj'ir (Shimmering Expanse, Abyssal Depths), appears every few hours. The mount always drops.",
@@ -306,6 +326,7 @@
   "Последний босс Тазавеша": "Tazavesh final boss",
   "Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; номер — только для таблицы, аддон различает их сам. Отката добычи нет.": "Appears in several zones of Pandaria. The three Warbringers look the same, each has its own direhorn; the number is only for the sheet, the addon tells them apart. No loot cooldown.",
   "Появляется на Острове Дорн нечасто (подробности — на Wowhead).": "Appears on the Isle of Dorn now and then (details on Wowhead).",
+  "Появляется раз в 2–8 часов. Его нужно сфотографировать камерой СЕЛФИ 2.0, не вступая с ним в бой. Маунт гарантирован.": "Appears every 2-8 hours. Take a picture of it with the SELFIE Camera MkII while not in combat with it. The mount is guaranteed.",
   "Появляется, только если призвать приманкой (Aurelid Lure; подробности — на Wowhead).": "Comes only when summoned with a lure (Aurelid Lure; details on Wowhead).",
   "Притворяйся, пока не получится": "Fake It 'Til You Make It",
   "Пробуждение рейдов Dragonflight": "Dragonflight Awakened raids",
@@ -347,8 +368,11 @@
   "Рар в Ульдуме, появляется во время нападений Н'Зота; лут раз в день на персонажа.": "A rare in Uldum during N'Zoth assaults; loot once a day per character.",
   "Рар: Арденвельд, точка 30.4, 55.2. Его можно и купить у торговца. Лут раз в день на персонажа.": "A rare in Ardenweald, at 30.4, 55.2. Can also be bought from a vendor. Loot once a day per character.",
   "Рар: Вечноцветущий дол, точка 10, 33. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "A rare in Vale of Eternal Blossoms, at 10, 33. Appears during N'Zoth assaults. Loot once a day per character.",
+  "Рар: Вечноцветущий дол, точка 10, 33. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "A rare in Vale of Eternal Blossoms, at 10, 33. Appears only during \"Assault: The Warring Clans\". Loot once a day per character.",
   "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "A rare in Vale of Eternal Blossoms, at 34.15, 68.05. Appears during N'Zoth assaults. Loot once a day per character.",
+  "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "A rare in Vale of Eternal Blossoms, at 34.15, 68.05. Appears only during \"Assault: The Warring Clans\". Loot once a day per character.",
   "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "A rare in Vale of Eternal Blossoms, at 36.6, 37.6. Appears during N'Zoth assaults. Loot once a day per character.",
+  "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "A rare in Vale of Eternal Blossoms, at 36.6, 37.6. Appears only during \"Assault: The Warring Clans\". Loot once a day per character.",
   "Рар: Вневременный остров, точек появления несколько.": "A rare in Timeless Isle, several spawn points.",
   "Рар: К'ареш, точек появления несколько.": "A rare in K'aresh, several spawn points.",
   "Рар: Кортия, точек появления несколько. Лут раз в день на персонажа.": "A rare in Korthia, several spawn points. Loot once a day per character.",
@@ -386,7 +410,9 @@
   "Рар: Темные берега, точек появления несколько. Альянсу — Палач Мохо, Орде — Атилия Огненная Роса. Лут раз в день на персонажа.": "A rare in Darkshore, several spawn points. Alliance: Moxo the Beheader, Horde: Athil Dewfire. Loot once a day per character.",
   "Рар: Темные берега, точка 56.4, 30.8. Лут раз в день на персонажа.": "A rare in Darkshore, at 56.4, 30.8. Loot once a day per character.",
   "Рар: Ульдум, точка 30.85, 49.71. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "A rare in Uldum, at 30.85, 49.71. Appears during N'Zoth assaults. Loot once a day per character.",
+  "Рар: Ульдум, точка 30.85, 49.71. Появляется, только пока идёт «Нападение: появление акиров». Лут раз в день на персонажа.": "A rare in Uldum, at 30.85, 49.71. Appears only during \"Assault: Aqir Unearthed\". Loot once a day per character.",
   "Рар: Ульдум, точка 68.23, 31.97. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "A rare in Uldum, at 68.23, 31.97. Appears during N'Zoth assaults. Loot once a day per character.",
+  "Рар: Ульдум, точка 68.23, 31.97. Появляется, только пока идёт «Нападение: наступление аматетов». Лут раз в день на персонажа.": "A rare in Uldum, at 68.23, 31.97. Appears only during \"Assault: Amathet Advance\". Loot once a day per character.",
   "Рар: Утроба, точек появления несколько.": "A rare in The Maw, several spawn points.",
   "Рар: Утроба, точка 53.5, 79.5.": "A rare in The Maw, at 53.5, 79.5.",
   "Рар: Эредат, точка 34.01, 47.83. Лут раз в день на персонажа.": "A rare in Eredath, at 34.01, 47.83. Loot once a day per character.",
@@ -461,6 +487,7 @@
   "Со'лея": "So'leah",
   "Собери кристаллы для Ночной Погибели": "Collect the crystals for Nightbane",
   "Сокрушитель Надежд": "Hopecrusher",
+  "Солнечный Танцор": "Sundancer",
   "Стаарбс": "Sthaarbs",
   "Ставь героическую сложность, если нужен этот маунт.": "Set Heroic if you need this mount.",
   "Старый тайм-ран в Зул'Амане": "Old Zul'Aman timed run",
@@ -473,6 +500,7 @@
   "Тахонта": "Tahonta",
   "Текущий маунт за KSL во 2-м сезоне Midnight.": "The current KSL mount of Midnight Season 2.",
   "Текущий маунт за KSM во 2-м сезоне Midnight.": "The current KSM mount of Midnight Season 2.",
+  "Темная Лапа": "Darkmaul",
   "Теперь это великий подвиг: маунта больше не получить; историческая строка.": "Now a Feat of Strength: the mount can no longer be obtained; historical row.",
   "Только во время Timewalking": "Only during Timewalking",
   "Только эпохальный режим: после полного прохождения рейда в нём поговори у входа с Otoye или Ensign Roberst.": "Mythic-only: after a full Mythic clear, talk to Otoye / Ensign Roberst at the entrance.",
@@ -522,6 +550,7 @@
   "Часть достижений может требовать контроля урона, чтобы не убить босса слишком быстро.": "Some achievements may need damage control so the boss does not die too fast.",
   "Чернорук": "Blackhand",
   "Четыре рара Танаанских джунглей, маунт падает с любого из них. Добыча с каждого — раз в день на персонажа, поэтому общего отката у строки нет.": "Four rares of Tanaan Jungle; the mount drops from any of them. Each one gives loot once a day per character, so the row has no cooldown of its own.",
+  "Чудний": "Fabious",
   "Ша Злости": "Sha of Anger",
   "Элегон": "Elegon",
   "Эонакс": "Aeonaxx",
@@ -547,7 +576,9 @@
    "В актуальной версии игры через достижение не получить; историческая строка.": "In Retail nicht über den Erfolg farmbar; historische Zeile.",
    "В актуальной версии игры через достижение не получить; может появляться на Чёрном рынке.": "In Retail nicht über den Erfolg farmbar; kann im Schwarzmarkt-Auktionshaus auftauchen.",
    "В отличие от старого маунта «Аманийский боевой медведь», этот фармится.": "Anders als der alte Amanikriegsbär ist dieser farmbar.",
+   "В разных местах Дренора иногда открывается портал «Грань Реальности» и закрывается, как только кто-то вошёл. Яйцо с маунтом — внутри. Маунт гарантирован.": "Das Portal „Rand der Realität“ öffnet sich ab und zu an verschiedenen Orten in Draenor und schließt sich, sobald jemand hineingeht. Das Ei mit dem Reittier liegt darin. Das Reittier ist garantiert.",
    "Вечноцветущий дол (фаза Пандарии): щит снимает Небесный кристалл из 10 небесных осколков, они падают с мобов дола. Маунт падает всегда.": "Tal der Ewigen Blüten (Pandaria-Phase): ein Himmelskristall (Sky Crystal) aus 10 Himmelssplittern (Skyshard) von den Gegnern des Tals nimmt ihr den Schild. Das Reittier fällt immer.",
+   "Время от времени в Азсуне появляются пять эфемерных кристаллов: нужно первым коснуться всех пяти, не умирая и не покидая зону. Маунт гарантирован.": "In Azsuna erscheinen ab und zu fünf Flüchtige Kristalle: berühre als Erster alle fünf, ohne zu sterben oder die Zone zu verlassen. Das Reittier ist garantiert.",
    "Вырастает из Быстрорастущего гриба (подробности — на Wowhead).": "Wächst aus einem Schnell wachsender Pilz (Details auf Wowhead).",
    "Высокий приоритет: пропуск сильно сокращает путь к Сильване.": "Hohe Priorität: die Abkürzung verkürzt den Weg zu Sylvanas stark.",
    "Героический режим сбрасывается каждый день; удобно проходить несколькими персонажами.": "Heroisch wird täglich zurückgesetzt; praktisch mit Twinks.",
@@ -563,6 +594,14 @@
    "Долина Призрачной Луны (Дренор), появляется раз в много часов. Маунт падает всегда.": "Schattenmondtal (Draenor), erscheint nur alle paar Stunden. Das Reittier fällt immer.",
    "Достижения лучше закрывать группой, если соло-механики ломаются.": "Erfolge besser in der Gruppe, wenn die Mechaniken solo nicht funktionieren.",
    "Дропает предмет, который запускает короткую цепочку.": "Lässt einen Gegenstand fallen, der eine kurze Questreihe startet.",
+   "Дружелюбный, бой не нужен. Бродит по Кортии, бывает не каждый день. Её нужно найти и успокоить в шесть разных дней, а потом поговорить с Дзинь-Дзинь (60,7, 21,9). Маунт гарантирован.": "Freundlich: kein Kampf nötig. Streift durch Korthia, aber nicht jeden Tag. Finde und beruhige sie an sechs verschiedenen Tagen und sprich dann mit Winzglocke (60,7, 21,9). Das Reittier ist garantiert.",
+   "Дружелюбный, бой не нужен. Изредка появляется в разных местах Вол'дуна. Его нужно накормить салатом из приморской зелени: его продают тортолланы Кул-Тираса и Зандалара. Маунт гарантирован.": "Freundlich: kein Kampf nötig. Erscheint selten, an verschiedenen Orten in Vol'dun. Füttere es mit Gemischtem grünen Küstenblattgemüse, das die Tortollaner in Kul Tiras und Zandalar verkaufen. Das Reittier ist garantiert.",
+   "Дружелюбный, бой не нужен. Изредка появляется на юге Темных берегов (фаза Битвы за Азерот): его нужно успокоить раньше других. Маунт гарантирован.": "Freundlich: kein Kampf nötig. Erscheint selten im Süden von Dunkelküste (Phase von Battle for Azeroth): beruhige es, bevor es andere tun. Das Reittier ist garantiert.",
+   "Дружелюбный, бой не нужен. Летает над зоной после заданий его легенды. Нужно собрать 500 небесных осколков с мобов зоны, потратить их и добраться до него в воздухе (подробности — на Wowhead). Маунт гарантирован.": "Freundlich: kein Kampf nötig. Fliegt nach den Quests seiner Legende über der Zone. Sammle 500 Himmelssplitter von den Gegnern der Zone, benutze sie und erreiche ihn in der Luft (Einzelheiten auf Wowhead). Das Reittier ist garantiert.",
+   "Дружелюбный, бой не нужен. Нужно накормить десятью вкусными грибами Утробы: они растут в Кортии. Маунт гарантирован.": "Freundlich: kein Kampf nötig. Füttere es mit zehn Leckeren Schlundpilzen: sie wachsen in Korthia. Das Reittier ist garantiert.",
+   "Дружелюбный, бой не нужен. Появляется в разных местах Ульдума (фаза Битвы за Азерот). Нужно кормить побегами герсали раз в день, семь дней. Маунт гарантирован.": "Freundlich: kein Kampf nötig. Erscheint an verschiedenen Orten in Uldum (Phase von Battle for Azeroth). Füttere es sieben Tage lang einmal am Tag mit Gersahlblättern. Das Reittier ist garantiert.",
+   "Дружелюбный, бой не нужен. Появляется раз в 1–2 часа и через 5 минут исчезает. Нужно шесть раз, в разные дни, принести ей подарок: овёс, щётку, подковы, воду, попону, яблоки (подробности — на Wowhead). Маунт гарантирован.": "Freundlich: kein Kampf nötig. Erscheint alle 1-2 Stunden und ist nach 5 Minuten wieder weg. Bring ihr an sechs verschiedenen Tagen ein Geschenk: Hafer, Bürste, Hufeisen, Wasser, Decke, Äpfel (Einzelheiten auf Wowhead). Das Reittier ist garantiert.",
+   "Дружелюбный, бой не нужен. Появляется, только пока в доле хозяйничают могу: «Нападение: враждебные кланы». Тогда он прилетает примерно раз в 2 часа. Когда идёт «Темная Империя» или «нескончаемый рой», его не будет: ждать бесполезно. Какое нападение идёт, видно на карте дола и в журнале заданий, когда входишь в дол. Могу приходят на полнедели и только в те недели, когда «Темная Империя» в Ульдуме; смена в Европе — в среду и субботу, в Америке — во вторник и пятницу. На змея нужно набросить лассо клана Цзань-Тень: его изредка роняют могу дола. Маунт гарантирован.": "Freundlich: kein Kampf nötig. Erscheint nur, solange die Mogu im Tal sind: „Angriff: Die verfeindeten Klans“. Dann kommt sie etwa alle 2 Stunden. Bei „Das Schwarze Imperium“ oder „Der unendliche Schwarm“ kommt sie nicht: Warten ist zwecklos. Welcher Angriff läuft, zeigen die Karte des Tals und das Questlog, sobald du das Tal betrittst. Die Mogu kommen für eine halbe Woche und nur in den Wochen, in denen „Das Schwarze Imperium“ in Uldum ist; der Wechsel ist in Europa am Mittwoch und Samstag, in Amerika am Dienstag und Freitag. Benutze das Lasso der Zan-Tien: die Mogu des Tals lassen es selten fallen. Das Reittier ist garantiert.",
    "Его призывают (подробности — на Wowhead).": "Er muss beschworen werden (Details auf Wowhead).",
    "Если нужен только Рагнарос, после Алисразор путь можно ускорить перьями.": "Brauchst du nur Ragnaros, machen die Federn nach Alysrazar den Weg schneller.",
    "Если нужна «Слава», не спеши пользоваться пропуском.": "Für den Ruhm: nicht zu früh die Abkürzung nutzen.",
@@ -583,6 +622,7 @@
    "Забег за достижениями; часть условий проще группой.": "Erfolgslauf; manche Bedingungen sind in der Gruppe leichter.",
    "Забег за достижениями; часть условий проще, если сдерживать урон.": "Erfolgslauf; manche Bedingungen sind mit Schadenskontrolle leichter.",
    "Историческая строка; в актуальной версии игры не фармится.": "Historische Zeile; in Retail nicht farmbar.",
+   "Летает на юго-востоке Бастиона. Нужно взять усиление у древнего мемориала рядом, долететь на облачном планере, успокоить его, заговорить и выдержать бой. Маунт гарантирован.": "Fliegt im Südosten von Bastion. Hole dir den Stärkungszauber am alten Denkmal in der Nähe, erreiche es mit einem Himmelsschreitergleiter, beruhige es, sprich es an und gewinne den Kampf. Das Reittier ist garantiert.",
    "Летает по Грозовой Гряде, появляется раз в 6–24 часа (вместо него может появиться Вирагоса). Маунт падает всегда.": "Fliegt über die Die Sturmgipfel, erscheint alle 6-24 Stunden (stattdessen kann Vyragosa kommen). Das Reittier fällt immer.",
    "Летает по Подземью; появляется раз в несколько часов, его нужно оседлать и победить. Маунт падает всегда.": "Fliegt über Tiefenheim; erscheint alle paar Stunden, man muss ihn besteigen und besiegen. Das Reittier fällt immer.",
    "Лучше делать отдельным забегом за достижениями, а не в скоростном забеге за маунтом.": "Besser als eigener Erfolgslauf als in einem schnellen Reittierlauf.",
@@ -638,6 +678,7 @@
    "Полезен, если фармишь эпохального Тюремщика.": "Nützlich, wenn du den mythischen Kerkermeister farmst.",
    "Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; номер — только для таблицы, аддон различает их сам. Отката добычи нет.": "Erscheint in mehreren Zonen von Pandaria. Die drei sehen gleich aus, jeder hat sein eigenes Terrorhorn; die Nummer ist nur für die Tabelle, das Addon unterscheidet sie. Keine Abklingzeit für Beute.",
    "Появляется на Острове Дорн нечасто (подробности — на Wowhead).": "Erscheint ab und zu auf der Insel von Dorn (Details auf Wowhead).",
+   "Появляется раз в 2–8 часов. Его нужно сфотографировать камерой СЕЛФИ 2.0, не вступая с ним в бой. Маунт гарантирован.": "Erscheint alle 2-8 Stunden. Fotografiere es mit der S.E.L.F.I.E.-Kamera 2.0, ohne mit ihm im Kampf zu sein. Das Reittier ist garantiert.",
    "Появляется, только если призвать приманкой (Aurelid Lure; подробности — на Wowhead).": "Kommt nur, wenn er mit einem Köder beschworen wird (Aurelid Lure; Details auf Wowhead).",
    "Проверь актуальные условия: важно пройти последние бои корректно.": "Prüfe die aktuellen Bedingungen: die letzten Kämpfe müssen richtig ablaufen.",
    "Проверь сложность и правила добычи в путеводителе приключений на своём персонаже.": "Prüfe Schwierigkeit und Beuteregeln im Abenteuerführer mit deinem Charakter.",
@@ -649,8 +690,11 @@
    "Рар в Ульдуме, появляется во время нападений Н'Зота; лут раз в день на персонажа.": "Rar: Uldum, während der Angriffe von N'Zoth; Beute einmal am Tag pro Charakter.",
    "Рар: Арденвельд, точка 30.4, 55.2. Его можно и купить у торговца. Лут раз в день на персонажа.": "Rar: Ardenwald, Punkt 30.4, 55.2. Kann auch bei einem Händler gekauft werden. Beute einmal am Tag pro Charakter.",
    "Рар: Вечноцветущий дол, точка 10, 33. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rar: Tal der Ewigen Blüten, Punkt 10, 33. Erscheint während der Angriffe von N'Zoth. Beute einmal am Tag pro Charakter.",
+   "Рар: Вечноцветущий дол, точка 10, 33. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Rar: Tal der Ewigen Blüten, Punkt 10, 33. Erscheint nur während „Angriff: Die verfeindeten Klans“. Beute einmal am Tag pro Charakter.",
    "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rar: Tal der Ewigen Blüten, Punkt 34.15, 68.05. Erscheint während der Angriffe von N'Zoth. Beute einmal am Tag pro Charakter.",
+   "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Rar: Tal der Ewigen Blüten, Punkt 34.15, 68.05. Erscheint nur während „Angriff: Die verfeindeten Klans“. Beute einmal am Tag pro Charakter.",
    "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rar: Tal der Ewigen Blüten, Punkt 36.6, 37.6. Erscheint während der Angriffe von N'Zoth. Beute einmal am Tag pro Charakter.",
+   "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Rar: Tal der Ewigen Blüten, Punkt 36.6, 37.6. Erscheint nur während „Angriff: Die verfeindeten Klans“. Beute einmal am Tag pro Charakter.",
    "Рар: Вневременный остров, точек появления несколько.": "Rar: Zeitlose Insel, mehrere Fundorte.",
    "Рар: К'ареш, точек появления несколько.": "Rar: K'aresh, mehrere Fundorte.",
    "Рар: Кортия, точек появления несколько. Лут раз в день на персонажа.": "Rar: Korthia, mehrere Fundorte. Beute einmal am Tag pro Charakter.",
@@ -688,7 +732,9 @@
    "Рар: Темные берега, точек появления несколько. Альянсу — Палач Мохо, Орде — Атилия Огненная Роса. Лут раз в день на персонажа.": "Rar: Dunkelküste, mehrere Fundorte. Allianz: Moxo der Köpfer, Horde: Athil Tauglanz. Beute einmal am Tag pro Charakter.",
    "Рар: Темные берега, точка 56.4, 30.8. Лут раз в день на персонажа.": "Rar: Dunkelküste, Punkt 56.4, 30.8. Beute einmal am Tag pro Charakter.",
    "Рар: Ульдум, точка 30.85, 49.71. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rar: Uldum, Punkt 30.85, 49.71. Erscheint während der Angriffe von N'Zoth. Beute einmal am Tag pro Charakter.",
+   "Рар: Ульдум, точка 30.85, 49.71. Появляется, только пока идёт «Нападение: появление акиров». Лут раз в день на персонажа.": "Rar: Uldum, Punkt 30.85, 49.71. Erscheint nur während „Angriff: Ausgegrabene Aqir“. Beute einmal am Tag pro Charakter.",
    "Рар: Ульдум, точка 68.23, 31.97. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rar: Uldum, Punkt 68.23, 31.97. Erscheint während der Angriffe von N'Zoth. Beute einmal am Tag pro Charakter.",
+   "Рар: Ульдум, точка 68.23, 31.97. Появляется, только пока идёт «Нападение: наступление аматетов». Лут раз в день на персонажа.": "Rar: Uldum, Punkt 68.23, 31.97. Erscheint nur während „Angriff: Vorstoß der Amathet“. Beute einmal am Tag pro Charakter.",
    "Рар: Утроба, точек появления несколько.": "Rar: Der Schlund, mehrere Fundorte.",
    "Рар: Утроба, точка 53.5, 79.5.": "Rar: Der Schlund, Punkt 53.5, 79.5.",
    "Рар: Эредат, точка 34.01, 47.83. Лут раз в день на персонажа.": "Rar: Eredath, Punkt 34.01, 47.83. Beute einmal am Tag pro Charakter.",
@@ -743,7 +789,9 @@
    "В актуальной версии игры через достижение не получить; историческая строка.": "En Retail no se consigue por el logro; fila histórica.",
    "В актуальной версии игры через достижение не получить; может появляться на Чёрном рынке.": "En Retail no se consigue por el logro; puede aparecer en el mercado negro.",
    "В отличие от старого маунта «Аманийский боевой медведь», этот фармится.": "A diferencia del antiguo Oso de guerra amani, este sí se farmea.",
+   "В разных местах Дренора иногда открывается портал «Грань Реальности» и закрывается, как только кто-то вошёл. Яйцо с маунтом — внутри. Маунт гарантирован.": "El portal «Filo de la Realidad» se abre a veces en distintos lugares de Draenor y se cierra en cuanto alguien entra. El huevo con la montura está dentro. La montura está garantizada.",
    "Вечноцветущий дол (фаза Пандарии): щит снимает Небесный кристалл из 10 небесных осколков, они падают с мобов дола. Маунт падает всегда.": "Valle de la Flor Eterna (fase de Pandaria): un cristal celeste (Sky Crystal) hecho de 10 fragmentos celestes (Skyshard), que sueltan los enemigos del valle, le quita el escudo. La montura siempre cae.",
+   "Время от времени в Азсуне появляются пять эфемерных кристаллов: нужно первым коснуться всех пяти, не умирая и не покидая зону. Маунт гарантирован.": "De vez en cuando aparecen cinco cristales efímeros en Azsuna: sé el primero en tocar los cinco sin morir ni salir de la zona. La montura está garantizada.",
    "Вырастает из Быстрорастущего гриба (подробности — на Wowhead).": "Sale de un Champiñón de crecimiento rápido (detalles en Wowhead).",
    "Высокий приоритет: пропуск сильно сокращает путь к Сильване.": "Prioridad alta: el atajo acorta mucho el camino a Sylvanas.",
    "Героический режим сбрасывается каждый день; удобно проходить несколькими персонажами.": "El heroico se reinicia cada día; cómodo con alters.",
@@ -759,6 +807,14 @@
    "Долина Призрачной Луны (Дренор), появляется раз в много часов. Маунт падает всегда.": "Valle Sombraluna (Draenor), aparece una vez cada muchas horas. La montura siempre cae.",
    "Достижения лучше закрывать группой, если соло-механики ломаются.": "Mejor hacer los logros en grupo si las mecánicas no salen en solitario.",
    "Дропает предмет, который запускает короткую цепочку.": "Suelta un objeto que inicia una cadena corta de misiones.",
+   "Дружелюбный, бой не нужен. Бродит по Кортии, бывает не каждый день. Её нужно найти и успокоить в шесть разных дней, а потом поговорить с Дзинь-Дзинь (60,7, 21,9). Маунт гарантирован.": "Amistoso: no hace falta luchar. Deambula por Korthia, pero no todos los días. Encuéntrala y cálmala en seis días distintos y luego habla con Campanita (60,7, 21,9). La montura está garantizada.",
+   "Дружелюбный, бой не нужен. Изредка появляется в разных местах Вол'дуна. Его нужно накормить салатом из приморской зелени: его продают тортолланы Кул-Тираса и Зандалара. Маунт гарантирован.": "Amistoso: no hace falta luchar. Aparece rara vez, en distintos lugares de Vol'dun. Dale mezcla de lechugas costeras, que venden los tortolianos de Kul Tiras y Zandalar. La montura está garantizada.",
+   "Дружелюбный, бой не нужен. Изредка появляется на юге Темных берегов (фаза Битвы за Азерот): его нужно успокоить раньше других. Маунт гарантирован.": "Amistoso: no hace falta luchar. Aparece rara vez en el sur de Costa Oscura (fase de Battle for Azeroth): cálmalo antes que los demás. La montura está garantizada.",
+   "Дружелюбный, бой не нужен. Летает над зоной после заданий его легенды. Нужно собрать 500 небесных осколков с мобов зоны, потратить их и добраться до него в воздухе (подробности — на Wowhead). Маунт гарантирован.": "Amistoso: no hace falta luchar. Vuela sobre la zona tras las misiones de su leyenda. Reúne 500 fragmentos de cielo de los enemigos de la zona, úsalos y alcánzalo en el aire (detalles en Wowhead). La montura está garantizada.",
+   "Дружелюбный, бой не нужен. Нужно накормить десятью вкусными грибами Утробы: они растут в Кортии. Маунт гарантирован.": "Amistoso: no hace falta luchar. Dale diez champifauces sabrosos: crecen en Korthia. La montura está garantizada.",
+   "Дружелюбный, бой не нужен. Появляется в разных местах Ульдума (фаза Битвы за Азерот). Нужно кормить побегами герсали раз в день, семь дней. Маунт гарантирован.": "Amistoso: no hace falta luchar. Aparece en distintos lugares de Uldum (fase de Battle for Azeroth). Dale verduras Gersahl una vez al día, siete días. La montura está garantizada.",
+   "Дружелюбный, бой не нужен. Появляется раз в 1–2 часа и через 5 минут исчезает. Нужно шесть раз, в разные дни, принести ей подарок: овёс, щётку, подковы, воду, попону, яблоки (подробности — на Wowhead). Маунт гарантирован.": "Amistoso: no hace falta luchar. Aparece cada 1-2 horas y desaparece a los 5 minutos. Llévale un regalo en seis días distintos: avena, cepillo, herraduras, agua, manta, manzanas (detalles en Wowhead). La montura está garantizada.",
+   "Дружелюбный, бой не нужен. Появляется, только пока в доле хозяйничают могу: «Нападение: враждебные кланы». Тогда он прилетает примерно раз в 2 часа. Когда идёт «Темная Империя» или «нескончаемый рой», его не будет: ждать бесполезно. Какое нападение идёт, видно на карте дола и в журнале заданий, когда входишь в дол. Могу приходят на полнедели и только в те недели, когда «Темная Империя» в Ульдуме; смена в Европе — в среду и субботу, в Америке — во вторник и пятницу. На змея нужно набросить лассо клана Цзань-Тень: его изредка роняют могу дола. Маунт гарантирован.": "Amistoso: no hace falta luchar. Aparece solo mientras los mogu dominan el valle: «Asalto: Clanes enfrentados». Entonces viene más o menos cada 2 horas. Durante «El Imperio Negro» o «El enjambre interminable» no viene: no sirve esperar. El mapa del valle y el registro de misiones muestran qué asalto hay en cuanto entras en el valle. Los mogu vienen media semana, solo las semanas en que «El Imperio Negro» está en Uldum; el cambio es el miércoles y el sábado en Europa, el martes y el viernes en América. Usa el lazo Zan-Tien: los mogu del valle lo sueltan rara vez. La montura está garantizada.",
    "Его призывают (подробности — на Wowhead).": "Hay que invocarlo (detalles en Wowhead).",
    "Если нужен только Рагнарос, после Алисразор путь можно ускорить перьями.": "Si solo necesitas a Ragnaros, las plumas tras Alysrazor acortan la ruta.",
    "Если нужна «Слава», не спеши пользоваться пропуском.": "Para la Gloria, no te apresures a usar el atajo.",
@@ -779,6 +835,7 @@
    "Забег за достижениями; часть условий проще группой.": "Carrera de logros; algunas condiciones son más fáciles en grupo.",
    "Забег за достижениями; часть условий проще, если сдерживать урон.": "Carrera de logros; algunas condiciones son más fáciles controlando el daño.",
    "Историческая строка; в актуальной версии игры не фармится.": "Fila histórica; no se farmea en Retail.",
+   "Летает на юго-востоке Бастиона. Нужно взять усиление у древнего мемориала рядом, долететь на облачном планере, успокоить его, заговорить и выдержать бой. Маунт гарантирован.": "Vuela en el sureste de Bastión. Toma la mejora en el monumento antiguo cercano, alcánzalo con un planeador zancudo volador, cálmalo, háblale y gana el combate. La montura está garantizada.",
    "Летает по Грозовой Гряде, появляется раз в 6–24 часа (вместо него может появиться Вирагоса). Маунт падает всегда.": "Vuela por Las Cumbres Tormentosas, aparece cada 6-24 horas (en su lugar puede venir Vyragosa). La montura siempre cae.",
    "Летает по Подземью; появляется раз в несколько часов, его нужно оседлать и победить. Маунт падает всегда.": "Vuela por Infralar; aparece cada pocas horas, hay que montarlo y vencer. La montura siempre cae.",
    "Лучше делать отдельным забегом за достижениями, а не в скоростном забеге за маунтом.": "Mejor como carrera aparte de logros que en una carrera rápida de monturas.",
@@ -834,6 +891,7 @@
    "Полезен, если фармишь эпохального Тюремщика.": "Útil si farmeas al Carcelero mítico.",
    "Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; номер — только для таблицы, аддон различает их сам. Отката добычи нет.": "Aparece en varias zonas de Pandaria. Los tres parecen iguales, cada uno tiene su propio cuernoatroz; el número es solo para la hoja, el accesorio los distingue. Sin reutilización de botín.",
    "Появляется на Острове Дорн нечасто (подробности — на Wowhead).": "Aparece de vez en cuando en Isla de Dorn (detalles en Wowhead).",
+   "Появляется раз в 2–8 часов. Его нужно сфотографировать камерой СЕЛФИ 2.0, не вступая с ним в бой. Маунт гарантирован.": "Aparece cada 2-8 horas. Hazle una foto con la Cámara SELFI Mk. II sin estar en combate con él. La montura está garantizada.",
    "Появляется, только если призвать приманкой (Aurelid Lure; подробности — на Wowhead).": "Solo aparece si se invoca con un cebo (Aurelid Lure; detalles en Wowhead).",
    "Проверь актуальные условия: важно пройти последние бои корректно.": "Revisa las condiciones actuales: los últimos combates deben hacerse bien.",
    "Проверь сложность и правила добычи в путеводителе приключений на своём персонаже.": "Revisa la dificultad y las reglas de botín en la guía de aventura con tu personaje.",
@@ -845,8 +903,11 @@
    "Рар в Ульдуме, появляется во время нападений Н'Зота; лут раз в день на персонажа.": "Raro: Uldum, durante los asaltos de N'Zoth; botín una vez al día por personaje.",
    "Рар: Арденвельд, точка 30.4, 55.2. Его можно и купить у торговца. Лут раз в день на персонажа.": "Raro: Ardenweald, punto 30.4, 55.2. También se puede comprar a un vendedor. Botín una vez al día por personaje.",
    "Рар: Вечноцветущий дол, точка 10, 33. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Valle de la Flor Eterna, punto 10, 33. Aparece durante los asaltos de N'Zoth. Botín una vez al día por personaje.",
+   "Рар: Вечноцветущий дол, точка 10, 33. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Raro: Valle de la Flor Eterna, punto 10, 33. Aparece solo durante «Asalto: Clanes enfrentados». Botín una vez al día por personaje.",
    "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Valle de la Flor Eterna, punto 34.15, 68.05. Aparece durante los asaltos de N'Zoth. Botín una vez al día por personaje.",
+   "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Raro: Valle de la Flor Eterna, punto 34.15, 68.05. Aparece solo durante «Asalto: Clanes enfrentados». Botín una vez al día por personaje.",
    "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Valle de la Flor Eterna, punto 36.6, 37.6. Aparece durante los asaltos de N'Zoth. Botín una vez al día por personaje.",
+   "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Raro: Valle de la Flor Eterna, punto 36.6, 37.6. Aparece solo durante «Asalto: Clanes enfrentados». Botín una vez al día por personaje.",
    "Рар: Вневременный остров, точек появления несколько.": "Raro: Isla Intemporal, varios puntos de aparición.",
    "Рар: К'ареш, точек появления несколько.": "Raro: K'aresh, varios puntos de aparición.",
    "Рар: Кортия, точек появления несколько. Лут раз в день на персонажа.": "Raro: Korthia, varios puntos de aparición. Botín una vez al día por personaje.",
@@ -884,7 +945,9 @@
    "Рар: Темные берега, точек появления несколько. Альянсу — Палач Мохо, Орде — Атилия Огненная Роса. Лут раз в день на персонажа.": "Raro: Costa Oscura, varios puntos de aparición. Alianza: Moxo el Decapitador, Horda: Athil Condensafuego. Botín una vez al día por personaje.",
    "Рар: Темные берега, точка 56.4, 30.8. Лут раз в день на персонажа.": "Raro: Costa Oscura, punto 56.4, 30.8. Botín una vez al día por personaje.",
    "Рар: Ульдум, точка 30.85, 49.71. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Uldum, punto 30.85, 49.71. Aparece durante los asaltos de N'Zoth. Botín una vez al día por personaje.",
+   "Рар: Ульдум, точка 30.85, 49.71. Появляется, только пока идёт «Нападение: появление акиров». Лут раз в день на персонажа.": "Raro: Uldum, punto 30.85, 49.71. Aparece solo durante «Asalto: Aqir desenterrados». Botín una vez al día por personaje.",
    "Рар: Ульдум, точка 68.23, 31.97. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Uldum, punto 68.23, 31.97. Aparece durante los asaltos de N'Zoth. Botín una vez al día por personaje.",
+   "Рар: Ульдум, точка 68.23, 31.97. Появляется, только пока идёт «Нападение: наступление аматетов». Лут раз в день на персонажа.": "Raro: Uldum, punto 68.23, 31.97. Aparece solo durante «Asalto: Avance amathet». Botín una vez al día por personaje.",
    "Рар: Утроба, точек появления несколько.": "Raro: Las Fauces, varios puntos de aparición.",
    "Рар: Утроба, точка 53.5, 79.5.": "Raro: Las Fauces, punto 53.5, 79.5.",
    "Рар: Эредат, точка 34.01, 47.83. Лут раз в день на персонажа.": "Raro: Eredath, punto 34.01, 47.83. Botín una vez al día por personaje.",
@@ -939,7 +1002,9 @@
    "В актуальной версии игры через достижение не получить; историческая строка.": "Ne s'obtient plus par le haut fait en Retail ; ligne historique.",
    "В актуальной версии игры через достижение не получить; может появляться на Чёрном рынке.": "Ne s'obtient plus par le haut fait en Retail ; peut apparaître au marché noir.",
    "В отличие от старого маунта «Аманийский боевой медведь», этот фармится.": "Contrairement à l'ancien Ours de guerre amani, celui-ci se farme.",
+   "В разных местах Дренора иногда открывается портал «Грань Реальности» и закрывается, как только кто-то вошёл. Яйцо с маунтом — внутри. Маунт гарантирован.": "Le portail « Frontière du réel » s'ouvre parfois en divers lieux de Draenor et se ferme dès que quelqu'un y entre. L'œuf qui contient la monture est à l'intérieur. La monture est garantie.",
    "Вечноцветущий дол (фаза Пандарии): щит снимает Небесный кристалл из 10 небесных осколков, они падают с мобов дола. Маунт падает всегда.": "Val de l’Éternel printemps (phase de Pandarie) : un cristal céleste (Sky Crystal) fait de 10 éclats célestes (Skyshard), lâchés par les monstres du val, brise son bouclier. La monture tombe toujours.",
+   "Время от времени в Азсуне появляются пять эфемерных кристаллов: нужно первым коснуться всех пяти, не умирая и не покидая зону. Маунт гарантирован.": "Cinq cristaux éphémères apparaissent de temps en temps (Azsuna) : soyez le premier à toucher les cinq sans mourir ni quitter la zone. La monture est garantie.",
    "Вырастает из Быстрорастущего гриба (подробности — на Wowhead).": "Sort d'un Champignon à croissance rapide (détails sur Wowhead).",
    "Высокий приоритет: пропуск сильно сокращает путь к Сильване.": "Prioritaire : le raccourci réduit beaucoup le trajet vers Sylvanas.",
    "Героический режим сбрасывается каждый день; удобно проходить несколькими персонажами.": "L'héroïque se réinitialise chaque jour ; pratique avec des rerolls.",
@@ -955,6 +1020,14 @@
    "Долина Призрачной Луны (Дренор), появляется раз в много часов. Маунт падает всегда.": "Vallée d’Ombrelune (Draenor), apparaît une fois toutes les nombreuses heures. La monture tombe toujours.",
    "Достижения лучше закрывать группой, если соло-механики ломаются.": "Mieux vaut faire les hauts faits en groupe si les mécaniques ne passent pas en solo.",
    "Дропает предмет, который запускает короткую цепочку.": "Donne un objet qui lance une courte suite de quêtes.",
+   "Дружелюбный, бой не нужен. Бродит по Кортии, бывает не каждый день. Её нужно найти и успокоить в шесть разных дней, а потом поговорить с Дзинь-Дзинь (60,7, 21,9). Маунт гарантирован.": "Amical : aucun combat nécessaire. Se promène dans la zone Korthia, mais pas tous les jours. Trouvez-la et rassurez-la six jours différents, puis parlez à Clochettine (60,7, 21,9). La monture est garantie.",
+   "Дружелюбный, бой не нужен. Изредка появляется в разных местах Вол'дуна. Его нужно накормить салатом из приморской зелени: его продают тортолланы Кул-Тираса и Зандалара. Маунт гарантирован.": "Amical : aucun combat nécessaire. Apparaît rarement, en divers lieux de Vol’dun. Donnez-lui un mélange de légumes de la mer, vendu par les Tortollans de Kul Tiras et de Zandalar. La monture est garantie.",
+   "Дружелюбный, бой не нужен. Изредка появляется на юге Темных берегов (фаза Битвы за Азерот): его нужно успокоить раньше других. Маунт гарантирован.": "Amical : aucun combat nécessaire. Apparaît rarement au sud de la zone Sombrivage (phase de Battle for Azeroth) : calmez-le avant les autres. La monture est garantie.",
+   "Дружелюбный, бой не нужен. Летает над зоной после заданий его легенды. Нужно собрать 500 небесных осколков с мобов зоны, потратить их и добраться до него в воздухе (подробности — на Wowhead). Маунт гарантирован.": "Amical : aucun combat nécessaire. Vole au-dessus de la zone après les quêtes de sa légende. Récupérez 500 éclats célestes sur les ennemis de la zone, utilisez-les et rejoignez-le dans les airs (détails sur Wowhead). La monture est garantie.",
+   "Дружелюбный, бой не нужен. Нужно накормить десятью вкусными грибами Утробы: они растут в Кортии. Маунт гарантирован.": "Amical : aucun combat nécessaire. Donnez-lui dix délicieux champignantres : ils poussent dans la zone Korthia. La monture est garantie.",
+   "Дружелюбный, бой не нужен. Появляется в разных местах Ульдума (фаза Битвы за Азерот). Нужно кормить побегами герсали раз в день, семь дней. Маунт гарантирован.": "Amical : aucun combat nécessaire. Apparaît en divers lieux de la zone Uldum (phase de Battle for Azeroth). Donnez-lui un légume de Gersahl une fois par jour, sept jours. La monture est garantie.",
+   "Дружелюбный, бой не нужен. Появляется раз в 1–2 часа и через 5 минут исчезает. Нужно шесть раз, в разные дни, принести ей подарок: овёс, щётку, подковы, воду, попону, яблоки (подробности — на Wowhead). Маунт гарантирован.": "Amical : aucun combat nécessaire. Apparaît toutes les 1 à 2 heures et disparaît au bout de 5 minutes. Apportez-lui un cadeau six jours différents : avoine, brosse, fers à cheval, eau, couverture, pommes (détails sur Wowhead). La monture est garantie.",
+   "Дружелюбный, бой не нужен. Появляется, только пока в доле хозяйничают могу: «Нападение: враждебные кланы». Тогда он прилетает примерно раз в 2 часа. Когда идёт «Темная Империя» или «нескончаемый рой», его не будет: ждать бесполезно. Какое нападение идёт, видно на карте дола и в журнале заданий, когда входишь в дол. Могу приходят на полнедели и только в те недели, когда «Темная Империя» в Ульдуме; смена в Европе — в среду и субботу, в Америке — во вторник и пятницу. На змея нужно набросить лассо клана Цзань-Тень: его изредка роняют могу дола. Маунт гарантирован.": "Amical : aucun combat nécessaire. Apparaît seulement quand les mogu tiennent le val : « Assaut : La guerre des clans ». Il vient alors environ toutes les 2 heures. Pendant « L'Empire noir » ou « L'essaim infini », il ne vient pas : inutile d'attendre. La carte du val et le journal de quêtes indiquent l'assaut en cours dès que vous entrez dans le val. Les mogu viennent pour une demi-semaine, seulement les semaines où « L'Empire noir » est en Uldum ; le changement a lieu mercredi et samedi en Europe, mardi et vendredi en Amérique. Utilisez le lasso zan-tien : les mogu du val le laissent rarement tomber. La monture est garantie.",
    "Его призывают (подробности — на Wowhead).": "Il faut l'invoquer (détails sur Wowhead).",
    "Если нужен только Рагнарос, после Алисразор путь можно ускорить перьями.": "Si seul Ragnaros t'intéresse, les plumes après Alysrazor accélèrent le trajet.",
    "Если нужна «Слава», не спеши пользоваться пропуском.": "Pour la Gloire, ne te presse pas d'utiliser le raccourci.",
@@ -975,6 +1048,7 @@
    "Забег за достижениями; часть условий проще группой.": "Course de hauts faits ; certaines conditions sont plus simples en groupe.",
    "Забег за достижениями; часть условий проще, если сдерживать урон.": "Course de hauts faits ; certaines conditions sont plus simples en contrôlant les dégâts.",
    "Историческая строка; в актуальной версии игры не фармится.": "Ligne historique ; ne se farme pas en Retail.",
+   "Летает на юго-востоке Бастиона. Нужно взять усиление у древнего мемориала рядом, долететь на облачном планере, успокоить его, заговорить и выдержать бой. Маунт гарантирован.": "Vole au sud-est de la zone Le Bastion. Prenez l'amélioration au mémorial ancien tout proche, rejoignez-le avec un planeur marcheciel, apaisez-le, parlez-lui et gagnez le combat. La monture est garantie.",
    "Летает по Грозовой Гряде, появляется раз в 6–24 часа (вместо него может появиться Вирагоса). Маунт падает всегда.": "Vole autour des Les pics Foudroyés, apparaît toutes les 6 à 24 heures (Vyragosa peut venir à sa place). La monture tombe toujours.",
    "Летает по Подземью; появляется раз в несколько часов, его нужно оседлать и победить. Маунт падает всегда.": "Vole au-dessus du Le Tréfonds ; apparaît toutes les quelques heures, il faut le chevaucher et gagner. La monture tombe toujours.",
    "Лучше делать отдельным забегом за достижениями, а не в скоростном забеге за маунтом.": "Mieux vaut une course à part pour les hauts faits qu'une course rapide de montures.",
@@ -1030,6 +1104,7 @@
    "Полезен, если фармишь эпохального Тюремщика.": "Utile si tu farmes le Geôlier en mythique.",
    "Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; номер — только для таблицы, аддон различает их сам. Отката добычи нет.": "Apparaît dans plusieurs zones de Pandarie. Les trois se ressemblent, chacun a sa propre corne-fourche ; le numéro ne sert qu'au tableau, l'addon les distingue. Pas de délai de butin.",
    "Появляется на Острове Дорн нечасто (подробности — на Wowhead).": "Apparaît de temps en temps sur l'Île de Dorn (détails sur Wowhead).",
+   "Появляется раз в 2–8 часов. Его нужно сфотографировать камерой СЕЛФИ 2.0, не вступая с ним в бой. Маунт гарантирован.": "Apparaît toutes les 2 à 8 heures. Photographiez-le avec l'appareil photo P.R.O.F.I.L. Mod.II sans être en combat avec lui. La monture est garantie.",
    "Появляется, только если призвать приманкой (Aurelid Lure; подробности — на Wowhead).": "Ne vient que s'il est invoqué avec un appât (Aurelid Lure ; détails sur Wowhead).",
    "Проверь актуальные условия: важно пройти последние бои корректно.": "Vérifie les conditions actuelles : les derniers combats doivent être faits correctement.",
    "Проверь сложность и правила добычи в путеводителе приключений на своём персонаже.": "Vérifie la difficulté et les règles de butin dans le guide de l'aventurier avec ton personnage.",
@@ -1041,8 +1116,11 @@
    "Рар в Ульдуме, появляется во время нападений Н'Зота; лут раз в день на персонажа.": "Rare : Uldum, pendant les assauts de N'Zoth ; butin une fois par jour et par personnage.",
    "Рар: Арденвельд, точка 30.4, 55.2. Его можно и купить у торговца. Лут раз в день на персонажа.": "Rare : Sylvarden, point 30.4, 55.2. Peut aussi s'acheter chez un marchand. Butin une fois par jour et par personnage.",
    "Рар: Вечноцветущий дол, точка 10, 33. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rare : Val de l’Éternel printemps, point 10, 33. Apparaît pendant les assauts de N'Zoth. Butin une fois par jour et par personnage.",
+   "Рар: Вечноцветущий дол, точка 10, 33. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Rare : Val de l’Éternel printemps, point 10, 33. Apparaît seulement pendant « Assaut : La guerre des clans ». Butin une fois par jour et par personnage.",
    "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rare : Val de l’Éternel printemps, point 34.15, 68.05. Apparaît pendant les assauts de N'Zoth. Butin une fois par jour et par personnage.",
+   "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Rare : Val de l’Éternel printemps, point 34.15, 68.05. Apparaît seulement pendant « Assaut : La guerre des clans ». Butin une fois par jour et par personnage.",
    "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rare : Val de l’Éternel printemps, point 36.6, 37.6. Apparaît pendant les assauts de N'Zoth. Butin une fois par jour et par personnage.",
+   "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Rare : Val de l’Éternel printemps, point 36.6, 37.6. Apparaît seulement pendant « Assaut : La guerre des clans ». Butin une fois par jour et par personnage.",
    "Рар: Вневременный остров, точек появления несколько.": "Rare : Île du Temps figé, plusieurs points d'apparition.",
    "Рар: К'ареш, точек появления несколько.": "Rare : K’aresh, plusieurs points d'apparition.",
    "Рар: Кортия, точек появления несколько. Лут раз в день на персонажа.": "Rare : Korthia, plusieurs points d'apparition. Butin une fois par jour et par personnage.",
@@ -1080,7 +1158,9 @@
    "Рар: Темные берега, точек появления несколько. Альянсу — Палач Мохо, Орде — Атилия Огненная Роса. Лут раз в день на персонажа.": "Rare : Sombrivage, plusieurs points d'apparition. Alliance : Moxo le Tranche-Tête, Horde : Athil Brûlerosée. Butin une fois par jour et par personnage.",
    "Рар: Темные берега, точка 56.4, 30.8. Лут раз в день на персонажа.": "Rare : Sombrivage, point 56.4, 30.8. Butin une fois par jour et par personnage.",
    "Рар: Ульдум, точка 30.85, 49.71. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rare : Uldum, point 30.85, 49.71. Apparaît pendant les assauts de N'Zoth. Butin une fois par jour et par personnage.",
+   "Рар: Ульдум, точка 30.85, 49.71. Появляется, только пока идёт «Нападение: появление акиров». Лут раз в день на персонажа.": "Rare : Uldum, point 30.85, 49.71. Apparaît seulement pendant « Assaut : Aqir exhumés ». Butin une fois par jour et par personnage.",
    "Рар: Ульдум, точка 68.23, 31.97. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Rare : Uldum, point 68.23, 31.97. Apparaît pendant les assauts de N'Zoth. Butin une fois par jour et par personnage.",
+   "Рар: Ульдум, точка 68.23, 31.97. Появляется, только пока идёт «Нападение: наступление аматетов». Лут раз в день на персонажа.": "Rare : Uldum, point 68.23, 31.97. Apparaît seulement pendant « Assaut : Avancée amathet ». Butin une fois par jour et par personnage.",
    "Рар: Утроба, точек появления несколько.": "Rare : Antre, plusieurs points d'apparition.",
    "Рар: Утроба, точка 53.5, 79.5.": "Rare : Antre, point 53.5, 79.5.",
    "Рар: Эредат, точка 34.01, 47.83. Лут раз в день на персонажа.": "Rare : Érédath, point 34.01, 47.83. Butin une fois par jour et par personnage.",
@@ -1135,7 +1215,9 @@
    "В актуальной версии игры через достижение не получить; историческая строка.": "No Retail não se obtém pela conquista; linha histórica.",
    "В актуальной версии игры через достижение не получить; может появляться на Чёрном рынке.": "No Retail não se obtém pela conquista; pode aparecer no mercado negro.",
    "В отличие от старого маунта «Аманийский боевой медведь», этот фармится.": "Ao contrário do antigo Urso de Guerra Amani, este dá para farmar.",
+   "В разных местах Дренора иногда открывается портал «Грань Реальности» и закрывается, как только кто-то вошёл. Яйцо с маунтом — внутри. Маунт гарантирован.": "O portal \"Gume da Realidade\" abre às vezes em lugares diferentes de Draenor e fecha assim que alguém entra. O ovo com a montaria está lá dentro. A montaria é garantida.",
    "Вечноцветущий дол (фаза Пандарии): щит снимает Небесный кристалл из 10 небесных осколков, они падают с мобов дола. Маунт падает всегда.": "Vale das Flores Eternas (fase de Pandária): um cristal celeste (Sky Crystal) feito de 10 fragmentos celestes (Skyshard), que os inimigos do vale deixam cair, tira o escudo dela. A montaria sempre cai.",
+   "Время от времени в Азсуне появляются пять эфемерных кристаллов: нужно первым коснуться всех пяти, не умирая и не покидая зону. Маунт гарантирован.": "De vez em quando aparecem cinco Cristais Efêmeros em Azsuna: seja o primeiro a tocar os cinco sem morrer nem sair da zona. A montaria é garantida.",
    "Вырастает из Быстрорастущего гриба (подробности — на Wowhead).": "Cresce de um Cogumelo de Crescimento Rápido (detalhes no Wowhead).",
    "Высокий приоритет: пропуск сильно сокращает путь к Сильване.": "Prioridade alta: o atalho encurta muito o caminho até Sylvanas.",
    "Героический режим сбрасывается каждый день; удобно проходить несколькими персонажами.": "O heroico reinicia todo dia; prático com alts.",
@@ -1151,6 +1233,14 @@
    "Долина Призрачной Луны (Дренор), появляется раз в много часов. Маунт падает всегда.": "Vale da Lua Negra (Draenor), aparece uma vez a cada muitas horas. A montaria sempre cai.",
    "Достижения лучше закрывать группой, если соло-механики ломаются.": "Melhor fazer as conquistas em grupo se as mecânicas não funcionam sozinho.",
    "Дропает предмет, который запускает короткую цепочку.": "Deixa cair um item que inicia uma cadeia curta de missões.",
+   "Дружелюбный, бой не нужен. Бродит по Кортии, бывает не каждый день. Её нужно найти и успокоить в шесть разных дней, а потом поговорить с Дзинь-Дзинь (60,7, 21,9). Маунт гарантирован.": "Amigável: não é preciso lutar. Vagueia por Korthia, mas não todos os dias. Encontre-a e acalme-a em seis dias diferentes e depois fale com Tilintim (60,7, 21,9). A montaria é garantida.",
+   "Дружелюбный, бой не нужен. Изредка появляется в разных местах Вол'дуна. Его нужно накормить салатом из приморской зелени: его продают тортолланы Кул-Тираса и Зандалара. Маунт гарантирован.": "Amigável: não é preciso lutar. Aparece raramente, em lugares diferentes de Vol'dun. Dê a ele Mix de Folhas Verdes Litorâneas, vendido pelos tortollanos de Kul Tiraz e Zandalar. A montaria é garantida.",
+   "Дружелюбный, бой не нужен. Изредка появляется на юге Темных берегов (фаза Битвы за Азерот): его нужно успокоить раньше других. Маунт гарантирован.": "Amigável: não é preciso lutar. Aparece raramente no sul de Costa Negra (fase de Battle for Azeroth): acalme-o antes dos outros. A montaria é garantida.",
+   "Дружелюбный, бой не нужен. Летает над зоной после заданий его легенды. Нужно собрать 500 небесных осколков с мобов зоны, потратить их и добраться до него в воздухе (подробности — на Wowhead). Маунт гарантирован.": "Amigável: não é preciso lutar. Voa sobre a zona depois das missões da sua lenda. Junte 500 estilhaços do céu dos inimigos da zona, use-os e alcance-o no ar (detalhes no Wowhead). A montaria é garantida.",
+   "Дружелюбный, бой не нужен. Нужно накормить десятью вкусными грибами Утробы: они растут в Кортии. Маунт гарантирован.": "Amigável: não é preciso lutar. Dê a ele dez Gorjumelos Saborosos: crescem em Korthia. A montaria é garantida.",
+   "Дружелюбный, бой не нужен. Появляется в разных местах Ульдума (фаза Битвы за Азерот). Нужно кормить побегами герсали раз в день, семь дней. Маунт гарантирован.": "Amigável: não é preciso lutar. Aparece em lugares diferentes de Uldum (fase de Battle for Azeroth). Dê a ela Folhas de Gersahl uma vez por dia, sete dias. A montaria é garantida.",
+   "Дружелюбный, бой не нужен. Появляется раз в 1–2 часа и через 5 минут исчезает. Нужно шесть раз, в разные дни, принести ей подарок: овёс, щётку, подковы, воду, попону, яблоки (подробности — на Wowhead). Маунт гарантирован.": "Amigável: não é preciso lutar. Aparece a cada 1-2 horas e some depois de 5 minutos. Leve um presente a ela em seis dias diferentes: aveia, escova, ferraduras, água, manta, maçãs (detalhes no Wowhead). A montaria é garantida.",
+   "Дружелюбный, бой не нужен. Появляется, только пока в доле хозяйничают могу: «Нападение: враждебные кланы». Тогда он прилетает примерно раз в 2 часа. Когда идёт «Темная Империя» или «нескончаемый рой», его не будет: ждать бесполезно. Какое нападение идёт, видно на карте дола и в журнале заданий, когда входишь в дол. Могу приходят на полнедели и только в те недели, когда «Темная Империя» в Ульдуме; смена в Европе — в среду и субботу, в Америке — во вторник и пятницу. На змея нужно набросить лассо клана Цзань-Тень: его изредка роняют могу дола. Маунт гарантирован.": "Amigável: não é preciso lutar. Aparece só enquanto os mogus dominam o vale: \"Ataque: os clãs em guerra\". Então vem mais ou menos a cada 2 horas. Durante \"o Império Negro\" ou \"enxame infinito\" não vem: não adianta esperar. O mapa do vale e o registro de missões mostram qual ataque está ativo assim que você entra no vale. Os mogus vêm por meia semana, só nas semanas em que \"o Império Negro\" está em Uldum; a troca é na quarta e no sábado na Europa, na terça e na sexta na América. Use o Laço Zan-Tien: os mogus do vale o largam raramente. A montaria é garantida.",
    "Его призывают (подробности — на Wowhead).": "É preciso invocá-lo (detalhes no Wowhead).",
    "Если нужен только Рагнарос, после Алисразор путь можно ускорить перьями.": "Se você só precisa de Ragnaros, as penas depois de Alysrazor encurtam o caminho.",
    "Если нужна «Слава», не спеши пользоваться пропуском.": "Para a Glória, não tenha pressa em usar o atalho.",
@@ -1171,6 +1261,7 @@
    "Забег за достижениями; часть условий проще группой.": "Corrida de conquistas; algumas condições são mais fáceis em grupo.",
    "Забег за достижениями; часть условий проще, если сдерживать урон.": "Corrida de conquistas; algumas condições são mais fáceis controlando o dano.",
    "Историческая строка; в актуальной версии игры не фармится.": "Linha histórica; não dá para farmar no Retail.",
+   "Летает на юго-востоке Бастиона. Нужно взять усиление у древнего мемориала рядом, долететь на облачном планере, успокоить его, заговорить и выдержать бой. Маунт гарантирован.": "Voa no sudeste de Bastião. Pegue o bônus no memorial antigo ali perto, alcance-o com um Planador Navestruz, acalme-o, fale com ele e vença a luta. A montaria é garantida.",
    "Летает по Грозовой Гряде, появляется раз в 6–24 часа (вместо него может появиться Вирагоса). Маунт падает всегда.": "Voa por Picos Tempestuosos, aparece a cada 6-24 horas (Viragosa pode vir no lugar). A montaria sempre cai.",
    "Летает по Подземью; появляется раз в несколько часов, его нужно оседлать и победить. Маунт падает всегда.": "Voa por Geodomo; aparece a cada poucas horas, é preciso montá-lo e vencer. A montaria sempre cai.",
    "Лучше делать отдельным забегом за достижениями, а не в скоростном забеге за маунтом.": "Melhor como corrida separada de conquistas do que numa corrida rápida de montarias.",
@@ -1226,6 +1317,7 @@
    "Полезен, если фармишь эпохального Тюремщика.": "Útil se você farma o Carcereiro mítico.",
    "Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; номер — только для таблицы, аддон различает их сам. Отката добычи нет.": "Aparece em várias zonas de Pandária. Os três parecem iguais, cada um tem seu próprio chifre-terror; o número é só para a planilha, o addon os distingue. Sem recarga de saque.",
    "Появляется на Острове Дорн нечасто (подробности — на Wowhead).": "Aparece de vez em quando em Ilha de Dorn (detalhes no Wowhead).",
+   "Появляется раз в 2–8 часов. Его нужно сфотографировать камерой СЕЛФИ 2.0, не вступая с ним в бой. Маунт гарантирован.": "Aparece a cada 2-8 horas. Tire uma foto dele com a Câmera de S.E.L.F.I.E. 2.0 sem estar em combate com ele. A montaria é garantida.",
    "Появляется, только если призвать приманкой (Aurelid Lure; подробности — на Wowhead).": "Só aparece quando invocado com uma isca (Aurelid Lure; detalhes no Wowhead).",
    "Проверь актуальные условия: важно пройти последние бои корректно.": "Confira as condições atuais: as últimas lutas precisam ser feitas corretamente.",
    "Проверь сложность и правила добычи в путеводителе приключений на своём персонаже.": "Confira a dificuldade e as regras de espólio no guia de aventura com seu personagem.",
@@ -1237,8 +1329,11 @@
    "Рар в Ульдуме, появляется во время нападений Н'Зота; лут раз в день на персонажа.": "Raro: Uldum, durante os ataques de N'Zoth; saque uma vez por dia por personagem.",
    "Рар: Арденвельд, точка 30.4, 55.2. Его можно и купить у торговца. Лут раз в день на персонажа.": "Raro: Ardena, ponto 30.4, 55.2. Também pode ser comprada de um vendedor. Saque uma vez por dia por personagem.",
    "Рар: Вечноцветущий дол, точка 10, 33. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Vale das Flores Eternas, ponto 10, 33. Aparece durante os ataques de N'Zoth. Saque uma vez por dia por personagem.",
+   "Рар: Вечноцветущий дол, точка 10, 33. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Raro: Vale das Flores Eternas, ponto 10, 33. Aparece só durante \"Ataque: os clãs em guerra\". Saque uma vez por dia por personagem.",
    "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Vale das Flores Eternas, ponto 34.15, 68.05. Aparece durante os ataques de N'Zoth. Saque uma vez por dia por personagem.",
+   "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Raro: Vale das Flores Eternas, ponto 34.15, 68.05. Aparece só durante \"Ataque: os clãs em guerra\". Saque uma vez por dia por personagem.",
    "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Vale das Flores Eternas, ponto 36.6, 37.6. Aparece durante os ataques de N'Zoth. Saque uma vez por dia por personagem.",
+   "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.": "Raro: Vale das Flores Eternas, ponto 36.6, 37.6. Aparece só durante \"Ataque: os clãs em guerra\". Saque uma vez por dia por personagem.",
    "Рар: Вневременный остров, точек появления несколько.": "Raro: Ilha Perene, vários pontos de surgimento.",
    "Рар: К'ареш, точек появления несколько.": "Raro: K'aresh, vários pontos de surgimento.",
    "Рар: Кортия, точек появления несколько. Лут раз в день на персонажа.": "Raro: Korthia, vários pontos de surgimento. Saque uma vez por dia por personagem.",
@@ -1276,7 +1371,9 @@
    "Рар: Темные берега, точек появления несколько. Альянсу — Палач Мохо, Орде — Атилия Огненная Роса. Лут раз в день на персонажа.": "Raro: Costa Negra, vários pontos de surgimento. Aliança: Moxo, o Decapitador, Horda: Athil Fogorvalha. Saque uma vez por dia por personagem.",
    "Рар: Темные берега, точка 56.4, 30.8. Лут раз в день на персонажа.": "Raro: Costa Negra, ponto 56.4, 30.8. Saque uma vez por dia por personagem.",
    "Рар: Ульдум, точка 30.85, 49.71. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Uldum, ponto 30.85, 49.71. Aparece durante os ataques de N'Zoth. Saque uma vez por dia por personagem.",
+   "Рар: Ульдум, точка 30.85, 49.71. Появляется, только пока идёт «Нападение: появление акиров». Лут раз в день на персонажа.": "Raro: Uldum, ponto 30.85, 49.71. Aparece só durante \"Ataque: os aqir desenterrados\". Saque uma vez por dia por personagem.",
    "Рар: Ульдум, точка 68.23, 31.97. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Raro: Uldum, ponto 68.23, 31.97. Aparece durante os ataques de N'Zoth. Saque uma vez por dia por personagem.",
+   "Рар: Ульдум, точка 68.23, 31.97. Появляется, только пока идёт «Нападение: наступление аматетов». Лут раз в день на персонажа.": "Raro: Uldum, ponto 68.23, 31.97. Aparece só durante \"Ataque: avanço Amatet\". Saque uma vez por dia por personagem.",
    "Рар: Утроба, точек появления несколько.": "Raro: A Gorja, vários pontos de surgimento.",
    "Рар: Утроба, точка 53.5, 79.5.": "Raro: A Gorja, ponto 53.5, 79.5.",
    "Рар: Эредат, точка 34.01, 47.83. Лут раз в день на персонажа.": "Raro: Eredath, ponto 34.01, 47.83. Saque uma vez por dia por personagem.",
@@ -1344,6 +1441,7 @@
   "1199": "Blackpaw",
   "120": "Green Qiraji Battle Tank",
   "1200": "Ashenvale Chimaera",
+  "1201": "Frightened Kodo",
   "1203": "Umber Nightsaber",
   "1205": "Kaldorei Nightsaber",
   "1217": "G.M.O.D.",
@@ -1356,20 +1454,25 @@
   "1250": "Mollie",
   "1252": "Mechagon Peacekeeper",
   "1257": "Silent Glider",
+  "1258": "Fabious",
   "1265": "Uncorrupted Voidwing",
   "1293": "Ny'alotha Allseer",
   "1297": "Clutch of Ha-Li",
   "1298": "Hopecrusher Gargon",
   "1304": "Mawsworn Soulhunter",
   "1306": "Swift Gloomhoof",
+  "1307": "Sundancer",
   "1310": "Horrid Dredwing",
+  "1311": "Ivory Cloud Serpent",
   "1314": "Drake of the Four Winds",
   "1317": "Waste Marauder",
   "1319": "Malevolent Drone",
   "1322": "Wriggling Parasite",
+  "1324": "Elusive Quickhoof",
   "1326": "Awakened Mindborer",
   "1327": "Ren's Stalwart Hound",
   "1328": "Xinlao",
+  "1329": "Springfur Alpaca",
   "1366": "Bonehoof Tauralus",
   "1370": "Armored Bonehoof Tauralus",
   "1372": "Blisterback Bloodtusk",
@@ -1381,6 +1484,7 @@
   "1406": "Marrowfang",
   "1410": "Hulking Deathroc",
   "1411": "Predatory Plagueroc",
+  "1414": "Sinrunner Blanchy",
   "1415": "Arboreal Gulper",
   "1417": "Hand of Hrestimorak",
   "1419": "Sintouched Deathwalker",
@@ -1394,7 +1498,9 @@
   "1500": "Sanctum Gloomcharger",
   "1502": "Fallen Charger",
   "1506": "Crimson Shardhide",
+  "1507": "Darkmaul",
   "1509": "Garnet Razorwing",
+  "1511": "Maelie, the Wanderer",
   "1514": "Rampaging Mauler",
   "1520": "Soultwisted Deathwalker",
   "1544": "Wastewarped Deathwalker",
@@ -1460,6 +1566,7 @@
   "2708": "Vibrant Petalwing",
   "2733": "Calamitous Carrion",
   "2734": "Convalescent Carrion",
+  "2749": "Echo of Aln'sharan",
   "2751": "Augmented Stormray",
   "2758": "Cobalt Dragonhawk",
   "2760": "Amani Sharptalon",
@@ -1553,6 +1660,7 @@
   "654": "Challenger's War Yeti",
   "655": "Sunhide Gronnling",
   "657": "Garn Nighthowl",
+  "682": "Voidtalon of the Dark Star",
   "69": "Rivendare's Deathcharger",
   "751": "Felsteel Annihilator",
   "758": "Infernal Direwolf",
@@ -1560,6 +1668,7 @@
   "773": "Grove Defiler",
   "781": "Infinite Timereaver",
   "791": "Felblaze Infernal",
+  "802": "Long-Forgotten Hippogryph",
   "846": "Leyfeather Hippogryph",
   "875": "Midnight",
   "883": "Smoldering Ember Wyrm",
@@ -2770,6 +2879,14 @@
     "pt": "Quimera do Vale Gris",
     "ru": "Химера из Ясеневого леса"
    },
+   "1201": {
+    "de": "Verängstigter Kodo",
+    "en": "Frightened Kodo",
+    "es": "Kodo asustado",
+    "fr": "Kodo effrayé",
+    "pt": "Kodo Assustado",
+    "ru": "Испуганный кодо"
+   },
    "1203": {
     "de": "Umbrabrauner Nachtsäbler",
     "en": "Umber Nightsaber",
@@ -2866,6 +2983,14 @@
     "pt": "Planador Silencioso",
     "ru": "Бесшумный скат"
    },
+   "1258": {
+    "de": "Fabius",
+    "en": "Fabious",
+    "es": "Fabius",
+    "fr": "Fabulicieux",
+    "pt": "Quiomem",
+    "ru": "Чудний"
+   },
    "1265": {
     "de": "Unverderbte Leerenschwinge",
     "en": "Uncorrupted Voidwing",
@@ -2914,6 +3039,14 @@
     "pt": "Cascocaso Veloz",
     "ru": "Быстрая чернокопытная лошадь"
    },
+   "1307": {
+    "de": "Sonnentänzer",
+    "en": "Sundancer",
+    "es": "Bailasol",
+    "fr": "Danse-Soleil",
+    "pt": "Dançarino do Sol",
+    "ru": "Солнечный Танцор"
+   },
    "1310": {
     "de": "Schreckliche Fledderschwinge",
     "en": "Horrid Dredwing",
@@ -2921,6 +3054,14 @@
     "fr": "Aile de l’effroi horrible",
     "pt": "Terrorasa Hórrido",
     "ru": "Ужасающий грознокрыл"
+   },
+   "1311": {
+    "de": "Elfenbeinwolkenschlange",
+    "en": "Ivory Cloud Serpent",
+    "es": "Dragón nimbo marfil",
+    "fr": "Serpent-nuage ivoire",
+    "pt": "Serpente das Nuvens Ebúrnea",
+    "ru": "Палевый облачный змей"
    },
    "1314": {
     "de": "Drache der Vier Winde",
@@ -2954,6 +3095,14 @@
     "pt": "Parasita Contorcido",
     "ru": "Извивающийся паразит"
    },
+   "1324": {
+    "de": "Schlüpfriger Flinkhuf",
+    "en": "Elusive Quickhoof",
+    "es": "Pezuñapresta esquiva",
+    "fr": "Vif-sabot insaisissable",
+    "pt": "Casco-veloz Esquivo",
+    "ru": "Неуловимый быстроног"
+   },
    "1326": {
     "de": "Erweckter Gedankenbohrer",
     "en": "Awakened Mindborer",
@@ -2977,6 +3126,14 @@
     "fr": "Xinlao",
     "pt": "Xinlao",
     "ru": "Синьлао"
+   },
+   "1329": {
+    "de": "Frühlingsfellalpaka",
+    "en": "Springfur Alpaca",
+    "es": "Alpaca de pelaje primaveral",
+    "fr": "Alpaga toison-vernale",
+    "pt": "Alpaca Lã de Primavera",
+    "ru": "Курчавая альпака"
    },
    "1366": {
     "de": "Knochenhuftauralus",
@@ -3065,6 +3222,14 @@
     "fr": "Pesteroc prédateur",
     "pt": "Roca-da-peste Predadora",
     "ru": "Хищный чумной рух"
+   },
+   "1414": {
+    "de": "Sündenmähre Graumähne",
+    "en": "Sinrunner Blanchy",
+    "es": "Blanchy correpecados",
+    "fr": "Vicéquin Blanchette",
+    "pt": "Corredora Profana Brancurinha",
+    "ru": "Кошмарная лошадь Савраска"
    },
    "1415": {
     "de": "Waldschlucker",
@@ -3170,6 +3335,14 @@
     "pt": "Couraça-de-cristal-carmesim",
     "ru": "Багровый кристаллошкур"
    },
+   "1507": {
+    "de": "Finsterpranke",
+    "en": "Darkmaul",
+    "es": "Magulladura Oscura",
+    "fr": "Sombres-griffes",
+    "pt": "Malhonegro",
+    "ru": "Темная Лапа"
+   },
    "1509": {
     "de": "Granatklingenschwinge",
     "en": "Garnet Razorwing",
@@ -3177,6 +3350,14 @@
     "fr": "Rasaile grenat",
     "pt": "Talhasa Granada",
     "ru": "Гранатовый острокрыл"
+   },
+   "1511": {
+    "de": "Maelie die Wanderin",
+    "en": "Maelie, the Wanderer",
+    "es": "Maelie la Errante",
+    "fr": "Maélie la Vagabonde",
+    "pt": "Maelie, a Errante",
+    "ru": "Маэли Странница"
    },
    "1514": {
     "de": "Tobender Zerfleischer",
@@ -3697,6 +3878,14 @@
     "fr": "Charogne convalescente",
     "pt": "Carniça Convalescente",
     "ru": "Восстанавливающийся падальщик"
+   },
+   "2749": {
+    "de": "Echo von Aln'sharan",
+    "en": "Echo of Aln'sharan",
+    "es": "Eco de Aln'sharan",
+    "fr": "Écho d’Aln’sharan",
+    "pt": "Eco de Aln'sharan",
+    "ru": "Эхо Альн'ашарана"
    },
    "2751": {
     "de": "Verstärkter Sturmrochen",
@@ -4442,6 +4631,14 @@
     "pt": "Garn Uivo Noturno",
     "ru": "Воющий в ночи гарн"
    },
+   "682": {
+    "de": "Leerenkralle des dunklen Sterns",
+    "en": "Voidtalon of the Dark Star",
+    "es": "Garfavacua de la Estrella Oscura",
+    "fr": "Serre du Vide de l’Étoile noire",
+    "pt": "Rasga-caos da Estrela Negra",
+    "ru": "Коготь Бездны Темной Звезды"
+   },
    "69": {
     "de": "Totenschwurs Todesstreitross",
     "en": "Rivendare's Deathcharger",
@@ -4497,6 +4694,14 @@
     "fr": "Infernal du Brasier infernal",
     "pt": "Infernal Brasavil",
     "ru": "Инфернал пламени Скверны"
+   },
+   "802": {
+    "de": "Lang vergessener Hippogryph",
+    "en": "Long-Forgotten Hippogryph",
+    "es": "Hipogrifo olvidado hace tiempo",
+    "fr": "Hippogriffe oublié depuis longtemps",
+    "pt": "Hipogrifo Esquecido",
+    "ru": "Давно брошенный гиппогриф"
    },
    "846": {
     "de": "Leyfederhippogryph",
@@ -5933,6 +6138,22 @@
     "pt": "Ardena",
     "ru": "Арденвельд"
    },
+   "Azsuna": {
+    "de": "Azsuna",
+    "en": "Azsuna",
+    "es": "Azsuna",
+    "fr": "Azsuna",
+    "pt": "Azsuna",
+    "ru": "Азсуна"
+   },
+   "Bastion": {
+    "de": "Bastion",
+    "en": "Bastion",
+    "es": "Bastión",
+    "fr": "Le Bastion",
+    "pt": "Bastião",
+    "ru": "Бастион"
+   },
    "Darkshore": {
     "de": "Dunkelküste",
     "en": "Darkshore",
@@ -5948,6 +6169,14 @@
     "fr": "Le Tréfonds",
     "pt": "Geodomo",
     "ru": "Подземье"
+   },
+   "Draenor": {
+    "de": "Draenor",
+    "en": "Draenor",
+    "es": "Draenor",
+    "fr": "Draenor",
+    "pt": "Draenor",
+    "ru": "Дренор"
    },
    "Drustvar": {
     "de": "Drustvar",
@@ -6230,7 +6459,7 @@
     "ru": "Нижняя Шахта"
    },
    "Vale of Eternal Blossoms": {
-    "de": "Tal der Ewigen Blüten",
+    "de": "Das Tal der Ewigen Blüten",
     "en": "Vale of Eternal Blossoms",
     "es": "Valle de la Flor Eterna",
     "fr": "Val de l’Éternel printemps",
@@ -6325,6 +6554,12 @@
     "fr": "Alunira",
     "pt": "Alunira"
    },
+   "Альн'ашаран": {
+    "de": "Aln'sharan",
+    "es": "Aln'sharan",
+    "fr": "Aln'sharan",
+    "pt": "Aln'sharan"
+   },
    "Анх-Де Верный": {
     "de": "Anh-De der Loyale",
     "es": "Anh-De el Leal",
@@ -6409,11 +6644,23 @@
     "fr": "Gorok",
     "pt": "Gorok"
    },
+   "Давно брошенный гиппогриф": {
+    "de": "Lang vergessener Hippogryph",
+    "es": "Hipogrifo olvidado hace tiempo",
+    "fr": "Hippogriffe oublié depuis longtemps",
+    "pt": "Hipogrifo Esquecido"
+   },
    "Дормус Погонщик Верблюдов": {
     "de": "Dormus der Kameltreiber",
     "es": "Dormus el Camellero",
     "fr": "Dormus le Collectionneur de dromadaires",
     "pt": "Dormus, o Colecionador de Camelos"
+   },
+   "Дружелюбная альпака": {
+    "de": "Freundliches Alpaka",
+    "es": "Alpaca amistosa",
+    "fr": "Alpaga amical",
+    "pt": "Alpaca Amistosa"
    },
    "Зандаларский завоеватель №1": {
     "de": "Kriegshetzer der Zandalari Nr. 1",
@@ -6445,6 +6692,12 @@
     "fr": "Instructeur Razuvious",
     "pt": "Instrutor Razúvio"
    },
+   "Испуганный кодо": {
+    "de": "Verängstigter Kodo",
+    "es": "Kodo asustado",
+    "fr": "Kodo effrayé",
+    "pt": "Kodo Assustado"
+   },
    "Исхак Повелитель Четырех Ветров": {
     "de": "Ishak von den Vier Winden",
     "es": "Ishak de los Cuatro Vientos",
@@ -6456,6 +6709,12 @@
     "es": "Karokta",
     "fr": "Karokta",
     "pt": "Karokta"
+   },
+   "Коготь Бездны Темной Звезды": {
+    "de": "Leerenkralle des dunklen Sterns",
+    "es": "Garfavacua de la Estrella Oscura",
+    "fr": "Serre du Vide de l’Étoile noire",
+    "pt": "Rasga-caos da Estrela Negra"
    },
    "Коготь Смерти / Кулак Страха / Пушка Смерти / Отмщение": {
     "de": "Todeskralle / Terrorfaust / Verdammniswalze / Rache",
@@ -6559,6 +6818,18 @@
     "fr": "Grand-veneur Ren",
     "pt": "Senhor dos Cães Ren"
    },
+   "Маэли Странница": {
+    "de": "Maelie die Wanderin",
+    "es": "Maelie la Errante",
+    "fr": "Maélie la Vagabonde",
+    "pt": "Maelie, a Errante"
+   },
+   "Мертвая Савраска": {
+    "de": "Tote Graumähne",
+    "es": "Blanchy la Muerta",
+    "fr": "Feu Blanchette",
+    "pt": "Brancurinha Defunta"
+   },
    "Мешок Каши": {
     "de": "Kashas Tasche",
     "es": "Bolsa de Kasha",
@@ -6594,6 +6865,12 @@
     "es": "Silente",
     "fr": "Le grand Silence",
     "pt": "Silente"
+   },
+   "Неуловимый быстроног": {
+    "de": "Schlüpfriger Flinkhuf",
+    "es": "Pezuñapresta esquiva",
+    "fr": "Vif-sabot insaisissable",
+    "pt": "Casco-veloz Esquivo"
    },
    "Нимар Душегуб": {
     "de": "Nimar der Töter",
@@ -6672,6 +6949,12 @@
     "es": "Moxo el Decapitador / Athil Condensafuego",
     "fr": "Moxo le Tranche-Tête / Athil Brûlerosée",
     "pt": "Moxo, o Decapitador / Athil Fogorvalha"
+   },
+   "Палевый облачный змей": {
+    "de": "Elfenbeinwolkenschlange",
+    "es": "Dragón nimbo de marfil",
+    "fr": "Serpent-nuage ivoire",
+    "pt": "Serpente das Nuvens Ebúrnea"
    },
    "Пастух Кравос": {
     "de": "Treiber Kravos",
@@ -6769,6 +7052,12 @@
     "fr": "Brise-Espoir",
     "pt": "Esmaga-esperanças"
    },
+   "Солнечный Танцор": {
+    "de": "Sonnentänzer",
+    "es": "Bailasol",
+    "fr": "Danse-Soleil",
+    "pt": "Dançarino do Sol"
+   },
    "Стаарбс": {
     "de": "Sthaarbs",
     "es": "Sthaarbs",
@@ -6798,6 +7087,12 @@
     "es": "Tahonta",
     "fr": "Tahonta",
     "pt": "Tahonta"
+   },
+   "Темная Лапа": {
+    "de": "Finsterpranke",
+    "es": "Magulladura Oscura",
+    "fr": "Sombres-griffes",
+    "pt": "Malhonegro"
    },
    "Торопун": {
     "de": "Pfadläufer",
@@ -6846,6 +7141,12 @@
     "es": "Huolon",
     "fr": "Huolon",
     "pt": "Huolon"
+   },
+   "Чудний": {
+    "de": "Fabius",
+    "es": "Fabius",
+    "fr": "Fabulicieux",
+    "pt": "Fábulus, o Cavalo-magia"
    },
    "Эонакс": {
     "de": "Aeonaxx",
@@ -7022,6 +7323,11 @@
   "Разные MoP dungeons": "Разные подземелья MoP",
   "Разные Shadowlands dungeons": "Разные подземелья Shadowlands",
   "Разные WoD dungeons": "Разные подземелья WoD",
+  "Рар: Вечноцветущий дол, точка 10, 33. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Рар: Вечноцветущий дол, точка 10, 33. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.",
+  "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.",
+  "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.",
+  "Рар: Ульдум, точка 30.85, 49.71. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Рар: Ульдум, точка 30.85, 49.71. Появляется, только пока идёт «Нападение: появление акиров». Лут раз в день на персонажа.",
+  "Рар: Ульдум, точка 68.23, 31.97. Появляется во время нападений Н'Зота. Лут раз в день на персонажа.": "Рар: Ульдум, точка 68.23, 31.97. Появляется, только пока идёт «Нападение: наступление аматетов». Лут раз в день на персонажа.",
   "Рейд 2-го сезона Midnight; пока аддон актуален — 3 маунта за килл (персональный лут), нужна Mythic-группа.": "Рейд 2-го сезона Midnight; пока дополнение актуально — 3 маунта за убийство (личная добыча), нужна группа для эпохального режима.",
   "Ротация ворлд боссов BfA": "Мировые боссы BfA сменяются по неделям.",
   "С Patch 12.0.5 старые KSM/KSL маунты возвращены через Timelost Saddle.": "С обновления 12.0.5 старые маунты за рейтинг M+ (KSM / KSL) возвращены через «Затерянное во времени седло».",

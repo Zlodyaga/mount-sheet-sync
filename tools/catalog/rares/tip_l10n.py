@@ -8,6 +8,156 @@ LANGS = ("de", "fr", "es", "pt")
 
 # fixed sentences; {z:ID} is a zone (UiMap ID), {n:Name} an English creature name — both put in the tip's language
 FIXED = {
+    "The mount is guaranteed.": {
+        "de": "Das Reittier ist garantiert.",
+        "fr": "La monture est garantie.",
+        "es": "La montura está garantizada.",
+        "pt": "A montaria é garantida."},
+    "Friendly: no fight needed.": {
+        "de": "Freundlich: kein Kampf nötig.",
+        "fr": "Amical : aucun combat nécessaire.",
+        "es": "Amistoso: no hace falta luchar.",
+        "pt": "Amigável: não é preciso lutar."},
+    "Five Ephemeral Crystals appear in Azsuna from time to time: be the first to touch all five without dying or leaving the zone.": {
+        "de": "In {z:630} erscheinen ab und zu fünf Flüchtige Kristalle: berühre als Erster alle fünf, ohne zu sterben oder die Zone zu verlassen.",
+        "fr": "Cinq cristaux éphémères apparaissent de temps en temps ({z:630}) : soyez le premier à toucher les cinq sans mourir ni quitter la zone.",
+        "es": "De vez en cuando aparecen cinco cristales efímeros en {z:630}: sé el primero en tocar los cinco sin morir ni salir de la zona.",
+        "pt": "De vez em quando aparecem cinco Cristais Efêmeros em {z:630}: seja o primeiro a tocar os cinco sem morrer nem sair da zona."},
+    "The portal Edge of Reality opens now and then in different places of Draenor and closes once somebody has entered.": {
+        "de": "Das Portal „Rand der Realität“ öffnet sich ab und zu an verschiedenen Orten in {z:572} und schließt sich, sobald jemand hineingeht.",
+        "fr": "Le portail « Frontière du réel » s'ouvre parfois en divers lieux de {z:572} et se ferme dès que quelqu'un y entre.",
+        "es": "El portal «Filo de la Realidad» se abre a veces en distintos lugares de {z:572} y se cierra en cuanto alguien entra.",
+        "pt": "O portal \"Gume da Realidade\" abre às vezes em lugares diferentes de {z:572} e fecha assim que alguém entra."},
+    "The egg with the mount is inside.": {
+        "de": "Das Ei mit dem Reittier liegt darin.",
+        "fr": "L'œuf qui contient la monture est à l'intérieur.",
+        "es": "El huevo con la montura está dentro.",
+        "pt": "O ovo com a montaria está lá dentro."},
+    "Appears rarely in the south of Darkshore (the Battle for Azeroth phase): calm it before others do.": {
+        "de": "Erscheint selten im Süden von {z:62} (Phase von Battle for Azeroth): beruhige es, bevor es andere tun.",
+        "fr": "Apparaît rarement au sud de la zone {z:62} (phase de Battle for Azeroth) : calmez-le avant les autres.",
+        "es": "Aparece rara vez en el sur de {z:62} (fase de Battle for Azeroth): cálmalo antes que los demás.",
+        "pt": "Aparece raramente no sul de {z:62} (fase de Battle for Azeroth): acalme-o antes dos outros."},
+    "Appears every 2-8 hours.": {
+        "de": "Erscheint alle 2-8 Stunden.",
+        "fr": "Apparaît toutes les 2 à 8 heures.",
+        "es": "Aparece cada 2-8 horas.",
+        "pt": "Aparece a cada 2-8 horas."},
+    "Take a picture of it with the SELFIE Camera MkII while not in combat with it.": {
+        "de": "Fotografiere es mit der S.E.L.F.I.E.-Kamera 2.0, ohne mit ihm im Kampf zu sein.",
+        "fr": "Photographiez-le avec l'appareil photo P.R.O.F.I.L. Mod.II sans être en combat avec lui.",
+        "es": "Hazle una foto con la Cámara SELFI Mk. II sin estar en combate con él.",
+        "pt": "Tire uma foto dele com a Câmera de S.E.L.F.I.E. 2.0 sem estar em combate com ele."},
+    "Appears only while the mogu hold the Vale: \"Assault: The Warring Clans\".": {
+        "de": "Erscheint nur, solange die Mogu im Tal sind: „Angriff: Die verfeindeten Klans“.",
+        "fr": "Apparaît seulement quand les mogu tiennent le val : « Assaut : La guerre des clans ».",
+        "es": "Aparece solo mientras los mogu dominan el valle: «Asalto: Clanes enfrentados».",
+        "pt": "Aparece só enquanto os mogus dominam o vale: \"Ataque: os clãs em guerra\"."},
+    "Then it comes about every 2 hours.": {
+        "de": "Dann kommt sie etwa alle 2 Stunden.",
+        "fr": "Il vient alors environ toutes les 2 heures.",
+        "es": "Entonces viene más o menos cada 2 horas.",
+        "pt": "Então vem mais ou menos a cada 2 horas."},
+    "During \"The Black Empire\" or \"The Endless Swarm\" it does not come: no use waiting.": {
+        "de": "Bei „Das Schwarze Imperium“ oder „Der unendliche Schwarm“ kommt sie nicht: Warten ist zwecklos.",
+        "fr": "Pendant « L'Empire noir » ou « L'essaim infini », il ne vient pas : inutile d'attendre.",
+        "es": "Durante «El Imperio Negro» o «El enjambre interminable» no viene: no sirve esperar.",
+        "pt": "Durante \"o Império Negro\" ou \"enxame infinito\" não vem: não adianta esperar."},
+    "The map of the Vale and the quest log show which assault is on once you enter the Vale.": {
+        "de": "Welcher Angriff läuft, zeigen die Karte des Tals und das Questlog, sobald du das Tal betrittst.",
+        "fr": "La carte du val et le journal de quêtes indiquent l'assaut en cours dès que vous entrez dans le val.",
+        "es": "El mapa del valle y el registro de misiones muestran qué asalto hay en cuanto entras en el valle.",
+        "pt": "O mapa do vale e o registro de missões mostram qual ataque está ativo assim que você entra no vale."},
+    "The mogu come for half a week, only in the weeks when \"The Black Empire\" is in Uldum; the change is on Wednesday and Saturday in Europe, on Tuesday and Friday in America.": {
+        "de": "Die Mogu kommen für eine halbe Woche und nur in den Wochen, in denen „Das Schwarze Imperium“ in Uldum ist; der Wechsel ist in Europa am Mittwoch und Samstag, in Amerika am Dienstag und Freitag.",
+        "fr": "Les mogu viennent pour une demi-semaine, seulement les semaines où « L'Empire noir » est en Uldum ; le changement a lieu mercredi et samedi en Europe, mardi et vendredi en Amérique.",
+        "es": "Los mogu vienen media semana, solo las semanas en que «El Imperio Negro» está en Uldum; el cambio es el miércoles y el sábado en Europa, el martes y el viernes en América.",
+        "pt": "Os mogus vêm por meia semana, só nas semanas em que \"o Império Negro\" está em Uldum; a troca é na quarta e no sábado na Europa, na terça e na sexta na América."},
+    "Use the Zan-Tien Lasso on the serpent: the Vale's mogu drop it rarely.": {
+        "de": "Benutze das Lasso der Zan-Tien: die Mogu des Tals lassen es selten fallen.",
+        "fr": "Utilisez le lasso zan-tien : les mogu du val le laissent rarement tomber.",
+        "es": "Usa el lazo Zan-Tien: los mogu del valle lo sueltan rara vez.",
+        "pt": "Use o Laço Zan-Tien: os mogus do vale o largam raramente."},
+    "Appears only during \"Assault: The Warring Clans\".": {
+        "de": "Erscheint nur während „Angriff: Die verfeindeten Klans“.",
+        "fr": "Apparaît seulement pendant « Assaut : La guerre des clans ».",
+        "es": "Aparece solo durante «Asalto: Clanes enfrentados».",
+        "pt": "Aparece só durante \"Ataque: os clãs em guerra\"."},
+    "Appears only during \"Assault: Aqir Unearthed\".": {
+        "de": "Erscheint nur während „Angriff: Ausgegrabene Aqir“.",
+        "fr": "Apparaît seulement pendant « Assaut : Aqir exhumés ».",
+        "es": "Aparece solo durante «Asalto: Aqir desenterrados».",
+        "pt": "Aparece só durante \"Ataque: os aqir desenterrados\"."},
+    "Appears only during \"Assault: Amathet Advance\".": {
+        "de": "Erscheint nur während „Angriff: Vorstoß der Amathet“.",
+        "fr": "Apparaît seulement pendant « Assaut : Avancée amathet ».",
+        "es": "Aparece solo durante «Asalto: Avance amathet».",
+        "pt": "Aparece só durante \"Ataque: avanço Amatet\"."},
+    "Appears rarely, in different places of Vol'dun.": {
+        "de": "Erscheint selten, an verschiedenen Orten in {z:864}.",
+        "fr": "Apparaît rarement, en divers lieux de {z:864}.",
+        "es": "Aparece rara vez, en distintos lugares de {z:864}.",
+        "pt": "Aparece raramente, em lugares diferentes de {z:864}."},
+    "Feed it Seaside Leafy Greens Mix, sold by the tortollans of Kul Tiras and Zandalar.": {
+        "de": "Füttere es mit Gemischtem grünen Küstenblattgemüse, das die Tortollaner in Kul Tiras und Zandalar verkaufen.",
+        "fr": "Donnez-lui un mélange de légumes de la mer, vendu par les Tortollans de Kul Tiras et de Zandalar.",
+        "es": "Dale mezcla de lechugas costeras, que venden los tortolianos de Kul Tiras y Zandalar.",
+        "pt": "Dê a ele Mix de Folhas Verdes Litorâneas, vendido pelos tortollanos de Kul Tiraz e Zandalar."},
+    "Appears in different places of Uldum (the Battle for Azeroth phase).": {
+        "de": "Erscheint an verschiedenen Orten in {z:1527} (Phase von Battle for Azeroth).",
+        "fr": "Apparaît en divers lieux de la zone {z:1527} (phase de Battle for Azeroth).",
+        "es": "Aparece en distintos lugares de {z:1527} (fase de Battle for Azeroth).",
+        "pt": "Aparece em lugares diferentes de {z:1527} (fase de Battle for Azeroth)."},
+    "Feed it Gersahl Greens once a day, seven days.": {
+        "de": "Füttere es sieben Tage lang einmal am Tag mit Gersahlblättern.",
+        "fr": "Donnez-lui un légume de Gersahl une fois par jour, sept jours.",
+        "es": "Dale verduras Gersahl una vez al día, siete días.",
+        "pt": "Dê a ela Folhas de Gersahl uma vez por dia, sete dias."},
+    "Flies in the south-east of Bastion.": {
+        "de": "Fliegt im Südosten von {z:1533}.",
+        "fr": "Vole au sud-est de la zone {z:1533}.",
+        "es": "Vuela en el sureste de {z:1533}.",
+        "pt": "Voa no sudeste de {z:1533}."},
+    "Take the buff at the Ancient Memorial nearby, reach it with a Skystrider Glider, soothe it, talk to it and win the fight.": {
+        "de": "Hole dir den Stärkungszauber am alten Denkmal in der Nähe, erreiche es mit einem Himmelsschreitergleiter, beruhige es, sprich es an und gewinne den Kampf.",
+        "fr": "Prenez l'amélioration au mémorial ancien tout proche, rejoignez-le avec un planeur marcheciel, apaisez-le, parlez-lui et gagnez le combat.",
+        "es": "Toma la mejora en el monumento antiguo cercano, alcánzalo con un planeador zancudo volador, cálmalo, háblale y gana el combate.",
+        "pt": "Pegue o bônus no memorial antigo ali perto, alcance-o com um Planador Navestruz, acalme-o, fale com ele e vença a luta."},
+    "Appears every 1-2 hours and is gone after 5 minutes.": {
+        "de": "Erscheint alle 1-2 Stunden und ist nach 5 Minuten wieder weg.",
+        "fr": "Apparaît toutes les 1 à 2 heures et disparaît au bout de 5 minutes.",
+        "es": "Aparece cada 1-2 horas y desaparece a los 5 minutos.",
+        "pt": "Aparece a cada 1-2 horas e some depois de 5 minutos."},
+    "Bring her a gift on six different days: oats, a brush, horseshoes, water, a blanket, apples (details on Wowhead).": {
+        "de": "Bring ihr an sechs verschiedenen Tagen ein Geschenk: Hafer, Bürste, Hufeisen, Wasser, Decke, Äpfel (Einzelheiten auf Wowhead).",
+        "fr": "Apportez-lui un cadeau six jours différents : avoine, brosse, fers à cheval, eau, couverture, pommes (détails sur Wowhead).",
+        "es": "Llévale un regalo en seis días distintos: avena, cepillo, herraduras, agua, manta, manzanas (detalles en Wowhead).",
+        "pt": "Leve um presente a ela em seis dias diferentes: aveia, escova, ferraduras, água, manta, maçãs (detalhes no Wowhead)."},
+    "Feed it ten Tasty Mawshrooms: they grow in Korthia.": {
+        "de": "Füttere es mit zehn Leckeren Schlundpilzen: sie wachsen in {z:1961}.",
+        "fr": "Donnez-lui dix délicieux champignantres : ils poussent dans la zone {z:1961}.",
+        "es": "Dale diez champifauces sabrosos: crecen en {z:1961}.",
+        "pt": "Dê a ele dez Gorjumelos Saborosos: crescem em {z:1961}."},
+    "Wanders about Korthia, not every day.": {
+        "de": "Streift durch {z:1961}, aber nicht jeden Tag.",
+        "fr": "Se promène dans la zone {z:1961}, mais pas tous les jours.",
+        "es": "Deambula por {z:1961}, pero no todos los días.",
+        "pt": "Vagueia por {z:1961}, mas não todos os dias."},
+    "Find and calm her on six different days, then talk to Tinybell (60.7, 21.9).": {
+        "de": "Finde und beruhige sie an sechs verschiedenen Tagen und sprich dann mit Winzglocke (60,7, 21,9).",
+        "fr": "Trouvez-la et rassurez-la six jours différents, puis parlez à Clochettine (60,7, 21,9).",
+        "es": "Encuéntrala y cálmala en seis días distintos y luego habla con Campanita (60,7, 21,9).",
+        "pt": "Encontre-a e acalme-a em seis dias diferentes e depois fale com Tilintim (60,7, 21,9)."},
+    "Flies over the zone after the quests of his legend.": {
+        "de": "Fliegt nach den Quests seiner Legende über der Zone.",
+        "fr": "Vole au-dessus de la zone après les quêtes de sa légende.",
+        "es": "Vuela sobre la zona tras las misiones de su leyenda.",
+        "pt": "Voa sobre a zona depois das missões da sua lenda."},
+    "Gather 500 skyshards from the zone's mobs, use them and reach him in the air (details on Wowhead).": {
+        "de": "Sammle 500 Himmelssplitter von den Gegnern der Zone, benutze sie und erreiche ihn in der Luft (Einzelheiten auf Wowhead).",
+        "fr": "Récupérez 500 éclats célestes sur les ennemis de la zone, utilisez-les et rejoignez-le dans les airs (détails sur Wowhead).",
+        "es": "Reúne 500 fragmentos de cielo de los enemigos de la zona, úsalos y alcánzalo en el aire (detalles en Wowhead).",
+        "pt": "Junte 500 estilhaços do céu dos inimigos da zona, use-os e alcance-o no ar (detalhes no Wowhead)."},
     "Loot once a day per character.": {
         "de": "Beute einmal am Tag pro Charakter.", "fr": "Butin une fois par jour et par personnage.",
         "es": "Botín una vez al día por personaje.", "pt": "Saque uma vez por dia por personagem."},

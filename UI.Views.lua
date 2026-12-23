@@ -144,6 +144,7 @@ end
 -- Куда ведут щелчки по строке: путеводитель и путь к входу в рейд или подземелье, а к мировому боссу — метка, где его показывает игра.
 local function WithPlace(elem, item)
   elem.farmTip = ns.FarmTip(item.id)
+  elem.assaultFor = ns.ASSAULT_MOUNTS[tonumber(item.id) or 0] and item.id or nil
   elem.instance = ns.ItemInstance(item)
   elem.anchorTip = ns.AnchorTip(elem.instance)
   -- «~12 мин на заход (по 5)», по заходам игрока (Runs.lua); сложности — те же, что у столбца «Мин.» (строка «Попыток» — raw)

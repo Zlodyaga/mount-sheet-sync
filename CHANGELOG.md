@@ -3,6 +3,8 @@
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
 ## 2.10.6
+- 12 more mounts in the catalog, the ones you catch, feed or photograph: Ivory Cloud Serpent, Elusive Quickhoof, Fabious, Sinrunner Blanchy, Springfur Alpaca, Frightened Kodo, Long-Forgotten Hippogryph, Voidtalon of the Dark Star, Sundancer, Darkmaul, Maelie the Wanderer, Echo of Aln'sharan. Existing tables get them by themselves (layout 10); rows you have deleted do not come back.
+- The tips of the N'Zoth rares name the assault they need.
 - "Export to a Google spreadsheet": a kill made while the spreadsheet is being created is no longer lost.
 - Moving the data from a spreadsheet this computer has never synced: kills it does not have are now sent to it (the program took them for sent).
 - If another program holds the addon's file, it is read again on the next pass, not only after the game changes it; the weekly reset waits for it, so nobody's marks of the new week are lost.

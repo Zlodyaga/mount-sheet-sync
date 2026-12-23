@@ -886,5 +886,101 @@
   "es": "Garsecg",
   "ru": "Гарсекг",
   "pt": "Garsecg"
+ },
+ "162681": {
+  "en": "Elusive Quickhoof",
+  "fr": "Vif-sabot insaisissable",
+  "de": "Schlüpfriger Flinkhuf",
+  "es": "Pezuñapresta esquiva",
+  "ru": "Неуловимый быстроног",
+  "pt": "Casco-veloz Esquivo"
+ },
+ "108366": {
+  "en": "Long-Forgotten Hippogryph",
+  "fr": "Hippogriffe oublié depuis longtemps",
+  "de": "Lang vergessener Hippogryph",
+  "es": "Hipogrifo olvidado hace tiempo",
+  "ru": "Давно брошенный гиппогриф",
+  "pt": "Hipogrifo Esquecido"
+ },
+ "148790": {
+  "en": "Frightened Kodo",
+  "fr": "Kodo effrayé",
+  "de": "Verängstigter Kodo",
+  "es": "Kodo asustado",
+  "ru": "Испуганный кодо",
+  "pt": "Kodo Assustado"
+ },
+ "170439": {
+  "en": "Sundancer",
+  "fr": "Danse-Soleil",
+  "de": "Sonnentänzer",
+  "es": "Bailasol",
+  "ru": "Солнечный Танцор",
+  "pt": "Dançarino do Sol"
+ },
+ "170548": {
+  "en": "Sundancer",
+  "fr": "Danse-Soleil",
+  "de": "Sonnentänzer",
+  "es": "Bailasol",
+  "ru": "Солнечный Танцор",
+  "pt": "Dançarino do Sol"
+ },
+ "65090": {
+  "en": "Fabious",
+  "fr": "Fabulicieux",
+  "de": "Fabius",
+  "es": "Fabius",
+  "ru": "Чудний",
+  "pt": "Fábulus, o Cavalo-magia"
+ },
+ "173468": {
+  "en": "Dead Blanchy",
+  "fr": "Feu Blanchette",
+  "de": "Tote Graumähne",
+  "es": "Blanchy la Muerta",
+  "ru": "Мертвая Савраска",
+  "pt": "Brancurinha Defunta"
+ },
+ "162765": {
+  "en": "Friendly Alpaca",
+  "fr": "Alpaga amical",
+  "de": "Freundliches Alpaka",
+  "es": "Alpaca amistosa",
+  "ru": "Дружелюбная альпака",
+  "pt": "Alpaca Amistosa"
+ },
+ "180063": {
+  "en": "Darkmaul",
+  "fr": "Sombres-griffes",
+  "de": "Finsterpranke",
+  "es": "Magulladura Oscura",
+  "ru": "Темная Лапа",
+  "pt": "Malhonegro"
+ },
+ "179912": {
+  "en": "Maelie the Wanderer",
+  "fr": "Maélie la Vagabonde",
+  "de": "Maelie die Wanderin",
+  "es": "Maelie la Errante",
+  "ru": "Маэли Странница",
+  "pt": "Maelie, a Errante"
+ },
+ "163042": {
+  "en": "Ivory Cloud Serpent",
+  "fr": "Serpent-nuage ivoire",
+  "de": "Elfenbeinwolkenschlange",
+  "es": "Dragón nimbo de marfil",
+  "ru": "Палевый облачный змей",
+  "pt": "Serpente das Nuvens Ebúrnea"
+ },
+ "242086": {
+  "en": "Aln'sharan",
+  "fr": "Aln'sharan",
+  "de": "Aln'sharan",
+  "es": "Aln'sharan",
+  "ru": "Альн'ашаран",
+  "pt": "Aln'sharan"
  }
 }

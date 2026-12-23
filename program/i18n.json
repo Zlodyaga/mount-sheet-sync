@@ -1101,6 +1101,7 @@
   "удалены листы: {0}": "sheets deleted: {0}",
   "уже «Да»: {0}": "already “Yes”: {0}",
   "укажите адрес таблицы": "set the spreadsheet address",
+  "уточнённые советы по фарму ({0})": "more exact farming tips ({0})",
   "уточнённый шанс выпадения ({0})": "corrected drop chances ({0})",
   "файл аддона занят другой программой — сброс недели подождёт": "the addon's file is in use by another program — the weekly reset will wait",
   "формат «Попыток» и «Шанса за все попытки» в строках, скрытых фильтром ({0})": "format of “Attempts” and “Chance over all attempts” in rows hidden by the filter ({0})",

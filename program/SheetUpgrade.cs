@@ -16,8 +16,11 @@ namespace MountSheetSync
 {
     static class SheetUpgrade
     {
-        public const int Current = 9;
+        public const int Current = 10;
         public const string Property = "layout";
+
+        /// <summary>Вид 10 (2.10.6): маунты, которых не выбивают, а ловят, кормят или фотографируют (FRIENDLY в rare_rows.py).</summary>
+        static readonly long[] Friendly = { 682, 802, 1201, 1258, 1307, 1311, 1324, 1329, 1414, 1507, 1511, 2749 };
 
         static readonly string[] Masters = { SheetBuilder.RaidsSheet, SheetBuilder.DungeonsSheet, SheetBuilder.WorldSheet };
 
@@ -108,7 +111,7 @@ namespace MountSheetSync
             }
             if (layout < 6 && moved == null)   // перенос уже взял весь нынешний каталог рар
             {
-                string added = AddRares(book, req, memory);
+                string added = AddRares(book, req, memory, null);
                 if (added != null)
                 {
                     done.Add(added);
@@ -152,6 +155,27 @@ namespace MountSheetSync
                 if (sheets > 0)
                 {
                     done.Add(Tr.L("формат шанса без ложных 0 % и 100 % ({0})", sheets));
+                }
+            }
+            if (layout >= 6 && layout < 10)
+            {
+                foreach (Action a in memory)
+                {
+                    a();
+                }
+                memory.Clear();
+                string friendly = AddRares(book, req, memory, Friendly);   // только новые: убранное игроком не возвращаем
+                if (friendly != null)
+                {
+                    done.Add(friendly);
+                }
+                if (layout >= 7)   // виду 6 тексты уже обновил шаг вида 7
+                {
+                    int texts = RefreshTexts(book);
+                    if (texts > 0)
+                    {
+                        done.Add(Tr.L("уточнённые советы по фарму ({0})", texts));
+                    }
                 }
             }
             book.Apply(req, Property, Current.ToString(CultureInfo.InvariantCulture));
@@ -493,7 +517,7 @@ namespace MountSheetSync
         /// листа, с «Нет» в «Собрано?» (собранные отметит CollectionSync) и счётчиком попыток с нуля. Листа нет, а
         /// «Мировые боссы» есть (таблица программы) — лист создаётся из всех рар каталога.
         /// </summary>
-        static string AddRares(IStructuredBook book, List<object> req, List<Action> memory)
+        static string AddRares(IStructuredBook book, List<object> req, List<Action> memory, long[] only)
         {
             Catalog catalog = Catalog.Embedded();
             SheetEntry world = SheetLogic.ByName(book, SheetBuilder.WorldSheet);
@@ -547,6 +571,10 @@ namespace MountSheetSync
             foreach (object[] row in rows)
             {
                 long id = MountIndex.IdOf(row[rId]);
+                if (only != null && !only.Contains(id))
+                {
+                    continue;
+                }
                 if ((id > 0 && ids.Contains(id)) || names.Contains(SheetLogic.Norm(row[rMount])))
                 {
                     continue;

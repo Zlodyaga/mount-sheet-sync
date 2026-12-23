@@ -33,6 +33,10 @@ uimap = {lang: {int(r["ID"]): r["Name_lang"] for r in table("UiMap", loc)} for l
 # x, y: Rarity's point, else Wowhead's when the rare has one spawn point; None: many spawn points
 A, H = "Alliance", "Horde"
 # ([(npc, faction)], expansion, zone uiMap, (x, y) or None, extra ru, extra en); the mount comes from Rarity by the NPC
+# Which of N'Zoth's assaults a rare needs: HandyNotes (Visions of N'Zoth), quests 57008, 56308, 55350; names from Wowhead
+DURING = {k: ("Появляется, только пока идёт «Нападение: %s»." % ru, 'Appears only during "Assault: %s".' % en) for k, ru, en in (
+    ("MOG", "враждебные кланы", "The Warring Clans"), ("AQR", "появление акиров", "Aqir Unearthed"),
+    ("AMA", "наступление аматетов", "Amathet Advance"))}
 SPEC = [
     ([(142692, "")], "Battle for Azeroth", 14, (67.48, 60.58), "", ""),
     ([(142423, "")], "Battle for Azeroth", 14, (33.44, 36.94), "Вход в пещеру — у точки.", "The cave entrance is at the point."),
@@ -47,11 +51,11 @@ SPEC = [
     ([(152182, "")], "Battle for Azeroth", 1462, (65.8, 79.6), "", ""),
     ([(154342, "")], "Battle for Azeroth", 1462, (52.0, 41.4), "", ""),
     ([(152290, "")], "Battle for Azeroth", 1355, None, "", ""),
-    ([(157466, "")], "Battle for Azeroth", 1530, (34.15, 68.05), "Появляется во время нападений Н'Зота.", "Appears during N'Zoth assaults."),
-    ([(157153, "")], "Battle for Azeroth", 1530, (36.6, 37.6), "Появляется во время нападений Н'Зота.", "Appears during N'Zoth assaults."),
-    ([(157160, "")], "Battle for Azeroth", 1530, (10.0, 33.0), "Появляется во время нападений Н'Зота.", "Appears during N'Zoth assaults."),
-    ([(162147, "")], "Battle for Azeroth", 1527, (30.85, 49.71), "Появляется во время нападений Н'Зота.", "Appears during N'Zoth assaults."),
-    ([(157146, "")], "Battle for Azeroth", 1527, (68.23, 31.97), "Появляется во время нападений Н'Зота.", "Appears during N'Zoth assaults."),
+    ([(157466, "")], "Battle for Azeroth", 1530, (34.15, 68.05), *DURING["MOG"]),
+    ([(157153, "")], "Battle for Azeroth", 1530, (36.6, 37.6), *DURING["MOG"]),
+    ([(157160, "")], "Battle for Azeroth", 1530, (10.0, 33.0), *DURING["MOG"]),
+    ([(162147, "")], "Battle for Azeroth", 1527, (30.85, 49.71), *DURING["AQR"]),
+    ([(157146, "")], "Battle for Azeroth", 1527, (68.23, 31.97), *DURING["AMA"]),
     ([(126867, "")], "Legion", 882, (34.01, 47.83), "", ""),
     ([(126852, "")], "Legion", 882, (55.65, 59.95), "", ""),
     ([(126912, "")], "Legion", 882, (49.79, 9.40), "", ""),
@@ -166,13 +170,14 @@ for e in scan:
         scan_by_mount.setdefault(e["mount"][0], e)
 
 
-def special(mid, exp, ui, boss_ru, boss_tr, every, ru, en, npcs, group="", chance=None):
+def special(mid, exp, ui, boss_ru, boss_tr, every, ru, en, npcs, group="", chance=None, xy=None, link=None):
     zones[uimap["en"][ui]] = ui
     named[boss_ru] = {l: boss_tr[l] for l in ("de", "fr", "es", "pt")}
     if chance is None:
         chance = pct(scan_by_mount[mid]["chance"])
     rows.append([exp, uimap["en"][ui], mount["ru"][mid], boss_ru, every, ru, chance,
-                 "https://www.wowhead.com/npc=%d" % npcs[0], mid, "", "", "", "", ", ".join(str(n) for n in npcs), str(ui), group])
+                 link or "https://www.wowhead.com/npc=%d" % npcs[0], mid, "", "", "", "", ", ".join(str(n) for n in npcs),
+                 ("%d %s %s" % (ui, num(xy[0]), num(xy[1]))) if xy else str(ui), group])
     content.append((boss_ru, boss_tr["en"]))
     content.append((ru, en))
 
@@ -292,6 +297,63 @@ for mid, npc, exp, ui, ru, en in GUARANTEED:
     special(mid, exp, ui, names[str(npc)]["ru"], {l: names[str(npc)][l] for l in LANGS}, NO_CD, ru, en, [npc],
             group="100", chance="Гарантированно")
 
+# 23.12.2026: rare to find and not (or not only) to kill: feed, calm, lasso, photograph. Rarity counts kills with a chance and
+# leaves these out, so the player did not find the Ivory Cloud Serpent he was after. Facts: warcraft.wiki.gg and Wowhead.
+# Checked against the game's Mount table (source "Drop" / "Discovery", not in the catalog); bought ones, plain quests and
+# puzzles that are always there are left out. A row without a creature (a portal) is named after its mount.
+E = "Маунт гарантирован.", "The mount is guaranteed."
+F = "Дружелюбный, бой не нужен.", "Friendly: no fight needed."
+FRIENDLY = [
+    (802, 108366, "Legion", 630, None,
+     "Время от времени в Азсуне появляются пять эфемерных кристаллов: нужно первым коснуться всех пяти, не умирая и не покидая зону.",
+     "Five Ephemeral Crystals appear in Azsuna from time to time: be the first to touch all five without dying or leaving the zone."),
+    (682, None, "Warlords of Draenor", 572, None,
+     "В разных местах Дренора иногда открывается портал «Грань Реальности» и закрывается, как только кто-то вошёл. Яйцо с маунтом — внутри.",
+     "The portal Edge of Reality opens now and then in different places of Draenor and closes once somebody has entered. The egg with the mount is inside."),
+    (1201, 148790, "Battle for Azeroth", 62, None,
+     F[0] + " Изредка появляется на юге Темных берегов (фаза Битвы за Азерот): его нужно успокоить раньше других.",
+     F[1] + " Appears rarely in the south of Darkshore (the Battle for Azeroth phase): calm it before others do."),
+    (1258, 65090, "Battle for Azeroth", 1355, (28, 32),
+     "Появляется раз в 2–8 часов. Его нужно сфотографировать камерой СЕЛФИ 2.0, не вступая с ним в бой.",
+     "Appears every 2-8 hours. Take a picture of it with the SELFIE Camera MkII while not in combat with it."),
+    (1311, 163042, "Battle for Azeroth", 1530, (27, 55),
+     F[0] + " Появляется, только пока в доле хозяйничают могу: «Нападение: враждебные кланы». Тогда он прилетает примерно раз в 2 часа. "
+     "Когда идёт «Темная Империя» или «нескончаемый рой», его не будет: ждать бесполезно. Какое нападение идёт, видно на карте дола и в журнале заданий, "
+     "когда входишь в дол. Могу приходят на полнедели и только в те недели, когда «Темная Империя» в Ульдуме; смена в Европе — в среду и субботу, в Америке — во вторник и пятницу. "
+     "На змея нужно набросить лассо клана Цзань-Тень: его изредка роняют могу дола.",
+     F[1] + ' Appears only while the mogu hold the Vale: "Assault: The Warring Clans". Then it comes about every 2 hours. '
+     'During "The Black Empire" or "The Endless Swarm" it does not come: no use waiting. The map of the Vale and the quest log show which assault is on '
+     'once you enter the Vale. The mogu come for half a week, only in the weeks when "The Black Empire" is in Uldum; the change is on Wednesday and Saturday in Europe, on Tuesday and Friday in America. '
+     "Use the Zan-Tien Lasso on the serpent: the Vale's mogu drop it rarely."),
+    (1324, 162681, "Battle for Azeroth", 864, None,
+     F[0] + " Изредка появляется в разных местах Вол'дуна. Его нужно накормить салатом из приморской зелени: его продают тортолланы Кул-Тираса и Зандалара.",
+     F[1] + " Appears rarely, in different places of Vol'dun. Feed it Seaside Leafy Greens Mix, sold by the tortollans of Kul Tiras and Zandalar."),
+    (1329, 162765, "Battle for Azeroth", 1527, None,
+     F[0] + " Появляется в разных местах Ульдума (фаза Битвы за Азерот). Нужно кормить побегами герсали раз в день, семь дней.",
+     F[1] + " Appears in different places of Uldum (the Battle for Azeroth phase). Feed it Gersahl Greens once a day, seven days."),
+    (1307, 170548, "Shadowlands", 1533, (60.2, 93.6),
+     "Летает на юго-востоке Бастиона. Нужно взять усиление у древнего мемориала рядом, долететь на облачном планере, успокоить его, заговорить и выдержать бой.",
+     "Flies in the south-east of Bastion. Take the buff at the Ancient Memorial nearby, reach it with a Skystrider Glider, soothe it, talk to it and win the fight."),
+    (1414, 173468, "Shadowlands", 1525, (63, 43),
+     F[0] + " Появляется раз в 1–2 часа и через 5 минут исчезает. Нужно шесть раз, в разные дни, принести ей подарок: овёс, щётку, подковы, воду, попону, яблоки (подробности — на Wowhead).",
+     F[1] + " Appears every 1-2 hours and is gone after 5 minutes. Bring her a gift on six different days: oats, a brush, horseshoes, water, a blanket, apples (details on Wowhead)."),
+    (1507, 180063, "Shadowlands", 1961, (42.9, 32.7),
+     F[0] + " Нужно накормить десятью вкусными грибами Утробы: они растут в Кортии.",
+     F[1] + " Feed it ten Tasty Mawshrooms: they grow in Korthia."),
+    (1511, 179912, "Shadowlands", 1961, None,
+     F[0] + " Бродит по Кортии, бывает не каждый день. Её нужно найти и успокоить в шесть разных дней, а потом поговорить с Дзинь-Дзинь (60,7, 21,9).",
+     F[1] + " Wanders about Korthia, not every day. Find and calm her on six different days, then talk to Tinybell (60.7, 21.9)."),
+    (2749, 242086, "Midnight", 2413, None,
+     F[0] + " Летает над зоной после заданий его легенды. Нужно собрать 500 небесных осколков с мобов зоны, потратить их и добраться до него в воздухе (подробности — на Wowhead).",
+     F[1] + " Flies over the zone after the quests of his legend. Gather 500 skyshards from the zone's mobs, use them and reach him in the air (details on Wowhead)."),
+]
+mount.update({lang: {int(r["ID"]): r["Name_lang"] for r in table("Mount", loc)} for lang, loc in
+              (("de", "deDE"), ("fr", "frFR"), ("es", "esES"), ("pt", "ptBR"))})
+for mid, npc, exp, ui, xy, ru, en in FRIENDLY:
+    who = names[str(npc)] if npc else {l: mount[l][mid] for l in ("ru",) + LANGS}
+    special(mid, exp, ui, who["ru"], {l: who[l] for l in LANGS}, NO_CD, ru + " " + E[0], en + " " + E[1], [npc] if npc else [],
+            group="100", chance="Гарантированно", xy=xy, link=None if npc else "https://www.wowhead.com/item=121815")
+
 # 10.11.2026: rares that Rarity does not track (found from the game's mount table + Wowhead loot: count / outof)
 OUTSIDE = [
     (1434, [180978], "Shadowlands", 1970, 620 / 13508,
@@ -334,6 +396,11 @@ if WRITE:
     base = cols.index("ID статистики") + 1
     ishak = [r for r in rare["rows"] if r[3] == "Исхак Повелитель Четырех Ветров"][0][:base] + ["157134", "1527 73.96 83.52", ""]
     cols = cols[:base] + ["ID существ", "Точка", "Вид"]
+    # points found later (spawn_points.py, the game itself) stay: here only the zone is known
+    old = {(r[8], r[3]): r[cols.index("Точка")] for r in rare["rows"]}
+    for r in rows:
+        if " " not in r[14] and old.get((r[8], r[3])):
+            r[14] = old[(r[8], r[3])]
     a = s.index('    {"sheet": "Редкие монстры"')
     b = s.index("]}", a) + 2
     block = ('    {"sheet": "Редкие монстры", "key": "rare", "columns": ' + json.dumps(cols, ensure_ascii=False) + ', "rows": [\n'

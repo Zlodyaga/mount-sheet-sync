@@ -67,7 +67,7 @@ SHEETS = [
     {"name": "Сводка", "rows": [["Лист", "Всего"]]},
 ]
 up = run({"catalog": None, "sheets": SHEETS, "mode": "upgrade", "properties": {"layout": "6"}})
-check("layout 6 > 9 (the current) in one batch", up["changed"] is True and up["properties"].get("layout") == "9" and len(up["applied"]) == 1,
+check("layout 6 > 10 (the current) in one batch", up["changed"] is True and up["properties"].get("layout") == "10" and len(up["applied"]) == 1,
       (up.get("changed"), up.get("properties"), len(up.get("applied", []))))
 d = sheet(up, "Выпавшие маунты")
 check("…the table gets «Выпавшие маунты» with the header only, after every other sheet",
@@ -80,7 +80,7 @@ raids = sheet(up, "Рейды")["rows"]
 check("…reworded catalog texts are replaced where the cell still had the old text",
       raids[1][11] == NEW_TIP and raids[1][10] == "Задание «Up in Smoke»; пропускает боссов 3-6.", (raids[1][10], raids[1][11]))
 check("…a text the player changed stays as it was", raids[2][11] == OLD_TIP + " (моя пометка)" and raids[2][10] == "Мой текст про скип", (raids[2][10], raids[2][11]))
-again = run({"catalog": None, "sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "9"}})
+again = run({"catalog": None, "sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "10"}})
 check("layout 9: nothing more to do", again["changed"] is False)
 
 # ---------------------------------------------------------------- a dropped mount adds a row

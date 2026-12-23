@@ -2366,3 +2366,158 @@ en: Tazavesh achievement-run
 
 @ 16-й этаж без единой смерти
 en: Layer 16 flawless
+
+@ Рар: Вечноцветущий дол, точка 34.15, 68.05. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.
+en: A rare in Vale of Eternal Blossoms, at 34.15, 68.05. Appears only during "Assault: The Warring Clans". Loot once a day per character.
+de: Rar: Tal der Ewigen Blüten, Punkt 34.15, 68.05. Erscheint nur während „Angriff: Die verfeindeten Klans“. Beute einmal am Tag pro Charakter.
+fr: Rare : Val de l’Éternel printemps, point 34.15, 68.05. Apparaît seulement pendant « Assaut : La guerre des clans ». Butin une fois par jour et par personnage.
+es: Raro: Valle de la Flor Eterna, punto 34.15, 68.05. Aparece solo durante «Asalto: Clanes enfrentados». Botín una vez al día por personaje.
+pt: Raro: Vale das Flores Eternas, ponto 34.15, 68.05. Aparece só durante "Ataque: os clãs em guerra". Saque uma vez por dia por personagem.
+
+@ Рар: Вечноцветущий дол, точка 36.6, 37.6. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.
+en: A rare in Vale of Eternal Blossoms, at 36.6, 37.6. Appears only during "Assault: The Warring Clans". Loot once a day per character.
+de: Rar: Tal der Ewigen Blüten, Punkt 36.6, 37.6. Erscheint nur während „Angriff: Die verfeindeten Klans“. Beute einmal am Tag pro Charakter.
+fr: Rare : Val de l’Éternel printemps, point 36.6, 37.6. Apparaît seulement pendant « Assaut : La guerre des clans ». Butin une fois par jour et par personnage.
+es: Raro: Valle de la Flor Eterna, punto 36.6, 37.6. Aparece solo durante «Asalto: Clanes enfrentados». Botín una vez al día por personaje.
+pt: Raro: Vale das Flores Eternas, ponto 36.6, 37.6. Aparece só durante "Ataque: os clãs em guerra". Saque uma vez por dia por personagem.
+
+@ Рар: Вечноцветущий дол, точка 10, 33. Появляется, только пока идёт «Нападение: враждебные кланы». Лут раз в день на персонажа.
+en: A rare in Vale of Eternal Blossoms, at 10, 33. Appears only during "Assault: The Warring Clans". Loot once a day per character.
+de: Rar: Tal der Ewigen Blüten, Punkt 10, 33. Erscheint nur während „Angriff: Die verfeindeten Klans“. Beute einmal am Tag pro Charakter.
+fr: Rare : Val de l’Éternel printemps, point 10, 33. Apparaît seulement pendant « Assaut : La guerre des clans ». Butin une fois par jour et par personnage.
+es: Raro: Valle de la Flor Eterna, punto 10, 33. Aparece solo durante «Asalto: Clanes enfrentados». Botín una vez al día por personaje.
+pt: Raro: Vale das Flores Eternas, ponto 10, 33. Aparece só durante "Ataque: os clãs em guerra". Saque uma vez por dia por personagem.
+
+@ Рар: Ульдум, точка 30.85, 49.71. Появляется, только пока идёт «Нападение: появление акиров». Лут раз в день на персонажа.
+en: A rare in Uldum, at 30.85, 49.71. Appears only during "Assault: Aqir Unearthed". Loot once a day per character.
+de: Rar: Uldum, Punkt 30.85, 49.71. Erscheint nur während „Angriff: Ausgegrabene Aqir“. Beute einmal am Tag pro Charakter.
+fr: Rare : Uldum, point 30.85, 49.71. Apparaît seulement pendant « Assaut : Aqir exhumés ». Butin une fois par jour et par personnage.
+es: Raro: Uldum, punto 30.85, 49.71. Aparece solo durante «Asalto: Aqir desenterrados». Botín una vez al día por personaje.
+pt: Raro: Uldum, ponto 30.85, 49.71. Aparece só durante "Ataque: os aqir desenterrados". Saque uma vez por dia por personagem.
+
+@ Рар: Ульдум, точка 68.23, 31.97. Появляется, только пока идёт «Нападение: наступление аматетов». Лут раз в день на персонажа.
+en: A rare in Uldum, at 68.23, 31.97. Appears only during "Assault: Amathet Advance". Loot once a day per character.
+de: Rar: Uldum, Punkt 68.23, 31.97. Erscheint nur während „Angriff: Vorstoß der Amathet“. Beute einmal am Tag pro Charakter.
+fr: Rare : Uldum, point 68.23, 31.97. Apparaît seulement pendant « Assaut : Avancée amathet ». Butin une fois par jour et par personnage.
+es: Raro: Uldum, punto 68.23, 31.97. Aparece solo durante «Asalto: Avance amathet». Botín una vez al día por personaje.
+pt: Raro: Uldum, ponto 68.23, 31.97. Aparece só durante "Ataque: avanço Amatet". Saque uma vez por dia por personagem.
+
+@ Давно брошенный гиппогриф
+en: Long-Forgotten Hippogryph
+
+@ Время от времени в Азсуне появляются пять эфемерных кристаллов: нужно первым коснуться всех пяти, не умирая и не покидая зону. Маунт гарантирован.
+en: Five Ephemeral Crystals appear in Azsuna from time to time: be the first to touch all five without dying or leaving the zone. The mount is guaranteed.
+de: In Azsuna erscheinen ab und zu fünf Flüchtige Kristalle: berühre als Erster alle fünf, ohne zu sterben oder die Zone zu verlassen. Das Reittier ist garantiert.
+fr: Cinq cristaux éphémères apparaissent de temps en temps (Azsuna) : soyez le premier à toucher les cinq sans mourir ni quitter la zone. La monture est garantie.
+es: De vez en cuando aparecen cinco cristales efímeros en Azsuna: sé el primero en tocar los cinco sin morir ni salir de la zona. La montura está garantizada.
+pt: De vez em quando aparecem cinco Cristais Efêmeros em Azsuna: seja o primeiro a tocar os cinco sem morrer nem sair da zona. A montaria é garantida.
+
+@ Коготь Бездны Темной Звезды
+en: Voidtalon of the Dark Star
+
+@ В разных местах Дренора иногда открывается портал «Грань Реальности» и закрывается, как только кто-то вошёл. Яйцо с маунтом — внутри. Маунт гарантирован.
+en: The portal Edge of Reality opens now and then in different places of Draenor and closes once somebody has entered. The egg with the mount is inside. The mount is guaranteed.
+de: Das Portal „Rand der Realität“ öffnet sich ab und zu an verschiedenen Orten in Draenor und schließt sich, sobald jemand hineingeht. Das Ei mit dem Reittier liegt darin. Das Reittier ist garantiert.
+fr: Le portail « Frontière du réel » s'ouvre parfois en divers lieux de Draenor et se ferme dès que quelqu'un y entre. L'œuf qui contient la monture est à l'intérieur. La monture est garantie.
+es: El portal «Filo de la Realidad» se abre a veces en distintos lugares de Draenor y se cierra en cuanto alguien entra. El huevo con la montura está dentro. La montura está garantizada.
+pt: O portal "Gume da Realidade" abre às vezes em lugares diferentes de Draenor e fecha assim que alguém entra. O ovo com a montaria está lá dentro. A montaria é garantida.
+
+@ Испуганный кодо
+en: Frightened Kodo
+
+@ Дружелюбный, бой не нужен. Изредка появляется на юге Темных берегов (фаза Битвы за Азерот): его нужно успокоить раньше других. Маунт гарантирован.
+en: Friendly: no fight needed. Appears rarely in the south of Darkshore (the Battle for Azeroth phase): calm it before others do. The mount is guaranteed.
+de: Freundlich: kein Kampf nötig. Erscheint selten im Süden von Dunkelküste (Phase von Battle for Azeroth): beruhige es, bevor es andere tun. Das Reittier ist garantiert.
+fr: Amical : aucun combat nécessaire. Apparaît rarement au sud de la zone Sombrivage (phase de Battle for Azeroth) : calmez-le avant les autres. La monture est garantie.
+es: Amistoso: no hace falta luchar. Aparece rara vez en el sur de Costa Oscura (fase de Battle for Azeroth): cálmalo antes que los demás. La montura está garantizada.
+pt: Amigável: não é preciso lutar. Aparece raramente no sul de Costa Negra (fase de Battle for Azeroth): acalme-o antes dos outros. A montaria é garantida.
+
+@ Чудний
+en: Fabious
+
+@ Появляется раз в 2–8 часов. Его нужно сфотографировать камерой СЕЛФИ 2.0, не вступая с ним в бой. Маунт гарантирован.
+en: Appears every 2-8 hours. Take a picture of it with the SELFIE Camera MkII while not in combat with it. The mount is guaranteed.
+de: Erscheint alle 2-8 Stunden. Fotografiere es mit der S.E.L.F.I.E.-Kamera 2.0, ohne mit ihm im Kampf zu sein. Das Reittier ist garantiert.
+fr: Apparaît toutes les 2 à 8 heures. Photographiez-le avec l'appareil photo P.R.O.F.I.L. Mod.II sans être en combat avec lui. La monture est garantie.
+es: Aparece cada 2-8 horas. Hazle una foto con la Cámara SELFI Mk. II sin estar en combate con él. La montura está garantizada.
+pt: Aparece a cada 2-8 horas. Tire uma foto dele com a Câmera de S.E.L.F.I.E. 2.0 sem estar em combate com ele. A montaria é garantida.
+
+@ Палевый облачный змей
+en: Ivory Cloud Serpent
+
+@ Дружелюбный, бой не нужен. Появляется, только пока в доле хозяйничают могу: «Нападение: враждебные кланы». Тогда он прилетает примерно раз в 2 часа. Когда идёт «Темная Империя» или «нескончаемый рой», его не будет: ждать бесполезно. Какое нападение идёт, видно на карте дола и в журнале заданий, когда входишь в дол. Могу приходят на полнедели и только в те недели, когда «Темная Империя» в Ульдуме; смена в Европе — в среду и субботу, в Америке — во вторник и пятницу. На змея нужно набросить лассо клана Цзань-Тень: его изредка роняют могу дола. Маунт гарантирован.
+en: Friendly: no fight needed. Appears only while the mogu hold the Vale: "Assault: The Warring Clans". Then it comes about every 2 hours. During "The Black Empire" or "The Endless Swarm" it does not come: no use waiting. The map of the Vale and the quest log show which assault is on once you enter the Vale. The mogu come for half a week, only in the weeks when "The Black Empire" is in Uldum; the change is on Wednesday and Saturday in Europe, on Tuesday and Friday in America. Use the Zan-Tien Lasso on the serpent: the Vale's mogu drop it rarely. The mount is guaranteed.
+de: Freundlich: kein Kampf nötig. Erscheint nur, solange die Mogu im Tal sind: „Angriff: Die verfeindeten Klans“. Dann kommt sie etwa alle 2 Stunden. Bei „Das Schwarze Imperium“ oder „Der unendliche Schwarm“ kommt sie nicht: Warten ist zwecklos. Welcher Angriff läuft, zeigen die Karte des Tals und das Questlog, sobald du das Tal betrittst. Die Mogu kommen für eine halbe Woche und nur in den Wochen, in denen „Das Schwarze Imperium“ in Uldum ist; der Wechsel ist in Europa am Mittwoch und Samstag, in Amerika am Dienstag und Freitag. Benutze das Lasso der Zan-Tien: die Mogu des Tals lassen es selten fallen. Das Reittier ist garantiert.
+fr: Amical : aucun combat nécessaire. Apparaît seulement quand les mogu tiennent le val : « Assaut : La guerre des clans ». Il vient alors environ toutes les 2 heures. Pendant « L'Empire noir » ou « L'essaim infini », il ne vient pas : inutile d'attendre. La carte du val et le journal de quêtes indiquent l'assaut en cours dès que vous entrez dans le val. Les mogu viennent pour une demi-semaine, seulement les semaines où « L'Empire noir » est en Uldum ; le changement a lieu mercredi et samedi en Europe, mardi et vendredi en Amérique. Utilisez le lasso zan-tien : les mogu du val le laissent rarement tomber. La monture est garantie.
+es: Amistoso: no hace falta luchar. Aparece solo mientras los mogu dominan el valle: «Asalto: Clanes enfrentados». Entonces viene más o menos cada 2 horas. Durante «El Imperio Negro» o «El enjambre interminable» no viene: no sirve esperar. El mapa del valle y el registro de misiones muestran qué asalto hay en cuanto entras en el valle. Los mogu vienen media semana, solo las semanas en que «El Imperio Negro» está en Uldum; el cambio es el miércoles y el sábado en Europa, el martes y el viernes en América. Usa el lazo Zan-Tien: los mogu del valle lo sueltan rara vez. La montura está garantizada.
+pt: Amigável: não é preciso lutar. Aparece só enquanto os mogus dominam o vale: "Ataque: os clãs em guerra". Então vem mais ou menos a cada 2 horas. Durante "o Império Negro" ou "enxame infinito" não vem: não adianta esperar. O mapa do vale e o registro de missões mostram qual ataque está ativo assim que você entra no vale. Os mogus vêm por meia semana, só nas semanas em que "o Império Negro" está em Uldum; a troca é na quarta e no sábado na Europa, na terça e na sexta na América. Use o Laço Zan-Tien: os mogus do vale o largam raramente. A montaria é garantida.
+
+@ Неуловимый быстроног
+en: Elusive Quickhoof
+
+@ Дружелюбный, бой не нужен. Изредка появляется в разных местах Вол'дуна. Его нужно накормить салатом из приморской зелени: его продают тортолланы Кул-Тираса и Зандалара. Маунт гарантирован.
+en: Friendly: no fight needed. Appears rarely, in different places of Vol'dun. Feed it Seaside Leafy Greens Mix, sold by the tortollans of Kul Tiras and Zandalar. The mount is guaranteed.
+de: Freundlich: kein Kampf nötig. Erscheint selten, an verschiedenen Orten in Vol'dun. Füttere es mit Gemischtem grünen Küstenblattgemüse, das die Tortollaner in Kul Tiras und Zandalar verkaufen. Das Reittier ist garantiert.
+fr: Amical : aucun combat nécessaire. Apparaît rarement, en divers lieux de Vol’dun. Donnez-lui un mélange de légumes de la mer, vendu par les Tortollans de Kul Tiras et de Zandalar. La monture est garantie.
+es: Amistoso: no hace falta luchar. Aparece rara vez, en distintos lugares de Vol'dun. Dale mezcla de lechugas costeras, que venden los tortolianos de Kul Tiras y Zandalar. La montura está garantizada.
+pt: Amigável: não é preciso lutar. Aparece raramente, em lugares diferentes de Vol'dun. Dê a ele Mix de Folhas Verdes Litorâneas, vendido pelos tortollanos de Kul Tiraz e Zandalar. A montaria é garantida.
+
+@ Дружелюбная альпака
+en: Friendly Alpaca
+
+@ Дружелюбный, бой не нужен. Появляется в разных местах Ульдума (фаза Битвы за Азерот). Нужно кормить побегами герсали раз в день, семь дней. Маунт гарантирован.
+en: Friendly: no fight needed. Appears in different places of Uldum (the Battle for Azeroth phase). Feed it Gersahl Greens once a day, seven days. The mount is guaranteed.
+de: Freundlich: kein Kampf nötig. Erscheint an verschiedenen Orten in Uldum (Phase von Battle for Azeroth). Füttere es sieben Tage lang einmal am Tag mit Gersahlblättern. Das Reittier ist garantiert.
+fr: Amical : aucun combat nécessaire. Apparaît en divers lieux de la zone Uldum (phase de Battle for Azeroth). Donnez-lui un légume de Gersahl une fois par jour, sept jours. La monture est garantie.
+es: Amistoso: no hace falta luchar. Aparece en distintos lugares de Uldum (fase de Battle for Azeroth). Dale verduras Gersahl una vez al día, siete días. La montura está garantizada.
+pt: Amigável: não é preciso lutar. Aparece em lugares diferentes de Uldum (fase de Battle for Azeroth). Dê a ela Folhas de Gersahl uma vez por dia, sete dias. A montaria é garantida.
+
+@ Солнечный Танцор
+en: Sundancer
+
+@ Летает на юго-востоке Бастиона. Нужно взять усиление у древнего мемориала рядом, долететь на облачном планере, успокоить его, заговорить и выдержать бой. Маунт гарантирован.
+en: Flies in the south-east of Bastion. Take the buff at the Ancient Memorial nearby, reach it with a Skystrider Glider, soothe it, talk to it and win the fight. The mount is guaranteed.
+de: Fliegt im Südosten von Bastion. Hole dir den Stärkungszauber am alten Denkmal in der Nähe, erreiche es mit einem Himmelsschreitergleiter, beruhige es, sprich es an und gewinne den Kampf. Das Reittier ist garantiert.
+fr: Vole au sud-est de la zone Le Bastion. Prenez l'amélioration au mémorial ancien tout proche, rejoignez-le avec un planeur marcheciel, apaisez-le, parlez-lui et gagnez le combat. La monture est garantie.
+es: Vuela en el sureste de Bastión. Toma la mejora en el monumento antiguo cercano, alcánzalo con un planeador zancudo volador, cálmalo, háblale y gana el combate. La montura está garantizada.
+pt: Voa no sudeste de Bastião. Pegue o bônus no memorial antigo ali perto, alcance-o com um Planador Navestruz, acalme-o, fale com ele e vença a luta. A montaria é garantida.
+
+@ Мертвая Савраска
+en: Dead Blanchy
+
+@ Дружелюбный, бой не нужен. Появляется раз в 1–2 часа и через 5 минут исчезает. Нужно шесть раз, в разные дни, принести ей подарок: овёс, щётку, подковы, воду, попону, яблоки (подробности — на Wowhead). Маунт гарантирован.
+en: Friendly: no fight needed. Appears every 1-2 hours and is gone after 5 minutes. Bring her a gift on six different days: oats, a brush, horseshoes, water, a blanket, apples (details on Wowhead). The mount is guaranteed.
+de: Freundlich: kein Kampf nötig. Erscheint alle 1-2 Stunden und ist nach 5 Minuten wieder weg. Bring ihr an sechs verschiedenen Tagen ein Geschenk: Hafer, Bürste, Hufeisen, Wasser, Decke, Äpfel (Einzelheiten auf Wowhead). Das Reittier ist garantiert.
+fr: Amical : aucun combat nécessaire. Apparaît toutes les 1 à 2 heures et disparaît au bout de 5 minutes. Apportez-lui un cadeau six jours différents : avoine, brosse, fers à cheval, eau, couverture, pommes (détails sur Wowhead). La monture est garantie.
+es: Amistoso: no hace falta luchar. Aparece cada 1-2 horas y desaparece a los 5 minutos. Llévale un regalo en seis días distintos: avena, cepillo, herraduras, agua, manta, manzanas (detalles en Wowhead). La montura está garantizada.
+pt: Amigável: não é preciso lutar. Aparece a cada 1-2 horas e some depois de 5 minutos. Leve um presente a ela em seis dias diferentes: aveia, escova, ferraduras, água, manta, maçãs (detalhes no Wowhead). A montaria é garantida.
+
+@ Темная Лапа
+en: Darkmaul
+
+@ Дружелюбный, бой не нужен. Нужно накормить десятью вкусными грибами Утробы: они растут в Кортии. Маунт гарантирован.
+en: Friendly: no fight needed. Feed it ten Tasty Mawshrooms: they grow in Korthia. The mount is guaranteed.
+de: Freundlich: kein Kampf nötig. Füttere es mit zehn Leckeren Schlundpilzen: sie wachsen in Korthia. Das Reittier ist garantiert.
+fr: Amical : aucun combat nécessaire. Donnez-lui dix délicieux champignantres : ils poussent dans la zone Korthia. La monture est garantie.
+es: Amistoso: no hace falta luchar. Dale diez champifauces sabrosos: crecen en Korthia. La montura está garantizada.
+pt: Amigável: não é preciso lutar. Dê a ele dez Gorjumelos Saborosos: crescem em Korthia. A montaria é garantida.
+
+@ Маэли Странница
+en: Maelie the Wanderer
+
+@ Дружелюбный, бой не нужен. Бродит по Кортии, бывает не каждый день. Её нужно найти и успокоить в шесть разных дней, а потом поговорить с Дзинь-Дзинь (60,7, 21,9). Маунт гарантирован.
+en: Friendly: no fight needed. Wanders about Korthia, not every day. Find and calm her on six different days, then talk to Tinybell (60.7, 21.9). The mount is guaranteed.
+de: Freundlich: kein Kampf nötig. Streift durch Korthia, aber nicht jeden Tag. Finde und beruhige sie an sechs verschiedenen Tagen und sprich dann mit Winzglocke (60,7, 21,9). Das Reittier ist garantiert.
+fr: Amical : aucun combat nécessaire. Se promène dans la zone Korthia, mais pas tous les jours. Trouvez-la et rassurez-la six jours différents, puis parlez à Clochettine (60,7, 21,9). La monture est garantie.
+es: Amistoso: no hace falta luchar. Deambula por Korthia, pero no todos los días. Encuéntrala y cálmala en seis días distintos y luego habla con Campanita (60,7, 21,9). La montura está garantizada.
+pt: Amigável: não é preciso lutar. Vagueia por Korthia, mas não todos os dias. Encontre-a e acalme-a em seis dias diferentes e depois fale com Tilintim (60,7, 21,9). A montaria é garantida.
+
+@ Альн'ашаран
+en: Aln'sharan
+
+@ Дружелюбный, бой не нужен. Летает над зоной после заданий его легенды. Нужно собрать 500 небесных осколков с мобов зоны, потратить их и добраться до него в воздухе (подробности — на Wowhead). Маунт гарантирован.
+en: Friendly: no fight needed. Flies over the zone after the quests of his legend. Gather 500 skyshards from the zone's mobs, use them and reach him in the air (details on Wowhead). The mount is guaranteed.
+de: Freundlich: kein Kampf nötig. Fliegt nach den Quests seiner Legende über der Zone. Sammle 500 Himmelssplitter von den Gegnern der Zone, benutze sie und erreiche ihn in der Luft (Einzelheiten auf Wowhead). Das Reittier ist garantiert.
+fr: Amical : aucun combat nécessaire. Vole au-dessus de la zone après les quêtes de sa légende. Récupérez 500 éclats célestes sur les ennemis de la zone, utilisez-les et rejoignez-le dans les airs (détails sur Wowhead). La monture est garantie.
+es: Amistoso: no hace falta luchar. Vuela sobre la zona tras las misiones de su leyenda. Reúne 500 fragmentos de cielo de los enemigos de la zona, úsalos y alcánzalo en el aire (detalles en Wowhead). La montura está garantizada.
+pt: Amigável: não é preciso lutar. Voa sobre a zona depois das missões da sua lenda. Junte 500 estilhaços do céu dos inimigos da zona, use-os e alcance-o no ar (detalhes no Wowhead). A montaria é garantida.

@@ -65,7 +65,7 @@ SHEETS = [
 ]
 up = run(SHEETS, "8")
 got = cells(up)
-check("layout 8 > 9 in one batch", up["changed"] is True and up["properties"].get("layout") == "9" and len(up["applied"]) == 1, up.get("properties"))
+check("layout 8 > 9 in one batch", up["changed"] is True and up["properties"].get("layout") == "10" and len(up["applied"]) == 1, up.get("properties"))
 r = rows(up, "Редкие монстры")
 check("a Midnight rare: 1 % becomes 0,2 %, the attempts stay", got.get((101, 1, 8)) == 0.002 and r[1][8] == 0.002 and r[1][9] == 13, (got, r[1]))
 check("…its chance over all attempts is counted from the new number", got.get((101, 1, 10)) == '=IF(N(J2)>0, 1-(1-2/1000)^J2, "")', got)
@@ -73,11 +73,11 @@ check("a chance the player has changed stays", r[2][8] == 0.05 and not any(k[:2]
 check("another mount with the same 1 % stays", r[3][8] == 0.01 and not any(k[:2] == (101, 3) for k in got), (got, r[3]))
 check("a dungeon mount: the text «~1%» becomes «~0.5%», the formula 5/1000", got.get((100, 1, 9)) == "~0.5%"
       and got.get((100, 1, 11)) == '=IF(N(K2)>0, 1-(1-5/1000)^K2, "")', got)
-again = run(up["sheets"], "9")
+again = run(up["sheets"], "10")
 check("layout 9: nothing more to do", again["changed"] is False)
 twice = run(up["sheets"], "8")
 check("the step again (a batch that failed half-way): nothing to correct, only the layout is stored",
-      not cells(twice) and twice["properties"].get("layout") == "9", cells(twice))
+      not cells(twice) and twice["properties"].get("layout") == "10", cells(twice))
 
 # the player's own words and formula (Codex): «<1%», a note after the number, another formula
 OWN = [rare("Кобальтовый дракондор", "<1%", 13, 2758), rare("Лазурный крылобег", "1% (моя оценка)", 13, 2762), rare("Панго Сухокожих", 0.01, 13, 2775)]

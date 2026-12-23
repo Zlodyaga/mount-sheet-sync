@@ -241,6 +241,13 @@ local function ShowRowTooltip(button, event)
     if elem.farmTip then
       GameTooltip:AddLine(elem.farmTip, 0.72, 0.85, 0.72, true)   -- совет по фарму из каталога (Tips.lua)
     end
+    local assault, right = nil, nil
+    if elem.assaultFor then
+      assault, right = ns.AssaultNote(elem.assaultFor)   -- какое нападение Н'Зота идёт сейчас: то или не то (Access.lua)
+    end
+    if assault then
+      GameTooltip:AddLine(assault, right and 0.35 or 1, right and 0.9 or 0.45, right and 0.45 or 0.35, true)
+    end
     if elem.anchorTip then
       GameTooltip:AddLine(elem.anchorTip, 0.62, 0.76, 0.9, true)   -- пропуск через чужое сохранение (ns.ANCHOR_RAIDS)
     end

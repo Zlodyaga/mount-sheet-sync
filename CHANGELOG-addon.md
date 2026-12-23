@@ -5,6 +5,8 @@ The addon and the Windows program are released separately; the program's changes
 ## 3.2.3
 - New in the settings: "Optimization". One bar shows how much the addon does in combat, each choice makes it longer or shorter, and "Measure on this computer" puts a mark on it: past it the load may be noticeable. Three ready sets, or choose each function yourself. What is recorded does not depend on it.
 - "Group" > "Guild": your choice is no longer forgotten at login. The next character finds the form filled in, and "The same for all my characters in this guild" makes it unnecessary.
+- 12 mounts you catch, feed or photograph instead of killing: Ivory Cloud Serpent, Elusive Quickhoof, Fabious, Sinrunner Blanchy, Springfur Alpaca, Frightened Kodo, Long-Forgotten Hippogryph, Voidtalon of the Dark Star, Sundancer, Darkmaul, Maelie the Wanderer, Echo of Aln'sharan. They are in "Rare monsters: 100% drop" with a tip on how to get them.
+- N'Zoth's assaults: the tooltip of the Ivory Cloud Serpent and of five rares of the Vale and Uldum names the assault they need and says whether it is the one that is on now.
 - "Group": a search above the list of goals, by mount, boss or raid, in your language or in English.
 - "Group" > "All players" looks for groups by itself when you open the page, if the last answer is over a minute old. The game allows a search only on a click, so while the page stays open new groups come with "Refresh"; the line at the bottom says so.
 - "Group": a goal clicked right after the common search shows its groups at once instead of "press Refresh", pressing "Refresh" twice no longer loses the answer, numbers on the left older than five minutes disappear, and only a group leader can apply.
