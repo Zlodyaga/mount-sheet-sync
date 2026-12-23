@@ -4,6 +4,7 @@
 //   3 — счётчик попыток: «Попыток» и «Шанс за все попытки» справа от «Шанса выпадения» на общих листах (2.8).
 //   5 — рары из каталога (Исхак) — с «Мировых боссов» на отдельный лист «Редкие монстры» (2.9.2).
 //   6 — рары, которых нет на листе «Редкие монстры», дописываются из каталога; нет листа — он создаётся (2.10.1).
+//   9 — уточнённые шансы выпадения (2.10.5).
 // Колонку «ID в игре» добавляет CollectionSync — ей нужна коллекция из игры.
 
 using System;
@@ -15,7 +16,7 @@ namespace MountSheetSync
 {
     static class SheetUpgrade
     {
-        public const int Current = 8;
+        public const int Current = 9;
         public const string Property = "layout";
 
         static readonly string[] Masters = { SheetBuilder.RaidsSheet, SheetBuilder.DungeonsSheet, SheetBuilder.WorldSheet };
@@ -78,6 +79,11 @@ namespace MountSheetSync
             List<object> req = new List<object>();
             List<Action> memory = new List<Action>();
             List<string> done = new List<string>();
+            int chances = FixChances(book, req);
+            if (chances > 0)
+            {
+                done.Add(Tr.L("уточнённый шанс выпадения ({0})", chances));
+            }
             if (layout < 2)
             {
                 done.Add(Layout2(book, req, memory));
@@ -227,6 +233,97 @@ namespace MountSheetSync
                 book.Entries.Add(entry);
             });
             return Tr.L("лист «Выпавшие маунты»");
+        }
+
+        /// <summary>
+        /// Вид 9 (2.10.5): уточнённые шансы каталога — и в готовой таблице. База Rarity, откуда они взяты, поправилась (восемь маунтов
+        /// с раров Midnight — 1 из 500, было 1 из 100), остальные сверены с ней и с Wowhead 23.12.2026. Маунт — по «ID в игре»; меняется
+        /// только ячейка с прежним числом каталога: поправленное игроком остаётся. «Попыток» не трогаем, «Шанс за все попытки»
+        /// (формула) — заново от нового числа.
+        /// </summary>
+        sealed class ChanceFix
+        {
+            public readonly long Id;
+            public readonly double Old;
+            public readonly object New;
+
+            public ChanceFix(long id, double old, object fresh)
+            {
+                Id = id;
+                Old = old;
+                New = fresh;
+            }
+        }
+
+        static readonly ChanceFix[] ChanceFixes =
+        {
+            new ChanceFix(531, 0.01, "1.5%"), // Порождение Хорридона
+            new ChanceFix(543, 0.01, "2%"), // Дитя Цзи-Кунь
+            new ChanceFix(2219, 0.01, "0.7%"), // Суреки – рассекатель небес
+            new ChanceFix(185, 0.01, "~1.5%"), // Повелитель воронов
+            new ChanceFix(213, 0.04, "~3%"), // Стремительный белый крылобег
+            new ChanceFix(264, 0.01, "~1.3%"), // Синий протодракон
+            new ChanceFix(1040, 0.01, "~0.5%"), // Погребальный ящер
+            new ChanceFix(1053, 0.01, "~0.5%"), // Крог из Подгнилья
+            new ChanceFix(995, 0.01, "~0.5%"), // Живец
+            new ChanceFix(1252, 0.01, "~0.5%"), // Мехагонский миротворец
+            new ChanceFix(1481, 0.01, "~2%"), // Техноглайдер главы картеля
+            new ChanceFix(2204, 0.01, "~3%"), // Фитиль
+            new ChanceFix(2817, 0.01, "~2%"), // Светоносный крылобег
+            new ChanceFix(2805, 0.01, "~2%"), // Призрачный крылобег
+            new ChanceFix(1018, 0.0003, 0.00025), // Испуганный вьючный мул
+            new ChanceFix(2762, 0.01, 0.002), // Лазурный крылобег
+            new ChanceFix(2758, 0.01, 0.002), // Кобальтовый дракондор
+            new ChanceFix(2708, 0.01, 0.002), // Красочный перецветник
+            new ChanceFix(2615, 0.01, 0.002), // Корнеловчая мракорысь
+            new ChanceFix(2827, 0.01, 0.002), // Кровавый боронитель
+            new ChanceFix(2751, 0.01, 0.002), // Усиленный штормовой скат
+            new ChanceFix(2760, 0.01, 0.002), // Аманийский острокоготь
+            new ChanceFix(2775, 0.01, 0.002), // Панго Сухокожих
+        };
+
+        /// <summary>Запросы — первыми в пакете: колонки ещё там, где в памяти. Возвращает, сколько строк поправлено.</summary>
+        static int FixChances(IStructuredBook book, List<object> req)
+        {
+            Dictionary<long, ChanceFix> fixes = ChanceFixes.ToDictionary(f => f.Id);
+            int count = 0;
+            List<string> sheets = new List<string>(Masters);
+            sheets.Add(SheetBuilder.RareSheet);
+            foreach (string name in sheets)
+            {
+                SheetEntry e = SheetLogic.ByName(book, name);
+                if (e == null || e.Data.Count < 2)
+                {
+                    continue;
+                }
+                int cDrop = SheetLogic.FindCol(e.Data[0], "^шанс выпадения$", -1);
+                int cId = SheetLogic.FindCol(e.Data[0], "^id в игре$", -1);
+                int cAttempts = SheetLogic.FindCol(e.Data[0], SheetLogic.AttemptsPattern, -1);
+                int cChance = SheetLogic.FindCol(e.Data[0], "^шанс за все попытки$", -1);
+                if (cDrop < 0 || cId < 0)
+                {
+                    continue;
+                }
+                for (int r = 1; r < e.Data.Count; r++)
+                {
+                    object[] row = e.Data[r];
+                    ChanceFix fix;
+                    if (row.Length <= Math.Max(cDrop, cId) || !fixes.TryGetValue(MountIndex.IdOf(row[cId]), out fix)
+                        || e.Formulas.Contains(SheetLogic.Key(r, cDrop)) || Math.Abs(SheetLogic.DropChance(row[cDrop]) - fix.Old) > fix.Old * 0.001)
+                    {
+                        continue;
+                    }
+                    req.Add(SheetBuilder.UpdateCells((int)e.SheetId, r, cDrop, new List<object[]> { new[] { fix.New } }));
+                    if (cAttempts >= 0 && cChance >= 0 && e.Formulas.Contains(SheetLogic.Key(r, cChance)))
+                    {
+                        object formula = new SheetBuilder.Formula(SheetLogic.ChanceFormula(cAttempts, r, SheetLogic.DropChance(fix.New)));
+                        req.Add(SheetBuilder.UpdateCells((int)e.SheetId, r, cChance, new List<object[]> { new[] { formula } }));
+                    }
+                    row[cDrop] = fix.New;
+                    count++;
+                }
+            }
+            return count;
         }
 
         /// <summary>

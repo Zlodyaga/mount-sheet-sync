@@ -64,6 +64,7 @@ run test_addon_tour.py
 run test_addon_check.py
 run test_layout7.py
 run test_layout8.py
+run test_layout9.py
 run test_realms.py
 run test_encounters.py
 run test_routes_from_probe.py
