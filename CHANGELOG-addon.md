@@ -4,6 +4,7 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.2.3
 - "Remove from list" (right-click a character on the left) and `/mss forget <name>` now work with the companion app running too: the character disappears from the addon at once, its marks in the spreadsheet stay. `/mss chars` opens the list with ticks to bring it back. Characters you had unticked without the app are no longer brought back by it.
+- `/mss forget`: a forgotten character that you had unticked before comes back at the next login, as the message says; without the companion app a namesake on another realm is no longer taken for the character you play; the open list of characters follows at once.
 - Fixed (since 3.2.3-alpha1): one refused search when "Group" was opened switched the search for groups off completely.
 - New in the settings: "Optimization". One bar shows how much the addon does in combat, each choice makes it longer or shorter, and "Measure on this computer" puts a mark on it: past it the load may be noticeable. Three ready sets, or choose each function yourself. What is recorded does not depend on it.
 - "Group" > "Guild": your choice is no longer forgotten at login. The next character finds the form filled in, and "The same for all my characters in this guild" makes it unnecessary.

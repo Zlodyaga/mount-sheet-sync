@@ -366,6 +366,9 @@ local function FindCharacter(data, player)
         end
       end
     end
+    if data.standalone and player.realm then   -- без программы сервер известен у всех: короткое имя - это тёзка
+      return nil
+    end
   end
   return nil
 end

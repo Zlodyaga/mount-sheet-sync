@@ -66,8 +66,14 @@ function ns.OnNewCharacter(key)
   if not state then
     pendingCharacter = key
   elseif ns.standalone and state.autoAdd == false then
-    state.skipped[key] = true
+    state.skipped[key] = state.skipped[key] or "auto"   -- not the player's own choice: the program's list does not follow it
   end
+end
+
+-- Is the character in the lists? With the program only what the player has unticked is left out.
+function ns.IsListed(key)
+  local v = state and state.skipped and state.skipped[key]
+  return not v or v == "auto" and not ns.standalone
 end
 
 function ns.SetListed(key, listed)
@@ -77,6 +83,7 @@ function ns.SetListed(key, listed)
   ns.rev = (ns.rev or 0) + 1   -- the program's list stays as it is, Remaining.lua leaves the character out
   ns.BuildStandalone()
   ns.UI.Refresh()
+  ns.UI.RosterChanged()
 end
 
 function ns.BuildStandalone()

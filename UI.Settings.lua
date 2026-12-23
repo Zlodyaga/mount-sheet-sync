@@ -719,7 +719,6 @@ end
 function UI.ShowRoster(offset)
   rosterFrame = rosterFrame or CreateRoster()
   local f, state, list = rosterFrame, ns.GetDB().standalone, ns.RosterList()
-  local skipped = state.skipped or {}
   if type(offset) ~= "number" then f:Hide() end
   local size = #f.rows
   local pages = math.max(1, math.ceil(#list / size))
@@ -739,11 +738,18 @@ function UI.ShowRoster(offset)
     row:SetShown(c ~= nil)
     if c then
       row.key = c.key
-      row:SetChecked(not skipped[c.key])
+      row:SetChecked(ns.IsListed(c.key))
       row.Text:SetText(P.ClassColored(c.name, (ns.GetDB().chars[c.key] or {}).classFile)
         .. (c.realm and " - " .. c.realm or "") .. (c.level and " (" .. c.level .. ")" or ""))
       row.last:SetText(c.seen and date("%d.%m.%Y %H:%M", c.seen) or "-")
     end
   end
   f:Show()
+end
+
+-- Список поменяли не здесь (правый щелчок, /mss forget): открытое окно показывало бы старые галочки.
+function UI.RosterChanged()
+  if rosterFrame and rosterFrame:IsShown() then
+    UI.ShowRoster(rosterFrame.offset)
+  end
 end

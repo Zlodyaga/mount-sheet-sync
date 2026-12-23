@@ -214,7 +214,7 @@ s.StartMode()
 click(frame.auto,true)
 s.StartMode()
 """)
-check("new stays excluded", L.eval("db.standalone.skipped[new] and #s.GetAllRemaining()==2"))
+check("new stays excluded", L.eval("db.standalone.skipped[new]=='auto' and #s.GetAllRemaining()==2"))
 L.execute("""
 db.mode="program"
 local function row() return {kind="raid", boss="X", mount="Y", id=1} end
@@ -224,8 +224,9 @@ MountSheetSyncSheet=sheet
 s.StartMode()
 function names() local t={} for _,c in ipairs(s.GetAllRemaining()) do t[c.name]=c end return t end
 """)
-first = L.eval("db.standalone.skipped[new] and names().Newcomer==nil and names()['Чужой']~=nil and #s.GetAllRemaining()==2")
-check("program: what was unticked without it stays out", first)
+check("program: left out without it by itself, not by the player - shown", L.eval("names().Newcomer~=nil and #s.GetAllRemaining()==3"))
+L.execute("db.standalone.skipped[new]=true s.rev=s.rev+1")
+check("program: what the player unticked without it stays out", L.eval("names().Newcomer==nil and names()['Чужой']~=nil and #s.GetAllRemaining()==2"))
 L.execute("""
 s.SetListed(new,true)
 back=#s.GetAllRemaining()==3
@@ -243,4 +244,28 @@ s.rev=(s.rev or 0)+1
 check("...and stays hidden once the player logs in with it", L.eval("names()['Чужой']==nil and db.standalone.skipped['Чужой-Мир']==true"))
 L.execute("frame:Hide() SlashCmdList.MOUNTSHEETSYNC('forget')")
 check("/mss forget without a name opens the list", L.eval("frame:IsShown()"))
+# without the program: the open window follows, a forgotten one comes back at login, a namesake is not the player
+solo = start(with_sheet=False)
+Window(solo)
+L = solo.L
+L.execute("""
+s, db = MSS_NS, MountSheetSyncDB
+mine=s.RememberCharacter()
+db.chars[MOCK.name.."-Другой мир"]={name=MOCK.name,realm="Другой мир",guid="Player-77-1",faction="Horde"}
+twin=MOCK.name.."-Другой мир"
+s.StartMode()
+s.UI.ShowRoster()
+function shown(key) for i, c in ipairs(s.RosterList()) do if c.key==key then return MountSheetSyncRoster.rows[i]:GetChecked() end end end
+before=shown(twin)
+s.SetListed(twin,false)
+after=shown(twin)
+s.SetListed(twin,true)
+s.SetListed(mine,false)
+SlashCmdList.MOUNTSHEETSYNC("forget "..mine)
+""")
+check("solo: ticks of the open window follow", L.eval("s.standalone and before==true and after==false"))
+check("solo: the namesake of a forgotten character is not taken for the player", L.eval("(function() for _,c in ipairs(s.GetAllRemaining()) do if c.current then return false end end return #s.GetAllRemaining()>0 end)()"))
+L.execute("s.RememberCharacter() s.StartMode()")
+check("solo: a forgotten character comes back at login", L.eval("(function() for _,c in ipairs(s.GetAllRemaining()) do if c.current then return c.listKey==mine end end end)()"))
+check("solo: no errors", not solo.L.guard.errors() and "ошибка:" not in solo.chat(), solo.L.guard.errors())
 env.finish()

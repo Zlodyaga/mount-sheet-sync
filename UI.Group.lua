@@ -288,6 +288,7 @@ local function closeFinder()
 end
 local helping   -- the page "Help": what the others need
 local opened   -- what "All players" shows or showed last: the card or all of them
+local openedAs   -- the choice it was made for: "Guild" shares it and may have changed it since
 local whole=true   -- the common list instead of one card: all searches of the guild, all raids of the finder
 local counts,sentAt={},0
 local counted={}   -- when: a number five minutes old says nothing any more
@@ -1053,7 +1054,7 @@ function UI.Group(sel,chars)
   local every={key="*",goals=goals}
   local joint=not guild and ns.Activities(every)   -- nil: nothing of the list is in the finder's raids
   local all=whole and (guild or joint)
-  if not guild then opened=all and every or t end
+  if not guild then opened,openedAs=all and every or t,tostring(whole)..tostring(selected) end
   local peers,online,classes={}
   local function known(id)
     for _,v in ipairs(goals) do if v.m.id==id or v.also and v.also.id==id then return v.m,v.key end end
@@ -1147,7 +1148,7 @@ end
 -- anew when there is no answer yet or it is over a minute old. Call it only from OnClick and before anything is drawn:
 -- after drawing the page the game has refused (12.1.7). So the first opening only shows the page.
 function UI.GroupClick()
-  if S.group and opened and not guild and not helping then
+  if S.group and opened and not guild and not helping and openedAs==tostring(whole)..tostring(selected) then
     S.group:Show()   -- it listens to the game's answers only while shown
     search(opened,"Tab")
   end

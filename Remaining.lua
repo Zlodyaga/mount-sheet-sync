@@ -393,7 +393,7 @@ function ns.GetAllRemaining()
       allFull[#allFull + 1] = { key = listKey, name = known and known.name or tostring(ch.name), realm = known and known.realm,
         level = known and known.level, seen = known and known.seen }
     end
-    if listKey and not skipped[listKey] then
+    if listKey and (ns.standalone or ns.IsListed(listKey)) then
       local who
       if ch == current then
         who = player

@@ -185,10 +185,24 @@ tabOnce=searches==1 and MSS_NS.GetDB().groupBlocked.SearchTab~=nil and MSS_NS.Ge
 PVEFrame=finderWas
 click(l.gr_refresh)
 tabOnce=tabOnce and searches==2
+-- another goal was chosen on the guild's page since: the tab does not search for the old one
+MSS_NS.GetDB().groupBlocked=nil PVEFrame=nil
+time=function() return was()+1200 end
+for i=1,60 do local name=debug.getupvalue(ui.GroupClick,i)
+  if name=="openedAs" then openedAt=i end
+end
+local _,as=debug.getupvalue(ui.GroupClick,openedAt)
+debug.setupvalue(ui.GroupClick,openedAt,"falseother") ui.GroupClick()
+local stale=searches
+debug.setupvalue(ui.GroupClick,openedAt,as) ui.GroupClick()
+otherGoal=stale==2 and searches==3
+MSS_NS.GetDB().groupBlocked={SearchClick="65001/"..MSS_NS.VERSION}
+PVEFrame=finderWas
 """)
 check("answers to an application", (env.g.answers["declined"], env.g.answers["invited"], env.g.answers["applied"], env.g.answers["none"]) ==
       ("Declined!", "Invited!", env.ns.UI.private.L.gr_sent, env.ns.UI.private.L.gr_join), [str(x) for x in env.g.answers.items()])
 check("a refused search of a tab leaves Refresh working", env.g.tabOnce)
+check("a goal changed on the guild page: the old one is not searched for", env.g.otherGoal)
 check("click only, secret, escaped, delisted",env.g.escaped and env.g.applied==99)
 check("map and difficulty", lua.eval("(function() local c,ids,by=MSS_NS.Activities(target) return c==4 and #ids==1 and ids[1]==7 and by[7].max==20 end)()"))
 check("unknown map", not lua.eval("MSS_NS.Activities({map=124})"))

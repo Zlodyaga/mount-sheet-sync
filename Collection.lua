@@ -187,12 +187,16 @@ function ns.ForgetCharacter(text)
   table.sort(removed)
   for _, key in ipairs(removed) do
     db.chars[key] = nil
+    if type(db.standalone) == "table" and type(db.standalone.skipped) == "table" then
+      db.standalone.skipped[key] = nil   -- зайдёт снова - вернётся, как и обещано в чате
+    end
   end
   if #removed > 0 then
     if ns.BuildStandalone then
       ns.BuildStandalone()
     end
     ns.Changed()   -- открытое окно показывало бы убранного до смены вкладки
+    ns.UI.RosterChanged()
   end
   return removed
 end
