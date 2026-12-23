@@ -79,11 +79,7 @@ namespace MountSheetSync
             List<object> req = new List<object>();
             List<Action> memory = new List<Action>();
             List<string> done = new List<string>();
-            int chances = FixChances(book, req);
-            if (chances > 0)
-            {
-                done.Add(Tr.L("уточнённый шанс выпадения ({0})", chances));
-            }
+            int chances = FixChances(book, req);   // первым: колонки ещё там, где в памяти
             if (layout < 2)
             {
                 done.Add(Layout2(book, req, memory));
@@ -164,6 +160,10 @@ namespace MountSheetSync
                 a();
             }
             book.Flush();
+            if (chances > 0)
+            {
+                done.Add(Tr.L("уточнённый шанс выпадения ({0})", chances));
+            }
             if (done.Count > 0)
             {
                 Log.Write(Tr.L("Таблица обновлена: {0}.", string.Join("; ", done.ToArray())));
