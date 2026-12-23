@@ -578,9 +578,14 @@ namespace MountSheetSync
         readonly string path;
         readonly Dictionary<string, long> ids = new Dictionary<string, long>(StringComparer.Ordinal);
 
-        /// <summary>Сколько дней помним отправленное. Аддон держит записи журнала до 45 дней (3.0.14), а записи старше
-        /// этого срока программа не отправляет вовсе (SyncEngine.TooOld): забытый номер не уйдёт второй раз.</summary>
-        public const int KeepDays = 60;
+        /// <summary>Сколько дней помним отправленное. Записи старше этого срока программа не отправляет вовсе
+        /// (SyncEngine.TooOld): забытый номер не уйдёт второй раз. До 2.10.5 было 60 дней, и убийство, которое программа не
+        /// успела забрать до двухмесячного перерыва, пришлось бы бросить: от уже отправленного и забытого его не отличить.</summary>
+        public const int KeepDays = 400;
+
+        /// <summary>За сколько дней номера идут в SheetData.lua (seen), даже если записи уже нет в файлах игры: аддон держит
+        /// журнал до 45 дней (3.0.14). Более старые — только те, что ещё есть в файлах (SyncEngine.SeenIds).</summary>
+        public const int SeenDays = 60;
 
         public SentLedger(string path)
         {
@@ -593,12 +598,12 @@ namespace MountSheetSync
             return ids.ContainsKey(id);
         }
 
-        /// <summary>Все номера, которые реестр помнит (60 дней).</summary>
-        public IEnumerable<string> Ids
+        /// <summary>Номера, отправленные за последние 60 дней (SeenDays).</summary>
+        public IEnumerable<string> RecentIds
         {
             get
             {
-                long cutoff = Epoch.Now - KeepDays * 86400L;   // программа могла работать неделями после загрузки
+                long cutoff = Epoch.Now - SeenDays * 86400L;
                 List<string> list = new List<string>();
                 foreach (KeyValuePair<string, long> kv in ids)
                 {

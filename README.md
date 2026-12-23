@@ -94,7 +94,7 @@ Full text: [privacy policy](https://zlodyaga.github.io/privacy.html).
 - After it starts and then once a day it asks GitHub whether a new version is out (Settings → “Check for updates” turns that off).
 - The sign-in key is stored in `%APPDATA%\MountSheetSync\google-token.dat`, encrypted by Windows (DPAPI) for your
   Windows user only. “Sign out” in the settings deletes it and asks Google to revoke the access.
-- The program asks whether it may send anonymous usage statistics; without your consent it sends none (Settings turns them off again).
+- The program asks whether it may send usage statistics; without your consent it sends none (Settings turns them off again).
 - The addon has no access to the internet: WoW addons cannot have it. Through the game itself it can share your goals with your guild and
   write a line in the group or guild chat when a mount drops. Both are off until you turn them on.
 

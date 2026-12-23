@@ -1,4 +1,4 @@
-// Runs tools/stats/Code.gs (the Apps Script receiver of anonymous statistics) against imitations of the Google
+// Runs tools/stats/Code.gs (the Apps Script receiver of usage statistics) against imitations of the Google
 // services it uses and prints what happened as JSON. Called by test_stats_receiver.py.
 const fs = require('fs');
 const path = require('path');

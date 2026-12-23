@@ -213,7 +213,7 @@ namespace MountSheetSync
                 Tr._("Персонаж, которым вы зашли в игру, сам попадает в список. Выключено — добавляйте через «Персонажи…»"));
             if (Stats.Available)
             {
-                Tick(table, statsBox, Tr._("Отправлять анонимную статистику"), settings.StatsChoice == "yes",
+                Tick(table, statsBox, Tr._("Отправлять статистику использования"), settings.StatsChoice == "yes",
                     Tr._("Раз в сутки: версии, язык, режим и счётчики пользования. Без имён персонажей и данных таблицы"));
             }
             Tick(table, updatesBox, Tr._("Проверять обновления"), settings.CheckUpdates, null);

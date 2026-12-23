@@ -697,12 +697,12 @@ fr: la copie ne contient pas de données
 es: la copia no tiene datos
 pt: a cópia não tem dados
 
-@ Отправлять анонимную статистику
-en: Send anonymous statistics
-de: Anonyme Statistik senden
-fr: Envoyer des statistiques anonymes
-es: Enviar estadísticas anónimas
-pt: Enviar estatísticas anônimas
+@ Отправлять статистику использования
+en: Send usage statistics
+de: Nutzungsstatistik senden
+fr: Envoyer des statistiques d'utilisation
+es: Enviar estadísticas de uso
+pt: Enviar estatísticas de uso
 
 @ Раз в сутки: версии, язык, режим и счётчики пользования. Без имён персонажей и данных таблицы
 en: Once a day: versions, language, mode and usage counters. No character names, nothing from your list

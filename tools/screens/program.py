@@ -49,8 +49,9 @@ EN = {
         "The addon's window shows the list. There is no sheet in the browser, and the data doesn't move to another computer by itself.",
     "Запускать вместе с Windows (значок будет в трее)": "Start with Windows (the icon will be in the tray)",
     "Показывать уведомления": "Show notifications", "Добавлять новых персонажей самим": "Add new characters automatically",
-    "Отправлять анонимную статистику": "Send anonymous statistics", "Проверять обновления": "Check for updates",
+    "Отправлять статистику использования": "Send usage statistics", "Проверять обновления": "Check for updates",
     "Обновляться до пробных версий (альфа, бета)": "Update to test versions (alpha, beta)",
+    "Проверить обновления сейчас": "Check for updates now",
     "Язык / Language": "Language", "Как в Windows (Русский)": "Same as Windows (English)",
     "Сохранить": "Save", "Отмена": "Cancel",
 }
@@ -190,9 +191,10 @@ def settings_html(w, h):
   <div class='row' style='margin-top:14px'><span class='cbox on'>✓</span>Запускать вместе с Windows (значок будет в трее)</div>
   <div class='row'><span class='cbox on'>✓</span>Показывать уведомления</div>
   <div class='row'><span class='cbox on'>✓</span>Добавлять новых персонажей самим</div>
-  <div class='row'><span class='cbox'></span>Отправлять анонимную статистику</div>
+  <div class='row'><span class='cbox'></span>Отправлять статистику использования</div>
   <div class='row'><span class='cbox on'>✓</span>Проверять обновления</div>
   <div class='row'><span class='cbox'></span>Обновляться до пробных версий (альфа, бета)</div>
+  <div style='margin:8px 0 10px'><span class='btn'>Проверить обновления сейчас</span></div>
   <div class='row'>Язык / Language<span class='input' style='width:200px;margin-left:12px'>Как в Windows (Русский)</span></div>
   <div class='foot'><span class='btn primary'>Сохранить</span><span class='btn' style='margin-right:0'>Отмена</span></div>
  </div>

@@ -163,7 +163,7 @@ check("--once: list made, no upgrade, Google never asked", code == 0 and "Таб
 check("SheetData.lua for the addon", "Сильвана Ветрокрылая" in sheet_lua() and 'name = "Эйра"' in sheet_lua(), sheet_lua()[:300])
 check("2.10.2: mounts already collected go to the addon apart (had), for its «Выпавшие» tab", "had = {" in sheet_lua() and "Пепел Ал" in sheet_lua().split("had = {")[1][:4000], sheet_lua()[-300:])
 
-# 2.10.2: anonymous statistics — nothing without a «yes», then one message a day to the receiver, no names in it
+# 2.10.2: usage statistics — nothing without a «yes», then one message a day to the receiver, no names in it
 import http.server
 import threading
 STATS = []
