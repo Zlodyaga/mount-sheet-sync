@@ -6,6 +6,7 @@ The addon and the Windows program are released separately; the program's changes
 - The top left corner of the window is tidier: the tabs no longer cover the list of characters, the number stands only beside each name (not on the tab as well), "All characters" is set apart from the names, and the top line says who you are playing now.
 - "Attempts": a click on "Min" sorts by the minutes shown, short runs first. It used to sort by chance per minute, which "Plan" now does better. An empty list after a filter says why it is empty and how to undo it.
 - "Plan": "Chance per run" instead of "Chance" (in "Attempts" that word means the chance over all attempts), and the first line counts runs and mount attempts separately.
+- "Group" > "Guild": "Go together" / "Need help" is now chosen for each goal separately. "Need help" on one goal used to appear on all the others.
 - Clearer words: "Log records this week", the two chat lines "at login" and "entering an instance", "You are looking for a group, goals: 2".
 
 ## 3.2.1
