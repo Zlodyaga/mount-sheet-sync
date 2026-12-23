@@ -285,7 +285,7 @@ local function RareWait(mount)
   end
   for _, e in ipairs(r.items) do
     if type(e.item) == "table" and e.item.kind == "rare" and tonumber(e.item.id) == mount then
-      return e.again or 0
+      return ns.AgainIn(e) or 0
     end
   end
   return nil

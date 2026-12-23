@@ -380,9 +380,6 @@ generated — когда список взят из таблицы;
 afterReset — «Сброс недели» нажат уже после этого: строки «Да» снова в списке;
 notReset — на этой неделе «Сброса недели» не было: в таблице могут остаться «Да» прошлой недели.
 ]]
-local cacheKey, cacheResult
-
--- Есть ли в списке рары: откат зависит от времени, такой список устаревает сам — номер минуты в ключах кэшей.
 -- Подземелья не ждут недели: на обычной сложности сохранения нет совсем ("repeat" - выйти, сбросить и зайти снова),
 -- на героической оно до ежедневного сброса ("daily"). nil - всё остальное: эпохальные и путешествия во времени.
 function ns.DungeonCycle(item)
@@ -407,18 +404,52 @@ function ns.LockoutDay(kind, difficultyID, stamp)
   return tostring(math.floor(((tonumber(stamp) or 0) - phase) / 86400))
 end
 
-local function RareMinute(data)
+-- Секунд до ежедневного сброса; nil — игра (ещё) не сказала.
+local function UntilDaily()
+  local api = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset
+  if not api then
+    return nil
+  end
+  local ok, untilReset = pcall(api)
+  if not ok or (issecretvalue and issecretvalue(untilReset)) then
+    return nil
+  end
+  return tonumber(untilReset)
+end
+
+-- Что в ключах кэшей зависит от времени (3.2.3; раньше — номер минуты, и списки всех персонажей собирались заново каждую
+-- минуту): момент ежедневного сброса. Меняется в сам сброс и когда игра наконец его назвала. Когда закончится ближайший
+-- откат, хранит сам список (till), проверяет Fresh.
+local function RareDay(data)
   if data._hasRare == nil then
     data._hasRare = false
     for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
-      for _, item in ipairs(type(ch) == "table" and type(ch.items) == "table" and ch.items or {}) do
-        if type(item) == "table" and (item.kind == "rare" or ns.DungeonCycle(item) == "daily") then
-          data._hasRare = true
+      for _, items in ipairs(type(ch) == "table" and { type(ch.items) == "table" and ch.items or {}, type(ch.off) == "table" and ch.off or {} } or {}) do
+        for _, item in ipairs(items) do   -- off — «не фармлю»: строку могут вернуть в игре
+          if type(item) == "table" and (item.kind == "rare" or ns.DungeonCycle(item) == "daily") then
+            data._hasRare = true
+          end
         end
       end
     end
   end
-  return data._hasRare and math.floor(time() / 60) or 0
+  if not data._hasRare then
+    return 0
+  end
+  local untilReset = UntilDaily()
+  return untilReset and math.floor((time() + untilReset) / 60 + 0.5) or "?"
+end
+
+-- Готовый список ещё верен: ни один откат в нём не закончился, и часы не перевели назад. at — когда собран, till — когда
+-- закончится ближайший откат (nil — откатов нет).
+local function Fresh(at, till)
+  local now = time()
+  return at ~= nil and now >= at and (till == nil or now < till)
+end
+
+-- Ближайший из двух моментов (nil — нет).
+local function Sooner(a, b)
+  return a and b and math.min(a, b) or a or b
 end
 
 -- Сколько секунд рар ещё недоступен после убийства в момент t (0 — уже можно). every — откат из таблицы:
@@ -431,15 +462,10 @@ local function RareWait(t, every, now, weekEnd)
   if seconds then
     return math.max(0, t + seconds - now)
   end
-  local api = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset
-  local ok, untilReset = false, nil
-  if api then
-    ok, untilReset = pcall(api)
-  end
-  if not ok or (issecretvalue and issecretvalue(untilReset)) or not tonumber(untilReset) then
+  local untilReset = UntilDaily()
+  if not untilReset then
     return math.max(0, t + 86400 - now)   -- игра не сказала, когда сброс: сутки с убийства
   end
-  untilReset = tonumber(untilReset)
   return t >= now + untilReset - 86400 and untilReset or 0
 end
 
@@ -505,7 +531,9 @@ ns.Match = {
   RecordName = RecordName,
   KnownIds = KnownIds,
   FindCharacter = FindCharacter,
-  RareMinute = RareMinute,
+  RareDay = RareDay,
+  Fresh = Fresh,
+  Sooner = Sooner,
   RareWait = RareWait,
   KILL_KEEP = KILL_KEEP,
   KillsWhere = KillsWhere,

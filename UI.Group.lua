@@ -148,7 +148,7 @@ function ns.GroupGoals(c,guild)
   end
   for n,kind in ipairs({"raid","world"}) do
     for _,e in ipairs(items) do
-      if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" then add(e.item,n+1) end
+      if not e.done and not e.againAt and e.item.kind==kind and e.item.src~="reward" then add(e.item,n+1) end
     end
   end
   -- An old mount already promised to the guild stays listed without the setting: otherwise it could not be taken back.
@@ -157,7 +157,7 @@ function ns.GroupGoals(c,guild)
   for _,kind in ipairs({"rare","raid","dungeon"}) do
     for _,e in ipairs(kind~="rare" and not guild and {} or items) do
       local id=e.item.id
-      if not e.done and not e.again and e.item.kind==kind and e.item.src~="reward" then
+      if not e.done and not e.againAt and e.item.kind==kind and e.item.src~="reward" then
         if kind=="rare" then
           if Spread(id) then add(e.item,4) end
         elseif db.guildOld or goals[id] or search[id] then add(e.item,5) end
@@ -358,7 +358,10 @@ local function event(_,e,name,what)
       if not searching then results,query={},nil end
       if public(name)=="throttled" then wait=true else blocked=true end
     end
-    UI.RequestRefresh()
+    -- A listed group has changed. In a busy finder this comes many times a second, and every redraw reads all the groups
+    -- again: once a second is enough. The two guild pages show no groups; coming back from them draws anew anyway.
+    if e~="LFG_LIST_SEARCH_RESULT_UPDATED" then UI.RequestRefresh()
+    elseif not guild and not helping then UI.RefreshSoon() end
   end
 end
 

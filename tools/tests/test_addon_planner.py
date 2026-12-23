@@ -62,7 +62,7 @@ ns.ItemInstance = function(it) return it.im==2450 and 67 or 68 end
 ns.AccessCheck = function(i) if i==68 then return {open=false} end end
 ns.RunAverage = function(i) if i~=68 or MEASURED then return 300,1 end end
 c.r.items = {a,b,{item={im=123,kind="raid",boss="locked",mount="missing",p=.5}},
-  {done=true,item=a.item},{again=123,item={kind="rare",boss="waiting",mount="wait",p=.5}},
+  {done=true,item=a.item},{againAt=time()+123,item={kind="rare",boss="waiting",mount="wait",p=.5}},
   {item={kind="rare",boss="ready",mount="rare",p=.03}}}
 C_Map = {}
 C_Map.GetBestMapForUnit = function() error("secret") end

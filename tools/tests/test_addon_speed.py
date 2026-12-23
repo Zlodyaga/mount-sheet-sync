@@ -96,13 +96,13 @@ end
 kills[401] = { id = "R401", boss = "Редкий зверь 1", char = "Эйра", realm = "Ревущий фьорд", kind = "world", time = MOCK.now - 60,
                weekEnd = MSS_NS.WeekEnd() }
 """)
-attempts = L.eval("function(ns) return function() Advance(61); return ns.GetAttemptsList() end end")(ns)
+attempts = L.eval("function(ns) return function() ns.rev = ns.rev + 1; return ns.GetAttemptsList() end end")(ns)
 attempts()
 t0 = time.perf_counter()
 for _ in range(10):
     rows = attempts()
 ms = (time.perf_counter() - t0) / 10 * 1000
-check("«Попытки» with 90 rares x %d characters and 400 records rebuilt (a minute passed): %.1f ms" % (len(g.MountSheetSyncSheet.chars), ms),
+check("«Попытки» with 90 rares x %d characters and 400 records rebuilt (the journal has changed): %.1f ms" % (len(g.MountSheetSyncSheet.chars), ms),
       ms < 15)
 first = [rows[i] for i in range(1, len(rows) + 1) if rows[i].name == "Маунт рара 1"]
 check("…and still counted right: rare 1 killed today by Эйра — one character fewer left",

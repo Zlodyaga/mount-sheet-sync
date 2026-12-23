@@ -10,7 +10,8 @@ local ADDON_NAME, ns = ...
 local M = ns.Match   -- общее с другими файлами списка (Match.lua)
 local Norm, Prepare, MatchPrepared, KIND_FITS, AddKilledParts = M.Norm, M.Prepare, M.MatchPrepared, M.KIND_FITS, M.AddKilledParts
 local AddRecordPart, CountPartsLeft, Fits, RecordName, KnownIds = M.AddRecordPart, M.CountPartsLeft, M.Fits, M.RecordName, M.KnownIds
-local RareMinute, RareWait, KILL_KEEP, KillsWhere, ResetTime = M.RareMinute, M.RareWait, M.KILL_KEEP, M.KillsWhere, M.ResetTime
+local RareDay, RareWait, KILL_KEEP, KillsWhere, ResetTime = M.RareDay, M.RareWait, M.KILL_KEEP, M.KillsWhere, M.ResetTime
+local Fresh, Sooner = M.Fresh, M.Sooner
 local L = ns.L
 
 ---------------------------------------------------------------------------
@@ -424,11 +425,12 @@ local function MountIndex(data)
   return data._byMount
 end
 
--- Сколько персонажей из таблицы ещё не убивали этого босса на этой неделе (строка с этим маунтом у них есть).
+-- Сколько персонажей из таблицы ещё не убивали этого босса на этой неделе (строка с этим маунтом у них есть), и когда
+-- закончится ближайший откат (nil — ждать нечего): тогда число изменится само.
 local function CharactersLeft(m, data, kills, known, weekEnd)
   local resetT = ResetTime(kills, weekEnd)
   local afterReset = resetT ~= nil and (not tonumber(data.generated) or tonumber(data.generated) < resetT)
-  local left = 0
+  local left, till = 0, nil
   for _, e in ipairs(MountIndex(data)[tostring(m.kind) .. "|" .. Norm(m.mount)] or {}) do
     local done = e.item.y and not afterReset
     local cycle = ns.DungeonCycle(e.item)
@@ -442,15 +444,21 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
         end
       end
       if last then
-        done = RareWait(last, "daily", time(), weekEnd) > 0
+        local now = time()
+        local wait = RareWait(last, "daily", now, weekEnd)
+        done = wait > 0
+        till = Sooner(till, done and now + wait or nil)
       end
     elseif e.item.kind == "rare" then
       local now = time()
       for _, rec in ipairs(KillsWhere(kills, "rare", e.ch)) do
-        if rec.kind ~= "reset" and rec.kind ~= "mount" and Fits(e.item, rec, RecordName(rec), known)
-          and RareWait(tonumber(rec.time) or 0, e.item.every, now, weekEnd) > 0 then
-          done = true
-          break
+        if rec.kind ~= "reset" and rec.kind ~= "mount" and Fits(e.item, rec, RecordName(rec), known) then
+          local wait = RareWait(tonumber(rec.time) or 0, e.item.every, now, weekEnd)
+          if wait > 0 then
+            done = true
+            till = Sooner(till, now + wait)
+            break
+          end
         end
       end
     elseif not done and weekEnd then
@@ -475,7 +483,7 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
       left = left + 1
     end
   end
-  return left
+  return left, till
 end
 
 -- Подсказка юнита обновляется много раз, пока на НИП наведена мышь: ответ по имени запоминаем, пока не
@@ -483,9 +491,15 @@ end
 local hintCache, hintStamp = {}, {}
 local hintCount = 0
 
+-- Состояние коллекции: сколько собрано и когда её читали (новая проверка — новые ответы игры, хоть число и прежнее).
+local function CollectionStamp(db)
+  local c = db and type(db.collection) == "table" and db.collection or nil
+  return c and (tostring(c.collected) .. ":" .. tostring(c.updated)) or ""
+end
+
 local function SameStamp(data, kills, weekEnd, collected)
   local last = kills[#kills]
-  return hintStamp.minute == RareMinute(data) and hintStamp.data == data and hintStamp.generated == data.generated and hintStamp.kills == #kills
+  return Fresh(hintStamp.at, hintStamp.till) and hintStamp.rev == ns.rev and hintStamp.day == RareDay(data) and hintStamp.data == data and hintStamp.generated == data.generated and hintStamp.kills == #kills
     and hintStamp.last == last and hintStamp.weekEnd == weekEnd and hintStamp.collected == collected and hintStamp.lang == ns.CurrentLanguage()
 end
 
@@ -501,11 +515,11 @@ function ns.BossHint(bossName, npc)
   local db0 = ns.GetDB()
   local kills0 = db0 and db0.kills or {}
   local weekEnd0 = ns.WeekEnd and ns.WeekEnd()
-  local collected = db0 and type(db0.collection) == "table" and db0.collection.collected or nil
+  local collected = CollectionStamp(db0)
   if not SameStamp(data, kills0, weekEnd0, collected) then
     hintCache, hintCount = {}, 0
     hintStamp = { lang = ns.CurrentLanguage(), data = data, generated = data.generated, kills = #kills0, last = kills0[#kills0], weekEnd = weekEnd0,
-                  collected = collected, minute = RareMinute(data) }
+                  collected = collected, day = RareDay(data), rev = ns.rev, at = time() }
   end
   npc = tonumber(npc)
   local cacheKey = npc and npc > 0 and (bossName .. "|" .. npc) or bossName
@@ -513,7 +527,8 @@ function ns.BossHint(bossName, npc)
   if cached then
     return cached
   end
-  local out = ns.BossHintNow(bossName, data, npc)
+  local out, till = ns.BossHintNow(bossName, data, npc)
+  hintStamp.till = Sooner(hintStamp.till, till)
   if hintCount < 200 then   -- имён за неделю немного; на всякий случай не копим без конца
     hintCache[cacheKey] = out
     hintCount = hintCount + 1
@@ -528,7 +543,7 @@ function ns.BossHintNow(bossName, data, npc)
   local kills = db and db.kills or {}
   local known = KnownIds(data)
   local weekEnd = ns.WeekEnd and ns.WeekEnd()
-  local out = {}
+  local out, till = {}, nil
   for _, m in ipairs(data.mounts) do
     local p = type(m) == "table" and tonumber(m.p)
     local mine = p and ns.RowHasNpc(m, npc)
@@ -545,8 +560,10 @@ function ns.BossHintNow(bossName, data, npc)
         end
       end
       if named then
+        local left, soon = CharactersLeft(m, data, kills, known, weekEnd)
+        till = Sooner(till, soon)
         out[#out + 1] = { id = m.id, name = MountName(m), kind = m.kind, n = CountNow(m, data, kills, known), p = p,
-          left = CharactersLeft(m, data, kills, known, weekEnd), diff = m.diff }
+          left = left, diff = m.diff }
       end
     end
   end
@@ -556,14 +573,14 @@ function ns.BossHintNow(bossName, data, npc)
       out[#out + 1] = { name = MountName(m), kind = m.kind, have = true }
     end
   end
-  return out
+  return out, till
 end
 
 -- Вкладка «Попытки»: несобранные маунты со счётчиком { name, n, p, left, diff, kind, boss, id }.
 -- keep — номер маунта, который оставить, хоть игра уже и числит его собранным: к NEW_MOUNT_ADDED он уже собран
 -- (3.0.11; без этого выпавший маунт не находился в списке — ни строки «выпал с попытки», ни записи во «Выпавших»).
 -- Пересчёт — только когда поменялись список, журнал, неделя или коллекция (тот же признак, что у подсказки).
-local attemptsStamp, attemptsResult
+local attemptsStamp, attemptsResult, attemptsAt, attemptsTill
 
 function ns.GetAttemptsList(keep)
   keep = tonumber(keep)
@@ -577,11 +594,11 @@ function ns.GetAttemptsList(keep)
   local weekEnd = ns.WeekEnd and ns.WeekEnd()
   local last = kills[#kills]
   local stamp = table.concat({ tostring(data), tostring(data.generated), #kills, last and tostring(last.id) or "",
-    tostring(weekEnd), tostring(db and type(db.collection) == "table" and db.collection.collected), RareMinute(data), ns.CurrentLanguage(), tostring(keep) }, "|")
-  if stamp == attemptsStamp then
+    tostring(weekEnd), CollectionStamp(db), RareDay(data), ns.rev, ns.CurrentLanguage(), tostring(keep) }, "|")
+  if stamp == attemptsStamp and Fresh(attemptsAt, attemptsTill) then
     return attemptsResult
   end
-  local out = {}
+  local out, till = {}, nil
   for _, m in ipairs(data.mounts) do
     local p = type(m) == "table" and tonumber(m.p)
     if p and p > 0 and p < 1 and ((keep and tonumber(m.id) == keep) or not Collected(m)) then
@@ -593,7 +610,9 @@ function ns.GetAttemptsList(keep)
           coins = coins + 1
         end
       end
-      out[#out + 1] = { name = MountName(m), n = n, p = p, left = CharactersLeft(m, data, kills, known, weekEnd), diff = m.diff, kind = m.kind, boss = ns.Shown(m, "boss"), id = m.id, je = m.je, im = m.im, raw = m, coins = coins }
+      local left, soon = CharactersLeft(m, data, kills, known, weekEnd)
+      till = Sooner(till, soon)
+      out[#out + 1] = { name = MountName(m), n = n, p = p, left = left, diff = m.diff, kind = m.kind, boss = ns.Shown(m, "boss"), id = m.id, je = m.je, im = m.im, raw = m, coins = coins }
     end
   end
   table.sort(out, function(a, b)
@@ -605,7 +624,7 @@ function ns.GetAttemptsList(keep)
       return a.name < b.name
     end
   end)
-  attemptsStamp, attemptsResult = stamp, out
+  attemptsStamp, attemptsResult, attemptsAt, attemptsTill = stamp, out, time(), till
   return out
 end
 

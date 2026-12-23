@@ -632,4 +632,5 @@ end
 -- нужны следующим файлам окна
 P.HideTooltip, P.FocusColumn, P.PartsText, P.DrawGrid, P.InitRow, P.DONE_TEXTURE = HideTooltip, FocusColumn, PartsText, DrawGrid, InitRow, DONE_TEXTURE
 P.ClassColored, P.InitCharRow, P.Line, P.GroupLine, P.AddHiddenLine = ClassColored, InitCharRow, Line, GroupLine, AddHiddenLine
+P.DrawCells = DrawCells
 P.ShowGridMenu = ShowGridMenu   -- для проверок (test_addon_farm.py)

@@ -26,7 +26,7 @@ SavedVariables. Игра сохраняет файл
 
 local ADDON_NAME, ns = ...
 
-local VERSION = "3.2.2"
+local VERSION = "3.2.3"
 local DUPLICATE_WINDOW = 60           -- ENCOUNTER_END и BOSS_KILL об одном бое, сек; короче самого быстрого повтора подземелья
 
 local PREFIX = "|cff4fc3f7Mount Sheet Sync:|r "
@@ -145,8 +145,11 @@ local function SafeCall(fn, ...)
 end
 ns.SafeCall = SafeCall
 
--- Сообщить окну, что журнал изменился.
+-- Сообщить окну, что журнал изменился. ns.rev — в ключах кэшей списков: правка, которой не видно по длине журнала и
+-- последней записи, тоже их сбрасывает.
+ns.rev = 0
 local function Changed()
+  ns.rev = ns.rev + 1
   if ns.OnChange then
     SafeCall(ns.OnChange)
   end
@@ -1190,6 +1193,9 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
     if ns.ShowCheck then
       SafeCall(ns.ShowCheck)
     end
+  elseif cmd == "perf" then
+    -- замер открытия окна по частям (Check.lua): включается и выключается, переживает перезапуск игры
+    ns.TogglePerf()
   elseif cmd == "test" then
     -- то же и нажатия: поиск групп, все вкладки, инструкция (SelfTest.lua)
     if ns.SelfTest then
@@ -1304,6 +1310,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
       SafeCall(ns.OnLoginCollection)
       if ns.StartMode then ns.StartMode() end
     end
+    SafeCall(ns.StartPerf)
     if ns.RememberAccess then
       SafeCall(ns.RememberAccess)   -- доступ к входу, общий на аккаунт: запомнить у этого персонажа (Access.lua)
     end

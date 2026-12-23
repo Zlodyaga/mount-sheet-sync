@@ -98,6 +98,7 @@ function ns.RememberCharacter()
   local key = CharKey(name, realm)
   if not db.chars[key] and ns.OnNewCharacter then ns.OnNewCharacter(key) end
   local c = type(db.chars[key]) == "table" and db.chars[key] or {}
+  local before = table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid) }, "|")
   c.name = name
   c.realm = realm
   if UnitClass then
@@ -115,6 +116,9 @@ function ns.RememberCharacter()
     c.guid = Text(UnitGUID("player")) or c.guid
   end
   c.seen = time()
+  if before ~= table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid) }, "|") then
+    ns.rev = (ns.rev or 0) + 1   -- фракция, класс и номер персонажа — в списках «Осталось»: собрать их заново
+  end
   db.chars[key] = c
   Prune(db.chars)
   return key

@@ -190,6 +190,10 @@ end
 function refresh()
   if shown() then ns.UI.RequestRefresh() end
 end
+-- What others do comes in bursts (a raid forms, the whole guild answers): once a second is enough.
+local function later()
+  if shown() then ns.UI.RefreshSoon() end
+end
 -- Ask the game for a fresh guild list. It answers at most once in 10 seconds, whoever asked, and silently ignores the rest:
 -- ask again until the list comes, a few times.
 local scheduled,stale,retry
@@ -331,7 +335,7 @@ local function receive(pre,msg,channel,sender)
   if not name or name==me or (msg~="1:D" and rates[name]==time()) then return end
   if msg=="1:D" and not state.peers[name] then return end
   local members=roster()
-  if msg=="1:D" then rates[name],met[name]=nil,nil state.peers[name]=nil refresh() return end
+  if msg=="1:D" then rates[name],met[name]=nil,nil state.peers[name]=nil later() return end
   rates[name]=time()
   local p,k=parse(msg)
   if not p then return end
@@ -350,7 +354,7 @@ local function receive(pre,msg,channel,sender)
   for _ in pairs(state.peers) do count=count+1 end
   if count>=200 and not state.peers[name] then return end
   state.peers[name]=p
-  refresh()
+  later()
 end
 function G.People()
   if not G.Current() then return {},{} end
@@ -398,7 +402,7 @@ frame:SetScript("OnEvent",function(_,event,...)
   if event=="CHAT_MSG_ADDON" then
     receive(...)
   elseif event=="GROUP_ROSTER_UPDATE" then
-    refresh()
+    later()
   elseif owner or (ns.GetDB() or {}).guild then
     -- Really left the guild (its name was known this session): consent does not come back with a new invite.
     if event=="PLAYER_GUILD_UPDATE" and joined and IsInGuild and safe(IsInGuild())==false then

@@ -230,3 +230,99 @@ function ns.SelfCheck()
   end
   return table.concat(out, "\n")
 end
+
+---------------------------------------------------------------------------
+-- /mss perf (3.2.3): из чего складывается время открытия окна
+---------------------------------------------------------------------------
+-- По умолчанию выключено и ничего не оборачивает. Включено (db.perf) — каждое открытие окна пишет строку в чат и в
+-- db.perfLog (последние 20): сколько заняли кадры окна, расчёт списков, строки, остальное и время до следующего кадра —
+-- в него попадает то, что игра делает сама: шрифты, текстуры, раскладка.
+local parts, wrapped, loginAt
+
+local function Timed(owner, name, label)
+  local real = owner[name]
+  local function done(from, ...)
+    if parts then
+      parts[label] = (parts[label] or 0) + debugprofilestop() - from
+    end
+    return ...
+  end
+  owner[name] = function(...)
+    if not parts then
+      return real(...)
+    end
+    return done(debugprofilestop(), real(...))
+  end
+end
+
+local function WrapPerf()
+  if wrapped or not debugprofilestop then
+    return
+  end
+  wrapped = true
+  local UI, S = ns.UI, ns.UI.state
+  for _, v in ipairs({ { ns, "GetAllRemaining", "lists" }, { ns, "GetRemaining", "lists" }, { UI, "StartPlan", "plan" },
+      { UI, "Refresh", "refresh" }, { UI, "Weekly", "weekly" }, { UI, "Welcome", "welcome" } }) do
+    Timed(v[1], v[2], v[3])
+  end
+  -- StartPlan — первое, что зовёт OnShow: к этому времени окно создано, а строк ещё нет
+  local plan, boxes = UI.StartPlan, nil
+  UI.StartPlan = function(...)
+    if parts and not parts.frames then
+      parts.frames = debugprofilestop() - parts.from
+    end
+    if not boxes and S.listBox and S.charBox then
+      boxes = true
+      Timed(S.listBox, "SetDataProvider", "rows")
+      Timed(S.charBox, "SetDataProvider", "characters")
+    end
+    return plan(...)
+  end
+  local toggle = UI.Toggle
+  UI.Toggle = function(...)
+    local db = ns.GetDB()
+    if not db or not db.perf or S.frame and S.frame:IsShown() then
+      return toggle(...)
+    end
+    local first, p = not S.frame, { from = debugprofilestop() }
+    parts = p
+    toggle(...)
+    local finish = debugprofilestop()
+    parts = nil
+    C_Timer.After(0, function()
+      if not db.perf then   -- выключили в том же кадре
+        return
+      end
+      local function ms(key) return p[key] or 0 end
+      local text = string.format("perf: %s open %.0f ms (frames %.0f, lists %.0f, rows %.0f, characters %.0f, other drawing %.0f, plan %.0f, weekly %.0f, welcome %.0f), next frame +%.0f ms, tab %s, %d s after login",
+        first and "first" or "next", finish - p.from, ms("frames"), ms("lists"), ms("rows"), ms("characters"),
+        math.max(0, ms("refresh") - ms("lists") - ms("rows") - ms("characters")), ms("plan"), ms("weekly"), ms("welcome"),
+        debugprofilestop() - finish, tostring(db.tab or "left"), time() - (loginAt or time()))
+      db.perfLog = type(db.perfLog) == "table" and db.perfLog or {}
+      table.insert(db.perfLog, date("%d.%m %H:%M ") .. text)
+      while #db.perfLog > 20 do
+        table.remove(db.perfLog, 1)
+      end
+      ns.Print(text)
+    end)
+  end
+  ns.ToggleWindow = UI.Toggle
+end
+
+function ns.StartPerf()
+  loginAt = time()
+  if ns.GetDB().perf then
+    WrapPerf()
+  end
+end
+
+function ns.TogglePerf()
+  local db = ns.GetDB()
+  db.perf = not db.perf or nil
+  if db.perf then
+    WrapPerf()
+  else
+    db.perfLog = nil
+  end
+  ns.Print("perf: " .. (db.perf and "on - restart the game and open the window" or "off"))
+end

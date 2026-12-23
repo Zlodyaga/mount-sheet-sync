@@ -45,6 +45,8 @@ run test_addon_matching.py
 run test_addon_iteration2.py
 run test_addon_plan_menu.py
 run test_addon_speed.py
+run test_addon_refresh.py
+run test_addon_notfarmed.py
 run test_addon_farm.py
 run test_addon_npc.py
 run test_addon_map.py

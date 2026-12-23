@@ -14,8 +14,8 @@ local ADDON_NAME, ns = ...
 
 local M = ns.Match   -- общее с другими файлами списка (Match.lua)
 local WEEK, Norm, AddKilledParts, AddRecordPart, CountPartsLeft = M.WEEK, M.Norm, M.AddKilledParts, M.AddRecordPart, M.CountPartsLeft
-local Fits, RecordName, KnownIds, FindCharacter, RareMinute = M.Fits, M.RecordName, M.KnownIds, M.FindCharacter, M.RareMinute
-local RareWait, ResetTime = M.RareWait, M.ResetTime
+local Fits, RecordName, KnownIds, FindCharacter, RareDay = M.Fits, M.RecordName, M.KnownIds, M.FindCharacter, M.RareDay
+local RareWait, ResetTime, Fresh, Sooner = M.RareWait, M.ResetTime, M.Fresh, M.Sooner
 local L = ns.L
 
 -- «Скрыть» на вкладке «Осталось» (3.0.7): виды строк, которые сейчас не показывать — db.hideKinds = { dungeon = true, … }.
@@ -64,6 +64,13 @@ function ns.HiddenNote()
   return text and " (" .. string.format(L.left_hidden, text) .. ")" or ""
 end
 
+local cacheKey, cacheResult, cacheAt   -- до 3.2.3 — случайные глобальные: local остался в Match.lua
+
+-- Сколько секунд до конца отката строки: в списке хранится момент (againAt), список живёт дольше минуты.
+function ns.AgainIn(entry)
+  return entry.againAt and math.max(0, entry.againAt - time()) or nil
+end
+
 function ns.GetRemaining()
   local data = MountSheetSyncSheet
   if type(data) ~= "table" or type(data.chars) ~= "table" then
@@ -75,12 +82,12 @@ function ns.GetRemaining()
   local kills = db and db.kills or {}
   local last = kills[#kills]
   local key = table.concat({ tostring(data), tostring(data.generated), tostring(data.resetAt), player.key or "?",
-    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareMinute(data), ns.HiddenText() or "" }, "|")   -- и «Скрыть»
-  if key == cacheKey then
+    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareDay(data), ns.rev, ns.HiddenText() or "" }, "|")   -- и «Скрыть»
+  if key == cacheKey and Fresh(cacheAt, cacheResult.till) then
     return cacheResult
   end
   local result = ns.BuildRemaining(data, player, weekEnd, kills)
-  cacheKey, cacheResult = key, result
+  cacheKey, cacheResult, cacheAt = key, result, time()
   return result
 end
 
@@ -153,6 +160,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local skip, skipped = ns.HiddenKinds(), {}
   local items, left, total = {}, 0, 0
   local now = time()
+  local till   -- когда закончится ближайший откат: до тех пор список не меняется сам
   -- строки персонажа: из списка и те «не фармлю» (ch.off), что в игре уже вернули, а программа ещё не видела;
   -- result.off — что этот персонаж не фармит (для меню и сетки «Все персонажи»)
   local source, off = type(ch.items) == "table" and ch.items or {}, {}
@@ -213,7 +221,9 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
         end
       end
       local wait = by and RareWait(byTime, item.every, now, weekEnd) or 0
-      items[#items + 1] = { item = item, done = wait > 0, by = by, again = wait > 0 and wait or nil }
+      local againAt = wait > 0 and now + wait or nil
+      till = Sooner(till, againAt)
+      items[#items + 1] = { item = item, done = wait > 0, by = by, againAt = againAt }
       if wait <= 0 and counts then
         left = left + 1
       end
@@ -255,7 +265,9 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
           marked[#marked + 1] = item   -- отмечено в таблице, а когда убит, аддон не знает: верим на неделю
         else
           local wait = by and RareWait(byTime, "daily", now, weekEnd) or 0
-          items[#items + 1] = { item = item, done = wait > 0, by = by, again = wait > 0 and wait or nil }
+          local againAt = wait > 0 and now + wait or nil
+          till = Sooner(till, againAt)
+          items[#items + 1] = { item = item, done = wait > 0, by = by, againAt = againAt }
           if wait <= 0 then
             left = left + 1
           end
@@ -294,6 +306,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
     end
   end
   result.skipped = skipped
+  result.till = till
   -- в списке программы уже «Да» (убит на этой неделе): в «Осталось» персонажа таких строк нет, но сетке «Все персонажи»
   -- они нужны — иначе убитый босс выглядит как «не фармит»
   result.marked = marked
@@ -308,7 +321,7 @@ end
 -- Все персонажи из таблицы: { { name, classFile, current, r }, … }, r — как у ns.GetRemaining().
 -- Текущий персонаж первым, дальше — у кого больше осталось, потом по имени. Пересчёт — только когда
 -- поменялись список из таблицы, журнал, неделя или персонаж.
-local allKey, allResult
+local allKey, allResult, allAt, allTill
 
 function ns.GetAllRemaining()
   local data = MountSheetSyncSheet
@@ -321,8 +334,8 @@ function ns.GetAllRemaining()
   local kills = db and db.kills or {}
   local last = kills[#kills]
   local key = table.concat({ tostring(data), tostring(data.generated), tostring(data.resetAt), player.key or "?",
-    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareMinute(data), ns.HiddenText() or "" }, "|")
-  if key == allKey then
+    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareDay(data), ns.rev, ns.HiddenText() or "" }, "|")
+  if key == allKey and Fresh(allAt, allTill) then
     return allResult
   end
   -- персонажи этого аккаунта (класс и GUID) по ключу, как в таблице
@@ -374,7 +387,10 @@ function ns.GetAllRemaining()
     end
     return a.name < b.name
   end)
-  allKey, allResult = key, list
+  allKey, allResult, allAt, allTill = key, list, time(), nil
+  for _, c in ipairs(list) do
+    allTill = Sooner(allTill, c.r.till)
+  end
   return list
 end
 
@@ -631,7 +647,7 @@ function ns.FormatRemaining(entry)
     diff = table.concat(left, ", ")
   end
   if entry.done then
-    local tail = entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or ns.standalone and L.left_killed or L.left_done
+    local tail = entry.againAt and string.format(L.left_again, ns.FormatDuration(ns.AgainIn(entry))) or ns.standalone and L.left_killed or L.left_done
     return DONE_ICON .. "|cff8c8c8c" .. boss .. (diff ~= "" and (" (" .. diff .. ")") or "")
       .. tail .. "|r"
   end

@@ -87,7 +87,7 @@ check("normal leaves heroic and mythic", L.eval("entry(791).partsLeft == 2"))
 L.execute('kill(791,"raid",15); kill(791,"raid",16)')
 check("all lockouts used", L.eval("entry(791).done and db.standalone.attempts[791]==3"))
 L.execute('kill(1314,"world",0)')
-check("daily rare on cooldown", L.eval("entry(1314).again > 0"))
+check("daily rare on cooldown", L.eval("entry(1314).againAt > time()"))
 L.execute('Advance(86401)')
 check("daily rare available", L.eval("not entry(1314).done"))
 L.execute("""

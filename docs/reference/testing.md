@@ -215,6 +215,8 @@ test_addon_guild.py — «Нужна помощь» у каждой цели с�
 
 В test_addon_guild.py и test_addon_group.py проверяются задержка состава, разрешения, цели, поиск, кеш, обновления и запрет по сборке. Для снимков запустить test_addon_left.py - <каталог>/left.json с MSS_GROUP_LAYOUT=1 (для немецкого также MSS_SCREEN_LANG=deDE). В отдельном режиме dump_layout пишет all.json, guild.json (общий список), card.json (карточка), consent.json и plan.json. Для render.main задать render.SCREENS парами имён PNG и JSON. Без кеша значков можно указать icons_enabled=False.
 
+- test_addon_notfarmed.py (3.2.3): «Не фармлю» переживает обновление аддона, новую неделю и отложенные расхождения.
+- test_addon_refresh.py (3.2.3) — кэш списков равен пересчёту на 700 шагах (~8 суток) с убийствами двух персонажей, часы назад, неизвестный сброс, время в открытом окне; «Группа»: пачка событий — не больше перерисовки в секунду, последнее изменение видно, «Гильдия» и «Помощь» не рисуются; `/mss perf`. perf_window.py — не тест, печатает числа до / после.
 - test_addon_history.py — агрегаты, дубли, правки замеров, свёртка недель, 2000 записей, автопоказ и повторное открытие, имена в тексте Discord.
 - Для макетов задайте MSS_HISTORY_LAYOUT=1 и MSS_SCREEN_LANG=ruRU или deDE.
   Запустите test_addon_left.py - <каталог>/base.json. В render.py передайте в SCREENS пары

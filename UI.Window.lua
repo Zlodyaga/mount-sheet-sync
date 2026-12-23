@@ -291,11 +291,17 @@ function UI.Refresh()
     key = "log|" .. #db.kills .. "|" .. tostring(last and last.id)
     build = function() return JournalView(db) end
   end
+  local minute = math.floor(time() / 60)
   if key == S.shownList then
+    if S.shownTick and minute ~= S.shownMinute then
+      S.shownMinute = minute
+      S.shownTick()
+    end
     return
   end
   S.shownList = key
   local view = build()
+  S.shownTick, S.shownMinute = view.tick, minute
   ApplyChrome(view)
   S.listBox:SetDataProvider(CreateDataProvider(view.list), ScrollBoxConstants.RetainScrollPosition)
   S.emptyText:SetText(view.empty or "")
@@ -765,10 +771,11 @@ local function CreateWindow()
   local elapsedTotal = 0
   S.frame:SetScript("OnUpdate", function(_, elapsed)
     elapsedTotal = elapsedTotal + elapsed
-    if elapsedTotal > 30 then   -- раз в 30 с — только шапка («до сброса недели»)
+    if elapsedTotal > 30 then   -- раз в 30 с — шапка; «Осталось» и «Попытки» — ещё «снова через …» и закончившиеся откаты
       elapsedTotal = 0
-      UI.RefreshHeader()
-      if S.group and S.group:IsShown() then UI.Refresh() end
+      local tab = S.frame.selectedTab
+      local list = tab == TAB_LEFT or tab == TAB_ATTEMPTS or S.group and S.group:IsShown()
+      if list then UI.Refresh() else UI.RefreshHeader() end
       if TAB_KEYS[S.frame.selectedTab] == "plan" then UI.PlanCheck() end   -- время вечера могло выйти
     end
   end)
@@ -784,6 +791,20 @@ function UI.RequestRefresh()
   S.refreshQueued = true
   C_Timer.After(0, function()
     S.refreshQueued = false
+    UI.Refresh()
+  end)
+end
+
+-- То же, но не чаще раза в секунду — для событий, которые игра шлёт пачками (найденные группы, состав группы и гильдии):
+-- «Группа» каждый раз рисуется целиком. Последнее событие не теряется: оно попадает в уже назначенную перерисовку.
+local soon
+function UI.RefreshSoon()
+  if soon then
+    return
+  end
+  soon = true
+  C_Timer.After(1, function()
+    soon = nil
     UI.Refresh()
   end)
 end

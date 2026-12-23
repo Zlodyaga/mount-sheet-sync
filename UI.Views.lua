@@ -158,6 +158,12 @@ local function WithPlace(elem, item)
   return elem
 end
 
+-- Последняя ячейка убитой строки: «убит» или «снова через …» (оставшееся время — на момент показа).
+local function DoneStatus(entry)
+  local text = entry.againAt and string.format(L.left_again, ns.FormatDuration(ns.AgainIn(entry))) or ns.standalone and L.left_killed or L.left_done
+  return "|cff8c8c8c" .. text:gsub("^%s*—%s*", "") .. "|r"
+end
+
 -- Строка таблицы у персонажа: осталось — со счётчиком попыток, убита — серая, с галочкой.
 local function RemainingRow(entry, menu, stripe)
   local cols, doneCols = LeftColumns()
@@ -168,12 +174,11 @@ local function RemainingRow(entry, menu, stripe)
   end
   local n, p, id = ns.ItemAttempts(item)
   if entry.done then
-    local status = (entry.again and string.format(L.left_again, ns.FormatDuration(entry.again)) or ns.standalone and L.left_killed or L.left_done):gsub("^%s*—%s*", "")
-    return WithPlace({ cols = doneCols, done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
+    return WithPlace({ waiting = entry.againAt and entry, cols = doneCols, done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
       boss = "|cff8c8c8c" .. ShortBoss(ns.Shown(item, "boss")) .. "|r",
       diff = "|cff8c8c8c" .. ShortDiff(item.diff) .. "|r",
       mount = "|cff8c8c8c" .. Safe(ns.Shown(item, "mount")) .. "|r",
-      status = "|cff8c8c8c" .. status .. "|r",
+      status = DoneStatus(entry),
     } }, item)
   end
   local diff = "|cffb7ae9a" .. ShortDiff(item.diff) .. "|r"
@@ -255,9 +260,25 @@ local function RemainingView(r, own)
   elseif r.total > 0 and r.left == 0 then
     list[#list + 1] = Line("|cff8cff8c" .. (hiddenText and L.left_shown_done or L.left_alldone) .. "|r")
   end
-  return { list = list, cols = LeftColumns(), remaining = true,
-    summary = "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
-      .. ResetIn() .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r" }
+  local function Summary()
+    return "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
+      .. ResetIn() .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r"
+  end
+  -- Прошла минута, а список прежний: переписать только время — в шапке и у строк с откатом (3.2.3).
+  local function Tick()
+    S.summaryText:SetText(Summary())
+    for _, elem in ipairs(list) do
+      if elem.waiting then
+        elem.values.status = DoneStatus(elem.waiting)
+      end
+    end
+    S.listBox:ForEachFrame(function(button)
+      if button.elem and button.elem.waiting then
+        P.DrawCells(button, button.elem)
+      end
+    end)
+  end
+  return { list = list, cols = LeftColumns(), remaining = true, summary = Summary(), tick = Tick }
 end
 
 -- Вкладка «Достижения»: достижение (щелчок — открыть его), условие, маунт. Полученное — серое и внизу. Попыток у них нет.

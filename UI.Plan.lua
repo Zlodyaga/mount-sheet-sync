@@ -166,7 +166,7 @@ local function targets(all, tick)
           and not ns.IsNotFarmed(hidden,item)
         -- No lockout: one character repeats it as well as all of them, so one stop - the first one's.
         local other = entry.repeatable and repeats[ns.AttemptKey(item)]
-        if wanted and not entry.done and not entry.again and not other then
+        if wanted and not entry.done and not entry.againAt and not other then
           local inst = (item.kind == "raid" or item.kind == "dungeon") and ns.ItemInstance(item) or nil
           if inst and access[inst] == nil then access[inst] = ns.AccessCheck(inst) or {} end
           local gate = access[inst]

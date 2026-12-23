@@ -20,7 +20,7 @@ C_LFGList={
 target={map=123,d={16}}
 local m={kind="world",id=99999,boss="Test",mount="Mount",im=123,d={16}}
 ns.GetAchievementRows=function() return {} end
-local c={current=true,who={key="X"},r={items={{item=m},{item=m,done=true},{item=m,again=true}}}}
+local c={current=true,who={key="X"},r={items={{item=m},{item=m,done=true},{item=m,againAt=1}}}}
 count=#ns.GroupGoals(c)
 local db=ns.GetDB()
 db.journal={instances={{id=444,map=123,currentRaid=true,name="Raid A"},{id=445,map=124,name="Raid B"}}}
