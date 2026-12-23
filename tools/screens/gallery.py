@@ -22,7 +22,8 @@ import render                            # noqa: E402
 from addon_env import lua_str, start     # noqa: E402
 from window_helpers import Window        # noqa: E402
 
-PICTURES = ["addon-all", "addon-plan", "addon-group", "addon-guild", "addon-remaining", "addon-history", "addon-attempts", "addon-settings"]
+PICTURES = ["addon-all", "addon-plan", "addon-group", "addon-guild", "addon-remaining", "addon-history", "addon-attempts", "addon-settings",
+            "addon-settings-display", "addon-settings-messages", "addon-settings-data"]
 CHARS = {"en": ["Eira", "Eltara", "Mirna", "Ellin", "Kaelia", "Torvin"], "ru": ["Эйра", "Элтара", "Мирна", "Эллин", "Каэлия", "Торвин"]}
 REALM = {"en": "Howling Fjord", "ru": "Ревущий фьорд"}
 CURRENT = {"2913", "3004"}   # maps of the raids of the running expansion
@@ -262,6 +263,9 @@ def scenes(lang, folder):
     shot("addon-history")
     g.SlashCmdList["MOUNTSHEETSYNC"]("settings")
     shot("addon-settings", g.MountSheetSyncSettingsFrame)
+    for page, name in ((2, "display"), (3, "messages"), (4, "data")):
+        g.MountSheetSyncSettingsFrame.ShowPage(page)
+        shot("addon-settings-" + name, g.MountSheetSyncSettingsFrame)
     return env
 
 
