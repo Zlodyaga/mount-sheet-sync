@@ -89,7 +89,7 @@ SHEETS = [
     {"name": "Выпавшие маунты", "rows": [DH, ["2026-11-16", "Отмщение", "Сильвана Ветрокрылая", 36, 0.3036]], "grid": 5},
 ]
 up = run({"catalog": None, "sheets": SHEETS, "mode": "upgrade", "properties": {"layout": "7"}})
-check("layout 7 > 8 in one batch", up["changed"] is True and up["properties"].get("layout") == "8" and len(up["applied"]) == 1,
+check("layout 7 > 9 (the current) in one batch", up["changed"] is True and up["properties"].get("layout") == "9" and len(up["applied"]) == 1,
       (up.get("changed"), up.get("properties"), len(up.get("applied", []))))
 got = patterns(up["applied"][0] if up.get("applied") else [])
 raids = sheet(up, "Рейды")
@@ -97,15 +97,15 @@ drops = sheet(up, "Выпавшие маунты")
 check("…«Шанс за все попытки» on «Рейды» gets the new format (column after «Попыток»)", any(c == 16 and pt == CHANCE for _, c, pt in got), got)
 check("…and on «Выпавшие маунты»", any(c == 4 and pt == CHANCE for _, c, pt in got), got)
 check("…only formats: the numbers stay", drops["rows"][1][4] == 0.3036, drops["rows"])
-again = run({"catalog": None, "sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "8"}})
-check("layout 8: nothing more to do", again["changed"] is False)
+again = run({"catalog": None, "sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "9"}})
+check("layout 9: nothing more to do", again["changed"] is False)
 
 # ---------------------------------------------------------------- a dropped mount: the exact chance, not 4 places
 STAMP = int(time.mktime((2026, 11, 16, 12, 0, 0, 0, 0, -1)))
 KILL = {"id": "M-1", "char": "Эйра", "realm": "Ревущий фьорд", "time": STAMP, "kind": "mount", "source": "mount",
         "boss": "Отмщение", "mount": "Отмщение", "mountID": 1471}
 fresh = [s for s in up["sheets"] if s["name"] != "Выпавшие маунты"] + [{"name": "Выпавшие маунты", "rows": [DH], "grid": 5}]
-h = run({"catalog": None, "sheets": fresh, "mode": "handle", "properties": {"layout": "8"},
+h = run({"catalog": None, "sheets": fresh, "mode": "handle", "properties": {"layout": "9"},
          "request": {"action": "kills", "client": "exe-test", "kills": [KILL]}})
 rows = sheet(h, "Выпавшие маунты")["rows"]
 exact = 1 - (1 - 0.01) ** 36

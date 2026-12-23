@@ -2,6 +2,11 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.2.1
+- Corrected drop chances of 23 mounts. Eight mounts from any rare of a Midnight zone (Cobalt Dragonhawk, Cerulean Hawkstrider, Amani Sharptalon and others) were counted at 1% per attempt; it is about 0.2%. Dungeon mounts such as Sharkbait and the Underrot Crawg are 0.5%, not 1%. Your attempts do not change, only the chance and the order in "Plan".
+- If you use the Windows program, the chances in your list are corrected by the program 2.10.5.
+- The description in the game's addon list no longer speaks of a Google spreadsheet only.
+
 ## 3.2.0
 The addon now works fully without the Windows program (see 3.1.0 below), and the window has three new places: Plan, Group and History. "Group" and guild sharing are new and few players have used them yet - please report anything odd, `/mss test` makes a report to copy.
 

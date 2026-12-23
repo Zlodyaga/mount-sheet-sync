@@ -1228,7 +1228,7 @@
   "class": [
    -1
   ],
-  "chance": 100,
+  "chance": 500,
   "quest": "",
   "coords": [
    [
@@ -1272,7 +1272,7 @@
   "class": [
    -1
   ],
-  "chance": 100,
+  "chance": 500,
   "quest": "",
   "coords": [
    [
@@ -1317,7 +1317,7 @@
   "class": [
    -1
   ],
-  "chance": 100,
+  "chance": 500,
   "quest": "",
   "coords": [
    [
@@ -1362,7 +1362,7 @@
   "class": [
    -1
   ],
-  "chance": 100,
+  "chance": 500,
   "quest": "",
   "coords": [
    [
@@ -1407,7 +1407,7 @@
   "class": [
    -1
   ],
-  "chance": 100,
+  "chance": 500,
   "quest": "",
   "coords": [
    [
@@ -1452,7 +1452,7 @@
   "class": [
    -1
   ],
-  "chance": 100,
+  "chance": 500,
   "quest": "",
   "coords": [
    [
@@ -1498,7 +1498,7 @@
   "class": [
    -1
   ],
-  "chance": 100,
+  "chance": 500,
   "quest": "",
   "coords": [
    [
@@ -1543,7 +1543,7 @@
   "class": [
    -1
   ],
-  "chance": 100,
+  "chance": 500,
   "quest": "",
   "coords": [
    [

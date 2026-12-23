@@ -1,13 +1,13 @@
 ## Interface: 120107, 120105, 120100, 120007
 ## Title: Mount Sheet Sync
-## Notes: Records boss kills, characters and the mount collection for a Google Sheets mount tracker and shows what is left this week.
-## Notes-deDE: Trägt besiegte Bosse und neue Reittiere in eine Google-Tabelle für Reittiere ein, merkt sich Charaktere und Sammlung und zeigt, was diese Woche übrig ist.
-## Notes-frFR: Note les boss tués et les nouvelles montures dans un tableau Google de montures, retient les personnages et la collection, et montre ce qu'il reste cette semaine.
-## Notes-esES: Marca los jefes derrotados y las monturas nuevas en una tabla de Google de monturas, recuerda los personajes y la colección y muestra lo que queda esta semana.
-## Notes-esMX: Marca los jefes derrotados y las monturas nuevas en una tabla de Google de monturas, recuerda los personajes y la colección y muestra lo que queda esta semana.
-## Notes-ptBR: Marca os chefes derrotados e as montarias novas numa planilha Google de montarias, lembra os personagens e a coleção e mostra o que falta nesta semana.
-## Notes-ruRU: Отмечает убитых боссов и новые маунты в Google-таблице маунтов, запоминает персонажей и коллекцию для новой таблицы и показывает, что осталось на неделе.
-## Version: 3.2.0
+## Notes: All your alts in one table: which mount bosses are still worth killing this week, and a plan for the time you have. Works on its own; the companion app is optional.
+## Notes-deDE: Alle deine Charaktere in einer Tabelle: welche Bosse mit Reittieren sich diese Woche noch lohnen, dazu ein Plan für deine Zeit. Läuft eigenständig; das Begleitprogramm ist optional.
+## Notes-frFR: Tous vos personnages dans un seul tableau : les boss à montures encore utiles cette semaine et un plan pour le temps dont vous disposez. Fonctionne seul ; le programme compagnon est facultatif.
+## Notes-esES: Todos tus personajes en una tabla: qué jefes con montura aún merecen la pena esta semana y un plan para el tiempo que tienes. Funciona por sí solo; el programa complementario es opcional.
+## Notes-esMX: Todos tus personajes en una tabla: qué jefes con montura aún merecen la pena esta semana y un plan para el tiempo que tienes. Funciona por sí solo; el programa complementario es opcional.
+## Notes-ptBR: Todos os seus personagens em uma tabela: quais chefes com montaria ainda valem a pena nesta semana e um plano para o tempo que você tem. Funciona sozinho; o programa complementar é opcional.
+## Notes-ruRU: Все персонажи в одной таблице: каких боссов с маунтами ещё стоит убить на этой неделе, и план на ваше время. Работает сам по себе; программа для Windows необязательна.
+## Version: 3.2.1
 ## Category: Collections
 ## Category-deDE: Kriegsmeutesammlungen
 ## Category-esES: Colecciones de banda guerrera

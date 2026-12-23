@@ -106,7 +106,7 @@ for e in scan:
 
 
 def pct(c):
-    return round(1.0 / c, 4)
+    return round(1.0 / c, 4 if c < 4000 else 5)   # 1 in 4000 is 0.025 %, not 0.03 %
 
 
 def num(v):

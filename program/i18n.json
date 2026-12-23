@@ -1100,6 +1100,7 @@
   "удалены листы: {0}": "sheets deleted: {0}",
   "уже «Да»: {0}": "already “Yes”: {0}",
   "укажите адрес таблицы": "set the spreadsheet address",
+  "уточнённый шанс выпадения ({0})": "corrected drop chances ({0})",
   "формат «Попыток» и «Шанса за все попытки» в строках, скрытых фильтром ({0})": "format of “Attempts” and “Chance over all attempts” in rows hidden by the filter ({0})",
   "формат шанса без ложных 0 % и 100 % ({0})": "chance format without false 0 % and 100 % ({0})",
   "частично": "partly",

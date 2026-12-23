@@ -8,6 +8,7 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - Two characters with the same name on different realms ("Mirna" and "Mirna-Gordunni" sheets) no longer get each other's kills; two bosses with the same name in different raids (Attumen) are told apart by the place in the catalog.
 - If a SavedVariables file cannot be read, the program does not tell the addon which records it has handled for that pass, so the addon never counts a kill twice.
 - Kills made while the program was off are sent even after a break of more than two months: the program now remembers what it has sent for 400 days (was 60), so an old record can neither be lost nor counted twice.
+- Corrected drop chances of 23 mounts: eight mounts from any rare of a Midnight zone are about 0.2% per attempt (was 1%), some dungeon mounts 0.5% (was 1%). Existing tables are corrected by themselves (layout 9): only a chance you have not changed yourself; the attempts stay.
 - The usage statistics are no longer called "anonymous": every installation has a random number of its own. What is sent has not changed, and nothing is sent without your consent.
 
 ## 2.10.4
