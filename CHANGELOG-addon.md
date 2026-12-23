@@ -4,14 +4,12 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.2.3
 - "Group" > "Guild": the form now says what it is for and what the guild will see, instead of "Sharing off". Your goals and the group search are ticked the first time; nothing is shown until you press "Show to the guild".
-- "Turn on for my other characters" taken off: characters that had joined only by that tick stop being shown too. The button that stops it for everybody says so.
 - "Guild": how long your search still runs is shown on the card, the eleventh goal is dimmed instead of silently refused, and empty pages explain what to do. Applying to a group as a member and listing a second group say what is wrong.
 - "Plan" is made again without a character you have just removed from the list. If you removed the only one, "Remaining" says how to bring it back.
 - "Remove from list" (right-click a character on the left) and `/mss forget <name>` now work with the companion app running too: the character disappears from the addon at once, its marks in the spreadsheet stay. `/mss chars` opens the list with ticks to bring it back. Characters you had unticked without the app are no longer brought back by it.
 - `/mss forget`: a forgotten character that you had unticked before comes back at the next login, as the message says; without the companion app a namesake on another realm is no longer taken for the character you play; the open list of characters follows at once.
-- Fixed (since 3.2.3-alpha1): one refused search when "Group" was opened switched the search for groups off completely.
 - New in the settings: "Optimization". One bar shows how much the addon does in combat, each choice makes it longer or shorter, and "Measure on this computer" puts a mark on it: past it the load may be noticeable. Three ready sets, or choose each function yourself. What is recorded does not depend on it.
-- "Group" > "Guild": your choice is no longer forgotten at login. The next character finds the form filled in, and "The same for all my characters in this guild" makes it unnecessary.
+- "Group" > "Guild": your choice is no longer forgotten at login. The next character finds the form filled in, and the tick "Turn on for my other characters in this guild too" makes it unnecessary. "Stop for all my characters" switches it off everywhere.
 - 12 mounts you catch, feed or photograph instead of killing: Ivory Cloud Serpent, Elusive Quickhoof, Fabious, Sinrunner Blanchy, Springfur Alpaca, Frightened Kodo, Long-Forgotten Hippogryph, Voidtalon of the Dark Star, Sundancer, Darkmaul, Maelie the Wanderer, Echo of Aln'sharan. They are in "Rare monsters: 100% drop" with a tip on how to get them.
 - N'Zoth's assaults: the tooltip of the Ivory Cloud Serpent and of five rares of the Vale and Uldum names the assault they need and says whether it is the one that is on now.
 - "Group": a search above the list of goals, by mount, boss or raid, in your language or in English.
@@ -21,7 +19,6 @@ The addon and the Windows program are released separately; the program's changes
 - Ctrl-click on a rare with several spawn points opens its map with the points already drawn. In Arathi each faction sees only its own of the two captains, and the map of Vashj'ir shows Poseidus.
 - A boss marked by hand twice is counted once, and a boss that is already killed is no longer called unknown.
 - The same for a boss you do not farm. "Refresh" in "Group" pressed again while the answer is on its way no longer loses it.
-- "The same for all my characters": a character new to the exchange first waits until the game names the realm of the guild, so nothing goes to a guild of the same name elsewhere.
 - Two characters of the same name on different realms no longer share "Not farming" marks when the addon goes on without the Windows program.
 - Two characters of the same name on different realms no longer share kills in "All characters".
 - "Plan" says that the time is up without reopening the window, and follows a change of the language at once.
