@@ -68,6 +68,7 @@ UI.History.lua
 UI.Window.lua
 UI.Edit.lua
 UI.Tour.lua
+UI.Load.lua
 UI.Settings.lua
 UI.Minimap.lua
 Alert.lua

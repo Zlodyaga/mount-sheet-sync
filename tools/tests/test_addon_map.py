@@ -62,24 +62,6 @@ cloud = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
 check("…the cloud dots are see-through", len(cloud) == 22 and all(abs(r._vertex[4] - 0.6) < 0.01 for r in cloud), len(cloud))
 g.Click()
 check("…clicked off: the cloud is gone", g.Drawn().seen == 0)
-L.execute(r"""
-MountSheetSyncDB.speed = "light"
-Click() CLOUD = Drawn().seen
-DRAWS = 0
-local real = MSS_NS.RouteEntries
-MSS_NS.RouteEntries = function(...) DRAWS = DRAWS + 1 return real(...) end
-for _ = 1, 12 do PROVIDER:OnCanvasScaleChanged() end
-ZOOMING = DRAWS
-for _ = 1, 3 do RunTimers() end
-ZOOMED = DRAWS
-MountSheetSyncDB.speed = nil
-for _ = 1, 12 do PROVIDER:OnCanvasScaleChanged() end
-PLAIN = DRAWS - ZOOMED
-Click()
-MSS_NS.RouteEntries = real
-""")
-check("“Save resources”: every other sighting", g.CLOUD == 11, g.CLOUD)
-check("…and one redraw after the zoom has stopped, not one for each step of it", (g.ZOOMING, g.ZOOMED, g.PLAIN) == (0, 1, 12), (g.ZOOMING, g.ZOOMED, g.PLAIN))
 g.GoTo(120)
 
 # several mounts on one map (the three Zandalari Warbringers in the Jade Forest): a list, each one on its own

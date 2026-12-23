@@ -321,6 +321,8 @@ local function ShowTabState(id)
   end
 end
 
+P.ShowTabState = ShowTabState
+
 function UI.SelectTab(id)
   ns.GetDB().tab = TAB_KEYS[id]
   ns.Count("tab_" .. tostring(TAB_KEYS[id]))
@@ -763,6 +765,9 @@ local function CreateWindow()
   S.frame:SetScript("OnShow", function(self)
     SnapToPixels(self)
     self.ShowProgramState()
+    if S.measuring then   -- замер в «Оптимизации»: ни итогов недели, ни приветствия
+      return
+    end
     UI.StartPlan()
     UI.Refresh()
     UI.Weekly(true)
@@ -791,7 +796,7 @@ function UI.RequestRefresh()
   end
   S.refreshQueued = true
   local mine = pace
-  C_Timer.After(ns.SaveNow() and 3 or 0, function()
+  C_Timer.After(ns.FightDelay(), function()
     if mine ~= pace then
       return
     end
@@ -809,7 +814,7 @@ function UI.RefreshSoon()
   end
   soon = true
   local mine = pace
-  C_Timer.After(ns.BySpeed(3, 1, 0.25), function()
+  C_Timer.After(ns.LoadChoice("group"), function()
     if mine ~= pace then
       return
     end
@@ -818,25 +823,25 @@ function UI.RefreshSoon()
   end)
 end
 
-function UI.SetSpeed(speed)
-  ns.GetDB().speed = speed ~= "normal" and speed or nil
+function UI.Repace()
   pace, soon, S.refreshQueued = pace + 1, nil, false
   UI.RequestRefresh()
-  if ns.RefreshMapRoutes then
-    ns.RefreshMapRoutes()
+end
+
+-- Окно одно на сеанс. false — не вышло: ошибка один раз появится в чате, игра не сломается.
+function UI.CreateOnce()
+  if not S.frame and (not ns.SafeCall(CreateWindow) or not S.frame) then
+    S.frame = nil
   end
+  return S.frame ~= nil
 end
 
 function UI.Toggle()
   if not ns.GetDB() then
     return
   end
-  if not S.frame then
-    -- если окно не удалось создать, ошибка один раз появится в чате, игра не сломается
-    if not ns.SafeCall(CreateWindow) or not S.frame then
-      S.frame = nil
-      return
-    end
+  if not UI.CreateOnce() then
+    return
   end
   if S.frame:IsShown() then
     S.frame:Hide()

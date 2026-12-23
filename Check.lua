@@ -284,9 +284,10 @@ local function WrapPerf()
     if not db or not db.perf or S.frame and S.frame:IsShown() then
       return toggle(...)
     end
-    local first, p = not S.frame, { from = debugprofilestop() }
+    local first, p = not S.frame and "first" or S.prepared and "first, prepared," or "next", { from = debugprofilestop() }
     parts = p
     toggle(...)
+    S.prepared = nil
     local finish = debugprofilestop()
     parts = nil
     C_Timer.After(0, function()
@@ -295,7 +296,7 @@ local function WrapPerf()
       end
       local function ms(key) return p[key] or 0 end
       local text = string.format("perf: %s open %.0f ms (frames %.0f, lists %.0f, rows %.0f, characters %.0f, other drawing %.0f, plan %.0f, weekly %.0f, welcome %.0f), next frame +%.0f ms, tab %s, %d s after login",
-        first and "first" or "next", finish - p.from, ms("frames"), ms("lists"), ms("rows"), ms("characters"),
+        first, finish - p.from, ms("frames"), ms("lists"), ms("rows"), ms("characters"),
         math.max(0, ms("refresh") - ms("lists") - ms("rows") - ms("characters")), ms("plan"), ms("weekly"), ms("welcome"),
         debugprofilestop() - finish, tostring(db.tab or "left"), time() - (loginAt or time()))
       db.perfLog = type(db.perfLog) == "table" and db.perfLog or {}

@@ -21,7 +21,6 @@ local dependent = {}  -- галочки, которые без другой ни
 local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck, guildOldCheck
 local defaultOn = {}   -- галочки «включено, пока не выключили»: { check, поле db }
 local gridButtons = {}
-local speedButtons = {}
 
 local function RefreshSettings()
   if not settingsFrame then
@@ -41,9 +40,6 @@ local function RefreshSettings()
   showOffCheck:SetChecked(db and db.showOff and true or false)
   for _, b in ipairs(gridButtons) do
     b:SetChecked(b.view == (db and db.gridView or "scroll"))
-  end
-  for _, b in ipairs(speedButtons) do
-    b:SetChecked(b.speed == (db and db.speed or "normal"))
   end
   for _, d in ipairs(dependent) do
     local on = d.needs(db or {})
@@ -173,7 +169,10 @@ function ns.BugReport()
       end
     end
   end
-  add("Addons loaded: %d; performance setting: %s", loaded, tostring(db.speed or "normal"))
+  local preset = UI.Load.Current()
+  local cost = type(db.loadCost) == "table" and db.loadCost
+  add("Addons loaded: %d; optimization: %s, measured %s", loaded, preset and UI.Load.PRESETS[preset].key or "custom",
+    cost and string.format("group %s, kill %s, tooltips %s ms", tostring(cost.group), tostring(cost.fight), tostring(cost.tip)) or "never")
   local err = ns.lastError
   add("Last addon error: %s", err and string.format("%s (%s)", err.text, Ago(err.time)) or "none this session")
   return table.concat(lines, "\n")
@@ -327,8 +326,179 @@ local function Action(parent, y, key, tip, onClick)
   Note(parent, 6, y - 32, tip)
 end
 
+-- Кнопка ряда «выбрано одно»: Mark(true) — выбрана.
+local function Segment(parent, width, key, onClick)
+  local b = Skin.Secondary(parent, width, 22)
+  local sel = b:CreateTexture(nil, "ARTWORK")
+  sel:SetPoint("TOPLEFT", 1, -1)
+  sel:SetPoint("BOTTOMRIGHT", -1, 1)
+  sel:SetColorTexture(0.227, 0.184, 0.071)
+  Label(b, key)
+  b:SetScript("OnClick", onClick)
+  function b.Mark(on)
+    sel:SetShown(on)
+    local c = on and Skin.COLOR.gold or Skin.COLOR.text
+    b:GetFontString():SetTextColor(c[1], c[2], c[3])
+  end
+  return b
+end
+
+-- Оптимизация (UI.Load.lua): наборы, полоса нагрузки с чертой этого компьютера, функции по одной, замер.
+local LOAD_ROWS = {
+  { key = "group", color = { 0.85, 0.65, 0.18 }, width = 58, { 3, "speed_3s" }, { 1, "speed_1s" }, { 0.25, "speed_quarter" } },
+  { key = "fight", color = { 0.78, 0.44, 0.27 }, width = 88, { 3, "speed_later" }, { 0, "speed_now" } },
+  { key = "tip", color = { 0.50, 0.68, 0.33 }, width = 88, { "off", "speed_no" }, { "on", "speed_yes" } },
+  { key = "ready", width = 88, { false, "speed_no" }, { true, "speed_yes" } },
+}
+local PAGE_WIDTH = 420
+
+local function LoadPage(page)
+  local Load = UI.Load
+  local view = { presets = {}, rows = {}, parts = {} }
+  settingsFrame.load = view
+  local note   -- чем кончился последний замер, если не цифрами
+
+  for i, preset in ipairs(Load.PRESETS) do
+    local b = Segment(page, 106, "speed_" .. preset.key, function()
+      Load.Preset(i)
+      RefreshSettings()
+    end)
+    b:SetPoint("TOPLEFT", (i - 1) * 110, 0)
+    view.presets[i] = b
+  end
+  view.custom = page:CreateFontString(nil, "OVERLAY", "MSSFontGold")
+  view.custom:SetPoint("LEFT", view.presets[3], "RIGHT", 8, 0)
+  Label(view.custom, "speed_custom")
+
+  local title = page:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
+  title:SetPoint("TOPLEFT", 0, -36)
+  Label(title, "speed_bar")
+  local bar = CreateFrame("Frame", nil, page)
+  bar:SetSize(PAGE_WIDTH, 20)
+  bar:SetPoint("TOPLEFT", 0, -74)
+  local back = bar:CreateTexture(nil, "BACKGROUND")
+  back:SetAllPoints()
+  back:SetColorTexture(0.165, 0.153, 0.125)
+  for i = 1, 3 do
+    local c = LOAD_ROWS[i].color
+    local part = bar:CreateTexture(nil, "ARTWORK")
+    part:SetHeight(20)
+    part:SetColorTexture(c[1], c[2], c[3])
+    part.number = bar:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
+    part.number:SetPoint("CENTER", part)
+    part.number:SetTextColor(0.07, 0.07, 0.05)
+    part.number:SetText(tostring(i))
+    view.parts[i] = part
+  end
+  view.line = bar:CreateTexture(nil, "OVERLAY")
+  view.line:SetColorTexture(1, 1, 1)
+  view.line:SetSize(2, 30)
+  view.limit = page:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
+  Label(view.limit, "speed_limit")
+  view.verdict = page:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  view.verdict:SetPoint("TOPLEFT", 0, -102)
+  view.verdict:SetWidth(PAGE_WIDTH)
+  view.verdict:SetWordWrap(true)
+  view.verdict:SetJustifyH("LEFT")
+
+  local y = -140
+  for i, row in ipairs(LOAD_ROWS) do
+    if not row.color then   -- разовая нагрузка: отдельно от полосы
+      local split = page:CreateTexture(nil, "ARTWORK")
+      split:SetPoint("TOPLEFT", 0, y - 2)
+      split:SetSize(PAGE_WIDTH, 1)
+      split:SetColorTexture(Skin.COLOR.line[1], Skin.COLOR.line[2], Skin.COLOR.line[3])
+      y = y - 10
+    end
+    local hover = CreateFrame("Frame", nil, page)
+    hover:SetPoint("TOPLEFT", 0, y)
+    hover:SetSize(PAGE_WIDTH - #row * (row.width + 4) - 4, 24)
+    AttachTooltip(hover, "speed_" .. row.key, "speed_" .. row.key .. "_tip")
+    if row.color then
+      local box = hover:CreateTexture(nil, "ARTWORK")
+      box:SetSize(16, 16)
+      box:SetPoint("LEFT", 0, 0)
+      box:SetColorTexture(row.color[1], row.color[2], row.color[3])
+      local number = hover:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
+      number:SetPoint("CENTER", box)
+      number:SetTextColor(0.07, 0.07, 0.05)
+      number:SetText(tostring(i))
+    end
+    local name = hover:CreateFontString(nil, "OVERLAY", "MSSFontGold")
+    name:SetPoint("LEFT", row.color and 24 or 0, 0)
+    Label(name, "speed_" .. row.key)
+    local built = { name = name, room = PAGE_WIDTH - #row * (row.width + 4) - (row.color and 24 or 0) }
+    for n, choice in ipairs(row) do
+      local b = Segment(page, row.width, choice[2], function()
+        Load.Choose(row.key, choice[1])
+        RefreshSettings()
+      end)
+      b:SetPoint("TOPLEFT", PAGE_WIDTH - (#row - n + 1) * (row.width + 4) + 4, y - 1)
+      built[n] = b
+    end
+    view.rows[row.key] = built
+    y = y - 30
+  end
+  Note(page, 0, y + 2, "speed_ready_note")
+
+  view.measure = MakeButton(page, "speed_measure", 210, "speed_measure_tip", function()
+    note = nil
+    if not Load.Measure(function() return settingsFrame:IsShown() and page:IsShown() end, function(ok)
+      note = not ok and "speed_stopped" or nil
+      RefreshSettings()
+    end) then
+      note = not Load.Measuring() and "speed_combat" or nil
+    end
+    RefreshSettings()
+  end)
+  view.measure:SetPoint("TOPLEFT", 0, y - 20)
+  view.state = page:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
+  view.state:SetPoint("LEFT", view.measure, "RIGHT", 10, 0)
+  view.state:SetWidth(PAGE_WIDTH - 220)
+  view.state:SetWordWrap(true)
+  view.state:SetJustifyH("LEFT")
+  Note(page, 0, y - 52, "speed_note")
+
+  refreshers[#refreshers + 1] = function()
+    local preset = Load.Current()
+    for i, b in ipairs(view.presets) do b.Mark(i == preset) end
+    view.custom:SetShown(preset == nil)
+    for _, row in ipairs(LOAD_ROWS) do
+      for n, choice in ipairs(row) do view.rows[row.key][n].Mark(ns.LoadChoice(row.key) == choice[1]) end
+    end
+    local parts, full, sum, measured, at = Load.Bar()
+    local x = 0
+    for i, part in ipairs(view.parts) do
+      local width = parts[i] / full * PAGE_WIDTH
+      part:SetShown(width > 0)
+      part.number:SetShown(width >= 12)
+      part:SetWidth(math.max(width, 2))
+      part:ClearAllPoints()
+      part:SetPoint("LEFT", bar, "LEFT", x, 0)
+      x = x + width
+    end
+    view.line:SetShown(measured)
+    view.limit:SetShown(measured)
+    if measured then
+      local line = Load.LIMIT / full * PAGE_WIDTH
+      view.line:ClearAllPoints()
+      view.line:SetPoint("CENTER", bar, "LEFT", line, 0)
+      view.limit:ClearAllPoints()
+      if line > PAGE_WIDTH / 2 then
+        view.limit:SetPoint("BOTTOMRIGHT", bar, "TOPLEFT", line, 5)
+      else
+        view.limit:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", line, 5)
+      end
+    end
+    view.verdict:SetText(not measured and L.speed_wait or sum > Load.LIMIT and L.speed_over
+      or sum > Load.LIMIT * 0.8 and L.speed_near or L.speed_fine)
+    view.state:SetText(Load.Measuring() and L.speed_measuring or note and L[note]
+      or at and string.format(L.speed_measured, date("%d.%m.%Y %H:%M", at)) or "")
+  end
+end
+
 local function CreateSettings()
-  settingsFrame = Skin.Window(SETTINGS_NAME, 610, 400, "DIALOG")
+  settingsFrame = Skin.Window(SETTINGS_NAME, 610, 420, "DIALOG")
   settingsFrame:SetPoint("CENTER", 0, 60)
   Label(settingsFrame.titleText, "settings_title")
   local split = settingsFrame:CreateTexture(nil, "ARTWORK")
@@ -455,26 +625,7 @@ local function CreateSettings()
     dependent[#dependent + 1] = { check = DefaultOnCheck(page, 6, -218 - i * 24, unpack(note)), needs = talks }
   end
 
-  -- Оптимизация: один выбор из трёх (ns.BySpeed), под каждым - что от него меняется
-  page, Head = AddPage("settings_page_speed")
-  Head(0, "speed_head")
-  local y = -24
-  -- высота - под самый длинный перевод: 6, 2 и 3 строки (test_locale.py)
-  for _, choice in ipairs({ { "light", 116 }, { "normal", 62 }, { "full", 76 } }) do
-    local speed = choice[1]
-    local b = Skin.Check(page, true)
-    b:SetPoint("TOPLEFT", 6, y)
-    b.speed = speed
-    Label(b.Text, "speed_" .. speed)
-    b:SetScript("OnClick", function()
-      UI.SetSpeed(speed)
-      RefreshSettings()
-    end)
-    speedButtons[#speedButtons + 1] = b
-    Note(page, 34, y - 23, "speed_" .. speed .. "_tip")
-    y = y - choice[2]
-  end
-  Note(page, 6, y - 6, "speed_note")
+  LoadPage((AddPage("settings_page_speed")))
 
   -- Данные: редкое и необратимое - отдельно от галочек
   page, Head = AddPage("settings_page_data")
@@ -485,7 +636,7 @@ local function CreateSettings()
   Action(page, -224, "button_report", "tip_report", function() ns.SafeCall(ShowReport) end)
 
   ShowPage(S.settingsPage or 1)
-  settingsFrame.pages, settingsFrame.ShowPage, settingsFrame.speeds = pages, ShowPage, speedButtons
+  settingsFrame.pages, settingsFrame.ShowPage = pages, ShowPage
   settingsFrame:SetScript("OnShow", RefreshSettings)
   settingsFrame:Hide()
 end

@@ -344,10 +344,9 @@ function UI.StartPlan()
   S.planView, S.planStamp = nil, stamp()
   if P.TAB_KEYS[S.frame.selectedTab] ~= "plan" then return end
   local token, n = generation, 0
-  local portion = ns.BySpeed(15, 60, 240)   -- сколько шагов расчёта за кадр
   local function tick()
     n = n+1
-    if n%portion == 0 then coroutine.yield() end
+    if n%60 == 0 then coroutine.yield() end
   end
   local at = finish()
   local budget = at and at-time() or minutes > 0 and minutes*60 or nil

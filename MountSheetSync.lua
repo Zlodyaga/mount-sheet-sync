@@ -906,20 +906,6 @@ function ns.AddManual(text)
   return ok and added or false
 end
 
--- «Настройки > Оптимизация»: одно из трёх значений по выбору игрока. db.speed: "light" | "full"; нет поля — обычно.
--- Только показ и темп расчётов: на запись убийств, попыток и отметок выбор не влияет.
-function ns.BySpeed(light, normal, full)
-  local speed = db and db.speed
-  if speed == "light" then return light end
-  if speed == "full" then return full end
-  return normal
-end
-
--- Идёт бой, а игрок выбрал «Экономить»: лишнего не делать.
-function ns.SaveNow()
-  return ns.BySpeed(true, false, false) and InCombatLockdown ~= nil and InCombatLockdown() and true or false
-end
-
 -- Счётчики пользования: только числа по дням (db.usage.days["2026-11-14"].tab_left = 3), хранятся 7 дней. Их читает
 -- программа и отправляет, только если игрок согласился на статистику использования; без программы они никуда не уходят.
 local USAGE_DAYS = 7
@@ -1325,6 +1311,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
       if ns.StartMode then ns.StartMode() end
     end
     SafeCall(ns.StartPerf)
+    SafeCall(ns.PrepareWindow)
     if ns.RememberAccess then
       SafeCall(ns.RememberAccess)   -- доступ к входу, общий на аккаунт: запомнить у этого персонажа (Access.lua)
     end

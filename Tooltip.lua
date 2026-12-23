@@ -99,7 +99,7 @@ local function InstanceLines(instanceID, limit)
 end
 
 local function OnUnitTooltip(tooltip, data)
-  if not tooltip or ns.SaveNow() then
+  if not tooltip or ns.LoadChoice("tip") == "off" and InCombatLockdown and InCombatLockdown() then
     return
   end
   local name, unit

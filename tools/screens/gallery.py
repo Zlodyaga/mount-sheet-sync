@@ -265,6 +265,8 @@ def scenes(lang, folder):
     shot("addon-settings", g.MountSheetSyncSettingsFrame)
     for page, name in ((2, "display"), (3, "messages"), (4, "performance"), (5, "data")):
         g.MountSheetSyncSettingsFrame.ShowPage(page)
+        if name == "performance":   # an ordinary computer, measured outside the game
+            L.execute("MountSheetSyncDB.loadCost = {group=4, fight=9.6, tip=.4, at=time()} MSS_NS.ToggleSettings() MSS_NS.ToggleSettings()")
         shot("addon-settings-" + name, g.MountSheetSyncSettingsFrame)
     return env
 

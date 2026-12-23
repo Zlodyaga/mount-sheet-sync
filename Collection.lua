@@ -178,8 +178,12 @@ end
 ---------------------------------------------------------------------------
 -- Коллекция маунтов
 ---------------------------------------------------------------------------
+local PORTION = 200   -- маунтов за кадр при входе
+local learned = 0     -- сколько маунтов выучено за сеанс: пока журнал читают частями, мог прибавиться новый
+
 --- Прочитать журнал маунтов целиком. Возвращает число собранных или nil, если журнала нет.
-function ns.ScanCollection()
+--- pause (при входе) — отдать кадр игре: маунтов больше полутора тысяч, целиком это рывок.
+function ns.ScanCollection(pause)
   local db = DB()
   local journal = C_MountJournal
   if not db or not journal or not journal.GetMountIDs or not journal.GetMountInfoByID then
@@ -191,7 +195,14 @@ function ns.ScanCollection()
   end
   local names, got, mounts = {}, {}, {}
   local seen = {}
-  for _, id in ipairs(ids) do
+  local before = learned
+  for i, id in ipairs(ids) do
+    if pause and i % PORTION == 0 then
+      pause()
+      if learned ~= before then   -- маунт выпал, пока читали: заново и сразу
+        return ns.ScanCollection()
+      end
+    end
     id = Num(id)
     if id and not seen[id] then
       seen[id] = true
@@ -237,6 +248,7 @@ end
 
 --- Новый маунт (NEW_MOUNT_ADDED): дописать в коллекцию без полного чтения журнала.
 function ns.CollectionAdd(mountID, name)
+  learned = learned + 1
   local db = DB()
   mountID = Num(mountID)
   name = Text(name)
@@ -416,7 +428,17 @@ end
 ---------------------------------------------------------------------------
 local function ScanLater()
   ns.ScanStatistics(ns.RememberCharacter())
-  ns.ScanCollection()
+  local job = coroutine.create(ns.ScanCollection)
+  local function step()
+    local ok, err = coroutine.resume(job, coroutine.yield)
+    if not ok then
+      error(err, 0)
+    end
+    if coroutine.status(job) ~= "dead" then
+      C_Timer.After(0, step)
+    end
+  end
+  step()
 end
 
 local function ScanJournalLater()

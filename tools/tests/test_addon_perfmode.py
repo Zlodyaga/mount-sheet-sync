@@ -1,4 +1,4 @@
-"""«Настройки > Оптимизация» (3.2.3): db.speed меняет только показ и темп расчётов, а не то, что записывается.
+"""«Настройки > Оптимизация» (3.2.3, UI.Load.lua): выбор меняет только показ, полоса заполняется от выбора, черта — от замера.
 
     python3 test_addon_perfmode.py
 """
@@ -8,74 +8,131 @@ env = start()
 L, check, g = env.L, env.check, env.g
 L.execute(r"""
 s, db = MSS_NS, MountSheetSyncDB
+C_LFGList={GetAvailableCategories=function() return {} end,GetAvailableActivities=function() return {} end}
+IsInGuild,GetNormalizedRealmName=function() return false end,function() return "R" end
 fight = false
 function InCombatLockdown() return fight end
+CLOCK = 0
+function debugprofilestop() CLOCK = CLOCK + 2 return CLOCK end      -- every measured piece takes 2 ms
 waits = {}
 local after = C_Timer.After
 C_Timer.After = function(sec, fn) waits[#waits+1] = sec return after(sec, fn) end
 function wait_of(fn) waits = {} fn() local w = waits[1] for _ = 1, 5 do RunTimers() end return w end
-s.UI.Toggle()
-s.ToggleSettings()
-for _ = 1, 20 do RunTimers() end
+function turn(n) for _ = 1, n or 40 do RunTimers() end end
+s.UI.Toggle() s.UI.SelectTab(1)
+s.ToggleSettings() turn()
+f = MountSheetSyncSettingsFrame
+f.ShowPage(4)
+v = f.load
+function click(b) b:GetScript("OnClick")(b) end
+function widths() local out = 0 for _, p in ipairs(v.parts) do if p:IsShown() then out = out + p:GetWidth() end end return out end
 """)
-picks = {str(b.speed): b for b in g.MountSheetSyncSettingsFrame.speeds.values()}
-ticked = lambda: [k for k, r in sorted(picks.items()) if r.GetChecked(r)]
-soon = lambda: L.eval("wait_of(s.UI.RefreshSoon)")
-now = lambda: L.eval("wait_of(s.UI.RequestRefresh)")
-check("three choices on a page of their own; “Normal” until something is chosen", sorted(picks) == ["full", "light", "normal"]
-      and ticked() == ["normal"] and L.eval("db.speed == nil"), (sorted(picks), ticked()))
-check("normal: the group list once a second, a new record at once, in combat too", (soon(), now()) == (1, 0) and L.eval("(function() fight=true local w=wait_of(s.UI.RequestRefresh) fight=false return w end)()") == 0)
+ev = L.eval
+state = lambda: (ev("s.UI.Load.Current()"), bool(ev("v.custom:IsShown()")))
+soon = lambda: ev("wait_of(s.UI.RefreshSoon)")
+now = lambda: ev("wait_of(s.UI.RequestRefresh)")
+check("until something is chosen: “Normal”, nothing in the saved variables", state() == (2, False) and ev("db.load == nil"), state())
+check("before a measurement: the bar is there, the mark and a verdict are not", ev("widths()") > 0 and not ev("v.line:IsShown()")
+      and "после замера" in str(ev("v.verdict:GetText()")), ev("v.verdict:GetText()"))
+check("normal: the groups once a second, a new record at once, in combat too",
+      (soon(), now()) == (1, 0) and ev("(function() fight=true local w=wait_of(s.UI.RequestRefresh) fight=false return w end)()") == 0)
 
-picks["light"].MockClick(picks["light"])
-check("“Save resources”: remembered, the only one ticked", L.eval("db.speed") == "light" and ticked() == ["light"], ticked())
-check("…the group list every 3 seconds, a new record at once out of combat", (soon(), now()) == (3, 0), (soon(), now()))
+L.execute("W2 = widths() click(v.presets[1]) W1 = widths()")
+check("“Save resources”: the bar gets shorter", state() == (1, False) and ev("W1 < W2 / 2"), (ev("W1"), ev("W2")))
+check("…the groups every 3 seconds, a new record at once out of combat", (soon(), now()) == (3, 0))
 L.execute("fight = true")
-check("…in combat the window waits 3 seconds", now() == 3, now())
-L.execute("waits = {} for _ = 1, 9 do s.UI.RequestRefresh() end burst = #waits for _ = 1, 5 do RunTimers() end")
-check("…nine changes in a row are one redraw", L.eval("burst") == 1, L.eval("burst"))
-L.execute("fight = false")
+check("…in combat the window waits 3 seconds", now() == 3)
+L.execute("waits = {} for _ = 1, 9 do s.UI.RequestRefresh() end burst = #waits turn(5)")
+check("…nine changes in a row are one redraw", ev("burst") == 1)
+L.execute("""s.UI.RequestRefresh() s.UI.RefreshSoon() fight = false waits = {} DRAWN = 0
+real = s.UI.Refresh s.UI.Refresh = function(...) DRAWN = DRAWN + 1 return real(...) end
+click(v.presets[3]) FIRST = waits[1] turn(9) s.UI.Refresh = real W3 = widths()""")
+check("a new choice does not wait for what was put off before it: redrawn at once, and once", ev("FIRST == 0 and DRAWN == 1"), (ev("FIRST"), ev("DRAWN")))
+check("“No limits”: the groups 4 times a second, the bar is the longest and stays inside", state() == (3, False) and soon() == 0.25 and ev("W3 > W2 and W3 <= 420"), ev("W3"))
 
-L.execute("fight = true s.UI.RequestRefresh() s.UI.RefreshSoon() fight = false waits = {} DRAWN = 0 local real = s.UI.Refresh s.UI.Refresh = function(...) DRAWN = DRAWN + 1 return real(...) end")
-picks["full"].MockClick(picks["full"])
-check("a new choice does not wait for what was put off before it: redrawn at once, and once", L.eval("waits[1]") == 0 and
-      L.eval("(function() for _ = 1, 9 do RunTimers() end return DRAWN end)()") == 1, (L.eval("waits[1]"), L.eval("DRAWN")))
-check("“No limits”: the group list up to 4 times a second", L.eval("db.speed") == "full" and ticked() == ["full"] and soon() == 0.25, soon())
-L.execute("fight = true")
-check("…and nothing is put off in combat", now() == 0, now())
-L.execute("fight = false")
+L.execute("click(v.rows.fight[1])")
+check("one function by hand: “Your own”, only the differences are kept", state() == (None, True) and ev("db.load.fight == 3 and db.load.group == 0.25"))
+L.execute("click(v.rows.fight[2]) click(v.rows.group[2]) click(v.rows.ready[1])")
+check("…put back by hand: “Normal” again, nothing kept", state() == (2, False) and ev("db.load == nil"))
 
-# the plan: the same result, only the number of frames differs
-L.execute(r"""
-function plan(speed)
-  db.speed = speed
-  s.UI.SelectTab(6)
-  s.UI.StartPlan()
-  local frames = 0
-  while not s.UI.state.planView and frames < 5000 do RunTimers() frames = frames + 1 end
-  local out = {}
-  for _, row in ipairs(s.UI.state.planView and s.UI.state.planView.list or {}) do out[#out+1] = tostring(row.text or row.mount or row.kind) end
-  return frames, table.concat(out, "|")
-end
-fl, pl = plan("light") fn, pn = plan(nil) ff, pf = plan("full")
+# the measurement
+L.execute("""
+KILLS, TAB, REV = #db.kills, db.tab, s.rev
+click(v.measure)
+BUSY = v.state:GetText()
+turn()
 """)
-check("the plan is the same at every choice, only spread over more or fewer frames", L.eval("pl == pn and pn == pf and fl >= fn and fn >= ff and s.UI.state.planView ~= nil"),
-      (L.eval("fl"), L.eval("fn"), L.eval("ff")))
+check("while measuring it says so", "Замеряем" in str(ev("BUSY")), ev("BUSY"))
+check("measured: the median of each piece, the time, nothing recorded, the tab the player was on", ev("""db.loadCost and db.loadCost.group == 2
+      and db.loadCost.fight == 2 and db.loadCost.tip == 2 and #db.kills == KILLS and db.tab == TAB and s.UI.state.frame.selectedTab == 1
+      and s.UI.state.demo == nil and s.UI.state.frame:IsShown()"""), ev("db.loadCost and db.loadCost.fight"))
+check("…the mark appears, and there is room to spare", ev("v.line:IsShown() and v.limit:IsShown()") and "Запас" in str(ev("v.verdict:GetText()")), ev("v.verdict:GetText()"))
+L.execute("""
+local function at(k) db.loadCost = {group=4*k, fight=10*k, tip=.4*k, at=time()} click(v.presets[2]) return select(4, v.line:GetPoint(1)) end
+FAST, SLOW = at(1), at(6)
+SLOWTEXT = v.verdict:GetText()
+at(1.8) NEARTEXT = v.verdict:GetText()
+""")
+check("a slower computer: the mark is further to the left, and “Normal” is past it", ev("SLOW < FAST / 3") and "За чертой" in str(ev("SLOWTEXT")), (ev("FAST"), ev("SLOW"), ev("SLOWTEXT")))
+check("…between them: close to the mark", "Близко" in str(ev("NEARTEXT")), ev("NEARTEXT"))
+L.execute("""
+DRAWN = 0
+local list = CreateDataProvider
+CreateDataProvider = function(t) if t and #t == 100 then DRAWN = DRAWN + 1 end return list(t) end
+s.UI.GroupProbe.show(true, true, false) click(v.measure) turn() CreateDataProvider = list
+GUILD, EVERY = s.UI.GroupProbe.state() s.UI.GroupProbe.show(false, false, false)
+""")
+check("measured on the search page with 100 groups, wherever the player was; the page is put back", ev("DRAWN == 16 and GUILD and EVERY"), (ev("DRAWN"), ev("GUILD"), ev("EVERY")))
+L.execute("OLD = db.loadCost click(v.measure) RunTimers() f.ShowPage(1) turn() f.ShowPage(4)")
+check("another section during the measurement: it stops, the earlier one stays", ev("db.loadCost == OLD and s.UI.state.demo == nil and not s.UI.Load.Measuring()") and "прерван" in str(ev("v.state:GetText()")), ev("v.state:GetText()"))
+L.execute("click(v.measure) RunTimers() s.UI.Tour() T1 = s.UI.state.demo == nil s.UI.SelectTab(3) turn() T2 = s.UI.state.frame.selectedTab == 3 and db.loadCost == OLD and not s.UI.Load.Measuring() s.UI.SelectTab(1)")
+check("the tour does not start over it; another tab opened by the player stops it and stays open", ev("T1 and T2"), (ev("T1"), ev("T2")))
+L.execute("click(v.measure) RunTimers() fight = true turn() A = db.loadCost == OLD and not s.UI.Load.Measuring() click(v.measure) B = v.state:GetText() fight = false")
+check("combat stops it too, and in combat it does not start", ev("A") and "В бою" in str(ev("B")), ev("B"))
+L.execute("s.UI.Toggle() WEEKLY = 0 local w = s.UI.Weekly s.UI.Weekly = function(...) WEEKLY = WEEKLY + 1 return w(...) end click(v.measure) turn() s.UI.Weekly = w")
+check("with the window closed: measured without the weekly recap, and it is closed again", ev("db.loadCost ~= OLD and WEEKLY == 0 and not s.UI.state.frame:IsShown()"))
+check("the bug report says what is chosen and measured", "optimization: normal, measured group 2" in str(ev("s.BugReport()")))
 
 # what is recorded does not depend on the choice
 L.execute(r"""
-function kill(speed, id)
-  db.speed = speed
+function kill(load, id)
+  db.load = load
   fight = true
   local n = #db.kills
   Fire("ENCOUNTER_END", id, "Boss "..id, 16, 25, 1)
   fight = false
   return #db.kills - n
 end
-kn, kl, kf = kill(nil, 990001), kill("light", 990002), kill("full", 990003)
+kn, kl, kf = kill(nil, 990001), kill({group=3,fight=3,tip="off"}, 990002), kill({group=.25,ready=true}, 990003)
+db.load = nil
 """)
-check("a kill is recorded the same way at every choice", L.eval("kn == kl and kl == kf"), (L.eval("kn"), L.eval("kl"), L.eval("kf")))
-L.execute("db.speed = 'light'")
-check("the bug report says what is chosen", "performance setting: light" in str(L.eval("s.BugReport()")))
-picks["normal"].MockClick(picks["normal"])
-check("back to “Normal”: nothing kept in the saved variables", L.eval("db.speed == nil") and ticked() == ["normal"])
+check("a kill is recorded the same way at every choice", ev("kn == kl and kl == kf and kn > 0"), (ev("kn"), ev("kl"), ev("kf")))
+
+# the window made before it is opened
+env2 = start()
+env2.L.execute("s = MSS_NS s.PrepareWindow() for _ = 1, 9 do RunTimers() end A = s.UI.state.frame == nil MountSheetSyncDB.load = {ready=true} s.PrepareWindow() for _ = 1, 9 do RunTimers() end f = s.UI.state.frame B = f ~= nil and not f:IsShown() s.UI.Toggle() C = s.UI.state.frame == f and f:IsShown()")
+check("the window after login: only if chosen, hidden, and the same one opens", env2.L.eval("A and B and C"), [env2.L.eval(x) for x in "ABC"])
+
+# the mount journal at login: in portions, the same result
+env2.L.execute(r"""
+IDS = {} for i = 1, 1000 do IDS[i] = i end
+C_MountJournal.GetMountIDs = function() return IDS end
+C_MountJournal.GetMountInfoByID = function(id) return "Mount "..id, id, 1, false, true, 0, false, false, nil, false, id % 3 == 0, id end
+WHOLE = s.ScanCollection()
+local job, n = coroutine.create(s.ScanCollection), 0
+repeat local ok, got = coroutine.resume(job, coroutine.yield) n = n + 1 PART = got until coroutine.status(job) == "dead"
+FRAMES = n
+""")
+env2.L.execute(r"""
+MountSheetSyncDB.collection = nil
+local job = coroutine.create(s.ScanCollection)
+coroutine.resume(job, coroutine.yield)
+local real = C_MountJournal.GetMountInfoByID
+C_MountJournal.GetMountInfoByID = function(id) if id == 1 then return "Mount 1", 1, 1, false, true, 0, false, false, nil, false, true, 1 end return real(id) end
+s.CollectionAdd(1, "Mount 1")
+repeat coroutine.resume(job, coroutine.yield) until coroutine.status(job) == "dead"
+NEW = MountSheetSyncDB.collection.collected
+""")
+check("a mount learned while the very first reading is under way is not lost", env2.L.eval("NEW == WHOLE + 1"), env2.L.eval("NEW"))
+check("the mount journal is read in portions with the same result", env2.L.eval("WHOLE == PART and FRAMES > 3 and #MountSheetSyncDB.collection.mounts == 1000"), env2.L.eval("FRAMES"))
 env.finish()

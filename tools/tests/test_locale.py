@@ -180,7 +180,7 @@ check("long French button text: the button grows", scan and scan[0]._w > 156, sc
 
 # ---------------------------------------------------------------- 5. quiet and minimap in the settings
 q = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
-     if r._type == "CheckButton" and in_settings(r) and rg(r, "view") is None and rg(r, "mode") is None and rg(r, "speed") is None]
+     if r._type == "CheckButton" and in_settings(r) and rg(r, "view") is None and rg(r, "mode") is None]
 modes = [r for r in (g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1))
          if r._type == "CheckButton" and rg(r, "mode") is not None]
 check("source selector", [rg(r, "mode") for r in modes] == ["auto", "local", "program"]
@@ -248,20 +248,19 @@ for code in ("ruRU", "enUS", "deDE", "esES", "frFR", "ptBR"):
     wide += [(code, str(p.nav.label._text)) for p in pages if p.nav.label.GetStringWidth(p.nav.label) > 126]
 check("the section names fit in six languages", not wide, wide)
 low = []
+view = sf.load
 for code in ("ruRU", "enUS", "deDE", "esES", "frFR", "ptBR"):
     ns.SetLanguage(code)
-    for key, width, room in (("speed_light_tip", 372, 6), ("speed_normal_tip", 372, 2), ("speed_full_tip", 372, 3), ("speed_note", 400, 3)):
-        text = str(ns.L[key])
-        lines, line = 1, ""
-        for word in text.split(" "):
-            pages[3].nav.label.SetText(pages[3].nav.label, line + " " + word)
-            if pages[3].nav.label.GetStringWidth(pages[3].nav.label) > width:
-                lines, line = lines + 1, word
-            else:
-                line = line + " " + word
-        if lines > room:
-            low.append((code, key, lines))
-check("the explanations of the performance choices fit under them", not low, low)
+    for i, b in enumerate(view.presets.values()):
+        if b.GetFontString(b).GetStringWidth(b.GetFontString(b)) > 100: low.append((code, "preset", i + 1))
+    if view.custom.GetStringWidth(view.custom) > 84: low.append((code, "custom"))
+    if view.limit.GetStringWidth(view.limit) > 208: low.append((code, "limit"))
+    if view.measure.GetFontString(view.measure).GetStringWidth(view.measure.GetFontString(view.measure)) > 200: low.append((code, "measure"))
+    for key, row in view.rows.items():
+        if row.name.GetStringWidth(row.name) > row.room: low.append((code, key, row.name.GetStringWidth(row.name), row.room))
+        for b in (row[i] for i in (1, 2, 3) if row[i] is not None):
+            if b.GetFontString(b).GetStringWidth(b.GetFontString(b)) > b.GetWidth(b) - 6: low.append((code, key, str(b.GetFontString(b)._text)))
+check("“Optimization”: names and buttons fit in six languages", not low, low)
 ns.SetLanguage("auto")
 
 # ---------------------------------------------------------------- 6. chat commands

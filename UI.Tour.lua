@@ -157,6 +157,8 @@ local function Example()
   }
 end
 
+P.TourExample=Example   -- замер в «Оптимизации» рисует ту же «Группу» (UI.Load.lua)
+
 -- Перерисовка с примером вместо данных игрока. Ошибка тоже возвращает всё на место.
 local active
 local function withExample(fn,...)
@@ -448,7 +450,7 @@ function UI.Welcome()
 end
 
 function UI.Tour()
-  if S.demo or not S.frame or not S.frame:IsShown() then return end
+  if S.demo or S.measuring or not S.frame or not S.frame:IsShown() then return end
   if hello then hello:Hide() end
   local key=P.TAB_KEYS[S.frame.selectedTab] or "left"
   if key=="left" and S.selectedChar==P.ALL_CHARS then key="all"
