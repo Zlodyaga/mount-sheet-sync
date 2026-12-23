@@ -21,6 +21,7 @@ local dependent = {}  -- галочки, которые без другой ни
 local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck, guildOldCheck
 local defaultOn = {}   -- галочки «включено, пока не выключили»: { check, поле db }
 local gridButtons = {}
+local speedButtons = {}
 
 local function RefreshSettings()
   if not settingsFrame then
@@ -40,6 +41,9 @@ local function RefreshSettings()
   showOffCheck:SetChecked(db and db.showOff and true or false)
   for _, b in ipairs(gridButtons) do
     b:SetChecked(b.view == (db and db.gridView or "scroll"))
+  end
+  for _, b in ipairs(speedButtons) do
+    b:SetChecked(b.speed == (db and db.speed or "normal"))
   end
   for _, d in ipairs(dependent) do
     local on = d.needs(db or {})
@@ -169,7 +173,7 @@ function ns.BugReport()
       end
     end
   end
-  add("Addons loaded: %d", loaded)
+  add("Addons loaded: %d; performance setting: %s", loaded, tostring(db.speed or "normal"))
   local err = ns.lastError
   add("Last addon error: %s", err and string.format("%s (%s)", err.text, Ago(err.time)) or "none this session")
   return table.concat(lines, "\n")
@@ -306,16 +310,21 @@ local function AddPage(key)
   return frame, head
 end
 
+-- Пояснение под кнопкой или выбором, до правого края раздела.
+local function Note(parent, x, y, key)
+  local text = parent:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
+  text:SetPoint("TOPLEFT", x, y)
+  text:SetWidth(406 - x)
+  text:SetWordWrap(true)
+  text:SetJustifyH("LEFT")
+  Label(text, key)
+end
+
 -- Кнопка и под ней - что она сделает.
 local function Action(parent, y, key, tip, onClick)
   local b = MakeButton(parent, key, 200, nil, onClick)
   b:SetPoint("TOPLEFT", 6, y)
-  local text = parent:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
-  text:SetPoint("TOPLEFT", 6, y - 32)
-  text:SetWidth(400)
-  text:SetWordWrap(true)
-  text:SetJustifyH("LEFT")
-  Label(text, tip)
+  Note(parent, 6, y - 32, tip)
 end
 
 local function CreateSettings()
@@ -446,6 +455,27 @@ local function CreateSettings()
     dependent[#dependent + 1] = { check = DefaultOnCheck(page, 6, -218 - i * 24, unpack(note)), needs = talks }
   end
 
+  -- Быстродействие: один выбор из трёх (ns.BySpeed), под каждым - что от него меняется
+  page, Head = AddPage("settings_page_speed")
+  Head(0, "speed_head")
+  local y = -24
+  -- высота - под самый длинный перевод: 6, 2 и 3 строки (test_locale.py)
+  for _, choice in ipairs({ { "light", 116 }, { "normal", 62 }, { "full", 76 } }) do
+    local speed = choice[1]
+    local b = Skin.Check(page, true)
+    b:SetPoint("TOPLEFT", 6, y)
+    b.speed = speed
+    Label(b.Text, "speed_" .. speed)
+    b:SetScript("OnClick", function()
+      UI.SetSpeed(speed)
+      RefreshSettings()
+    end)
+    speedButtons[#speedButtons + 1] = b
+    Note(page, 34, y - 23, "speed_" .. speed .. "_tip")
+    y = y - choice[2]
+  end
+  Note(page, 6, y - 6, "speed_note")
+
   -- Данные: редкое и необратимое - отдельно от галочек
   page, Head = AddPage("settings_page_data")
   Head(0, "settings_data")
@@ -455,7 +485,7 @@ local function CreateSettings()
   Action(page, -224, "button_report", "tip_report", function() ns.SafeCall(ShowReport) end)
 
   ShowPage(S.settingsPage or 1)
-  settingsFrame.pages, settingsFrame.ShowPage = pages, ShowPage
+  settingsFrame.pages, settingsFrame.ShowPage, settingsFrame.speeds = pages, ShowPage, speedButtons
   settingsFrame:SetScript("OnShow", RefreshSettings)
   settingsFrame:Hide()
 end

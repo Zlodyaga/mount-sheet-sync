@@ -784,18 +784,23 @@ end
 
 -- Изменения журнала перерисовывают окно не чаще раза за кадр:
 -- скан, добавивший 60 записей, — одна перерисовка, а не 60.
+local pace = 0   -- растёт при новом выборе «Быстродействия»: назначенные до него перерисовки больше не ждём
 function UI.RequestRefresh()
   if S.refreshQueued or not S.frame or not S.frame:IsShown() then
     return
   end
   S.refreshQueued = true
-  C_Timer.After(0, function()
+  local mine = pace
+  C_Timer.After(ns.SaveNow() and 3 or 0, function()
+    if mine ~= pace then
+      return
+    end
     S.refreshQueued = false
     UI.Refresh()
   end)
 end
 
--- То же, но не чаще раза в секунду — для событий, которые игра шлёт пачками (найденные группы, состав группы и гильдии):
+-- То же, но не чаще раза в секунду (или как выбрано в «Быстродействии») — для событий, которые игра шлёт пачками (найденные группы, состав группы и гильдии):
 -- «Группа» каждый раз рисуется целиком. Последнее событие не теряется: оно попадает в уже назначенную перерисовку.
 local soon
 function UI.RefreshSoon()
@@ -803,10 +808,23 @@ function UI.RefreshSoon()
     return
   end
   soon = true
-  C_Timer.After(1, function()
+  local mine = pace
+  C_Timer.After(ns.BySpeed(3, 1, 0.25), function()
+    if mine ~= pace then
+      return
+    end
     soon = nil
     UI.Refresh()
   end)
+end
+
+function UI.SetSpeed(speed)
+  ns.GetDB().speed = speed ~= "normal" and speed or nil
+  pace, soon, S.refreshQueued = pace + 1, nil, false
+  UI.RequestRefresh()
+  if ns.RefreshMapRoutes then
+    ns.RefreshMapRoutes()
+  end
 end
 
 function UI.Toggle()

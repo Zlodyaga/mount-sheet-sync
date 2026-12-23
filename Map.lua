@@ -421,7 +421,7 @@ local function Refresh()
         local seen = e.seen or {}
         if #seen > 1 then
           local c = COLORS[first % #COLORS + 1]
-          for i = 1, #seen - 1, 2 do
+          for i = 1, #seen - 1, ns.BySpeed(4, 2, 2) do
             nSeen = nSeen + 1
             local tex = SeenDot(nSeen)
             tex:SetVertexColor(c[1], c[2], c[3], SEEN_ALPHA)
@@ -552,8 +552,19 @@ local function Create()
   function provider:OnMapChanged()
     Refresh()
   end
+  local zooming
   function provider:OnCanvasScaleChanged()
-    Refresh()
+    if not ns.BySpeed(true, false, false) then
+      return Refresh()
+    end
+    -- «Экономить»: масштаб меняется каждый кадр - перерисовать один раз, когда колесо остановится
+    zooming = (zooming or 0) + 1
+    local mine = zooming
+    C_Timer.After(0.2, function()
+      if mine == zooming then
+        Refresh()
+      end
+    end)
   end
   WorldMapFrame:AddDataProvider(provider)
   Refresh()

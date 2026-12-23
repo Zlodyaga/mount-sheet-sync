@@ -180,7 +180,7 @@ check("long French button text: the button grows", scan and scan[0]._w > 156, sc
 
 # ---------------------------------------------------------------- 5. quiet and minimap in the settings
 q = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
-     if r._type == "CheckButton" and in_settings(r) and rg(r, "view") is None and rg(r, "mode") is None]
+     if r._type == "CheckButton" and in_settings(r) and rg(r, "view") is None and rg(r, "mode") is None and rg(r, "speed") is None]
 modes = [r for r in (g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1))
          if r._type == "CheckButton" and rg(r, "mode") is not None]
 check("source selector", [rg(r, "mode") for r in modes] == ["auto", "local", "program"]
@@ -226,11 +226,11 @@ check("…«always show everything»: remembered, the only one ticked", g.MountS
 keys[0][2].cb()
 check("…back to Alt: nothing kept in the saved variables", g.MountSheetSyncDB.detailsKey is None, g.MountSheetSyncDB.detailsKey)
 
-# four sections: one page at a time, the last one stays for the session
+# five sections: one page at a time, the last one stays for the session
 pages = list(sf.pages.values())
-check("the settings open on the first of four sections", len(pages) == 4 and [bool(p.frame._shown) for p in pages] == [True, False, False, False])
+check("the settings open on the first of five sections", len(pages) == 5 and [bool(p.frame._shown) for p in pages] == [True, False, False, False, False])
 pages[2].nav.MockClick(pages[2].nav)
-check("…a click on the left shows another page only", [bool(p.frame._shown) for p in pages] == [False, False, True, False])
+check("…a click on the left shows another page only", [bool(p.frame._shown) for p in pages] == [False, False, True, False, False])
 ns.ToggleSettings(); ns.ToggleSettings()
 ns.SetLanguage("deDE")
 check("…closed, opened again and in another language: the same section", sf._shown and pages[2].frame._shown and pages[2].nav.label._text == "Meldungen", pages[2].nav.label._text)
@@ -247,6 +247,21 @@ for code in ("ruRU", "enUS", "deDE", "esES", "frFR", "ptBR"):
     ns.SetLanguage(code)
     wide += [(code, str(p.nav.label._text)) for p in pages if p.nav.label.GetStringWidth(p.nav.label) > 126]
 check("the section names fit in six languages", not wide, wide)
+low = []
+for code in ("ruRU", "enUS", "deDE", "esES", "frFR", "ptBR"):
+    ns.SetLanguage(code)
+    for key, width, room in (("speed_light_tip", 372, 6), ("speed_normal_tip", 372, 2), ("speed_full_tip", 372, 3), ("speed_note", 400, 3)):
+        text = str(ns.L[key])
+        lines, line = 1, ""
+        for word in text.split(" "):
+            pages[3].nav.label.SetText(pages[3].nav.label, line + " " + word)
+            if pages[3].nav.label.GetStringWidth(pages[3].nav.label) > width:
+                lines, line = lines + 1, word
+            else:
+                line = line + " " + word
+        if lines > room:
+            low.append((code, key, lines))
+check("the explanations of the performance choices fit under them", not low, low)
 ns.SetLanguage("auto")
 
 # ---------------------------------------------------------------- 6. chat commands

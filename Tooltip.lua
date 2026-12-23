@@ -99,7 +99,7 @@ local function InstanceLines(instanceID, limit)
 end
 
 local function OnUnitTooltip(tooltip, data)
-  if not tooltip then
+  if not tooltip or ns.SaveNow() then
     return
   end
   local name, unit
