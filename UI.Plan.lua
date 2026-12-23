@@ -331,7 +331,7 @@ local function stamp()
   local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
   local last = kills[#kills]
   local at = finish()
-  return tostring(at and at <= time()).."|"..(ns.HiddenText() or "").."|"..#kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
+  return tostring(at and at-time() < 60).."|"..(ns.HiddenText() or "").."|"..#kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
 end
 
 function UI.PlanCheck()

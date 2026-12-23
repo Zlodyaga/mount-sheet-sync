@@ -339,27 +339,46 @@ function ns.GetAllRemaining()
     return allResult
   end
   -- персонажи этого аккаунта (класс и GUID) по ключу, как в таблице
-  local byKey = {}
+  local byKey, byShort, taken, own = {}, {}, {}, nil
   for _, c in pairs(db and type(db.chars) == "table" and db.chars or {}) do
     if type(c) == "table" and c.name then
       local realm = tostring(c.realm or "")
       byKey[Norm(c.name .. "-" .. realm)] = c
       byKey[Norm(c.name .. "-" .. (realm:gsub(" ", "")))] = c
       local short = Norm(c.name)   -- в таблице ключ обычно просто имя листа
-      byKey[short] = byKey[short] or c
+      byShort[short] = byShort[short] or {}
+      table.insert(byShort[short], c)
+      if player.key and c.guid == player.key then
+        taken[c], own = true, c
+      end
     end
   end
   local current = FindCharacter(data, player)
+  -- сначала имя с сервером, потом короткое: у тёзок «Эйра» и «Эйра-Гордунни» журнал у каждого свой
+  local knownOf = {}
+  if current then
+    knownOf[current] = own
+  end
+  local function assign(ch, c)
+    if c and ch ~= current and not knownOf[ch] and not taken[c] then
+      knownOf[ch], taken[c] = c, true
+    end
+  end
+  for _, find in ipairs({ function(k) return { byKey[k] } end, function(k) return byShort[k] or {} end }) do
+    for _, ch in ipairs(data.chars) do
+      for _, k in ipairs(type(ch) == "table" and type(ch.keys) == "table" and ch.keys or {}) do
+        local all = find(k)
+        table.sort(all, function(a, b) return tostring(a.realm) < tostring(b.realm) end)
+        for _, c in ipairs(all) do
+          assign(ch, c)
+        end
+      end
+    end
+  end
   local list = {}
   for _, ch in ipairs(data.chars) do
     if type(ch) == "table" then
-      local known
-      for _, k in ipairs(type(ch.keys) == "table" and ch.keys or {}) do
-        if byKey[k] then
-          known = byKey[k]
-          break
-        end
-      end
+      local known = knownOf[ch]
       local who
       if ch == current then
         who = player

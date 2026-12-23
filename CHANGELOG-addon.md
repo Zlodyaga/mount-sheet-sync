@@ -4,6 +4,10 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.2.3
 - New in the settings: "Optimization". One bar shows how much the addon does in combat, each choice makes it longer or shorter, and "Measure on this computer" puts a mark on it: past it the load may be noticeable. Three ready sets, or choose each function yourself. What is recorded does not depend on it.
+- "Group" > "Guild": your choice is no longer forgotten at login. The next character finds the form filled in, and "The same for all my characters in this guild" makes it unnecessary.
+- A boss marked by hand twice is counted once, and a boss that is already killed is no longer called unknown.
+- Two characters of the same name on different realms no longer share kills in "All characters".
+- "Plan" says that the time is up without reopening the window, and follows a change of the language at once.
 - The mount journal is read in small portions after login instead of all at once.
 - "Not farming" marks no longer disappear. An addon update empties the list the Windows program had written, and without the program running the addon forgot which bosses you do not farm. It keeps them itself now. Already lost? Start the program once and `/reload`: the marks come back from its list.
 - "Group" no longer stutters while a search is open: the list was drawn anew at every change of any listed group, now at most once a second. The "Guild" and "Help" pages are not redrawn by the finder at all, and a forming raid no longer redraws them many times a second.

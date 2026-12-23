@@ -760,6 +760,9 @@ local function CreateWindow()
   -- другой язык — списки собрать заново
   relabel[#relabel + 1] = function()
     S.shownList, S.shownChars = nil, nil
+    if S.frame:IsShown() then
+      UI.StartPlan()   -- строки «Плана» уже собраны словами прежнего языка
+    end
   end
 
   S.frame:SetScript("OnShow", function(self)

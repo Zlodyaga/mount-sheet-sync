@@ -251,9 +251,12 @@ url = [r for r in regions("EditBox") if under_window(r) and r._maxLetters != 60]
 edit._text = "  Ша Злости "
 cnt = len(kills())
 click(button("Отметить"))
+check("a boss already killed: said so, no second mark", len(kills()) == cnt and "уже отмечен" in chat()[0])
+edit._text = "  Налак "
+click(button("Отметить"))
 check("«Отметить» adds a manual record and clears the field", len(kills()) == cnt + 1 and kills()[-1]["kind"] == "manual"
-      and kills()[-1]["boss"] == "Ша Злости" and edit._text == "")
-check("list refreshed after adding", "Ша Злости" in list_rows()[0])
+      and kills()[-1]["boss"] == "Налак" and edit._text == "")
+check("list refreshed after adding", "Налак" in list_rows()[0])
 edit._text = ""
 click(button("Отметить"))
 check("empty manual name -> hint, nothing added", len(kills()) == cnt + 1 and "Укажите имя босса" in chat()[0])

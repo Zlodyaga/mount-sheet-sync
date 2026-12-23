@@ -51,13 +51,45 @@ return sent[1]=="1:D" and not db.guild.AGUID.pendingDelete
 """)
 regressions = [("B1", restored)]
 for issue, setup, assertion in [
-    ("B3", """G.Save({true}) tick() guild=nil Fire('PLAYER_GUILD_UPDATE')
+    ("B3", """G.Save({true}) tick() guild=nil Fire('PLAYER_GUILD_UPDATE') tick(11)
       guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current() and #sent==1"),
-    ("B3, the roster event first", """G.Save({true}) tick() guild=nil Fire('GUILD_ROSTER_UPDATE') Fire('PLAYER_GUILD_UPDATE')
+    ("B3, the roster event first", """G.Save({true}) tick() guild=nil Fire('GUILD_ROSTER_UPDATE') Fire('PLAYER_GUILD_UPDATE') tick(11)
       guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current() and #sent==1"),
     ("B4", """G.Save({true}) tick()
       for i=1,200 do G.Current().peers[i]={goals={[117]=true},drops={},reset=time()+999,untilTime=0} end
       receive('1:Q:118:0:0:0:0:') tick(15)""", "G.Count(118)==0 and sent[2] and sent[2]:match('^1:S')~=nil"),
+    ("a loading screen says 'no guild' for a moment: the choice stays", """G.Save({true}) tick() guild=nil Fire('PLAYER_GUILD_UPDATE')
+      guild='Test' Fire('PLAYER_GUILD_UPDATE') tick(11)""", "G.Current() and db.guild.BGUID.on"),
+    ("a guild of a connected realm, its realm not named yet at login: the choice stays", """
+      home='Other' GetGuildInfo=function() return guild,nil,nil,home end guild=nil G.Sync() guild='Test' G.Save({true}) tick()
+      guild=nil G.Sync() n=#sent home=nil guild='Test' G.Sync() tick() quiet=not G.Current() and #sent==n and db.guild.BGUID home='Other' G.Sync() tick(30)""",
+     "quiet and G.Current() and G.Info()=='Test-Other' and db.guild.BGUID.on"),
+    ("another guild: nothing is shared there; back in the first one the form is filled in, but the consent is new", """G.Save({true,all=true}) tick()
+      n=#sent guild='New' G.Sync() tick() away=not G.Current() guild='Test' G.Sync() tick()""",
+     "away and n==#sent and not G.Current() and G.Choice()[1] and not G.Choice().all"),
+    ("a guild of the same name on another realm: nothing is sent before its realm is known, nor after", """
+      home='Other' GetGuildInfo=function() return guild,nil,nil,home end guild=nil G.Sync() guild='Test' G.Save({true}) tick()
+      n=#sent guild=nil G.Sync() home=nil guild='Test' G.Sync() tick(5) home='Third' G.Sync() tick(30)""", "n==#sent and not G.Current()"),
+    ("the realm never named: after 20 seconds it is the guild of this realm, the saved consent does not fit", """
+      home='Other' GetGuildInfo=function() return guild,nil,nil,home end guild=nil G.Sync() guild='Test' G.Save({true}) tick()
+      n=#sent guild=nil G.Sync() home=nil guild='Test' G.Sync() tick(25)""", "n==#sent and G.Info()=='Test-R' and not G.Current()"),
+    ("from guild to guild within 10 seconds: each loses its own 'for all'", """G.Save({true,all=true}) guild=nil Fire('PLAYER_GUILD_UPDATE') tick(1)
+      guild='New' Fire('PLAYER_GUILD_UPDATE') G.Save({true,all=true}) guild=nil Fire('PLAYER_GUILD_UPDATE') tick(11)
+      guild='New' Fire('PLAYER_GUILD_UPDATE') new=G.Current() guild='Test' Fire('PLAYER_GUILD_UPDATE')""", "not new and not G.Current()"),
+    ("chosen before 3.2.3: the next character finds it filled in too", """G.Save({true,false,true}) tick() db.guildChoice=nil guild=nil G.Sync() guild='Test' G.Sync()
+      nick='C' G.Sync()""", "not G.Current() and G.Choice()[1] and G.Choice()[3] and not G.Choice().all"),
+    ("two loading screens 9 seconds apart: the choice stays", """G.Save({true}) tick() q={} C_Timer.After=function(d,f) if d==10 then q[#q+1]=f end end
+      guild=nil Fire('PLAYER_GUILD_UPDATE') guild='Test' Fire('PLAYER_GUILD_UPDATE') guild=nil Fire('PLAYER_GUILD_UPDATE')
+      q[1]() guild='Test' Fire('PLAYER_GUILD_UPDATE') q[2]()""", "#q==2 and G.Current()"),
+    ("the next character: filled in, but not joined by itself", """G.Save({true,false,true}) tick() nick='C' n=#sent G.Sync() tick()""",
+     "not G.Current() and n==#sent and G.Choice()[1] and G.Choice()[3] and not G.Choice()[2]"),
+    ("for all my characters: the next one joins with the same", """G.Save({true,false,true,all=true}) tick() nick='C' G.Sync() tick(3)
+      local s=G.Current()""", "s and s[1] and not s[2] and s[3] and s~=db.guild.BGUID and sent[#sent]:find('^1:Q')~=nil"),
+    ("...an edit on one is an edit on all", """G.Save({true,all=true}) nick='C' G.Sync() G.Save({true,true}) nick='B' G.Sync()""", "G.Current()[2] and G.Choice().all"),
+    ("...off on one is off on all, and each asks to delete its data", """G.Save({true,all=true}) nick='C' G.Sync() tick(3) G.Save(nil) tick(3)
+      one=sent[#sent] nick='B' G.Sync() off=not G.Current() tick(3) nick='D' G.Sync()""", "one=='1:D' and off and sent[#sent]=='1:D' and not G.Current()"),
+    ("...really left the guild: a new invite does not switch it on", """G.Save({true,all=true}) guild=nil Fire('PLAYER_GUILD_UPDATE') tick(11)
+      guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current()"),
     ("goals stay with the player, unsent, while sharing is off", """G.Save({true}) G.Current().goals[117]=true
       G.Save({[3]=true}) tick() quiet=not sent[#sent]:find("117") G.Save(nil) tick() G.Save({true})""", "quiet and G.Current().goals[117]"),
     ("D", """G.Save({true}) receive('1:S:117:0:0:0:0:') receive('1:D')

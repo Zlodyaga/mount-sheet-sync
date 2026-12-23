@@ -880,17 +880,29 @@ local function AddManual(text)
   rec.kind = "manual"
   rec.boss = ListedBoss(boss)
   rec.weekEnd = WeekEnd()
+  -- есть ли такой босс в списке (хоть скрытый, хоть «не фармлю») и не убит ли он уже: вторая отметка — лишняя попытка
+  local r, M = ns.GetRemaining(), ns.Match
+  local found, open = r.state ~= "ok", r.state ~= "ok"
+  if r.state == "ok" then
+    local known = M.KnownIds(MountSheetSyncSheet)
+    local function look(item, done)
+      if type(item) == "table" and M.Fits(item, rec, M.RecordName(rec), known) then
+        found, open = true, open or not done
+      end
+    end
+    for _, list in ipairs({ r.items, r.skipped or {} }) do
+      for _, e in ipairs(list) do look(e.item, e.done) end
+    end
+    for _, item in ipairs(r.marked or {}) do look(item, true) end
+    for _, item in ipairs(r.off or {}) do look(item, false) end
+  end
+  if found and not open then
+    Print(string.format(L.manual_already, boss, player.name))
+    return false
+  end
   if AddRecord(rec) then
     Print(string.format(L.manual_done, boss, player.name))
-    local r = ns.GetRemaining()
-    local fits = r.state ~= "ok"
-    for _, e in ipairs(r.items or {}) do
-      fits = fits or e.by == rec
-    end
-    for _, e in ipairs(r.skipped or {}) do   -- босс есть, просто его вид сейчас скрыт
-      fits = fits or e.by == rec
-    end
-    if not fits then   -- опечатка или босс, которого в списке нет: сказать сразу, а не молча ничего не отметить
+    if not found then   -- опечатка или босс, которого в списке нет: сказать сразу, а не молча ничего не отметить
       Print(L.manual_nomatch)
     end
     return true

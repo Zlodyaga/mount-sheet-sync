@@ -8,13 +8,18 @@ local function update()
   draft,editing,scope,errorText={},false,nil,nil
   UI.Refresh()
 end
+-- What was chosen for this guild before, also by another character: nothing to fill in again.
+local function prefill()
+  draft={}
+  for k,v in pairs(G.Choice() or {}) do draft[k]=v end
+end
 local function short(name)
   local nick,realm=name:match("^([^-]+)%-(.+)$")
   return P.Safe(realm==GetNormalizedRealmName() and nick or name)
 end
 local function consent(f,D,tag,me,on)
   D.text(f,322,52,480,on and L.gg_edit or L.gg_off,"Title")
-  D.text(f,322,80,480,P.Safe(tag).." - "..L.gg_identity..": "..short(me))
+  D.text(f,322,80,480,P.Safe(tag).." - "..(draft.all and L.gg_identity_all or L.gg_identity)..": "..short(me))
   for i=1,5 do
     local function toggle()
       draft[i]=not draft[i]
@@ -24,21 +29,23 @@ local function consent(f,D,tag,me,on)
     end
     D.check(f,i==5 and 346 or 322,85+i*27,L["gg_"..i],draft[i],(i~=5 or draft[4]) and toggle or nil)
   end
-  D.text(f,322,250,493,L.gg_warn,"Small")
-  D.text(f,322,269,493,L.gg_exp,"Small")
-  if errorText then D.text(f,322,291,480,errorText,"Warn") end
-  D.button(f,322,317,148,on and L.gg_edit or L.gg_on,function()
+  D.check(f,322,255,L.gg_all,draft.all,function() draft.all=not draft.all UI.Refresh() end)
+  D.text(f,322,287,493,L.gg_warn,"Small")
+  D.text(f,322,306,493,L.gg_exp,"Small")
+  if errorText then D.text(f,322,325,480,errorText,"Warn") end
+  D.button(f,322,347,148,on and L.gg_edit or L.gg_on,function()
+    draft.all=draft.all or false
     if G.Info()==tag and G.Save(draft)==false then
       errorText=L.gg_choose
       return UI.Refresh()
     end
     update()
   end,"main")
-  D.button(f,480,317,134,L.gg_later,function()
+  D.button(f,480,347,134,L.gg_later,function()
     if not on then UI.SelectTab(1) end
     update()
   end)
-  if on then D.button(f,322,365,372,L.gg_stop,function()
+  if on then D.button(f,322,388,372,L.gg_stop,function()
     if G.Info()==tag then G.Save(nil) end
     update()
   end) end
@@ -160,9 +167,10 @@ local function ready(f,D)
   P.GroupFooter("")
   if not tag or not me then scope=nil D.empty(f,L.gg_none) return end
   local on=s and s.on
-  if scope~=tag and not UI.state.demo then draft,editing,scope,errorText={},false,tag,nil end
+  if scope~=tag and not UI.state.demo then editing,scope,errorText=false,tag,nil prefill() end
   if not UI.state.demo and (not on or editing) then consent(f,D,tag,me,on) return end
   P.GroupFooter(string.format(L.gg_visible,short(me)).." |cffffd24a"..L.gg_edit.."|r",function()
+    prefill()
     for i=1,5 do draft[i]=s[i] end
     editing=true
     UI.Refresh()

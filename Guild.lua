@@ -4,6 +4,8 @@ ns.Guild=G
 local frame=CreateFrame("Frame")
 local prefix="MSSGroup1"
 local state,owner,tag,me,valid
+local leaving,lastTag   -- the check whether the guild was really left (the number of seenGuild); the last guild seen
+local seenGuild=0       -- grows whenever a guild is seen: a check started before that is void
 local joined   -- the guild was seen this session: "not in a guild" is then true, not a login that has not loaded yet
 local pending,last,delay,rates=nil,0,1,{}
 -- The game's guild list is old until it is asked for, so it cannot say who is here. A message can: it comes from a member who
@@ -22,12 +24,21 @@ local function full(name)
     if realm then return name.."-"..realm end
   end
 end
+local unsure   -- since when the realm of the guild is awaited
+local function guildName(t) return type(t)=="string" and t:match("^(.*)%-[^-]*$") or nil end
 local function identity()
   if not GetGuildInfo or not IsInGuild or not safe(IsInGuild()) then return end
   local name,_,_,realm=GetGuildInfo("player")
   if not safe(name) or (issecretvalue and issecretvalue(realm)) then return end
-  realm=realm or safe(GetNormalizedRealmName())
-  if realm then return name.."-"..realm end
+  local own=safe(GetNormalizedRealmName())
+  -- A guild of a connected realm: right after login the game may not name its realm yet. No realm and a saved guild of the
+  -- same name elsewhere - wait, rather than take it for another guild (or another one for it).
+  local mine=((ns.GetDB() or {}).guild or {})[safe(UnitGUID("player")) or 0]
+  if not realm and own and mine and mine.tag~=name.."-"..own and guildName(mine.tag)==name then
+    if not unsure then unsure=time() C_Timer.After(21,function() G.Sync() ns.UI.RequestRefresh() end) end
+    if time()-unsure<20 then return end
+  end
+  if realm or own then return name.."-"..(realm or own),realm~=nil end
 end
 local function roster()
   local members,classes={},{}
@@ -226,22 +237,45 @@ function G.Refresh()
   C_Timer.After(ASK,function() refresh() end)
   refresh()
 end
+-- The guild was left: a new invite does not switch the exchange on, the form is only filled in.
+local function forget(t)
+  local c=(ns.GetDB().guildChoice or {})[t or 0]
+  if c then c.all=nil end
+end
 function G.Sync()
   local db=ns.GetDB()
   if not db or not GetGuildInfo or not UnitGUID then return end
   local guid=safe(UnitGUID("player"))
   if not guid then return end
-  local guild=identity()
+  local guild,sure=identity()
   if guild==tag and owner==guid and me then return end
   frame:UnregisterEvent("CHAT_MSG_ADDON")
   pending,state,tag,owner,rates,heard,met=nil,nil,guild,guid,{},{},{}
   me=full(UnitName("player"))
   if not tag then return end
+  lastTag,seenGuild=tag,seenGuild+1
   joined=true
   if db.guild then
     for _,s in pairs(db.guild) do clean(s) end
     state=db.guild[guid]
-    if state and state.tag~=tag then db.guild[guid]=nil state=nil end
+    if state and state.tag~=tag then
+      -- Another guild, and the game is sure of it: the old consent is over. Otherwise it is only not used here.
+      if sure or guildName(state.tag)~=guildName(tag) then db.guild[guid]=nil forget(state.tag) end
+      state=nil
+    end
+  end
+  local choice=G.Choice()
+  if choice and choice.all and me then
+    db.guild=db.guild or {}
+    state=state or {tag=tag,peers={},goals={},reset=ns.WeekEnd() or time()}
+    db.guild[guid]=state
+    state.on,state.pendingDelete=true,nil
+    for i=1,5 do state[i]=choice[i] end
+  elseif not choice and state and state.on then   -- chosen before 3.2.3
+    db.guildChoice=db.guildChoice or {}
+    db.guildChoice[tag]={state[1],state[2],state[3],state[4],state[5]}
+  end
+  if state then
     if state and state.on and not (state[1] or state[2] or state[3] or state[4]) then state.on=false end
     if state and state.on and me then
       C_ChatInfo.RegisterAddonMessagePrefix(prefix)
@@ -260,12 +294,31 @@ function G.Info()
   G.Sync()
   return tag,me,state
 end
+-- What was chosen for this guild, by any character of the account: the form of the next one is filled in already.
+-- all - the player ticked "for all my characters": they join by themselves.
+function G.Choice()
+  return (ns.GetDB().guildChoice or {})[tag or 0]
+end
 function G.Save(options)
   if options and not (options[1] or options[2] or options[3] or options[4]) then return false end
   G.Sync()
   if not tag or not me or not C_ChatInfo then return end
   local db=ns.GetDB()
   db.guild=db.guild or {}
+  db.guildChoice=db.guildChoice or {}
+  local old=G.Choice()
+  if options then
+    local c={all=old and old.all}
+    if options.all~=nil then c.all=options.all or nil end
+    for i=1,5 do c[i]=options[i] or false end
+    c[5]=c[4] and c[5]
+    db.guildChoice[tag]=c
+  elseif old and old.all then   -- off for all of them; the others ask to delete their data when they log in
+    old.all=nil
+    for guid,s in pairs(db.guild) do
+      if guid~=owner and s.tag==tag and s.on then s.on,s.pendingDelete=false,true end
+    end
+  end
   state=state or {tag=tag,peers={},goals={},reset=ns.WeekEnd() or time()}
   db.guild[owner]=state
   local active=state.on
@@ -405,9 +458,19 @@ frame:SetScript("OnEvent",function(_,event,...)
     later()
   elseif owner or (ns.GetDB() or {}).guild then
     -- Really left the guild (its name was known this session): consent does not come back with a new invite.
-    if event=="PLAYER_GUILD_UPDATE" and joined and IsInGuild and safe(IsInGuild())==false then
-      joined=nil
-      if owner then (ns.GetDB().guild or {})[owner]=nil end
+    -- Only when it is still so in 10 seconds: during a loading screen the game says "no guild" too.
+    if event=="PLAYER_GUILD_UPDATE" and joined and owner and leaving~=seenGuild and IsInGuild and safe(IsInGuild())==false then
+      leaving=seenGuild
+      local who,left,seen=owner,lastTag,seenGuild
+      C_Timer.After(10,function()
+        if seen~=seenGuild then return end
+        leaving=nil
+        if owner~=who or safe(IsInGuild())~=false then return end
+        joined=nil
+        local db=ns.GetDB()
+        if db.guild then db.guild[who]=nil end
+        forget(left)
+      end)
     end
     G.Sync()
     if event=="GUILD_ROSTER_UPDATE" then
