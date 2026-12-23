@@ -199,7 +199,7 @@ L.execute("click(mine,true); s.StartMode()")
 check("restore character", L.eval("#s.GetAllRemaining()==2 and not db.standalone.skipped[key]"))
 L.execute("""
 click(frame.auto,false)
-MOCK.name="Newcomer"
+MOCK.name, MOCK.guid = "Newcomer", "Player-1602-0ABCDEF9"
 new=s.RememberCharacter()
 s.StartMode()
 click(frame.auto,true)

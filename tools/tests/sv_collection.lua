@@ -11,25 +11,25 @@ MountSheetSyncDB = {
 			["level"] = 72,
 			["name"] = "Мирна",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1797967529,
+			["seen"] = 1798060672,
 			["stats"] = {
 				[5970] = 3,
 			},
-			["statsAt"] = 1797967529,
+			["statsAt"] = 1798060672,
 		},
 		["Эйра-Ревущий фьорд"] = {
 			["class"] = "Жрица",
 			["classFile"] = "PRIEST",
-			["guid"] = "Player-1602-0AAAAAA",
+			["guid"] = "Player-1602-0ABCDEF1",
 			["level"] = 72,
 			["name"] = "Эйра",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1797967529,
+			["seen"] = 1798060672,
 			["stats"] = {
 				[5970] = 13,
 				[6168] = 1234,
 			},
-			["statsAt"] = 1797967529,
+			["statsAt"] = 1798060672,
 		},
 	},
 	["collection"] = {
@@ -77,34 +77,18 @@ MountSheetSyncDB = {
 			"Пепел Ал'ара", -- [2]
 			"Синий протодракон", -- [3]
 		},
-		["updated"] = 1797967529,
+		["updated"] = 1798060672,
 	},
 	["drops"] = {
-		["363"] = {
-			["char"] = "Эйра",
-			["n"] = 0,
-			["owner"] = "Player-1602-0ABCDEF1",
-			["time"] = 1797960359,
-		},
 	},
 	["history"] = {
-		["drops"] = 1,
-		["finish"] = 1798219800,
+		["finish"] = 1798312800,
 		["owned"] = true,
-		["since"] = 1797960329,
-		["start"] = 1797960329,
+		["since"] = 1798053472,
+		["start"] = 1798053472,
 		["total"] = {
 		},
 		["weeks"] = {
-			[1798219800] = {
-				["Player-1602-0ABCDEF1"] = {
-					["drops"] = 1,
-					["kills"] = 0,
-					["name"] = "Эйра",
-					["runs"] = 0,
-					["secs"] = 0,
-				},
-			},
 		},
 	},
 	["journal"] = {
@@ -157,7 +141,7 @@ MountSheetSyncDB = {
 		},
 		["locale"] = "ruRU",
 		["tierChecked"] = true,
-		["updated"] = 1797967529,
+		["updated"] = 1798060672,
 	},
 	["kills"] = {
 		{
@@ -170,7 +154,7 @@ MountSheetSyncDB = {
 			["mount"] = "Синий протодракон",
 			["mountID"] = 363,
 			["realm"] = "Ревущий фьорд",
-			["time"] = 1797960359,
+			["time"] = 1798053502,
 		}, -- [1]
 	},
 	["minimap"] = {
@@ -181,6 +165,8 @@ MountSheetSyncDB = {
 		["Player-1602-0AAAAAA"] = {
 		},
 		["Player-1602-0ABCDEF1"] = {
+		},
+		["Player-1615-0AAAAAB"] = {
 		},
 	},
 	["standalone"] = {
@@ -344,7 +330,7 @@ MountSheetSyncDB = {
 		},
 	},
 	["week"] = {
-		["finish"] = 1798219800,
+		["finish"] = 1798312800,
 		["ids"] = {
 		},
 	},

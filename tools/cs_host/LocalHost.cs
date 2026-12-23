@@ -228,6 +228,36 @@ namespace MountSheetSync
             hs.Save(hf);
             r["hideSaved"] = string.Join(",", Settings.Load(hf).HiddenKinds.ToArray()) + "|" + new Settings().HiddenKinds.Count;
 
+            // 2.10.6: занятый файл игры — помечен непрочитанным; сброс недели ждёт его, остальное — нет
+            string svA = Path.Combine(args[0], "a.lua"), svB = Path.Combine(args[0], "b.lua");
+            string svText = "MountSheetSyncDB = { [\"kills\"] = { { [\"id\"] = \"@\", [\"kind\"] = \"$\", [\"boss\"] = \"Б\", [\"char\"] = \"Эйра\", [\"time\"] = "
+                + Epoch.Now + ", [\"weekEnd\"] = " + (Epoch.Now + 1000) + " } } }";
+            File.WriteAllText(svA, svText.Replace("@", "R-1").Replace("$", "reset"));
+            File.WriteAllText(svB, svText.Replace("@", "K-1").Replace("$", "world"));
+            SyncEngine busy = new SyncEngine(new Settings(), new SentLedger(Path.Combine(args[0], "busy-sent.txt")));
+            using (new FileStream(svB, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                r["busyRead"] = busy.ReadAllRecords(new[] { svA, svB }).Count + "|" + busy.Unread.Contains(svB) + "|" + busy.Unread.Contains(svA);
+                try
+                {
+                    busy.SyncAll(new[] { svA, svB });
+                    r["busyReset"] = "sent";
+                }
+                catch (SyncException ex)
+                {
+                    r["busyReset"] = ex.Message;
+                }
+            }
+            r["freeRead"] = busy.ReadAllRecords(new[] { svA, svB }).Count + "|" + busy.Unread.Count;
+
+            // список отправленного при переносе данных: свой — переезжает, нет его — прежний убран, но сохранён рядом
+            string led = Path.Combine(args[0], "sent-test.txt");
+            File.WriteAllText(led, "old");
+            Program.TakeSent(new UTF8Encoding(false).GetBytes("new"), led);
+            r["sentTaken"] = File.ReadAllText(led);
+            Program.TakeSent(null, led);
+            r["sentDropped"] = File.Exists(led) + "|" + File.ReadAllText(led + ".before-import");
+
             // ни файла, ни копии: понятная ошибка
             string missing = Path.Combine(args[0], "none.json");
             try

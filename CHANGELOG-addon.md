@@ -9,6 +9,9 @@ The addon and the Windows program are released separately; the program's changes
 - Two characters of the same name on different realms no longer share kills in "All characters".
 - "Plan" says that the time is up without reopening the window, and follows a change of the language at once.
 - With the Windows program back and "The numbers differ" still open: a kill made meanwhile is not lost, and a number set by hand or taken from Rarity is taken as the answer.
+- Attempts are counted more exactly: a world boss killed again in the same week is not one more attempt, a rare looted right after the daily reset is, and a bonus roll goes to the boss you have just killed.
+- "Group" > "Guild": a guild member whose addon is newer (or whose clock is a little off) no longer disappears with all their searches.
+- A renamed character no longer leaves its old name in the list, and a mount you bought or were given is not shown as dropped with zero attempts.
 - Smaller things: `/mss forget` updates the open window, "Group" does not say "wait" beside an answer that has come, a refused guild invitation is not shown as sent, a row's tooltip folds when Alt is released, the Adventure Guide icon does not lose the other bosses when the game hides one name.
 - The mount journal is read in small portions after login instead of all at once.
 - "Not farming" marks no longer disappear. An addon update empties the list the Windows program had written, and without the program running the addon forgot which bosses you do not farm. It keeps them itself now. Already lost? Start the program once and `/reload`: the marks come back from its list.

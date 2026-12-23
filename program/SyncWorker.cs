@@ -674,7 +674,10 @@ namespace MountSheetSync
             }
             foreach (KeyValuePair<string, string> kv in current)
             {
-                stamps[kv.Key] = kv.Value;
+                if (!engine.Unread.Contains(kv.Key))   // непрочитанный — на следующем проходе снова
+                {
+                    stamps[kv.Key] = kv.Value;
+                }
             }
             Recovered();
             Report(sum, force);

@@ -355,10 +355,11 @@ local function parse(msg)
     for v in (id..","):gmatch("(.-),") do
       local mount=tonumber(v)
       n=n+1
-      if not mount or not catalog(mount) or search[mount] or n>10 or why[n]~=1 and why[n]~=2 then return end
-      search[mount]=why[n]
+      if not mount or search[mount] or n>10 or why[n]~=1 and why[n]~=2 then return end
+      if catalog(mount) then search[mount]=why[n] end   -- a newer version knows more mounts: skip those, keep the rest
     end
     if n~=#why then return end
+    if not next(search) then search=nil end
   end
   local p={goals={},drops={},help=help=="1",search=search,
     untilTime=time()+ttl,reset=ns.WeekEnd() or time()}
@@ -367,8 +368,8 @@ local function parse(msg)
     for v in (goals..","):gmatch("(.-),") do
       local n=tonumber(v)
       count=count+1
-      if not catalog(n) or p.goals[n] or count>10 then return end
-      p.goals[n]=true
+      if not n or p.goals[n] or count>10 then return end
+      if catalog(n) then p.goals[n]=true end
     end
   end
   if drops~="" then
@@ -376,8 +377,10 @@ local function parse(msg)
       local n,d,a=v:match("^(%d+)%.(%d+)%.(%d+)$")
       if not n then n,d=v:match("^(%d+)%.(%d+)$") end
       n,d,a=tonumber(n),tonumber(d),tonumber(a)
-      if not catalog(n) or p.drops[n] or d>math.floor(time()/86400) or (d+7)*86400<=time() or a and a>100000 then return end
-      p.drops[n]={day=d,n=a}
+      if not n or p.drops[n] or a and a>100000 then return end
+      -- the clocks of two computers differ a little: around midnight a drop may be of "tomorrow" or just over a week old
+      local today=math.floor(time()/86400)
+      if catalog(n) and d<=today+1 and (d+7)*86400>time() then p.drops[n]={day=math.min(d,today),n=a} end
     end
   end
   return p,k

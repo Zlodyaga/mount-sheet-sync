@@ -307,6 +307,17 @@ end
 ---------------------------------------------------------------------------
 -- Убийство в бою (ENCOUNTER_END / BOSS_KILL)
 ---------------------------------------------------------------------------
+-- Мировой босс уже записан этому персонажу на этой неделе: добыча с него — раз в неделю, повторное убийство не попытка.
+local function WorldBossDone(player, boss, weekEnd)
+  local want = ns.Norm(boss)
+  for _, rec in ipairs(db.kills) do
+    if rec.kind == "world" and rec.weekEnd == weekEnd and rec.charKey == player.key and ns.Norm(rec.boss) == want then
+      return true
+    end
+  end
+  return false
+end
+
 local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   encounterID = ToNumber(encounterID)
   local boss = Clean(encounterName)
@@ -356,6 +367,9 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   rec.difficultyID = difficultyID
   rec.difficulty = DifficultyName(difficultyID)
   rec.weekEnd = WeekEnd()
+  if instanceType == "none" and rec.weekEnd and WorldBossDone(player, boss, rec.weekEnd) then
+    return
+  end
 
   if AddRecord(rec) then
     Announce(rec)
@@ -366,7 +380,8 @@ end
 -- Рары (Исхак Повелитель Четырех Ветров и т. п.): это не бои — ни ENCOUNTER_END, ни BOSS_KILL, ни сохранений.
 -- Попытка — когда открылась добыча с трупа НИП, с которого падает несобранный маунт со строки «Мировые боссы»
 -- (ns.RareRow, по списку из таблицы). Имя берём у цели или существа под курсором с тем же GUID, что у трупа.
--- Если этот же босс уже записан за последние 15 минут (убийство, сохранения), второй раз не пишем.
+-- Если этот же босс уже записан за последние 15 минут (убийство, сохранения), второй раз не пишем — кроме убийства до
+-- ежедневного сброса: после него это новая попытка.
 ---------------------------------------------------------------------------
 local LOOT_REPEAT = 15 * 60
 local lootedGuids = {}
@@ -419,6 +434,7 @@ local function RecentlyRecorded(player, boss, stamp, npc)
       break
     end
     if rec.charKey == player.key and rec.kind == "world" and (ns.Norm and ns.Norm(rec.boss) or rec.boss) == want
+        and ns.Match.RareWait(tonumber(rec.time) or 0, "daily", stamp) > 0
         and (not npc or tostring(rec.id or ""):find("-" .. npc .. "-", 1, true)) then
       return true
     end
@@ -483,6 +499,9 @@ local function OnCurrency(currencyID, _, change)
   end
   local player = GetPlayer()
   local stamp = time()
+  -- Скан сохранений дописывает прежние убийства («W-…», «L-…») с нынешним временем: бросок — за них, только если записи
+  -- самого боя нет (имя в событии было скрыто).
+  local last, saved
   for i = #db.kills, 1, -1 do
     local rec = db.kills[i]
     if (tonumber(rec.time) or 0) < stamp - COIN_WINDOW then
@@ -492,22 +511,29 @@ local function OnCurrency(currencyID, _, change)
     -- (номер «D-…», бонусного броска у раров нет) — бросок не наш, дальше назад не смотрим
     local boss = rec.kind == "world" or rec.kind == "raid" or rec.kind == "party" or rec.kind == "scenario"
     if rec.charKey == player.key and boss and not rec.coin then
-      if rec.kind ~= "world" or tostring(rec.id or ""):sub(1, 2) == "D-" or rec.coined then
-        return   -- бросок за рейд или подземелье, за рара не бывает; на одно убийство — один бросок
+      if not tostring(rec.id or ""):find("^[WL]%-") then
+        if not (saved and tostring(rec.id or ""):sub(1, 2) == "D-") then   -- у рара броска нет: он - за босса после него
+          last = rec
+        end
+        break
       end
-      rec.coined = true
-      local extra = BaseRecord(player, stamp)
-      extra.id = string.format("B-%s-%d", player.key, stamp)
-      extra.boss = rec.boss
-      extra.kind = "world"
-      extra.difficultyID = 0
-      extra.weekEnd = rec.weekEnd
-      extra.coin = true
-      if AddRecord(extra) then
-        Announce(extra)
-      end
-      return
+      saved = saved or rec
     end
+  end
+  last = last or saved
+  if not last or last.kind ~= "world" or tostring(last.id or ""):sub(1, 2) == "D-" or last.coined then
+    return   -- бросок за рейд или подземелье, за рара не бывает; на одно убийство — один бросок
+  end
+  last.coined = true
+  local extra = BaseRecord(player, stamp)
+  extra.id = string.format("B-%s-%d", player.key, stamp)
+  extra.boss = last.boss
+  extra.kind = "world"
+  extra.difficultyID = 0
+  extra.weekEnd = last.weekEnd
+  extra.coin = true
+  if AddRecord(extra) then
+    Announce(extra)
   end
 end
 
@@ -746,7 +772,7 @@ local function OnMountAdded(mountID)
     local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
     if type(noted) == "table" and noted.bag then
       noted.bag = nil   -- оповестили, когда предмет попал в сумку (OnBagsChanged); теперь изучен — второй раз не нужно
-    else
+    elseif (tonumber(drop.n) or 0) > 0 then   -- ни одной попытки — маунт не с босса (чёрный рынок, подарок): не «выпал»
       -- памятка для вкладки «Выпавшие»: с какой попытки, когда и кому (журнал могут очистить, а это останется)
       AnnounceDrop(mountID, name, drop, rec.time, player)
     end
@@ -1175,7 +1201,7 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
     return
   end
   local cmd, rest = (msg or ""):match("^ *([^ ]*) *(.-) *$")
-  cmd = (cmd or ""):lower()
+  cmd = ns.Norm(cmd) ~= "" and ns.Norm(cmd) or cmd or ""   -- и «Настройки» с большой буквы: lower() кириллицу не трогает
   if cmd == "mode" then
     if rest == "local" or rest == "auto" or rest == "program" then
       db.mode = rest

@@ -934,3 +934,10 @@ de: Das Programm prüft selbst einmal am Tag und beim Start. Das Häkchen für T
 fr: Le programme vérifie de lui-même une fois par jour et au démarrage. La case des versions de test compte tout de suite, inutile d'enregistrer.
 es: El programa lo comprueba solo una vez al día y al iniciarse. La casilla de versiones de prueba cuenta al momento, no hace falta guardar.
 pt: O programa verifica sozinho uma vez por dia e ao iniciar. A caixa de versões de teste vale na hora, não é preciso salvar.
+
+@ файл аддона занят другой программой — сброс недели подождёт
+en: the addon's file is in use by another program — the weekly reset will wait
+de: die Datei des Addons wird von einem anderen Programm benutzt — der Wochenreset wartet
+fr: le fichier de l'addon est utilisé par un autre programme — la réinitialisation hebdomadaire attendra
+es: otro programa está usando el archivo del addon: el reinicio semanal esperará
+pt: o arquivo do addon está em uso por outro programa — o reset semanal vai esperar

@@ -82,6 +82,23 @@ local function Prune(chars)
 end
 
 --- Запомнить текущего персонажа. Возвращает ключ «Имя-Сервер» или nil.
+-- Персонажа переименовали: номер (GUID) тот же, имя новое. Запись и выбор «в списке / нет» переезжают на новое имя,
+-- иначе в списке остаётся ещё один, которого в игре уже нет.
+local function Renamed(db, key)
+  local guid = Text(UnitGUID and UnitGUID("player"))
+  for old, c in pairs(db.chars) do
+    if guid and type(c) == "table" and c.guid == guid then
+      db.chars[key], db.chars[old] = c, nil
+      local skipped = type(db.standalone) == "table" and db.standalone.skipped
+      if type(skipped) == "table" then
+        skipped[key], skipped[old] = skipped[old], nil
+      end
+      return true
+    end
+  end
+  return false
+end
+
 function ns.RememberCharacter()
   local db = DB()
   if not db then
@@ -96,7 +113,7 @@ function ns.RememberCharacter()
     db.chars = {}
   end
   local key = CharKey(name, realm)
-  if not db.chars[key] and ns.OnNewCharacter then ns.OnNewCharacter(key) end
+  if not db.chars[key] and not Renamed(db, key) and ns.OnNewCharacter then ns.OnNewCharacter(key) end
   local c = type(db.chars[key]) == "table" and db.chars[key] or {}
   local before = table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid) }, "|")
   c.name = name

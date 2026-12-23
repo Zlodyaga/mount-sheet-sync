@@ -250,10 +250,10 @@ g.Fire("PLAYER_LOGIN"); g.RunTimers()
 check("new client build: the journal is read again", g.EJ_CALLS > calls and py(db.journal)["build"] == "66300", py(db.journal)["build"])
 
 # same name on another realm
-g.MOCK.realm = "Гордунни"
+g.MOCK.realm, g.MOCK.guid = "Гордунни", "Player-1615-0AAAAAB"
 g.Fire("PLAYER_LOGIN"); g.RunTimers()
 check("same name on another realm is another character", "Мирна-Гордунни" in py(db.chars) and len(py(db.chars)) == 3)
-g.MOCK.realm = "Ревущий фьорд"
+g.MOCK.realm, g.MOCK.guid = "Ревущий фьорд", "Player-1602-0AAAAAA"
 
 # chat: /mss chars, /mss forget, help
 g.SlashCmdList["MOUNTSHEETSYNC"]("chars")
@@ -296,11 +296,11 @@ g.C_MountJournal = saved_journal
 g.MOCK.name = g.SECRET
 g.Fire("PLAYER_LOGIN"); g.RunTimers()
 check("secret player name: character not stored", len(py(db.chars)) == 1)
-g.MOCK.name = "Эйра"
+g.MOCK.name, g.MOCK.guid = "Эйра", "Player-1602-0ABCDEF1"
 db.chars = "broken"
 g.Fire("PLAYER_LOGIN"); g.RunTimers()
 check("broken chars table is rebuilt", sorted(py(db.chars)) == ["Эйра-Ревущий фьорд"])
-g.MOCK.name = "Мирна"
+g.MOCK.name, g.MOCK.guid = "Мирна", "Player-1602-0AAAAAA"
 g.Fire("PLAYER_LOGIN"); g.RunTimers()
 check("no Lua errors reported in chat", "ошибк" not in chat_all().lower() and "error" not in chat_all().lower(), chat_all()[-400:])
 

@@ -463,6 +463,7 @@
   "удалены листы: {0}": "gelöschte Blätter: {0}",
   "уже «Да»: {0}": "schon „Ja“: {0}",
   "укажите адрес таблицы": "geben Sie die Tabellenadresse an",
+  "файл аддона занят другой программой — сброс недели подождёт": "die Datei des Addons wird von einem anderen Programm benutzt — der Wochenreset wartet",
   "частично": "teilweise",
   "что фармить": "was farmen",
   "…и ещё {0}": "…und {0} weitere"
@@ -1101,6 +1102,7 @@
   "уже «Да»: {0}": "already “Yes”: {0}",
   "укажите адрес таблицы": "set the spreadsheet address",
   "уточнённый шанс выпадения ({0})": "corrected drop chances ({0})",
+  "файл аддона занят другой программой — сброс недели подождёт": "the addon's file is in use by another program — the weekly reset will wait",
   "формат «Попыток» и «Шанса за все попытки» в строках, скрытых фильтром ({0})": "format of “Attempts” and “Chance over all attempts” in rows hidden by the filter ({0})",
   "формат шанса без ложных 0 % и 100 % ({0})": "chance format without false 0 % and 100 % ({0})",
   "частично": "partly",
@@ -1571,6 +1573,7 @@
   "удалены листы: {0}": "hojas borradas: {0}",
   "уже «Да»: {0}": "ya en «Sí»: {0}",
   "укажите адрес таблицы": "indique la dirección de la tabla",
+  "файл аддона занят другой программой — сброс недели подождёт": "otro programa está usando el archivo del addon: el reinicio semanal esperará",
   "частично": "en parte",
   "что фармить": "qué farmear",
   "…и ещё {0}": "…y {0} más"
@@ -2039,6 +2042,7 @@
   "удалены листы: {0}": "feuilles supprimées : {0}",
   "уже «Да»: {0}": "déjà « Oui » : {0}",
   "укажите адрес таблицы": "indiquez l'adresse du tableau",
+  "файл аддона занят другой программой — сброс недели подождёт": "le fichier de l'addon est utilisé par un autre programme — la réinitialisation hebdomadaire attendra",
   "частично": "en partie",
   "что фармить": "quoi farmer",
   "…и ещё {0}": "…et {0} de plus"
@@ -2507,6 +2511,7 @@
   "удалены листы: {0}": "abas apagadas: {0}",
   "уже «Да»: {0}": "já “Sim”: {0}",
   "укажите адрес таблицы": "informe o endereço da planilha",
+  "файл аддона занят другой программой — сброс недели подождёт": "o arquivo do addon está em uso por outro programa — o reset semanal vai esperar",
   "частично": "em parte",
   "что фармить": "o que farmar",
   "…и ещё {0}": "…e mais {0}"

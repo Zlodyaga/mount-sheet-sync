@@ -2,6 +2,11 @@
 
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
+## 2.10.6
+- "Export to a Google spreadsheet": a kill made while the spreadsheet is being created is no longer lost.
+- Moving the data from a spreadsheet this computer has never synced: kills it does not have are now sent to it (the program took them for sent).
+- If another program holds the addon's file, it is read again on the next pass, not only after the game changes it; the weekly reset waits for it, so nobody's marks of the new week are lost.
+
 ## 2.10.5
 - "Settings" has a "Check for updates now" button: no need to restart the program or toggle the test-versions tick to see a new version. The tick counts right away, without "Save".
 - The spreadsheet shows the chance without a false 0% or 100% either: one attempt at a 0.03% rare is "0.03%" (was "0.0%"), above 99.99% it is ">99.99%", from 99% on with hundredths. Existing tables get the new format by themselves (layout 8). The "Dropped mounts" sheet keeps the exact chance.

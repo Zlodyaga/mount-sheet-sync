@@ -38,7 +38,7 @@ namespace MountSheetSync
 {
     static class Program
     {
-        public const string Version = "2.10.5";
+        public const string Version = "2.10.6";
         /// <summary>Пробная сборка: «alpha1», «beta2» (подставляет release.yml по тегу v2.8.0-alpha1); "" — обычная.</summary>
         public const string Prerelease = "";
         /// <summary>
@@ -507,12 +507,26 @@ namespace MountSheetSync
                 settings.Mode = Settings.ModeGoogle;
                 string sent = AppPaths.SentFileFor(settings);
                 settings.Mode = Settings.ModeLocal;
-                if (File.Exists(sent))
-                {
-                    File.Copy(sent, AppPaths.SentFileFor(settings), true);
-                }
+                TakeSent(File.Exists(sent) ? File.ReadAllBytes(sent) : null, AppPaths.SentFileFor(settings));
             }
             Log.Write(Tr.L("Данные перенесены из таблицы на этот компьютер: {0}", file));
+        }
+
+        /// <summary>
+        /// Список отправленного переезжает вместе с данными. Нет его (таблицу вели не отсюда) — прежний список этих данных не
+        /// годится: он от других отметок, и убийства, которых в новых данных нет, программа сочла бы отправленными.
+        /// </summary>
+        public static void TakeSent(byte[] sent, string target)
+        {
+            if (sent != null)
+            {
+                File.WriteAllBytes(target, sent);
+            }
+            else if (File.Exists(target))
+            {
+                File.Copy(target, target + ".before-import", true);
+                File.Delete(target);
+            }
         }
 
         static int RunExportGoogle()
@@ -548,9 +562,13 @@ namespace MountSheetSync
                 throw new SyncException(Tr._("данных на этом компьютере нет — выгружать нечего"));
             }
             LocalBook local;
+            byte[] sentLocal = null;
             using (LocalBook.Exclusive(file))
             {
                 local = LocalBook.Load(file);
+                // список отправленного — на тот же момент: убийство, записанное, пока таблица создаётся, в неё уйдёт само
+                string sentFile = AppPaths.SentFileFor(settings);
+                sentLocal = File.Exists(sentFile) ? File.ReadAllBytes(sentFile) : null;
             }
             List<CharacterInTable> chars = SheetCreator.TableCharacters(local);
             if (chars.Count == 0)
@@ -570,12 +588,8 @@ namespace MountSheetSync
             int copied = SheetLogic.CopyState(local, book, chars.Select(c => c.Name));
             book.Flush();
             // что уже учтено в данных на компьютере, новой таблице заново не шлём (иначе попытки посчитаются дважды)
-            string sentLocal = AppPaths.SentFileFor(settings);
             UseNewSheet(settings, sheet);
-            if (File.Exists(sentLocal))
-            {
-                File.Copy(sentLocal, AppPaths.SentFileFor(settings), true);
-            }
+            TakeSent(sentLocal, AppPaths.SentFileFor(settings));
             progress(Tr.L("Данные с этого компьютера выгружены в таблицу «{0}»: перенесено ячеек — {1}. Файл на компьютере остался.", sheet.Title, copied));
             return sheet;
         }

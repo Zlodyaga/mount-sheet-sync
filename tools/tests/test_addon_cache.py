@@ -78,9 +78,10 @@ for i = 1, 460 - #k do
 end
 """)
 step("460 records added directly (same table)")
-L.execute('WorldKill("Босс кеша")'); step("kill over 450 (Prune: a new table)")
+# a world boss gives one attempt a week per character: the next two kills are of others
+L.execute('MOCK.guid = "Player-1602-0ABCDEF2"; WorldKill("Босс кеша")'); step("kill over 450 (Prune: a new table)")
 L.execute('MSS_NS.ClearLog(); RunTimers()'); step("journal cleared")
-L.execute('WorldKill("Босс кеша")'); step("kill after clearing")
+L.execute('MOCK.guid = "Player-1602-0ABCDEF3"; WorldKill("Босс кеша")'); step("kill after clearing")
 
 bad = [(n, d) for n, d, _ in steps if d != ""]
 check("every cached KillsWhere selection equals a fresh pass after each journal change (%d steps)" % len(steps), not bad, bad)

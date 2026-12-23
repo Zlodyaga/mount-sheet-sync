@@ -146,11 +146,21 @@ check("received",y("return G.Current().peers['A-R'].drops[117].n")==42)
 check("one searched mount",y("local p=G.Current().peers['A-R'] return p.search[117]==1 and G.Count(117,nil,true)==1 and G.Count(118,nil,true)==0"))
 B.receive("1:S::0:0:0:0:")
 check("rate",y("return G.Current().peers['A-R'].help"))
-for m in ["garbage","1:S:99999999:0:0:0:0:","x"*241,"1:S::117:7201:1:0:","1:S:"+",".join(["117"]*11)+":0:0:0:0:",
+for m in ["garbage","x"*241,"1:S::117:7201:1:0:","1:S:"+",".join(["117"]*11)+":0:0:0:0:",
           "1:S::117,118:7199:1:1:","1:S::117,117:7199:1,1:1:","1:S::117:7199:3:1:","1:S::117,:7199:1,1:1:","1:S::0:7199:1:1:"]:
     B.tick()
     B.receive(m)
     check("invalid "+m[:16],y("return G.Current().peers['A-R'].help"))
+# a guild member with a newer addon, or with a clock a little off: only the unknown part is skipped, not the whole message
+for what,m in [("a goal","117,99999999:118:600:2:1:"),("a search",":99999999,118:600:1,2:1:"),("a drop",":118:600:2:1:99999999.%d"%day),
+               ("tomorrow's drop",":118:600:2:1:117.%d.3"%(day+1)),("a drop just over a week old",":118:600:2:1:117.%d"%(day-7))]:
+    B.tick()
+    B.receive("1:S:"+m)
+    check("not known here: "+what+" - the search is still seen",y("return G.Count(118,nil,true)")==1)
+check("...and tomorrow's drop is of today",y("G.Current().peers['A-R']=nil return true") and (B.tick(),B.receive("1:S:::0:0:0:") ,B.tick(),B.receive("1:S::0:0:0:0:117.%d.3"%(day+1)),
+      y("return G.Current().peers['A-R'].drops[117].day"))[-1]==day)
+B.tick()
+B.receive("1:S:117:117:7199:1:1:117.%d.42"%day)
 y("hidden={} local real=issecretvalue issecretvalue=function(x) return rawequal(x,hidden) or real and real(x) end receive(hidden) receive('1:D',hidden)")
 B.receive(msg,"B-R")
 B.receive("1:D","A-R","PARTY")

@@ -289,8 +289,13 @@ namespace MountSheetSync
             return SavedVariables.ParseRecords(SavedVariables.ReadShared(file));
         }
 
+        /// <summary>Файлы, которые последний ReadAllRecords прочитать не смог (заняты другой программой).</summary>
+        public readonly HashSet<string> Unread = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        readonly HashSet<string> unreadSaid = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         public List<Dictionary<string, object>> ReadAllRecords(IEnumerable<string> files)
         {
+            Unread.Clear();
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             List<Dictionary<string, object>> list = new List<Dictionary<string, object>>();
             foreach (string f in files)
@@ -299,6 +304,7 @@ namespace MountSheetSync
                 try
                 {
                     records = ReadRecords(f);
+                    unreadSaid.Remove(f);
                 }
                 catch (Exception ex)
                 {
@@ -306,7 +312,11 @@ namespace MountSheetSync
                     {
                         throw;
                     }
-                    Log.Write(Tr.L("Не удалось прочитать {0}: {1}", f, ex.Message));
+                    Unread.Add(f);
+                    if (unreadSaid.Add(f))   // занятый файл пробуем снова на каждом проходе — в журнал один раз
+                    {
+                        Log.Write(Tr.L("Не удалось прочитать {0}: {1}", f, ex.Message));
+                    }
                     continue;
                 }
                 foreach (Dictionary<string, object> r in records)
@@ -528,6 +538,11 @@ namespace MountSheetSync
                 replay.Add(SheetLogic.Norm(name));
             }
             List<Dictionary<string, object>> pending = GetSendList(records, replay);
+            if (Unread.Count > 0 && pending.Count > 0 && IsReset(pending[0]))
+            {
+                // сброс снимает отметки всех персонажей, а убийства этой недели из непрочитанного файла заново не отметить
+                throw new SyncException(Tr._("файл аддона занят другой программой — сброс недели подождёт"));
+            }
             if (Settings.UsesScript)
             {
                 // «Не фармлю» из игры — только для таблицы программы; скрипт Code.gs принял бы её за убийство
