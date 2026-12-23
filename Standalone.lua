@@ -189,9 +189,17 @@ function ns.FoldLocal(rec)
   end
 end
 
--- SyncEngine ignores records older than 60 days. Reissue only a still-different
--- plan for a character and row actually present in the returning sheet.
+-- Has the companion counted this record (or a mark made by it)?
+local function Counted(rec)
+  if source.seen then return rec.id ~= nil and source.seen[rec.id] end
+  return (rec.time or 0) <= (source.generated or 0)
+end
+
+-- SyncEngine ignores records older than 60 days, and "Clear log" may have taken the record away. Reissue only a
+-- still-different plan for a character and row actually present in the returning sheet.
 local function RestorePlans()
+  local logged = {}
+  for _, rec in ipairs(db.kills) do if rec.id then logged[rec.id] = true end end
   for key, c in pairs(db.chars or {}) do
     local id = c.guid or key
     local plans = state.plans and state.plans[id]
@@ -204,7 +212,7 @@ local function RestorePlans()
             local row = ns.AttemptKey(item)
             local plan = plans[row]
             if plan and plan.time then
-              local expired = time() - plan.time > 60 * 86400
+              local expired = time() - plan.time > 60 * 86400 or plan.id and not logged[plan.id] and not Counted(plan)
               local off = (state.off[id] or {})[row] == true
               if off == (rows == ch.off) then
                 plans[row] = nil
@@ -320,6 +328,42 @@ local function Compare()
   frame:Show()
 end
 
+-- "Not farming" as the companion's list has it, then the marks of the log it has not seen yet. Kept in program mode too: an
+-- update of the addon empties SheetData.lua, and without the companion running nothing else knows these marks (3.2.3).
+local known
+local function ImportOff(valid)
+  if valid then
+    if not known then
+      known = {}
+      for _, item in ipairs(catalog.items) do known[ns.AttemptKey(item)] = true end
+    end
+    for key, c in pairs(db.chars or {}) do
+      local ch = ns.Match.FindCharacter(source, c)
+      if ch then
+        local off = {}
+        for _, item in ipairs(ch.off or {}) do
+          local row = ns.AttemptKey(item)
+          off[row] = true
+          if not known[row] and item.id then   -- an old sheet may name the boss in other words
+            for _, own in ipairs(catalog.items) do
+              if own.id == item.id and own.kind == item.kind then off[ns.AttemptKey(own)] = true end
+            end
+          end
+        end
+        state.off[c.guid or key] = off
+      end
+    end
+  end
+  for _, rec in ipairs(db.kills) do
+    if rec.kind == "plan" and rec.charKey then
+      local counted
+      if valid then counted = Counted(rec) else counted = state.offKept and state.seen[rec.id] end
+      if not counted then ns.LocalPlan(rec.charKey, rec, true) end
+    end
+  end
+  if valid then state.offKept = true end
+end
+
 function ns.StartMode()
   updateComparison = nil
   started = started or GetTime()
@@ -356,6 +400,7 @@ function ns.StartMode()
         end
       end
     end
+    if valid then ImportOff(true) end
     return
   end
   if valid and not state.active then
@@ -370,24 +415,7 @@ function ns.StartMode()
   local entering = not state.active
   state.importEdits = entering and not valid or nil
   state.active = true
-  if valid and entering then
-    for key, c in pairs(db.chars or {}) do
-      local ch = ns.Match.FindCharacter(source, c)
-      if ch then
-        local id = c.guid or key
-        state.off[id] = {}
-        for _, item in ipairs(ch.off or {}) do state.off[id][ns.AttemptKey(item)] = true end
-      end
-    end
-  end
-
-  if entering then
-    for _, rec in ipairs(db.kills) do
-      if rec.kind == "plan" and rec.charKey and not (valid and source.seen and source.seen[rec.id]) then
-        ns.LocalPlan(rec.charKey, rec, true)
-      end
-    end
-  end
+  if entering or valid and not state.offKept then ImportOff(valid) end
   ns.BuildStandalone()
 end
 
