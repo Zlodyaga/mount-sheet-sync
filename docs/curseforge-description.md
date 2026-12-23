@@ -8,7 +8,7 @@
 
 - Every boss still worth a run this week and who still needs it, for about 250 mounts from raids, dungeons, world bosses, rares and mob farming.
 - N, H and M lockouts apart. Heroic dungeons come back every day; normal dungeons you can repeat have their own section.
-- Kills are recorded by themselves, with difficulty. Buttons show or hide raids, dungeons, world bosses or rares, and you choose which characters farm what.
+- Kills are recorded automatically, with difficulty. Buttons show or hide raids, dungeons, world bosses or rares, and you choose which characters farm what.
 
 ![The list of any character](https://media.forgecdn.net/attachments/2227/160/addon-remaining-png.png)
 
@@ -50,7 +50,7 @@ Your list stays on your computer. Addons have no access to the internet. Two thi
 
 ## Optional: the Windows program
 
-A free tray program adds daily copies of your list, the list outside the game and a Google Sheet if you want one. The addon does not need it. [Project website](https://zlodyaga.github.io/)
+A free tray program adds up to seven daily backups of your local list, the list outside the game and a Google Sheet if you want one. The addon does not need it. [Project website](https://zlodyaga.github.io/)
 
 ---
 

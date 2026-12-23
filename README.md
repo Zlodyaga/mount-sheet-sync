@@ -5,17 +5,17 @@
 **All your characters in one table, and a plan for the time you have.** A World of Warcraft (Retail) addon for mount farmers.
 It works in the game on its own: install it, log in, type `/mss`.
 
-- **Remaining:** what every character can still kill this week, with Normal, Heroic and Mythic lockouts apart. Kills are recorded by themselves.
+- **Remaining:** what every character can still kill this week, with Normal, Heroic and Mythic lockouts apart. Kills are recorded automatically.
 - **Plan:** which old raids and dungeons to run in 15, 30, 60 or 120 minutes, travel included. Until you have your own runs the time is an estimate.
 - **Group:** achievement mounts, current mythic raids, world bosses and some rares. Search the game's premade groups or, if you turn sharing on, find guildmates.
-- **Attempts, and Dropped > History:** which attempt this is, the chance over all of them, drops and farming time. Attempts from before the addon come from the game's own kill statistics.
+- **Attempts, and Dropped > History:** which attempt this is, the chance to have seen the mount by now, drops and farming time. Attempts from before the addon come from the game's own kill statistics.
 - **The way there:** Ctrl + click a row to mark the entrance, the rare or the world boss.
 
 Useful commands: `/mss help` lists them all, `/mss chars` chooses the characters (without the program), `/mss check` and `/mss test` make a report to copy when something is wrong. The “?” in the window explains the open tab.
 
 ## The Windows program (optional)
 
-One file, Windows 10/11, no administrator rights. It adds daily copies of your list, the list outside the game and, if you want one, a
+One file, Windows 10/11, no administrator rights. It adds up to seven daily backups of your local list, the list outside the game and, if you want one, a
 spreadsheet in your own Google Drive. It reads the addon's saved data and brings the list back into the game:
 
 ```
