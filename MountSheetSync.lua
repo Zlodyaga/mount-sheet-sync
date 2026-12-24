@@ -1007,11 +1007,25 @@ local function DropPlans(all, key, rec)
   end
 end
 
+-- Отметка, которую показывает аддон, пока программа не прислала новый список: db.notFarmed прячет строку, db.farmAgain
+-- возвращает. stamp — с какого времени она считается новее списка (обычно время записи).
+function ns.MarkPlan(key, rec, stamp)
+  db.notFarmed = type(db.notFarmed) == "table" and db.notFarmed or {}
+  db.farmAgain = type(db.farmAgain) == "table" and db.farmAgain or {}
+  DropPlans(db.notFarmed, key, rec)
+  DropPlans(db.farmAgain, key, rec)
+  local into = rec.farm and db.farmAgain or db.notFarmed
+  local mine = type(into[key]) == "table" and into[key] or {}
+  into[key] = mine
+  mine[#mine + 1] = { scope = rec.scope, list = rec.list, boss = rec.boss, mount = rec.mount, diff = rec.diff,
+                      place = rec.place, time = stamp }
+end
+
 -- «Не фармлю»: строка (scope = "row") или весь рейд / подземелье (scope = "place") из списка «Осталось».
 -- Программа снимет галочку «Фармлю» на листе персонажа; до этого строки прячутся здесь, в аддоне.
 -- farm = true — наоборот, «снова фармлю» (только строка): программа вернёт галочку, до этого строку показывает аддон.
--- who — другой персонаж из таблицы ({ name, realm, key }, с этого аккаунта); nil — текущий.
-local function AddPlan(item, scope, farm, who)
+-- who — другой персонаж из таблицы ({ name, realm, key }, с этого аккаунта); nil — текущий. quiet — без строки в чат.
+local function AddPlan(item, scope, farm, who, quiet)
   if type(item) ~= "table" or (item.kind ~= "raid" and item.kind ~= "dungeon") then
     return false
   end
@@ -1042,17 +1056,11 @@ local function AddPlan(item, scope, farm, who)
   if not AddRecord(rec) then
     return false
   end
-  -- отметка в аддоне, пока программа не прислала новый список: db.notFarmed прячет строку, db.farmAgain показывает
-  db.notFarmed = type(db.notFarmed) == "table" and db.notFarmed or {}
-  db.farmAgain = type(db.farmAgain) == "table" and db.farmAgain or {}
-  DropPlans(db.notFarmed, player.key, rec)
-  DropPlans(db.farmAgain, player.key, rec)
+  ns.MarkPlan(player.key, rec, stamp)
   if ns.LocalPlan then ns.LocalPlan(player.key, rec) end
-  local into = farm and db.farmAgain or db.notFarmed
-  local mine = type(into[player.key]) == "table" and into[player.key] or {}
-  into[player.key] = mine
-  mine[#mine + 1] = { scope = scope, list = rec.list, boss = rec.boss, mount = rec.mount, diff = rec.diff,
-                      place = place, time = stamp }
+  if quiet then
+    return true
+  end
   if farm then
     Print(string.format(L.plan_on, PlanWhat(rec), player.name))
   elseif scope == "place" then
@@ -1100,8 +1108,8 @@ function ns.SetAttempts(m, n)
   return ok and done or false
 end
 
-function ns.AddPlan(item, scope, farm, who)
-  local ok, added = pcall(AddPlan, item, scope, farm, who)
+function ns.AddPlan(item, scope, farm, who, quiet)
+  local ok, added = pcall(AddPlan, item, scope, farm, who, quiet)
   return ok and added or false
 end
 

@@ -48,6 +48,13 @@ namespace MountSheetSync
             r["langAfterLoad"] = LocalBook.Load(file).Lang.Code;
             r["titleAfterLoad"] = LocalBook.Load(file).Title;
             r["layout"] = LocalBook.Load(file).GetProperty(SheetUpgrade.Property);
+            // когда создано — в списке для аддона; без даты (данные прежних версий) и у выгруженных — ничего
+            Dictionary<string, object> born = SheetLogic.Status(LocalBook.Load(file));
+            LocalBook undated = LocalBook.Load(file);
+            undated.ReadOnly = true;
+            undated.SetProperty(SheetLogic.BornProperty, "0");
+            r["born"] = (born.ContainsKey("born") && Math.Abs(Convert.ToDouble(born["born"]) - Epoch.Now) < 60
+                && SheetData.Build(born).Contains("born =")) + "|" + SheetLogic.Status(undated).ContainsKey("born");
             SheetEntry raid = Sheet(made, "Рейды Эйра");
             r["sameShapeAfterLoad"] = Sheet(LocalBook.Load(file), "Рейды Эйра").Data.Count == raid.Data.Count
                 && Sheet(LocalBook.Load(file), "Рейды Эйра").Data[1].Length == raid.Data[1].Length;

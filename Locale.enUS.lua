@@ -102,6 +102,7 @@ T.enUS = {
   menu_not_row = "Not farming this row on this character",
   menu_not_place = "Not farming all of “%s” on this character",
   plan_on = "%s - farming again on %s: the row is back in “What is left”, the program will tick it on its next pass.",
+  plan_sent = "The program has a new table: your “Not farming” marks (%d) have been passed on to it.",
   plan_back = "You can bring it back here too: “All characters” > right-click the row.",
   menu_farm_title = "Who farms it",
   tip_grid_menu = "Right-click - who farms it (tick or untick a character)",

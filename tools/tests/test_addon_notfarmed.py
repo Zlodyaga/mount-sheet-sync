@@ -71,4 +71,76 @@ for _, rec in ipairs(db.kills) do if rec.kind=="plan" then TWICE = TWICE + 1 end
 """)
 check("the log cleared, the companion installed later: the mark is sent to it, once", L.eval("FIRST:sub(3,3)=='1' and SENT==1 and TWICE==1"),
       (L.eval("FIRST"), L.eval("SENT"), L.eval("TWICE")))
+# the companion taken away and brought back (3.2.3)
+L.execute("""
+function sheet(off, seen, born)
+  local set, items = {}, {}
+  for _, m in ipairs(off) do set[m] = true end
+  for _, m in ipairs({a1, a2, a3, a4}) do if not set[m] then items[#items+1] = m end end
+  return {generated=time(), born=born, seen=seen or {}, mounts={}, chars={{name=me.name, keys={s.Norm(me.name)}, items=items, off=off}}}
+end
+function ids() local t = {} for _, r in ipairs(db.kills) do t[r.id] = true end return t end
+function plans() local n = 0 for _, r in ipairs(db.kills) do if r.kind=="plan" then n = n + 1 end end return n end
+function alone()
+  db.kills, db.notFarmed, db.farmAgain, db.standalone, db.week = {}, nil, nil, nil, nil
+  login(sheet({a1,a2,a4}))
+  login(nil)
+  s.AddPlan(a1,"row",true) s.AddPlan(a3,"row",false) s.rev=s.rev+1
+  OWN = farm()
+  Advance(600)
+end
+alone()
+BACK = login(sheet({a1,a2,a4}))                   -- started while the game ran: it has not read the new marks yet
+BACK2 = login(sheet({a1,a2,a4}))
+Advance(60)
+BACK3 = login(sheet({a2,a3,a4}, ids()))
+Advance(60)
+BACK4 = login(sheet({a2,a3,a4,a1}, ids()))        -- taken off in the table since: the table is right
+""")
+check("the companion comes back with a list older than the marks: the marks of the game are shown at once", L.eval("OWN=='0111' and BACK=='0111' and BACK2=='0111'"),
+      (L.eval("OWN"), L.eval("BACK"), L.eval("BACK2")))
+check("... and once it has taken them its list counts again", L.eval("BACK3=='0111' and BACK4=='1111' and plans()==2"), (L.eval("BACK3"), L.eval("BACK4"), L.eval("plans()")))
+L.execute("""
+alone()
+local before = #CHAT
+NEW = login(sheet({a3}, ids(), time()-60))        -- its data deleted, a new table: only the marks of the log are in there
+LINES, SENT = #CHAT - before, plans()
+NEW2 = login(sheet({a3}, ids(), time()-60))
+Advance(60)
+NEW3 = login(sheet({a2,a3,a4}, ids(), time()-120))
+Advance(60)
+CLEARED = login(sheet({}, ids(), time()-180))     -- everything ticked in the table by hand: not a new table
+SENT2 = plans()
+""")
+check("a new table of the companion gets every mark from the addon, with one line in the chat", L.eval("NEW=='0111' and NEW2=='0111' and NEW3=='0111' and SENT==4 and LINES==1"),
+      (L.eval("NEW"), L.eval("NEW2"), L.eval("NEW3"), L.eval("SENT"), L.eval("LINES")))
+check("marks taken off in the same table by hand are not put back", L.eval("CLEARED=='0000' and SENT2==4"), (L.eval("CLEARED"), L.eval("SENT2")))
+L.execute("""
+alone()
+local empty = sheet({a3}, ids(), time()-60)
+empty.chars = {}                                  -- the character is not in the new table yet
+login(empty)
+Advance(60)
+LATE = login(sheet({a3}, ids(), time()-120))
+alone()
+db.mode = "local"
+ALONE = login(sheet({}, ids(), time()-60))        -- first seen while the addon goes on alone
+db.mode = "auto"
+THEN = login(sheet({}, ids(), time()-60))
+""")
+L.execute("""
+alone()
+empty = sheet({a3}, ids(), time()-60)
+empty.chars = {}
+login(empty)
+Advance(60)
+OTHER = login(sheet({}, ids(), time()-90*86400))  -- back to an older table before the character got into the new one
+alone()
+SHEET = login(sheet({a1,a4}))                     -- a2 ticked in the Google sheet meanwhile, a1 and a3 changed in the game
+SHEET2 = plans()
+""")
+check("marks meant for a new table do not go to another one", L.eval("OTHER=='0000'"), L.eval("OTHER"))
+check("a row changed only in the sheet stays as the sheet has it, only what was changed in the game goes there", L.eval("SHEET=='0011' and SHEET2==2"), (L.eval("SHEET"), L.eval("SHEET2")))
+check("a character that gets into the new table later brings its marks then", L.eval("LATE=='0111'"), L.eval("LATE"))
+check("a new table first seen in the mode without the companion does not empty the marks", L.eval("ALONE=='0111' and THEN=='0111'"), (L.eval("ALONE"), L.eval("THEN")))
 env.finish()

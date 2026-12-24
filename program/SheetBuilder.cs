@@ -426,6 +426,12 @@ namespace MountSheetSync
                 "metadataValue", SheetUpgrade.Current.ToString(CultureInfo.InvariantCulture),
                 "location", O("spreadsheet", true),
                 "visibility", "DOCUMENT"))));
+            // когда таблица создана: новую и пустую аддон отличает по этому от той, где все «Фармлю» включили руками
+            req.Add(O("createDeveloperMetadata", O("developerMetadata", O(
+                "metadataKey", GoogleBook.PropertyPrefix + SheetLogic.BornProperty,
+                "metadataValue", Epoch.Now.ToString(CultureInfo.InvariantCulture),
+                "location", O("spreadsheet", true),
+                "visibility", "DOCUMENT"))));
             if (collectionStamp > 0)
             {
                 // с этим снимком коллекции таблица уже сверена — программе не нужно сверять её сразу ещё раз

@@ -289,6 +289,18 @@ namespace MountSheetSync
             {
                 reply["resetAt"] = reset;
             }
+            try
+            {
+                double born = Number(book.GetProperty(BornProperty));
+                if (born > 0)
+                {
+                    reply["born"] = born;
+                }
+            }
+            catch (Exception swallowed)
+            {
+                Log.Quiet("SheetLogic: read when the table was made", swallowed);
+            }
             reply["known"] = KnownDifficultyIds();
             reply["chars"] = order.Select(k => (object)chars[k]).ToList();
             List<object> had = new List<object>();

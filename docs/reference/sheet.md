@@ -133,7 +133,7 @@
 ## Метаданные таблицы
 
 Developer metadata `mountSheetSync` = `{app, catalog, lang}`; свойства с префиксом `mountSheetSync.`: `layout`,
-`collectionChecked` (снимок коллекции, с которым сверено), `lastWeekReset`.
+`collectionChecked` (снимок коллекции, с которым сверено), `lastWeekReset`, `born` (когда таблица создана пустой, 2.10.6).
 
 ## Языки (`SheetLang.cs`)
 

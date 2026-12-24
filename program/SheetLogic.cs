@@ -47,6 +47,8 @@ namespace MountSheetSync
         public const string WorldSheet = "Мировые боссы";
         public const string RareSheet = "Редкие монстры";
         public const string ResetProperty = "lastWeekReset";
+        /// <summary>Когда таблица создана пустой (unix, сек.); у выгруженной из данных на компьютере — дата тех данных или 0.</summary>
+        public const string BornProperty = "born";
 
         static readonly string[,] Prefixes = { { "raid", RaidPrefix }, { "dungeon", DungeonPrefix } };
 

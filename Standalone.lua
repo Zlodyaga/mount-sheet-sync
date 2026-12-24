@@ -419,10 +419,53 @@ local function ImportOff(valid)
     if rec.kind == "plan" and rec.charKey then
       local counted
       if valid then counted = Counted(rec) else counted = state.offKept and state.seen[rec.id] end
-      if not counted then ns.LocalPlan(rec.charKey, rec, true) end
+      if not counted then
+        ns.LocalPlan(rec.charKey, rec, true)
+        -- The list may be newer than the mark and still not have it: the companion was started while the game was running and
+        -- had not written the mark to the disk yet. Without this the old marks were shown until the second /reload.
+        if valid and not ns.standalone then
+          ns.MarkPlan(rec.charKey, rec, math.max(tonumber(rec.time) or 0, tonumber(source.generated) or 0))
+        end
+      end
     end
   end
   if valid then state.offKept = true end
+end
+
+-- The companion was removed together with its data and installed again: its table is made anew (born, program 2.10.6), and
+-- every row is farmed there. An empty list alone does not say so - all the marks may have been taken off in the table by hand.
+-- So a table made after the last list the addon has seen gets the marks from the addon, each character once it is in there.
+local function NewTable()
+  return state.listTime ~= nil and (tonumber(source.born) or 0) > state.listTime
+end
+local function SendOff()
+  if NewTable() then
+    state.sendOff, state.sendTo = {}, source.born
+    for id, off in pairs(state.off) do
+      if next(off) then state.sendOff[id] = true end
+    end
+  end
+  state.listTime = math.max(tonumber(source.generated) or 0, state.listTime or 0)
+  if state.sendTo ~= source.born then state.sendOff = nil end   -- another table is open now: its own ticks are right
+  if not state.sendOff then return end
+  local owners, sent = Owners(), 0
+  for key, c in pairs(db.chars or {}) do
+    local id = c.guid or key
+    local ch = state.sendOff[id] and owners[id]
+    if ch then
+      local off = Copy(state.off[id] or {})
+      for _, item in ipairs(ch.items or {}) do
+        local row = ns.AttemptKey(item)
+        if off[row] and ns.AddPlan(item, "row", false, {name=c.name, realm=c.realm, key=id}, true) then
+          off[row], sent = nil, sent + 1
+          if state.plans and state.plans[id] then state.plans[id][row] = nil end
+        end
+      end
+      state.sendOff[id] = nil
+    end
+  end
+  if not next(state.sendOff) then state.sendOff = nil end
+  if sent > 0 then ns.Print(string.format(ns.L.plan_sent, sent)) end
 end
 
 function ns.StartMode()
@@ -446,6 +489,7 @@ function ns.StartMode()
   end
   pendingCharacter = nil
   if not ns.standalone then
+    if valid then SendOff() end
     if valid and state.active then
       RestorePlans()
       Compare()
@@ -476,7 +520,7 @@ function ns.StartMode()
   local entering = not state.active
   state.importEdits = entering and not valid or nil
   state.active = true
-  if entering or valid and not state.offKept then ImportOff(valid) end
+  if entering or valid and not state.offKept then ImportOff(valid and not NewTable()) end
   ns.BuildStandalone()
 end
 

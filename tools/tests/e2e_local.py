@@ -506,6 +506,8 @@ try:
     check("…the file on this computer stays as it was", open(os.path.join(G, "local-data.json"), "rb").read() == local_before)
     code, out = run(G, "--once", env=GENV)
     check("…records already counted here are not sent to the new table again", code == 0, out[-400:])
+    born = [[m["metadataValue"] for m in state()["spreadsheets"][i]["devmeta"] if m["metadataKey"] == "mountSheetSync.born"] for i in made]
+    check("…for the addon it is the same table, not a new empty one", born == [[json.loads(local_before.decode("utf-8-sig"))["properties"].get("born", "0")]], born)
     code, out = run(G, "--import-local", "--yes", env=GENV)   # read the new table back to look inside it
     check("…the new table has the kills and the attempts of this computer: nothing lost, nothing counted twice",
           code == 0 and "Да" in row_of(sheet(G, "Рейды Эйра"), "Сильвана Ветрокрылая") and "Да" in row_of(sheet(G, "Рейды Эйра"), "Тюремщик")

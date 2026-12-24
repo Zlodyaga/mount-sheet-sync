@@ -34,6 +34,7 @@ check("an unsaved change: the copy is not reused", r["dirtyNotReusable"] is True
 check("…saved: the writer's copy is fine, the value is on the disk", r["writerReusable"] is True and r["valueSaved"] == "Да", r)
 check("…and another copy in memory knows it is stale (What to farm and the sync loop can't overwrite each other)", r["otherCopyStale"] is True)
 check("a trial run changes nothing on the disk", r["trialValueOnDisk"] == "Да" and r["trialPropertyOnDisk"] == "" and r["trialNotReusable"] is True, r)
+check("the list for the addon says when the data was made (3.2.3 tells a new table by it)", r["born"] == "True|False", r["born"])
 check("properties are saved at once", r["propertySaved"] == "значение", r)
 check("a new column is saved; a formula stays an empty, marked cell", r["columnSaved"] == "Новая" and r["formulaCellEmpty"] is True, r)
 check("deleting a row is saved, its formula goes with it", r["rowDeleted"] is True and r["formulaGoneWithRow"] is True, r)

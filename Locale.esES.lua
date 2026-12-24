@@ -99,6 +99,7 @@ T.esES = {
   menu_not_row = "No farmeo esta fila en este personaje",
   menu_not_place = "No farmeo todo «%s» en este personaje",
   plan_on = "%s - se vuelve a farmear en %s: la fila ha vuelto a «Lo que queda», el programa marcará la casilla en su próxima pasada.",
+  plan_sent = "El programa tiene una tabla nueva: se le han pasado tus marcas «No lo farmeo» (%d).",
   plan_back = "También puedes recuperarla aquí: «Todos los personajes» > clic derecho en la fila.",
   menu_farm_title = "Quién lo farmea",
   tip_grid_menu = "Clic derecho - quién lo farmea (marcar o desmarcar un personaje)",

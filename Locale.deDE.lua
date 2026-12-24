@@ -99,6 +99,7 @@ T.deDE = {
   menu_not_row = "Diese Zeile auf diesem Charakter nicht farmen",
   menu_not_place = "Ganz „%s“ auf diesem Charakter nicht farmen",
   plan_on = "%s - wird auf %s wieder gefarmt: die Zeile ist zurück in „Was übrig ist“, das Programm setzt das Häkchen beim nächsten Durchlauf.",
+  plan_sent = "Das Programm hat eine neue Tabelle: Deine Markierungen „Farme ich nicht“ (%d) wurden übergeben.",
   plan_back = "Zurückholen geht auch hier: „Alle Charaktere“ > Rechtsklick auf die Zeile.",
   menu_farm_title = "Wer farmt es",
   tip_grid_menu = "Rechtsklick - wer es farmt (Häkchen für einen Charakter setzen oder entfernen)",

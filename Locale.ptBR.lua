@@ -99,6 +99,7 @@ T.ptBR = {
   menu_not_row = "Não farmo esta linha neste personagem",
   menu_not_place = "Não farmo todo “%s” neste personagem",
   plan_on = "%s - farmando de novo em %s: a linha voltou para “O que falta”, o programa marcará a caixa na próxima passagem.",
+  plan_sent = "O programa tem uma tabela nova: suas marcações “Não farmo” (%d) foram passadas a ela.",
   plan_back = "Também dá para trazer de volta aqui: “Todos os personagens” > clique direito na linha.",
   menu_farm_title = "Quem farma",
   tip_grid_menu = "Clique direito - quem farma (marcar ou desmarcar um personagem)",

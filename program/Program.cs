@@ -589,6 +589,15 @@ namespace MountSheetSync
             GoogleBook book = GoogleBook.Load(sheet.Id);
             int copied = SheetLogic.CopyState(local, book, chars.Select(c => c.Name));
             book.Flush();
+            try
+            {
+                // отметки «Фармлю» перенесены — для аддона это прежняя таблица, а не новая пустая
+                book.SetProperty(SheetLogic.BornProperty, local.GetProperty(SheetLogic.BornProperty) ?? "0");
+            }
+            catch (Exception swallowed)
+            {
+                Log.Quiet("ExportToGoogle: keep the date of the data", swallowed);
+            }
             // что уже учтено в данных на компьютере, новой таблице заново не шлём (иначе попытки посчитаются дважды)
             UseNewSheet(settings, sheet);
             TakeSent(sentLocal, AppPaths.SentFileFor(settings));

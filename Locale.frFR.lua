@@ -99,6 +99,7 @@ T.frFR = {
   menu_not_row = "Je ne farme pas cette ligne sur ce personnage",
   menu_not_place = "Je ne farme pas tout « %s » sur ce personnage",
   plan_on = "%s - de nouveau farmé sur %s : la ligne est revenue dans « Ce qui reste », le programme cochera la case à son prochain passage.",
+  plan_sent = "Le programme a un nouveau tableau : vos marques « Pas farmé » (%d) lui ont été transmises.",
   plan_back = "Vous pouvez aussi la remettre ici : « Tous les personnages » > clic droit sur la ligne.",
   menu_farm_title = "Qui le farme",
   tip_grid_menu = "Clic droit - qui le farme (cocher ou décocher un personnage)",
