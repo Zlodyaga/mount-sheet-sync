@@ -113,8 +113,11 @@ function ns.RememberCharacter()
     db.chars = {}
   end
   local key = CharKey(name, realm)
-  if not db.chars[key] and not Renamed(db, key) and ns.OnNewCharacter then ns.OnNewCharacter(key) end
+  local new = not db.chars[key] and not Renamed(db, key)
+  local others = next(db.chars) ~= nil
+  if new and ns.OnNewCharacter then ns.OnNewCharacter(key) end
   local c = type(db.chars[key]) == "table" and db.chars[key] or {}
+  if new and others then c.askFarm = true end   -- «Осталось» спросит, как кто его фармить (FarmCopy.lua)
   local before = table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid) }, "|")
   c.name = name
   c.realm = realm

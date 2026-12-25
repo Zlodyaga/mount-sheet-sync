@@ -162,13 +162,15 @@ local function Confirm(text, acceptText, onAccept)
   end
 end
 
-local function FormatRow(rec)
+-- n — сколько строк в пачке отметок «Фармить так же, как» (UI.Views.lua показывает её одной строкой).
+local function FormatRow(rec, n)
   local when = date("%d.%m %H:%M", rec.time or 0)
   local color = KIND_COLOR[rec.kind] or KIND_COLOR.raid
   if rec.kind == "reset" then
     return string.format("|cff8c8c8c%s|r  |c%s%s|r  |cff8c8c8c(%s)|r", when, color, L.reset_row, rec.char or "?")
   end
-  return string.format("|cff8c8c8c%s|r  %s  |c%s%s|r", when, rec.char or "?", color, ns.Describe(rec))
+  local text = n and (rec.like and string.format(L.log_like, rec.like, n) or string.format(L.log_like_undo, n)) or ns.Describe(rec)
+  return string.format("|cff8c8c8c%s|r  %s  |c%s%s|r", when, rec.char or "?", color, text)
 end
 
 local function FillBrokerTooltip(tooltip)

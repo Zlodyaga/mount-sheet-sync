@@ -557,6 +557,8 @@ local function InitCharRow(button, elem)
         local e = self.elem
         if not e.all then
           MenuUtil.CreateContextMenu(self, function(_, root)
+            root:CreateTitle(Safe(e.name))
+            UI.FarmMenu(root, e)
             root:CreateButton(L.roster_remove, function()
               if S.selectedChar == e.name then S.selectedChar = nil end
               ns.SetListed(e.listKey, false)
@@ -581,6 +583,7 @@ local function InitCharRow(button, elem)
         if e.r.state == "ok" then
           GameTooltip:AddLine(string.format(L.tip_char, e.r.left, e.r.total), 1, 0.82, 0)
         end
+        GameTooltip:AddLine(L.tip_char_menu, 0.6, 0.6, 0.6, true)
         if S.selectedChar == ALL_CHARS then
           FocusColumn(e.index)
         end

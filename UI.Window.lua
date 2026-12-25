@@ -129,7 +129,9 @@ end
 
 -- Части окна вокруг списка: что нужно этому виду.
 local function ApplyChrome(view)
-  local top = TOOLBAR_HEIGHT + (view.cols and HEAD_HEIGHT or 0)
+  local card = UI.FarmCard(view.farm, view.all)   -- «Фармить так же, как» над списком персонажа (UI.Farm.lua)
+  local top = TOOLBAR_HEIGHT + card + (view.cols and HEAD_HEIGHT or 0)
+  S.headRow:SetPoint("TOPLEFT", 6, -TOOLBAR_HEIGHT - card)
   local useSlider = view.grid and grid.overflow and true or false
   S.listBox:ClearAllPoints()
   S.listBox:SetPoint("TOPLEFT", 6, -top)
@@ -265,8 +267,15 @@ function UI.Refresh()
     build = function() return GridView(rows, all) end
   elseif tab == TAB_LEFT then
     local r = sel and sel.r or own
-    key = "left|" .. tostring(r)
-    build = function() return RemainingView(r, not sel) end
+    key = "left|" .. tostring(r) .. "|" .. tostring(all)   -- all: на кого быть похожим, решает и чужой список
+    build = function()
+      local view = RemainingView(r, not sel)
+      view.farm, view.all = sel, all
+      for _, c in ipairs(all) do
+        if not sel and c.current then view.farm = c end
+      end
+      return view
+    end
   elseif tab == TAB_ACH then
     local rows = ns.GetAchievementRows()
     key = "ach|" .. tostring(rows)

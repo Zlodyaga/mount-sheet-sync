@@ -254,7 +254,7 @@ local function Describe(rec)
     return string.format(L.desc_mount, rec.mount or rec.boss or "?")
   end
   if rec.kind == "plan" then
-    return string.format(L.desc_plan, PlanWhat(rec))
+    return string.format(rec.farm and L.desc_plan_on or L.desc_plan, PlanWhat(rec))
   end
   if rec.kind == "reset" then
     return L.reset_week
@@ -1014,6 +1014,14 @@ function ns.MarkPlan(key, rec, stamp)
   db.farmAgain = type(db.farmAgain) == "table" and db.farmAgain or {}
   DropPlans(db.notFarmed, key, rec)
   DropPlans(db.farmAgain, key, rec)
+  if rec.farm then   -- одна строка места, выключенного целиком: оно остаётся выключенным, кроме неё (3.2.3)
+    for _, e in ipairs(type(db.notFarmed[key]) == "table" and db.notFarmed[key] or {}) do
+      if type(e) == "table" and e.scope == "place" and e.list == rec.list and e.place == rec.place then
+        e.except = e.except or {}
+        e.except[ns.PlanKey(rec)] = true
+      end
+    end
+  end
   local into = rec.farm and db.farmAgain or db.notFarmed
   local mine = type(into[key]) == "table" and into[key] or {}
   into[key] = mine
@@ -1024,8 +1032,9 @@ end
 -- «Не фармлю»: строка (scope = "row") или весь рейд / подземелье (scope = "place") из списка «Осталось».
 -- Программа снимет галочку «Фармлю» на листе персонажа; до этого строки прячутся здесь, в аддоне.
 -- farm = true — наоборот, «снова фармлю» (только строка): программа вернёт галочку, до этого строку показывает аддон.
+-- batch — много строк за раз ({ like }, ns.AddPlans): список без программы собирается один раз, в конце.
 -- who — другой персонаж из таблицы ({ name, realm, key }, с этого аккаунта); nil — текущий. quiet — без строки в чат.
-local function AddPlan(item, scope, farm, who, quiet)
+local function AddPlan(item, scope, farm, who, quiet, batch)
   if type(item) ~= "table" or (item.kind ~= "raid" and item.kind ~= "dungeon") then
     return false
   end
@@ -1053,11 +1062,15 @@ local function AddPlan(item, scope, farm, who, quiet)
   rec.diff = Clean(item.diff)
   rec.place = place
   rec.farm = farm
+  if batch then
+    batch.id = batch.id or rec.id
+    rec.batch, rec.like = batch.id, batch.like   -- «Журнал» показывает их одной строкой
+  end
   if not AddRecord(rec) then
     return false
   end
   ns.MarkPlan(player.key, rec, stamp)
-  if ns.LocalPlan then ns.LocalPlan(player.key, rec) end
+  if ns.LocalPlan then ns.LocalPlan(player.key, rec, batch ~= nil) end
   if quiet then
     return true
   end
@@ -1111,6 +1124,23 @@ end
 function ns.AddPlan(item, scope, farm, who, quiet)
   local ok, added = pcall(AddPlan, item, scope, farm, who, quiet)
   return ok and added or false
+end
+
+--- Много отметок «Фармлю» за раз (FarmCopy.lua): rows = { { item, farm }, … }, like — с кого они взяты (nil — отмена).
+-- Возвращает те, что записаны.
+function ns.AddPlans(rows, who, like)
+  local batch, added = { like = Clean(like) }, {}
+  for _, row in ipairs(rows) do
+    local ok, done = pcall(AddPlan, row.item, "row", row.farm, who, true, batch)
+    if ok and done then
+      added[#added + 1] = row
+    end
+  end
+  if #added > 0 then
+    if ns.standalone then ns.BuildStandalone() end
+    Changed()
+  end
+  return added
 end
 
 -- Запись «сброс недели»: программа синхронизации поставит «Нет» всем персонажам

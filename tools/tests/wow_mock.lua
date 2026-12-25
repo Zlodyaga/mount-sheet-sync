@@ -368,6 +368,7 @@ function GameTooltip:SetOwner(owner, anchor) self.owner = owner; self.anchor = a
 function GameTooltip:SetPoint(point, rel, relPoint, x, y) self.point, self.relPoint = point, relPoint end
 function GameTooltip:SetText(t) self.lines = { t } end
 function GameTooltip:AddLine(t) self.lines[#self.lines + 1] = t end
+function GameTooltip:AddDoubleLine(a, b) self.lines[#self.lines + 1] = a .. " - " .. b end
 function GameTooltip:Show() self.shown = true end
 function GameTooltip:Hide() self.shown = false end
 

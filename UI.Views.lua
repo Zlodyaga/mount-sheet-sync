@@ -114,14 +114,25 @@ end
 ---------------------------------------------------------------------------
 -- Вкладка «Журнал»: записи аддона, новые сверху.
 local function JournalView(db)
-  local list = {}
+  local list, batches = {}, {}
+  for _, rec in ipairs(db.kills) do
+    if rec.batch then batches[rec.batch] = (batches[rec.batch] or 0) + 1 end
+  end
   for i = #db.kills, 1, -1 do
     local rec = db.kills[i]
-    local line = Line(FormatRow(rec))
+    local n = rec.batch and batches[rec.batch]
+    if n == false then   -- «Фармить так же, как»: все строки — одной
+      rec = nil
+    elseif n then
+      batches[rec.batch] = false
+    end
+    local line = rec and Line(FormatRow(rec, n))
+    if line then
     if ns.Journal.CanForget(rec) then
       line.forget, line.tip = rec, { Safe(rec.boss), L.log_forget_tip }
     end
     list[#list + 1] = line
+    end
   end
   return { list = list, empty = L.journal_empty, log = true }
 end

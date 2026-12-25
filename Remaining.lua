@@ -123,6 +123,45 @@ local function OtherSide(item, key)
   return false
 end
 
+ns.OtherSide = OtherSide
+
+-- Строки персонажа: из списка и те «не фармлю» (ch.off), что в игре уже вернули, а программа ещё не видела; второе —
+-- что этот персонаж не фармит (для меню, сетки «Все персонажи» и «Фармить так же, как», FarmCopy.lua); третье — отметки «не
+-- фармлю» новее списка: ими строки из первого ещё надо проверить (ns.IsNotFarmed).
+function ns.SplitRows(ch, key)
+  local generated = tonumber(MountSheetSyncSheet and MountSheetSyncSheet.generated)
+  local hidden = ns.NotFarmed and ns.NotFarmed(key, generated) or {}
+  local again = ns.FarmAgain and ns.FarmAgain(key, generated) or {}
+  local source, off = type(ch.items) == "table" and ch.items or {}, {}
+  if #hidden > 0 then
+    for _, item in ipairs(source) do
+      if type(item) == "table" and ns.IsNotFarmed(hidden, item) and not OtherSide(item, key) then
+        off[#off + 1] = item
+      end
+    end
+  end
+  if type(ch.off) == "table" and #ch.off > 0 then
+    local copied
+    for _, item in ipairs(ch.off) do
+      if type(item) == "table" and not OtherSide(item, key) then
+        if #again > 0 and ns.IsNotFarmed(again, item) and not ns.IsNotFarmed(hidden, item) then
+          if not copied then
+            copied = {}
+            for i, v in ipairs(source) do
+              copied[i] = v
+            end
+            source = copied
+          end
+          source[#source + 1] = item
+        else
+          off[#off + 1] = item
+        end
+      end
+    end
+  end
+  return source, off, hidden
+end
+
 -- ch — строка персонажа из таблицы, если она уже известна (список всех персонажей), иначе ищется по player.
 function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local result = { generated = tonumber(data.generated) }
@@ -152,8 +191,6 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   end
 
   local known = KnownIds(data)
-  local hidden = ns.NotFarmed and ns.NotFarmed(player.key, tonumber(data.generated)) or {}
-  local again = ns.FarmAgain and ns.FarmAgain(player.key, tonumber(data.generated)) or {}
   local afterReset = result.afterReset
   -- Скрытые виды: ни в списке, ни в счёте, но строки разбираются как все и лежат в result.skipped — о них спрашивают
   -- ручная отметка (есть ли такой босс) и «Группа» (откат рейда), им всё равно, что игрок сейчас прячет.
@@ -161,35 +198,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local items, left, total = {}, 0, 0
   local now = time()
   local till   -- когда закончится ближайший откат: до тех пор список не меняется сам
-  -- строки персонажа: из списка и те «не фармлю» (ch.off), что в игре уже вернули, а программа ещё не видела;
-  -- result.off — что этот персонаж не фармит (для меню и сетки «Все персонажи»)
-  local source, off = type(ch.items) == "table" and ch.items or {}, {}
-  if #hidden > 0 then
-    for _, item in ipairs(source) do
-      if type(item) == "table" and ns.IsNotFarmed(hidden, item) and not OtherSide(item, player.key) then
-        off[#off + 1] = item
-      end
-    end
-  end
-  if type(ch.off) == "table" and #ch.off > 0 then
-    local copied
-    for _, item in ipairs(ch.off) do
-      if type(item) == "table" and not OtherSide(item, player.key) then
-        if #again > 0 and ns.IsNotFarmed(again, item) and not ns.IsNotFarmed(hidden, item) then
-          if not copied then
-            copied = {}
-            for i, v in ipairs(source) do
-              copied[i] = v
-            end
-            source = copied
-          end
-          source[#source + 1] = item
-        else
-          off[#off + 1] = item
-        end
-      end
-    end
-  end
+  local source, off, hidden = ns.SplitRows(ch, player.key)   -- result.off — что этот персонаж не фармит
   result.off = off
   local marked = {}
   local mine   -- все записи этого персонажа (для раров), один проход по журналу на вызов, а не на каждый рар
@@ -404,6 +413,7 @@ function ns.GetAllRemaining()
       end
       list[#list + 1] = {
         listKey = listKey,
+        ch = ch,
         who = who,
         name = tostring(ch.name or who.name or "?"),
         classFile = known and known.classFile or nil,

@@ -786,11 +786,16 @@ function ns.FarmAgain(charKey, generated)
   return keep
 end
 
+-- Строка отметки: место, выключенное целиком, помнит строки, которые потом включили по одной (e.except).
+function ns.PlanKey(e)
+  return Norm(e.boss) .. "|" .. Norm(e.mount) .. "|" .. Norm(e.diff)
+end
+
 function ns.IsNotFarmed(hidden, item)
   for _, e in ipairs(hidden) do
     if e.list == item.kind then
       if e.scope == "place" then
-        if e.place and Norm(e.place) == Norm(item.place) then
+        if e.place and Norm(e.place) == Norm(item.place) and not (e.except and e.except[ns.PlanKey(item)]) then
           return true
         end
       elseif Norm(e.boss) == Norm(item.boss) and Norm(e.mount) == Norm(item.mount)
