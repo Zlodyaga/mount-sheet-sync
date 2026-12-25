@@ -5,17 +5,18 @@ MountSheetSyncDB = {
 	["addonVersion"] = "3.2.3",
 	["chars"] = {
 		["Мирна-Ревущий фьорд"] = {
+			["askFarm"] = true,
 			["class"] = "Жрица",
 			["classFile"] = "PRIEST",
 			["guid"] = "Player-1602-0AAAAAA",
 			["level"] = 72,
 			["name"] = "Мирна",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1798060672,
+			["seen"] = 1798204718,
 			["stats"] = {
 				[5970] = 3,
 			},
-			["statsAt"] = 1798060672,
+			["statsAt"] = 1798204718,
 		},
 		["Эйра-Ревущий фьорд"] = {
 			["class"] = "Жрица",
@@ -24,12 +25,12 @@ MountSheetSyncDB = {
 			["level"] = 72,
 			["name"] = "Эйра",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1798060672,
+			["seen"] = 1798204718,
 			["stats"] = {
 				[5970] = 13,
 				[6168] = 1234,
 			},
-			["statsAt"] = 1798060672,
+			["statsAt"] = 1798204718,
 		},
 	},
 	["collection"] = {
@@ -77,15 +78,15 @@ MountSheetSyncDB = {
 			"Пепел Ал'ара", -- [2]
 			"Синий протодракон", -- [3]
 		},
-		["updated"] = 1798060672,
+		["updated"] = 1798204718,
 	},
 	["drops"] = {
 	},
 	["history"] = {
-		["finish"] = 1798312800,
+		["finish"] = 1798456800,
 		["owned"] = true,
-		["since"] = 1798053472,
-		["start"] = 1798053472,
+		["since"] = 1798197518,
+		["start"] = 1798197518,
 		["total"] = {
 		},
 		["weeks"] = {
@@ -141,7 +142,7 @@ MountSheetSyncDB = {
 		},
 		["locale"] = "ruRU",
 		["tierChecked"] = true,
-		["updated"] = 1798060672,
+		["updated"] = 1798204718,
 	},
 	["kills"] = {
 		{
@@ -154,7 +155,7 @@ MountSheetSyncDB = {
 			["mount"] = "Синий протодракон",
 			["mountID"] = 363,
 			["realm"] = "Ревущий фьорд",
-			["time"] = 1798053502,
+			["time"] = 1798197548,
 		}, -- [1]
 	},
 	["minimap"] = {
@@ -330,7 +331,7 @@ MountSheetSyncDB = {
 		},
 	},
 	["week"] = {
-		["finish"] = 1798312800,
+		["finish"] = 1798456800,
 		["ids"] = {
 		},
 	},

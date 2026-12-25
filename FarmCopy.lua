@@ -66,6 +66,14 @@ function ns.FarmDiff(c, source)
   return Diff(on, off, ns.FarmRows(source))
 end
 
+function ns.SameFarmDiff(a, b)
+  if #a ~= #b then return false end
+  for i, row in ipairs(a) do
+    if row.farm ~= b[i].farm or Key(row.item) ~= Key(b[i].item) then return false end
+  end
+  return true
+end
+
 --- Who can be the example, the best first: the one whose marks the others share most. forNew: only those that switch something off -
 -- the rest is what "Keep all" does.
 function ns.FarmSources(c, all, forNew)
@@ -127,11 +135,12 @@ end
 
 -- The player has marked a row (or a whole place) by hand after that: it is no longer ours to undo (ns.AddPlan).
 function ns.FarmTouched(key, rec)
-  for _, last in pairs(undo) do
+  for listKey, last in pairs(undo) do
     if last.key == key then
       for k, row in pairs(last.rows) do
         if ns.IsNotFarmed({ rec }, row.item) then last.rows[k] = nil end
       end
+      if next(last.rows) == nil then undo[listKey] = nil end
     end
   end
 end

@@ -123,6 +123,12 @@ s.AddPlan(raids[8], "row", false, who("Бета"), true)          -- the window 
 S.farmCard.main._scripts.OnClick(S.farmCard.main) RunTimers()
 """)
 check("the example changed a moment ago: the new count is shown first, nothing is applied", L.eval("#db.kills - n") == 1 and "выключится строк: 6" in text(), text())
+L.execute("""
+n = #db.kills
+s.AddPlan(raids[8], "row", true, who("Бета"), true) s.AddPlan(raids[9], "row", false, who("Бета"), true)
+S.farmCard.main._scripts.OnClick(S.farmCard.main) RunTimers()
+""")
+check("…also when the count is the same and the rows are others", L.eval("#db.kills - n") == 2 and "выключится строк: 6" in text(), text())
 L.execute("s.SetListed('Бета-Ревущий фьорд', false) RunTimers()")
 check("the example removed from the list: the card closes instead of taking another one", not L.eval("S.farmCard._shown"))
 L.execute("s.SetListed('Бета-Ревущий фьорд', true) RunTimers()")

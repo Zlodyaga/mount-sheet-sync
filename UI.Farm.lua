@@ -82,7 +82,7 @@ local function Main()
   for _, v in ipairs(all) do if v.listKey == was.c.listKey then c = v end end
   shown = c and State(c, all)
   if not shown or shown.mode ~= was.mode or shown.mode == "ask" and (shown.source.listKey ~= was.source.listKey
-      or Counts(shown.rows) ~= Counts(was.rows)) then
+      or not ns.SameFarmDiff(shown.rows, was.rows)) then
     return Redraw()   -- the marks have changed a moment ago: show that first
   end
   if shown.mode == "done" then
