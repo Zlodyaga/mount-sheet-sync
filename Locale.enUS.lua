@@ -81,6 +81,7 @@ T.enUS = {
   farm_done = "Done: %s farms the same as %s",
   farm_changed = "Rows changed: %d. Can be undone until /reload.",
   farm_undo = "Undo",
+  farm_undo_menu = "Undo “the same as %s”",
   farm_close = "Close",
   log_like = "farms the same as %s (rows: %d)",
   log_like_undo = "farming marks put back (rows: %d)",

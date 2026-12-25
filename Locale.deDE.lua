@@ -80,6 +80,7 @@ T.deDE = {
   farm_done = "Fertig: %s farmt wie %s",
   farm_changed = "Geänderte Zeilen: %d. Rückgängig bis /reload.",
   farm_undo = "Rückgängig",
+  farm_undo_menu = "„Wie %s“ rückgängig machen",
   farm_close = "Schließen",
   log_like = "farmt wie %s (Zeilen: %d)",
   log_like_undo = "Farm-Markierungen zurückgesetzt (Zeilen: %d)",

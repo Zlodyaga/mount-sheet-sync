@@ -80,6 +80,7 @@ T.frFR = {
   farm_done = "Terminé : %s farme comme %s",
   farm_changed = "Lignes modifiées : %d. Annulable jusqu'au /reload.",
   farm_undo = "Rétablir",
+  farm_undo_menu = "Annuler « comme %s »",
   farm_close = "Fermer",
   log_like = "farme comme %s (lignes : %d)",
   log_like_undo = "marques de farm rétablies (lignes : %d)",

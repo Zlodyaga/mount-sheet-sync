@@ -583,7 +583,9 @@ local function InitCharRow(button, elem)
         if e.r.state == "ok" then
           GameTooltip:AddLine(string.format(L.tip_char, e.r.left, e.r.total), 1, 0.82, 0)
         end
-        GameTooltip:AddLine(L.tip_char_menu, 0.6, 0.6, 0.6, true)
+        if e.can then
+          GameTooltip:AddLine(L.tip_char_menu, 0.6, 0.6, 0.6, true)
+        end
         if S.selectedChar == ALL_CHARS then
           FocusColumn(e.index)
         end

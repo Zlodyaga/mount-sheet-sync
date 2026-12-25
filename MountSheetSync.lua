@@ -1016,7 +1016,7 @@ function ns.MarkPlan(key, rec, stamp)
   DropPlans(db.farmAgain, key, rec)
   if rec.farm then   -- одна строка места, выключенного целиком: оно остаётся выключенным, кроме неё (3.2.3)
     for _, e in ipairs(type(db.notFarmed[key]) == "table" and db.notFarmed[key] or {}) do
-      if type(e) == "table" and e.scope == "place" and e.list == rec.list and e.place == rec.place then
+      if type(e) == "table" and e.scope == "place" and e.list == rec.list and ns.Norm(e.place) == ns.Norm(rec.place) then
         e.except = e.except or {}
         e.except[ns.PlanKey(rec)] = true
       end
@@ -1071,6 +1071,7 @@ local function AddPlan(item, scope, farm, who, quiet, batch)
   end
   ns.MarkPlan(player.key, rec, stamp)
   if ns.LocalPlan then ns.LocalPlan(player.key, rec, batch ~= nil) end
+  if not batch then ns.FarmTouched(player.key, rec) end
   if quiet then
     return true
   end

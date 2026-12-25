@@ -46,10 +46,8 @@ function ns.CanFarmLike(c)
 end
 
 --- What changes if the character farms like the source: { { item, farm }, ... }. Only rows both have.
-function ns.FarmDiff(c, source)
+local function Diff(on, off, theirsOn, theirsOff)
   local rows = {}
-  local on, off = ns.FarmRows(c)
-  local theirsOn, theirsOff = ns.FarmRows(source)
   for k, item in pairs(on) do
     if theirsOff[k] then rows[#rows + 1] = { item = item, farm = false } end
   end
@@ -63,8 +61,14 @@ function ns.FarmDiff(c, source)
   return rows
 end
 
---- Who can be the example, the best first: the one whose marks the others share most. onlyOther: leave out those that change nothing.
-function ns.FarmSources(c, all, onlyOther)
+function ns.FarmDiff(c, source)
+  local on, off = ns.FarmRows(c)
+  return Diff(on, off, ns.FarmRows(source))
+end
+
+--- Who can be the example, the best first: the one whose marks the others share most. forNew: only those that switch something off -
+-- the rest is what "Keep all" does.
+function ns.FarmSources(c, all, forNew)
   local list, votes = {}, {}
   local faction = (ns.GetDB().chars[c.listKey] or {}).faction
   for _, other in ipairs(all) do
@@ -72,20 +76,24 @@ function ns.FarmSources(c, all, onlyOther)
       local on, off = ns.FarmRows(other)
       if next(on) or next(off) then
         local known = ns.GetDB().chars[other.listKey]
-        list[#list + 1] = { c = other, on = on, off = off, asked = known and known.askFarm or false,
-                            near = known and faction and known.faction == faction or false }
+        list[#list + 1] = { c = other, on = on, off = off, near = known and faction and known.faction == faction or false }
         for k in pairs(on) do votes[k] = votes[k] or { 0, 0 } votes[k][1] = votes[k][1] + 1 end
         for k in pairs(off) do votes[k] = votes[k] or { 0, 0 } votes[k][2] = votes[k][2] + 1 end
       end
     end
   end
+  local mine = forNew and ns.FarmRows(c) or {}
   for i = #list, 1, -1 do
     local s = list[i]
+    local useful = not forNew
     local same, of = 0, 0
     for k in pairs(s.on) do same, of = same + votes[k][1], of + votes[k][1] + votes[k][2] end
-    for k in pairs(s.off) do same, of = same + votes[k][2], of + votes[k][1] + votes[k][2] end
+    for k in pairs(s.off) do
+      same, of = same + votes[k][2], of + votes[k][1] + votes[k][2]
+      useful = useful or mine[k] ~= nil
+    end
     s.score = of > 0 and same / of or 0
-    if onlyOther and (s.asked or #ns.FarmDiff(c, s.c) == 0) then table.remove(list, i) end
+    if not useful then table.remove(list, i) end
   end
   table.sort(list, function(a, b)
     if a.score ~= b.score then return a.score > b.score end
@@ -96,7 +104,7 @@ function ns.FarmSources(c, all, onlyOther)
   return list
 end
 
--- The last change of each character, until /reload: { like, rows = { [row] = farm }, asked }
+-- The last change of each character, until /reload: { key, like, rows = { [row] = { item, farm } }, asked }
 local undo = {}
 
 --- Take the marks over. Returns how many rows have changed.
@@ -104,11 +112,11 @@ function ns.FarmLike(c, source)
   if not ns.CanFarmLike(c) or not Usable(source) then return 0 end
   local known = ns.GetDB().chars[c.listKey]
   local rows = ns.FarmDiff(c, source)
-  local last = { like = source.name, rows = {}, asked = known and known.askFarm, n = 0 }
+  local last = { key = c.who.key, like = source.name, rows = {}, asked = known and known.askFarm, n = 0 }
   for _, row in ipairs(ns.AddPlans(rows, c.who, source.name)) do
-    last.rows[Key(row.item)], last.n = row.farm, last.n + 1
+    last.rows[Key(row.item)], last.n = row, last.n + 1
   end
-  undo[c.listKey] = last
+  undo[c.listKey] = last.n > 0 and last or nil
   if known then known.askFarm = nil end
   return last.n
 end
@@ -117,15 +125,26 @@ function ns.FarmChanged(c)
   return undo[c.listKey]
 end
 
---- Back as it was: only the rows changed then and not touched by the player since.
+-- The player has marked a row (or a whole place) by hand after that: it is no longer ours to undo (ns.AddPlan).
+function ns.FarmTouched(key, rec)
+  for _, last in pairs(undo) do
+    if last.key == key then
+      for k, row in pairs(last.rows) do
+        if ns.IsNotFarmed({ rec }, row.item) then last.rows[k] = nil end
+      end
+    end
+  end
+end
+
+--- Back as it was: only the rows changed then and not touched since, neither here nor in the table.
 function ns.FarmUndo(c)
   local last = undo[c.listKey]
   if not last then return 0 end
   local rows = {}
   local on, off = ns.FarmRows(c)
-  for k, farm in pairs(last.rows) do
-    local item = (farm and on or off)[k]
-    if item then rows[#rows + 1] = { item = item, farm = not farm } end
+  for k, row in pairs(last.rows) do
+    local item = (row.farm and on or off)[k]
+    if item then rows[#rows + 1] = { item = item, farm = not row.farm } end
   end
   undo[c.listKey] = nil
   local known = ns.GetDB().chars[c.listKey]

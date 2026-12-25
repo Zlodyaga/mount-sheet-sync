@@ -3,6 +3,8 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.2.3
+- A new character no longer has to be set up row by row: a card above its "Left" list offers to farm the same raids and dungeons as another character, shows what will change and can be undone. For any other character: right-click its name on the left > "Farm the same as".
+- One boss of a raid switched off as a whole can be switched on again at once. "Log" says "Farming again" for such marks instead of "Not farming".
 - "Group" > "Guild": the form now says what it is for and what the guild will see, instead of "Sharing off". Your goals and the group search are ticked the first time; nothing is shown until you press "Show to the guild".
 - "Guild": how long your search still runs is shown on the card, the eleventh goal is dimmed instead of silently refused, and empty pages explain what to do. Applying to a group as a member and listing a second group say what is wrong.
 - "Plan" is made again without a character you have just removed from the list. If you removed the only one, "Remaining" says how to bring it back.

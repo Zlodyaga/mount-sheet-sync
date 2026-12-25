@@ -51,7 +51,7 @@ local function PreviewTip(self)
       break
     end
     local color = row.farm and 0.55 or 1
-    GameTooltip:AddDoubleLine(ns.Shown(row.item, "boss") or "?", row.farm and L.farm_tip_on or L.farm_tip_off,
+    GameTooltip:AddDoubleLine((ns.Shown(row.item, "boss") or "?") .. " - " .. (ns.Shown(row.item, "mount") or "?"), row.farm and L.farm_tip_on or L.farm_tip_off,
       1, 1, 1, color, row.farm and 1 or 0.6, row.farm and 0.55 or 0.3)
   end
   GameTooltip:AddLine(L.farm_tip, 0.6, 0.6, 0.6, true)
@@ -72,9 +72,19 @@ local function Choose(self)
   end)
 end
 
+local State
+
 local function Main()
   local c = shown and shown.c
   if not c then return end
+  local was, all = shown, ns.GetAllRemaining()
+  c = nil
+  for _, v in ipairs(all) do if v.listKey == was.c.listKey then c = v end end
+  shown = c and State(c, all)
+  if not shown or shown.mode ~= was.mode or shown.mode == "ask" and (shown.source.listKey ~= was.source.listKey
+      or Counts(shown.rows) ~= Counts(was.rows)) then
+    return Redraw()   -- the marks have changed a moment ago: show that first
+  end
   if shown.mode == "done" then
     ns.FarmUndo(c)
     done[c.listKey] = nil
@@ -131,7 +141,7 @@ local function Create()
 end
 
 -- What the card of this character says now; nil: no card.
-local function State(c, all)
+function State(c, all)
   if not c or not ns.CanFarmLike(c) then return nil end
   if done[c.listKey] and ns.FarmChanged(c) then return { c = c, mode = "done" } end
   local known = ns.GetDB().chars[c.listKey]
@@ -139,10 +149,18 @@ local function State(c, all)
   local manual = asked and asked.manual
   if not manual and not (known and known.askFarm) then return nil end
   local sources = ns.FarmSources(c, all, not manual)
-  if #sources == 0 then return nil end
+  if #sources == 0 then
+    local _, off = ns.FarmRows(c)
+    if known and next(off) then known.askFarm = nil end   -- set up by hand, with nobody to be like
+    return nil
+  end
   local source
   for _, s in ipairs(sources) do
     if asked and s.listKey == asked.source then source = s end
+  end
+  if manual and not source then   -- the example has been removed from the list meanwhile
+    open[c.listKey] = nil
+    return nil
   end
   source = source or sources[1]
   return { c = c, mode = "ask", manual = manual, sources = sources, source = source, rows = ns.FarmDiff(c, source) }
@@ -188,6 +206,14 @@ function UI.FarmMenu(root, elem)
   local c
   for _, v in ipairs(all) do if v.listKey == elem.listKey then c = v end end
   if not c or not ns.CanFarmLike(c) then return end
+  local last = ns.FarmChanged(c)
+  if last then
+    root:CreateButton(string.format(L.farm_undo_menu, P.Safe(last.like)), function()
+      ns.FarmUndo(c)
+      done[c.listKey] = nil
+      Redraw()
+    end)
+  end
   local sources = ns.FarmSources(c, all)
   if #sources == 0 then return end
   local list = root:CreateButton(L.farm_menu)

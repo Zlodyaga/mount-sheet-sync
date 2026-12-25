@@ -80,6 +80,7 @@ T.esES = {
   farm_done = "Listo: %s farmea igual que %s",
   farm_changed = "Filas cambiadas: %d. Se puede deshacer hasta /reload.",
   farm_undo = "Deshacer",
+  farm_undo_menu = "Deshacer «igual que %s»",
   farm_close = "Cerrar",
   log_like = "farmea igual que %s (filas: %d)",
   log_like_undo = "marcas de farmeo restauradas (filas: %d)",

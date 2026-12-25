@@ -73,15 +73,22 @@ check("«Log»: one line, not six", sum("так же, как Гамма (стр�
 L.execute("""
 UI.SelectTab(1) RunTimers()
 s.AddPlan(raids[2], "row", true, nil, true) RunTimers()     -- changed by hand after that
+s.AddPlan(raids[3], "row", true, nil, true) s.AddPlan(raids[3], "row", false, nil, true) RunTimers()   -- there and back: the player's own now
 S.farmCard.main._scripts.OnClick(S.farmCard.main) RunTimers()
 """)
-check("Undo: everything as it was, the row changed by hand is left alone", L.eval("offs('Эйра')") == 0 and L.eval("plans(true)") == 6, (L.eval("offs('Эйра')"), L.eval("plans(true)")))
+check("Undo: everything as it was, the rows changed by hand are left alone", L.eval("offs('Эйра')") == 1 and L.eval("plans(true)") == 6, (L.eval("offs('Эйра')"), L.eval("plans(true)")))
 check("…and the question is back", L.eval("S.farmCard._shown") and "новый персонаж" in text(), text())
 L.execute("S.farmCard.other._scripts.OnClick(S.farmCard.other) RunTimers()")
-check("«Keep all»: no more questions, nothing changed", not L.eval("S.farmCard._shown") and L.eval("offs('Эйра')") == 0 and L.eval("db.chars['Эйра-Ревущий фьорд'].askFarm") is None)
+check("«Keep all»: no more questions, nothing changed", not L.eval("S.farmCard._shown") and L.eval("offs('Эйра')") == 1 and L.eval("db.chars['Эйра-Ревущий фьорд'].askFarm") is None)
 
 # a right click on a character on the left
-g.side = [f for f in w.pool(24) if f.elem.listKey == "Дельта-Ревущий фьорд"][0]
+
+
+def side():   # the rows on the left are sorted anew after every change
+    g.side = [f for f in w.pool(24) if f.elem.listKey == "Дельта-Ревущий фьорд"][0]
+
+
+side()
 L.execute(r"""
 side._scripts.OnClick(side, "RightButton")
 root = MENUS[#MENUS].items
@@ -101,6 +108,24 @@ check("Apply works on another character too", L.eval("offs('Дельта')") == 
 check("…once: nothing left to change", L.eval("#s.FarmDiff(entry('Дельта'), entry('Бета'))") == 0)
 L.execute("S.farmCard.other._scripts.OnClick(S.farmCard.other) RunTimers()")
 check("Close: the card goes, the marks stay", not L.eval("S.farmCard._shown") and L.eval("offs('Дельта')") == 5)
+side()
+L.execute("""
+side._scripts.OnClick(side, "RightButton")
+for _, m in ipairs(MENUS[#MENUS].items) do if m.text:find("до «как Бета»") then m.cb() end end RunTimers()
+""")
+check("…and can still be undone from the menu of the character", L.eval("offs('Дельта')") == 1 and L.eval("s.FarmChanged(entry('Дельта'))") is None, L.eval("offs('Дельта')"))
+side()
+L.execute("""
+function like(name) side._scripts.OnClick(side, "RightButton")
+  for _, m in ipairs(MENUS[#MENUS].items) do if m.text == s.L.farm_menu then for _, v in ipairs(m.items) do if v.text:find(name) then v.cb() end end end end RunTimers() end
+like('Бета') n = #db.kills
+s.AddPlan(raids[8], "row", false, who("Бета"), true)          -- the window is not redrawn yet
+S.farmCard.main._scripts.OnClick(S.farmCard.main) RunTimers()
+""")
+check("the example changed a moment ago: the new count is shown first, nothing is applied", L.eval("#db.kills - n") == 1 and "выключится строк: 6" in text(), text())
+L.execute("s.SetListed('Бета-Ревущий фьорд', false) RunTimers()")
+check("the example removed from the list: the card closes instead of taking another one", not L.eval("S.farmCard._shown"))
+L.execute("s.SetListed('Бета-Ревущий фьорд', true) RunTimers()")
 
 # with the companion's list
 L.execute(r"""
@@ -143,8 +168,25 @@ check("a whole raid off, then one row on again: it is back at once", L.eval("ROW
 L.execute("""
 db.kills, db.notFarmed, db.farmAgain, db.standalone, db.week = {}, nil, nil, nil, nil
 db.chars[me.name .. "-" .. me.realm].askFarm = true
+db.chars["Альфа-Ревущий фьорд"].askFarm = true
 login(list({ "Эйра", "Альфа" }, { {}, {} }))
 MountSheetSyncSheet.chars[3] = nil again() UI.SelectChar(nil)
 """)
 check("nobody farms otherwise: no question, it waits", not L.eval("S.farmCard._shown") and L.eval("db.chars['Эйра-Ревущий фьорд'].askFarm") is True)
+L.execute("""
+s.AddPlan(raids[1], "row", false, who("Альфа"), true) RunTimers()
+""")
+check("the second character set up by hand, though never asked: the new one can be like it", L.eval("S.farmCard._shown") and "выключится строк: 1" in text(), text())
+L.execute("""UI.SelectChar("Альфа") RunTimers()""")
+check("…and it is not asked itself any more", not L.eval("S.farmCard._shown") and L.eval("db.chars['Альфа-Ревущий фьорд'].askFarm") is None)
+L.execute("""
+db.kills, db.notFarmed, db.farmAgain, db.standalone, db.week = {}, nil, nil, nil, nil
+two = list({ "Эйра" }, { {} })
+two.chars[1].items[1] = setmetatable({ place = "Raid", kind = "raid" }, { __index = raids[1] })
+two.chars[1].items[2] = setmetatable({ place = "RAID", kind = "raid" }, { __index = raids[2] })
+login(two)
+s.AddPlan(two.chars[1].items[1], "place", false, nil, true) again() BOTH = offs("Эйра")
+s.AddPlan(two.chars[1].items[2], "row", true, nil, true) again()
+""")
+check("the raid written in other letters is the same raid", L.eval("BOTH") == 2 and L.eval("offs('Эйра')") == 1, (L.eval("BOTH"), L.eval("offs('Эйра')")))
 env.finish()

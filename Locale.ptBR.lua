@@ -80,6 +80,7 @@ T.ptBR = {
   farm_done = "Pronto: %s farma igual a %s",
   farm_changed = "Linhas alteradas: %d. Pode desfazer até /reload.",
   farm_undo = "Desfazer",
+  farm_undo_menu = "Desfazer “igual a %s”",
   farm_close = "Fechar",
   log_like = "farma igual a %s (linhas: %d)",
   log_like_undo = "marcas de farm restauradas (linhas: %d)",
