@@ -104,6 +104,22 @@ local function Pool()
   return pool
 end
 
+-- Is the row switched off? The sheet may name the boss in words the marks were not made with: then by the mount, as ImportOff has it.
+local known
+local function IsOff(off, item)
+  local row = ns.AttemptKey(item)
+  if off[row] or not next(off) then return off[row] or false end
+  if not known then
+    known = {}
+    for _, own in ipairs(catalog.items) do known[ns.AttemptKey(own)] = true end
+  end
+  if known[row] or not item.id then return false end
+  for _, own in ipairs(catalog.items) do
+    if own.id == item.id and own.kind == item.kind and off[ns.AttemptKey(own)] then return true end
+  end
+  return false
+end
+
 local function AddExtra(key)
   local c = db.chars[key]
   if not c or ns.Match.FindCharacter(source, c) then return end
@@ -113,7 +129,7 @@ local function AddExtra(key)
   end
   local ch = { name = name, listKey = key, keys = { ns.Norm(key) }, items = {}, off = {}, extra = true }
   for _, item in ipairs(Pool()) do
-    local dest = off[ns.AttemptKey(item)] and ch.off or ch.items
+    local dest = IsOff(off, item) and ch.off or ch.items
     dest[#dest+1] = item
   end
   source.chars[#source.chars+1] = ch
@@ -129,14 +145,17 @@ local function ImportRoster()
     if c.askFarm and not c.since then c.since = c.seen end   -- first seen by 3.2.3
     if state.skipped[key] == true and not c.listedAt then c.listed, c.listedAt = false, 1 end   -- unticked before 3.2.4
     local names, ch, full = { [ns.Norm(key)] = true }, ns.Match.FindCharacter(source, c), nil
-    for _, k in ipairs(ch and type(ch.keys) == "table" and ch.keys or {}) do full = full or k == ns.Norm(key) end
+    -- Match.FindCharacter accepts realm names with or without spaces.
+    if c.name and c.realm then names[ns.Norm(c.name .. "-" .. c.realm:gsub(" ", ""))] = true end
+    for _, k in ipairs(ch and type(ch.keys) == "table" and ch.keys or {}) do full = full or names[k] end
     if not full then names[ns.Norm(c.name)] = true end   -- else the short name there is a namesake
     for _, r in ipairs(type(source.roster) == "table" and source.roster or {}) do
       if type(r) == "table" and names[ns.Norm(r.name)] then
         local at, mine = tonumber(r.at) or 0, math.max(c.listedAt or 0, c.since or 0)
         -- Removed by a program that kept no dates: whoever has got marks here since is played.
         if at == 0 and not c.listedAt then mine = math.max(mine, marked[c.guid or key] or 0) end
-        if at > mine or at == 0 and mine == 0 then
+        -- Roster.Wanted requires a strictly later tick to undo a removal.
+        if at > mine or at == mine and (at == 0 or not r.listed) then
           c.listed, c.listedAt = r.listed and true or false, math.max(at, 1)
           state.skipped[key] = not c.listed or nil
         elseif not r.listed and c.listed == nil then
@@ -497,7 +516,6 @@ end
 
 -- "Not farming" as the companion's list has it, then the marks of the log it has not seen yet. Kept in program mode too: an
 -- update of the addon empties SheetData.lua, and without the companion running nothing else knows these marks (3.2.3).
-local known
 local function ImportOff(valid)
   if valid then
     if not known then
@@ -576,7 +594,7 @@ local function SendOff()
       local off = Copy(state.off[id] or {})
       for _, item in ipairs(ch.items or {}) do
         local row = ns.AttemptKey(item)
-        if off[row] and ns.AddPlan(item, "row", false, {name=c.name, realm=c.realm, key=id}, true) then
+        if IsOff(off, item) and ns.AddPlan(item, "row", false, {name=c.name, realm=c.realm, key=id}, true) then
           off[row], sent = nil, sent + 1
           if state.plans and state.plans[id] then state.plans[id][row] = nil end
         end

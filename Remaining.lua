@@ -336,6 +336,7 @@ local allKey, allResult, allAt, allTill
 function ns.GetAllRemaining()
   local data = MountSheetSyncSheet
   if type(data) ~= "table" or type(data.chars) ~= "table" then
+    allFull = {}
     return {}
   end
   local player = ns.GetPlayer()
@@ -397,6 +398,10 @@ function ns.GetAllRemaining()
     local before = known and "sheet:" .. tostring(ch.name)
     if before and skipped[before] then   -- убран, когда персонажа здесь ещё не знали, а потом им вошли
       skipped[listKey], skipped[before] = true, nil
+      local dates = db.standalone.sheetAt   -- и дата галочки вместе с ней
+      if not known.listedAt then
+        known.listed, known.listedAt = false, dates and dates[before] or 1
+      end
     end
     if listKey then
       allFull[#allFull + 1] = { key = listKey, name = known and known.name or tostring(ch.name), realm = known and known.realm,

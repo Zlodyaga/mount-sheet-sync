@@ -115,4 +115,44 @@ TWIN = login(TWIN)
 check("the sheet names the boss anew: the mark stays", L.eval("RENAMED") == "Другой,%s|3/1" % me, L.eval("RENAMED"))
 check("a character of another account unticked here: back when added in the companion later", L.eval("OTHER") == "%s|Другой,%s" % (me, me), L.eval("OTHER"))
 check("a namesake removed in the companion does not take along the one named with the realm", L.eval("TWIN") == "Другой," + L.eval("KEY"), L.eval("TWIN"))
+L.execute("""
+fresh()
+local c = db.chars[KEY] c.askFarm, c.listed, c.listedAt, c.since = nil, nil, nil, T
+login(list()) s.AddPlan(own, "row", false)
+WORDS = list()
+WORDS.chars[1].items[3] = {} for k, v in pairs(own) do WORDS.chars[1].items[3][k]=v end WORDS.chars[1].items[3].boss = "Yet another name"
+db.notFarmed = nil                             -- as a list newer than the mark leaves it
+WORDS.generated = T+3600
+WORDS = login(WORDS) .. "|" .. n(me.name)
+fresh() c.since = nil
+db.standalone = {attempts={}, off={}, seen={}, skipped={["sheet:"..me.name]=true}, sheetAt={["sheet:"..me.name]=T+50}}
+local both = list() both.chars[2] = {name=me.name, keys={s.Norm(me.name)}, items={rows[1]}, off={}}
+login(both)
+MOVED = tostring(c.listed) .. "|" .. (c.listedAt - T)
+""")
+check("a boss renamed in the sheet by hand: the mark of a character the companion does not have stays", L.eval("WORDS") == "Другой,%s|3/1" % me, L.eval("WORDS"))
+check("a tick taken off before the addon knew the character moves to it with its date", L.eval("MOVED") == "false|50", L.eval("MOVED"))
+L.execute("""
+fresh()
+local c = db.chars[KEY]
+c.since, c.listed, c.listedAt = T, nil, nil
+local removal = {name=me.name, at=T, listed=false}
+LOGIN_TIE = login(list({roster={removal}}))
+fresh()
+c.listed, c.listedAt = true, T
+TICK_TIE = login(list({roster={removal}}))
+""")
+check("removal in the same second as first login wins", L.eval("LOGIN_TIE") == "Другой", L.eval("LOGIN_TIE"))
+check("restoring a removed character needs a later tick", L.eval("TICK_TIE") == "Другой", L.eval("TICK_TIE"))
+L.execute("""
+fresh()
+local key = me.name.."-Two Words"
+local compact = me.name.."-TwoWords"
+db.chars = {[key]={name=me.name, realm="Two Words", since=T}}
+local sheet = list({roster={{name=me.name, at=T+500, listed=false}}})
+sheet.chars[2] = {name=compact, keys={s.Norm(compact)}, items={rows[1]}, off={}}
+login(sheet)
+COMPACT = db.chars[key].listed ~= false
+""")
+check("a compact realm name also protects a namesake from removal", L.eval("COMPACT"))
 env.finish()
