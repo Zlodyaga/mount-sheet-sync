@@ -128,7 +128,9 @@ local function ImportRoster()
   for key, c in pairs(db.chars or {}) do
     if c.askFarm and not c.since then c.since = c.seen end   -- first seen by 3.2.3
     if state.skipped[key] == true and not c.listedAt then c.listed, c.listedAt = false, 1 end   -- unticked before 3.2.4
-    local names = { [ns.Norm(c.name)] = true, [ns.Norm(key)] = true }
+    local names, ch, full = { [ns.Norm(key)] = true }, ns.Match.FindCharacter(source, c), nil
+    for _, k in ipairs(ch and type(ch.keys) == "table" and ch.keys or {}) do full = full or k == ns.Norm(key) end
+    if not full then names[ns.Norm(c.name)] = true end   -- else the short name there is a namesake
     for _, r in ipairs(type(source.roster) == "table" and source.roster or {}) do
       if type(r) == "table" and names[ns.Norm(r.name)] then
         local at, mine = tonumber(r.at) or 0, math.max(c.listedAt or 0, c.since or 0)
@@ -141,6 +143,12 @@ local function ImportRoster()
           c.listed, c.listedAt = true, mine   -- newer here: the program takes it back by this date
         end
       end
+    end
+  end
+  for _, r in ipairs(type(source.roster) == "table" and source.roster or {}) do   -- characters of another account
+    local key = type(r) == "table" and "sheet:" .. tostring(r.name)
+    if key and r.listed and state.skipped[key] and (tonumber(r.at) or 0) > (state.sheetAt and state.sheetAt[key] or 0) then
+      state.skipped[key] = nil
     end
   end
 end
@@ -164,7 +172,12 @@ function ns.SetListed(key, listed)
   if not key or ns.standalone and not db.chars[key] then return end
   state.skipped[key] = not listed or nil
   local c = db.chars[key]
-  if c then c.listed, c.listedAt = listed and true or false, time() end
+  if c then
+    c.listed, c.listedAt = listed and true or false, time()
+  else
+    state.sheetAt = state.sheetAt or {}
+    state.sheetAt[key] = time()
+  end
   outside[key] = nil
   if listed and c and not ns.standalone and type(source) == "table" and type(source.chars) == "table" then AddExtra(key) end
   ns.rev = (ns.rev or 0) + 1   -- the program's list stays as it is, Remaining.lua leaves the character out
@@ -239,6 +252,11 @@ function ns.LocalPlan(key, rec, defer)
       if ns.IsNotFarmed({rec}, item) then
         local row = ns.AttemptKey(item)
         state.off[key][row] = not rec.farm or nil
+        if list == pool then   -- and under the catalog's name, for the day the sheet has that one
+          for _, own in ipairs(catalog.items) do
+            if own.id == item.id and own.kind == item.kind and item.id then state.off[key][ns.AttemptKey(own)] = not rec.farm or nil end
+          end
+        end
         if ns.standalone then
           state.plans = state.plans or {}
           state.plans[key] = state.plans[key] or {}

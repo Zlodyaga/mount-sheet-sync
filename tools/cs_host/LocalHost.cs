@@ -353,6 +353,12 @@ namespace MountSheetSync
             window(new[] { "Эйра" });
             window(new[] { "Эйра", "Бета" });
             r["rosterWindow"] = roster();
+            LocalBook part = LocalBook.Load(rosterFile);
+            part.SetProperty(Roster.Property, "");
+            SheetCreator.UpdateCharacters(part, new List<BuildCharacter> { new BuildCharacter("Эйра", true, true, true), new BuildCharacter("Бета", true, false, false) }, delegate { });
+            SheetCreator.UpdateCharacters(part, new List<BuildCharacter> { new BuildCharacter("Эйра", true, true, true), new BuildCharacter("Бета", true, true, true) }, delegate { });
+            part.Flush();
+            r["rosterGroup"] = roster();
             LocalBook old = LocalBook.Load(rosterFile);
             old.SetProperty(Roster.Property, "");
             old.SetProperty("skippedCharacters", "Гамма");

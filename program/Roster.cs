@@ -18,7 +18,7 @@ namespace MountSheetSync
     {
         /// <summary>Служебное значение таблицы: строки «1|0, дата, имя».</summary>
         public const string Property = "roster";
-        const int MaxChanges = 60;
+        const int MaxChanges = 500;
 
         public static List<RosterChange> Read(IBook book)
         {

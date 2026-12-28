@@ -194,8 +194,9 @@ namespace MountSheetSync
                 have.Dungeons |= c.Dungeons;
                 have.World |= c.World;
             }
+            HashSet<string> before = Names(book);
             CharacterChanges ch = Apply(book, desired, progress);
-            Remember(book, ch, chars, false);
+            Remember(book, ch, chars, before, false);
             return ch.AddedSheets.Count;
         }
 
@@ -207,23 +208,30 @@ namespace MountSheetSync
         public static CharacterChanges UpdateCharacters(IStructuredBook book, IList<BuildCharacter> desired, Action<string> progress)
         {
             GoogleSheetService.Upgrade(book);
+            HashSet<string> before = Names(book);
             CharacterChanges ch = Apply(book, desired, progress);
-            Remember(book, ch, desired, true);
+            Remember(book, ch, desired, before, true);
             return ch;
         }
 
         /// <summary>Данные на компьютере: кого человек убрал сам, того программа сама не вернёт.</summary>
-        static void Remember(IStructuredBook book, CharacterChanges ch, IEnumerable<BuildCharacter> chars, bool byHand)
+        static void Remember(IStructuredBook book, CharacterChanges ch, IEnumerable<BuildCharacter> chars, ICollection<string> before, bool byHand)
         {
             if (ch.Any)
             {
-                Roster.Note(book, ch.RemovedCharacters, ch.AddedCharacterNames(), byHand);
+                // новая группа у того, кто уже был в таблице, — не «добавлен»: снятую в игре галочку она не трогает
+                Roster.Note(book, ch.RemovedCharacters, ch.AddedCharacterNames().Where(n => !before.Contains(SheetLogic.Norm(n))), byHand);
             }
             LocalBook local = book as LocalBook;
             if (local != null)
             {
                 local.NoteCharacters(ch.RemovedCharacters, chars.Where(c => c.Raids || c.Dungeons || c.World).Select(c => c.Name));
             }
+        }
+
+        static HashSet<string> Names(IBook book)
+        {
+            return new HashSet<string>(TableCharacters(book).Select(c => SheetLogic.Norm(c.Name)));
         }
 
         /// <summary>Имя годится для названия листа.</summary>

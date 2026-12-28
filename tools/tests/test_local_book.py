@@ -69,6 +69,7 @@ check("…removed in the window: the date is kept, neither the login nor an olde
 check("…the addon is told", r["rosterTold"] is True)
 check("…a newer tick in the game does", r["rosterBack"] == "Бета|", r["rosterBack"])
 check("…added in the window: dated too", r["rosterWindow"] == "Гамма-now;Бета+now", r["rosterWindow"])
+check("…a group added to a character of the list is not an addition", r["rosterGroup"] == "Гамма-0", r["rosterGroup"])
 check("…removed before 2.10.7, no date: only a tick in the game brings back", r["rosterUndated"] == "Гамма-0||Гамма|", r["rosterUndated"])
 check("no file and no backup: a clear error", "не удалось прочитать" in r["missing"], r["missing"])
 check("2.10.2: tray «Осталось на неделе», nothing hidden: 3 left of 4 (as before)", r["hideNone"] == "3/4 3/4", r["hideNone"])

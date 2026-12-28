@@ -95,4 +95,24 @@ check("…but whoever got \"not farming\" marks since is played: back, with the 
 check("unticked before 3.2.4 stays so", L.eval("UNTICKED") == "Другой|false", L.eval("UNTICKED"))
 check("first seen by 3.2.3: shown, also after the card is answered", L.eval("ASKED") == "Другой,%s|Другой,%s" % (me, me), L.eval("ASKED"))
 check("switching the mode back and forth does not double anyone", L.eval("MODE") == "1,2,1,2|2", L.eval("MODE"))
+L.execute("""
+fresh()
+local c = db.chars[KEY] c.askFarm, c.listed, c.listedAt, c.since = nil, nil, nil, T
+login(list()) s.AddPlan(own, "row", false)
+RENAMED = list() for _, r in ipairs(db.kills) do RENAMED.seen[r.id]=true end
+RENAMED.generated = T+3600
+RENAMED.chars[1].items = {rows[1],rows[2],rows[4]}
+RENAMED = login(RENAMED) .. "|" .. n(me.name)
+fresh()
+s.SetListed("sheet:Другой", false) login(list())
+db.standalone.skipped["sheet:Другой"] = true db.standalone.sheetAt = {["sheet:Другой"]=T}
+OTHER = login(list({roster={{name="Другой", at=T-50, listed=true}}})) .. "|" .. login(list({roster={{name="Другой", at=T+50, listed=true}}}))
+fresh()
+TWIN = list({roster={{name=me.name, at=T+500, listed=false}}})
+TWIN.chars[2] = {name=KEY, keys={s.Norm(KEY)}, items={rows[1]}, off={}}
+TWIN = login(TWIN)
+""")
+check("the sheet names the boss anew: the mark stays", L.eval("RENAMED") == "Другой,%s|3/1" % me, L.eval("RENAMED"))
+check("a character of another account unticked here: back when added in the companion later", L.eval("OTHER") == "%s|Другой,%s" % (me, me), L.eval("OTHER"))
+check("a namesake removed in the companion does not take along the one named with the realm", L.eval("TWIN") == "Другой," + L.eval("KEY"), L.eval("TWIN"))
 env.finish()
