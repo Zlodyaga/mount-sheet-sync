@@ -63,6 +63,13 @@ check("\"the program is running\" is written again at once when an addon update 
 check("a request to mark a character again waits while a game file is held, then it is done", r["replayWaits"] == "True|True" and r["replayDone"] == "False", (r["replayWaits"], r["replayDone"]))
 check("…the week reset waits for it: that file's kills could not be marked again", "сброс недели подождёт" in r["busyReset"], r["busyReset"])
 check("2.10.6: moving the data takes the list of what is sent along; none there - the old one is put aside", r["sentTaken"] == "new" and r["sentDropped"] == "False|new", (r["sentTaken"], r["sentDropped"]))
+check("2.10.7: a new character is added by itself, without a date; not with the setting off, not when unticked in the game; ticked - always",
+      r["rosterAuto"] == "Бета||||Гамма", r["rosterAuto"])
+check("…removed in the window: the date is kept, neither the login nor an older tick brings the character back", r["rosterRemoved"] == "Бета-now||", r["rosterRemoved"])
+check("…the addon is told", r["rosterTold"] is True)
+check("…a newer tick in the game does", r["rosterBack"] == "Бета|", r["rosterBack"])
+check("…added in the window: dated too", r["rosterWindow"] == "Гамма-now;Бета+now", r["rosterWindow"])
+check("…removed before 2.10.7, no date: only a tick in the game brings back", r["rosterUndated"] == "Гамма-0||Гамма|", r["rosterUndated"])
 check("no file and no backup: a clear error", "не удалось прочитать" in r["missing"], r["missing"])
 check("2.10.2: tray «Осталось на неделе», nothing hidden: 3 left of 4 (as before)", r["hideNone"] == "3/4 3/4", r["hideNone"])
 check("…dungeons and rares hidden: 1 of 1, only the raid line", r["hideSome"] == "1/1 Рагнарос", r["hideSome"])

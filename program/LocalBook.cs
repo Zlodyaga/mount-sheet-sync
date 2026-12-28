@@ -65,9 +65,9 @@ namespace MountSheetSync
 
         /// <summary>
         /// Без Google таблицы, которую человек ведёт сам, нет: кого аддон узнал, того и добавляем, всеми группами, до отправки его
-        /// убийств. Кого человек убрал сам, остаётся убранным (LocalBook.IsSkipped). Файла нет — его создаст первая загрузка, сразу со всеми.
+        /// убийств. Кого человек убрал сам, остаётся убранным, пока не поставит ему галочку в игре (Roster.Wanted). Файла нет — его создаст первая загрузка, сразу со всеми.
         /// </summary>
-        public List<string> AddNewCharacters(GameSnapshot game)
+        public List<string> AddNewCharacters(GameSnapshot game, bool autoAdd)
         {
             List<string> added = new List<string>();
             using (LocalBook.Exclusive(file))
@@ -84,7 +84,7 @@ namespace MountSheetSync
                     foreach (GameCharacter c in game.Characters)
                     {
                         string name = (c.Name ?? "").Trim();
-                        if (SheetCreator.NameFits(name) && !book.IsSkipped(name) && have.Add(SheetLogic.Norm(name)))
+                        if (SheetCreator.NameFits(name) && Roster.Wanted(book, c, autoAdd) && have.Add(SheetLogic.Norm(name)))
                         {
                             fresh.Add(new BuildCharacter(name, true, true, true));
                             added.Add(name);
@@ -513,15 +513,9 @@ namespace MountSheetSync
 
         const string SkippedKey = "skippedCharacters";
 
-        List<string> Skipped()
+        public List<string> Skipped()
         {
             return (GetProperty(SkippedKey) ?? "").Split('\n').Where(n => n.Length > 0).ToList();
-        }
-
-        /// <summary>Человек убрал этого персонажа сам: обратно он возвращается только галочкой.</summary>
-        public bool IsSkipped(string name)
-        {
-            return Skipped().Any(n => SheetLogic.Norm(n) == SheetLogic.Norm(SheetLogic.StripNote(name)));
         }
 
         public void NoteCharacters(IEnumerable<string> removed, IEnumerable<string> kept)

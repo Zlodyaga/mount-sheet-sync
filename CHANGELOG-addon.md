@@ -2,6 +2,12 @@
 
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
+## 3.2.4
+- A character that logged in for the first time while the companion app was off is shown at once. Until now the lists had only the characters the app knew, and the new one was missing even while you played it.
+- "Characters in the list" (`/mss chars`) shows everyone the addon remembers, also those the app does not have, and a tick brings them back.
+- The last change of that list counts, made in the game or in the app (with the app 2.10.7).
+- "Not farming" marks of a character the app has only now added go to the app.
+
 ## 3.2.3
 - A new character no longer has to be set up row by row: a card above its "Left" list offers to farm the same raids and dungeons as another character, shows what will change and can be undone. For any other character: right-click its name on the left > "Farm the same as".
 - One boss of a raid switched off as a whole can be switched on again at once. "Log" says "Farming again" for such marks instead of "Not farming".

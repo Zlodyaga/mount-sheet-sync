@@ -70,16 +70,103 @@ function ns.OnNewCharacter(key)
   end
 end
 
+-- Who is in the lists: the last change wins, wherever it was made (3.2.4). Here it is the tick (c.listed, c.listedAt) and the
+-- first login (c.since), in the companion its window of characters (source.roster = { { name, at, listed } }, program 2.10.7).
+-- Those the companion's list does not have get their rows from the addon (ch.extra); outside - the ones nobody has asked for.
+local outside, pool = {}, nil
+
 -- Is the character in the lists? With the program only what the player has unticked is left out.
 function ns.IsListed(key)
+  if not ns.standalone and outside[key] then return false end
   local v = state and state.skipped and state.skipped[key]
   return not v or v == "auto" and not ns.standalone
 end
 
+-- All rows of the companion's list, without the marks of the characters: its own words, so that the grid has one row for a boss.
+local function Pool()
+  if pool then return pool end
+  local met = {}
+  pool = {}
+  for _, ch in ipairs(source.chars) do
+    for _, list in ipairs(type(ch) == "table" and { ch.items or {}, ch.off or {} } or {}) do
+      for _, item in ipairs(list) do
+        local key = type(item) == "table" and tostring(item.kind) .. "|" .. ns.AttemptKey(item) .. "|" .. ns.Norm(item.diff)
+        if key and not met[key] then
+          met[key] = true
+          local row = Copy(item)
+          row.y, row.k = nil, nil
+          pool[#pool+1] = row
+        end
+      end
+    end
+  end
+  if #pool == 0 then pool = catalog.items end
+  return pool
+end
+
+local function AddExtra(key)
+  local c = db.chars[key]
+  if not c or ns.Match.FindCharacter(source, c) then return end
+  local off, name = state.off[c.guid or key] or {}, c.name
+  for _, ch in ipairs(source.chars) do
+    if type(ch) == "table" and ch.name == name then name = key end   -- a namesake
+  end
+  local ch = { name = name, listKey = key, keys = { ns.Norm(key) }, items = {}, off = {}, extra = true }
+  for _, item in ipairs(Pool()) do
+    local dest = off[ns.AttemptKey(item)] and ch.off or ch.items
+    dest[#dest+1] = item
+  end
+  source.chars[#source.chars+1] = ch
+end
+
+-- The companion's changes of the list, when they are newer than the ones made here.
+local function ImportRoster()
+  local marked = {}
+  for _, rec in ipairs(db.kills) do
+    if rec.kind == "plan" and rec.charKey then marked[rec.charKey] = math.max(marked[rec.charKey] or 0, tonumber(rec.time) or 0) end
+  end
+  for key, c in pairs(db.chars or {}) do
+    if c.askFarm and not c.since then c.since = c.seen end   -- first seen by 3.2.3
+    if state.skipped[key] == true and not c.listedAt then c.listed, c.listedAt = false, 1 end   -- unticked before 3.2.4
+    local names = { [ns.Norm(c.name)] = true, [ns.Norm(key)] = true }
+    for _, r in ipairs(type(source.roster) == "table" and source.roster or {}) do
+      if type(r) == "table" and names[ns.Norm(r.name)] then
+        local at, mine = tonumber(r.at) or 0, math.max(c.listedAt or 0, c.since or 0)
+        -- Removed by a program that kept no dates: whoever has got marks here since is played.
+        if at == 0 and not c.listedAt then mine = math.max(mine, marked[c.guid or key] or 0) end
+        if at > mine or at == 0 and mine == 0 then
+          c.listed, c.listedAt = r.listed and true or false, math.max(at, 1)
+          state.skipped[key] = not c.listed or nil
+        elseif not r.listed and c.listed == nil then
+          c.listed, c.listedAt = true, mine   -- newer here: the program takes it back by this date
+        end
+      end
+    end
+  end
+end
+
+local function AddExtras()
+  outside = {}
+  for key, c in pairs(db.chars or {}) do
+    if not ns.Match.FindCharacter(source, c) then
+      state.extra = state.extra or {}
+      state.extra[key] = source.born or 0
+      if c.listed or c.listed == nil and c.since and source.autoAdd ~= false and not state.skipped[key] then
+        if not ns.standalone then AddExtra(key) end
+      else
+        outside[key] = true
+      end
+    end
+  end
+end
+
 function ns.SetListed(key, listed)
   if not key or ns.standalone and not db.chars[key] then return end
-  state.skipped = state.skipped or {}
   state.skipped[key] = not listed or nil
+  local c = db.chars[key]
+  if c then c.listed, c.listedAt = listed and true or false, time() end
+  outside[key] = nil
+  if listed and c and not ns.standalone and type(source) == "table" and type(source.chars) == "table" then AddExtra(key) end
   ns.rev = (ns.rev or 0) + 1   -- the program's list stays as it is, Remaining.lua leaves the character out
   ns.BuildStandalone()
   ns.UI.RosterChanged()
@@ -147,14 +234,16 @@ end
 function ns.LocalPlan(key, rec, defer)
   if not state then return end
   state.off[key] = state.off[key] or {}
-  for _, item in ipairs(catalog.items) do
-    if ns.IsNotFarmed({rec}, item) then
-      local row = ns.AttemptKey(item)
-      state.off[key][row] = not rec.farm or nil
-      if ns.standalone then
-        state.plans = state.plans or {}
-        state.plans[key] = state.plans[key] or {}
-        state.plans[key][row] = {time=rec.time, id=rec.id}
+  for _, list in ipairs({ catalog.items, pool ~= catalog.items and pool or nil }) do   -- the sheet may name a boss in other words
+    for _, item in ipairs(list) do
+      if ns.IsNotFarmed({rec}, item) then
+        local row = ns.AttemptKey(item)
+        state.off[key][row] = not rec.farm or nil
+        if ns.standalone then
+          state.plans = state.plans or {}
+          state.plans[key] = state.plans[key] or {}
+          state.plans[key][row] = {time=rec.time, id=rec.id}
+        end
       end
     end
   end
@@ -447,8 +536,21 @@ local function SendOff()
   end
   state.listTime = math.max(tonumber(source.generated) or 0, state.listTime or 0)
   if state.sendTo ~= source.born then state.sendOff = nil end   -- another table is open now: its own ticks are right
-  if not state.sendOff then return end
   local owners, sent = Owners(), 0
+  for key, born in pairs(state.extra or {}) do   -- was not in this table, now it is, with every row farmed
+    local c = db.chars[key]
+    local id = c and (c.guid or key)
+    if not c then
+      state.extra[key] = nil
+    elseif owners[id] then
+      state.extra[key] = nil
+      if born == (source.born or 0) and next(state.off[id] or {}) then
+        state.sendOff, state.sendTo = state.sendOff or {}, source.born
+        state.sendOff[id] = true
+      end
+    end
+  end
+  if not state.sendOff then return end
   for key, c in pairs(db.chars or {}) do
     local id = c.guid or key
     local ch = state.sendOff[id] and owners[id]
@@ -478,13 +580,20 @@ function ns.StartMode()
   ns.programSheet = source
   state = db.standalone or {attempts={}, off={}, seen={}}
   db.standalone = state
+  state.skipped = state.skipped or {}
   local valid = type(source) == "table" and type(source.chars) == "table"
+  pool, outside = nil, {}
+  if valid then
+    for i = #source.chars, 1, -1 do
+      if type(source.chars[i]) == "table" and source.chars[i].extra then table.remove(source.chars, i) end
+    end
+    ImportRoster()
+  end
   if valid then state.hadProgram = true end
   local fresh = valid and (ns.ProgramState() == "online" or
     (tonumber(source.generated) or 0) >= (ns.WeekEnd() or time()) - WEEK)
   ns.standalone = db.mode == "local" or (db.mode == "auto" and not fresh)
   if ns.standalone then
-    state.skipped = state.skipped or {}
     if pendingCharacter then ns.OnNewCharacter(pendingCharacter) end
   end
   pendingCharacter = nil
@@ -505,7 +614,10 @@ function ns.StartMode()
         end
       end
     end
-    if valid then ImportOff(true) end
+    if valid then
+      ImportOff(true)
+      AddExtras()
+    end
     return
   end
   if valid and not state.active then
@@ -521,6 +633,7 @@ function ns.StartMode()
   state.importEdits = entering and not valid or nil
   state.active = true
   if entering or valid and not state.offKept then ImportOff(valid and not NewTable()) end
+  if valid then AddExtras() end
   ns.BuildStandalone()
 end
 

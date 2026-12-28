@@ -897,6 +897,10 @@ namespace MountSheetSync
             }
             Dictionary<string, object> seenIds = engine.SeenIds(files);   // MSS-02/03: что таблица уже учла (весь реестр)
             resp["seen"] = seenIds;
+            if (engine.Settings.IsLocal && !engine.Settings.AutoAddCharacters)
+            {
+                resp["autoAdd"] = false;   // новых не добавляем — и аддон их сам не покажет
+            }
             sheetLua = SheetData.Build(resp);
             status.Left = SheetData.Summarize(resp);
             status.LeftAt = now;

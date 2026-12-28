@@ -438,15 +438,20 @@ function ns.GetAllRemaining()
   return list
 end
 
---- Все персонажи списка, и убранные из него: { { key, name, realm, level, seen }, … }.
+--- Все персонажи списка, убранные из него и те, кого помнит только аддон: { { key, name, realm, level, seen }, … }.
 function ns.RosterList()
   if ns.standalone then
     return ns.ListCharacters()
   end
   ns.GetAllRemaining()
-  local list = {}
+  local list, met = {}, {}
   for i, c in ipairs(allFull) do
-    list[i] = c
+    list[i], met[c.key] = c, true
+  end
+  for _, c in ipairs(ns.ListCharacters()) do
+    if not met[c.key] then
+      list[#list + 1] = c
+    end
   end
   table.sort(list, function(a, b)
     if a.name ~= b.name then

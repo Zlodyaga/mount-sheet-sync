@@ -236,7 +236,7 @@ local function RemainingView(r, own)
     return NoDataView()
   end
   if r.state == "nochar" then
-    return { list = {}, empty = string.format(ns.standalone and L.left_hidden or L.left_nochar, r.name or "?") }
+    return { list = {}, empty = string.format(L.left_hidden, r.name or "?") }
   end
   local list = {}
   local note = ns.RemainingNote(r)

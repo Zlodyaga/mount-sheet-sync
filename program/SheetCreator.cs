@@ -195,7 +195,7 @@ namespace MountSheetSync
                 have.World |= c.World;
             }
             CharacterChanges ch = Apply(book, desired, progress);
-            Remember(book, ch, chars);
+            Remember(book, ch, chars, false);
             return ch.AddedSheets.Count;
         }
 
@@ -208,13 +208,17 @@ namespace MountSheetSync
         {
             GoogleSheetService.Upgrade(book);
             CharacterChanges ch = Apply(book, desired, progress);
-            Remember(book, ch, desired);
+            Remember(book, ch, desired, true);
             return ch;
         }
 
         /// <summary>Данные на компьютере: кого человек убрал сам, того программа сама не вернёт.</summary>
-        static void Remember(IStructuredBook book, CharacterChanges ch, IEnumerable<BuildCharacter> chars)
+        static void Remember(IStructuredBook book, CharacterChanges ch, IEnumerable<BuildCharacter> chars, bool byHand)
         {
+            if (ch.Any)
+            {
+                Roster.Note(book, ch.RemovedCharacters, ch.AddedCharacterNames(), byHand);
+            }
             LocalBook local = book as LocalBook;
             if (local != null)
             {

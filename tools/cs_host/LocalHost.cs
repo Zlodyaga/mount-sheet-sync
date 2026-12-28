@@ -323,6 +323,41 @@ namespace MountSheetSync
             Program.TakeSent(null, led);
             r["sentDropped"] = File.Exists(led) + "|" + File.ReadAllText(led + ".before-import");
 
+            // 2.10.7: кто в списке — решает последнее изменение, в программе или в игре
+            string rosterFile = Path.Combine(args[0], "roster.json");
+            Settings plain = new Settings();
+            Func<string, bool?, long, bool, string> login = delegate(string name, bool? listed, long at, bool autoAdd)
+            {
+                GameSnapshot g = new GameSnapshot();
+                g.Characters.Add(new GameCharacter { Name = "Эйра", Realm = "Ревущий фьорд" });
+                g.Characters.Add(new GameCharacter { Name = name, Realm = "Ревущий фьорд", Listed = listed, ListedAt = at });
+                return string.Join(",", new LocalSheetService(rosterFile, plain).AddNewCharacters(g, autoAdd));
+            };
+            Func<string> roster = delegate
+            {
+                return string.Join(";", Roster.Read(LocalBook.Load(rosterFile)).Select(x => x.Name + (x.Listed ? "+" : "-") + (x.At == 0 ? "0" : Math.Abs(x.At - Epoch.Now) < 60 ? "now" : "?")));
+            };
+            Action<string[]> window = delegate(string[] names)
+            {
+                LocalBook book = LocalBook.Load(rosterFile);
+                SheetCreator.UpdateCharacters(book, names.Select(n => new BuildCharacter(n, true, true, true)).ToList(), delegate { });
+                book.Flush();
+            };
+            Fresh(rosterFile).Flush();
+            r["rosterAuto"] = login("Бета", null, 0, true) + "|" + roster() + "|" + login("Гамма", null, 0, false) + "|" + login("Гамма", false, 5, true) + "|" + login("Гамма", true, 5, false);
+            window(new[] { "Эйра", "Гамма" });
+            r["rosterRemoved"] = roster() + "|" + login("Бета", null, 0, true) + "|" + login("Бета", true, Epoch.Now - 1000, true);
+            Dictionary<string, object> told = SheetLogic.Status(LocalBook.Load(rosterFile));
+            r["rosterTold"] = SheetData.Build(told).Contains("roster = {") && J.Arr(told["roster"]).Count == 1;
+            r["rosterBack"] = login("Бета", true, Epoch.Now + 5, true) + "|" + roster();
+            window(new[] { "Эйра" });
+            window(new[] { "Эйра", "Бета" });
+            r["rosterWindow"] = roster();
+            LocalBook old = LocalBook.Load(rosterFile);
+            old.SetProperty(Roster.Property, "");
+            old.SetProperty("skippedCharacters", "Гамма");
+            r["rosterUndated"] = roster() + "|" + login("Гамма", null, 0, true) + "|" + login("Гамма", true, 1700000000, false) + "|" + roster();
+
             // ни файла, ни копии: понятная ошибка
             string missing = Path.Combine(args[0], "none.json");
             try

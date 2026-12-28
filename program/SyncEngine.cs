@@ -546,7 +546,7 @@ namespace MountSheetSync
         SyncSummary SyncOnce(IList<string> files, Dictionary<string, object> extra)
         {
             SyncSummary sum = new SyncSummary();
-            if (Settings.IsLocal && Settings.HasOwnBook && Settings.AutoAddCharacters)
+            if (Settings.IsLocal && Settings.HasOwnBook)
             {
                 sum.AddedCharacters = AddNewCharacters(files);
             }
@@ -651,7 +651,7 @@ namespace MountSheetSync
                 Log.Write(Tr.L("Не удалось прочитать персонажей из файлов аддона: {0}", ex.Message));
                 return new List<string>();
             }
-            return ((LocalSheetService)Service()).AddNewCharacters(game);
+            return ((LocalSheetService)Service()).AddNewCharacters(game, Settings.AutoAddCharacters);
         }
 
         static string ReplayFile(Settings settings)

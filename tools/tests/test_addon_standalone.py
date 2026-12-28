@@ -236,7 +236,7 @@ for _, r in ipairs(frame.rows) do if r:IsShown() and r.key==key then click(r,fal
 check("program: a tick in the window hides and brings back", L.eval("back and MountSheetSyncSheet==sheet and #sheet.chars==3 and names()[db.chars[key].name]==nil and frame.note:IsShown() and not frame.auto:IsShown()"))
 L.execute("SlashCmdList.MOUNTSHEETSYNC('forget Чужой')")
 check("program: /mss forget hides a character of another account, the memory of the others stays",
-      L.eval("names()['Чужой']==nil and #s.RosterList()==3 and db.chars[key]~=nil") and "Чужой" in roster.chat().split("\n")[-1], roster.chat()[-200:])
+      L.eval("names()['Чужой']==nil and #s.RosterList()==4 and db.chars[key]~=nil") and "Чужой" in roster.chat().split("\n")[-1], roster.chat()[-200:])
 L.execute("""
 db.chars["Чужой-Мир"]={name="Чужой",realm="Мир",guid="Player-9"}
 s.rev=(s.rev or 0)+1

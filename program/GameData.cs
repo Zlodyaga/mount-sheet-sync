@@ -472,6 +472,9 @@ namespace MountSheetSync
         public string ClassFile = "";
         public int Level;
         public long Seen;
+        /// <summary>Галочка в окне аддона «Персонажи в списке» и когда её тронули (аддон 3.2.4+); null — не трогали.</summary>
+        public bool? Listed;
+        public long ListedAt;
         /// <summary>Известен только по журналу убийств (аддон старше 2.0).</summary>
         public bool FromKills;
         /// <summary>Статистика убийств игры (аддон 2.9+): statisticID → сколько раз этот персонаж убил босса.</summary>
@@ -829,6 +832,11 @@ namespace MountSheetSync
                 ch.Level = (int)J.Long(c, "level");
                 ch.Seen = J.Long(c, "seen");
                 ch.StatsAt = J.Long(c, "statsAt");
+                ch.ListedAt = J.Long(c, "listedAt");
+                if (ch.ListedAt > 0)
+                {
+                    ch.Listed = J.Truthy(c, "listed");
+                }
                 Dictionary<string, object> stats = J.Obj(J.Get(c, "stats"));
                 if (stats != null)
                 {

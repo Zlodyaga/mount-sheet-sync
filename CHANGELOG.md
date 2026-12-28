@@ -2,6 +2,9 @@
 
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
+## 2.10.7
+- The last change of the list of characters counts, made here or in the addon (3.2.4): a character removed in "Characters…" comes back when you tick it in the game later, one unticked in the game is not added again by itself. With a Google spreadsheet the addon shows such a character, its sheets are still added by you.
+
 ## 2.10.6
 - 12 more mounts in the catalog, the ones you catch, feed or photograph: Ivory Cloud Serpent, Elusive Quickhoof, Fabious, Sinrunner Blanchy, Springfur Alpaca, Frightened Kodo, Long-Forgotten Hippogryph, Voidtalon of the Dark Star, Sundancer, Darkmaul, Maelie the Wanderer, Echo of Aln'sharan. Existing tables get them by themselves (layout 10); rows you have deleted do not come back.
 - The tips of the N'Zoth rares name the assault they need.

@@ -134,6 +134,7 @@
 
 Developer metadata `mountSheetSync` = `{app, catalog, lang}`; свойства с префиксом `mountSheetSync.`: `layout`,
 `collectionChecked` (снимок коллекции, с которым сверено), `lastWeekReset`, `born` (когда таблица создана пустой, 2.10.6).
+`roster` (2.10.7) — когда персонажа добавили или убрали в окне программы, строки «1|0 дата имя» (`Roster.cs`).
 
 ## Языки (`SheetLang.cs`)
 

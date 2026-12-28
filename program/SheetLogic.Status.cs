@@ -301,6 +301,11 @@ namespace MountSheetSync
             {
                 Log.Quiet("SheetLogic: read when the table was made", swallowed);
             }
+            List<object> roster = Roster.ForAddon(book);
+            if (roster.Count > 0)
+            {
+                reply["roster"] = roster;
+            }
             reply["known"] = KnownDifficultyIds();
             reply["chars"] = order.Select(k => (object)chars[k]).ToList();
             List<object> had = new List<object>();
