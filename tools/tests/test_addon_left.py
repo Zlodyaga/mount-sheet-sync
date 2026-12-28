@@ -1604,7 +1604,7 @@ r = remaining()
 check("character without sheets: nochar", r.state == "nochar" and r.name == "Тралл")
 win.Hide(win); win.Show(win)
 empty = [x for x in regions("FontString") if x._font == "MSSFontDim" and under_window(x)][0]
-check("window explains a missing character", empty._shown and "Персонажа «Тралл» нет в таблице" in str(empty._text) and tabs[0]._text == "Осталось", str(empty._text))
+check("window explains a missing character", empty._shown and "Персонажа «Тралл» нет в списке" in str(empty._text) and tabs[0]._text == "Осталось", str(empty._text))
 
 # ---- «Сброс недели»: known from the sheet (resetAt) or from the journal
 g.MOCK.name = "Эйра"; g.MOCK.guid = "Player-1602-0ABCDEF1"

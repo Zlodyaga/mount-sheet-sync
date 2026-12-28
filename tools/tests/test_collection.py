@@ -159,6 +159,7 @@ db = g.MountSheetSyncDB
 chars = py(db.chars)
 check("login remembers the character", list(chars.keys()) == ["Эйра-Ревущий фьорд"], chars)
 c = chars["Эйра-Ревущий фьорд"]
+check("…and when it was first seen (3.2.4)", c.pop("since", None) == c["seen"], c)
 check("…with realm, class, level, guid and time", c == {"name": "Эйра", "realm": "Ревущий фьорд", "class": "Охотница", "classFile": "HUNTER",
                                                       "level": 90, "guid": "Player-1602-0ABCDEF1", "seen": NOW}, c)
 check("collection is read a bit later, not at login", db.collection is None)
