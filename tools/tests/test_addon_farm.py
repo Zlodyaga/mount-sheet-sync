@@ -389,4 +389,58 @@ check("3.0.13: …hidden by default; with the setting it is in the grid, grey, a
       K.hidden is True and K.inGrid is True and K.marks is True and K.grey is True and K.menu is True,
       (K.hidden, K.inGrid, K.marks, K.grey, K.menu))
 
+L.execute("""
+local ns, FARM = MSS_NS, FARM
+local all, item = MountSheetSyncSheet.chars, nil
+local function same(a, b) return a.kind == b.kind and a.boss == b.boss and a.mount == b.mount and a.diff == b.diff end
+local function each(it, fn)
+  local n = 0
+  for _, ch in ipairs(all) do for _, x in ipairs(ch.items or {}) do if same(x, it) then n = n + 1 fn(x) end end end
+  return n
+end
+for _, it in ipairs(all[1].items) do
+  local row = it.kind == "raid" and not it.sep and not it.y and it.src ~= "reward" and FARM.rowOf(it)
+  if row and not row.off and #row.names == #all then item = it break end
+end
+EVERY = { found = item ~= nil }
+if item then
+  local open = 0
+  for _, r in ipairs(ns.GetSummary()) do if #r.names > 0 then open = open + 1 end end
+  each(item, function(x) x.y = true end)
+  FARM.fresh()
+  local row = FARM.rowOf(item)
+  EVERY.idle = row ~= nil and row.idle == true and row.offOnly == nil and row.total == 0
+  local left, late = 0, false
+  local seenOff
+  for _, r in ipairs(ns.GetSummary()) do
+    if #r.names > 0 then left = left + 1 end
+    if r.kind == "raid" and r.offOnly then seenOff = true end
+    if r.kind == "raid" and r.idle and seenOff then late = true end
+  end
+  EVERY.counts, EVERY.order = left == open - 1, not late
+  MountSheetSyncDB.showOff = nil
+  EVERY.hidden = FARM.elemOf(item) == nil
+  MountSheetSyncDB.showOff = true
+  local e = FARM.elemOf(item)
+  EVERY.grey = e ~= nil and e.values.mount:find("|cff8c8c8c", 1, true) ~= nil and e.values.total:find("-", 1, true) ~= nil
+  EVERY.dash = e ~= nil
+  for _, c in ipairs(ns.GetAllRemaining()) do if e and not e.done[c.name] then EVERY.dash = false end end
+  MountSheetSyncDB.hideKinds = { raid = true }
+  FARM.fresh()
+  EVERY.kind = FARM.rowOf(item) == nil
+  MountSheetSyncDB.hideKinds = nil
+  each(item, function(x) x.src = "reward" end)
+  FARM.fresh()
+  EVERY.reward = FARM.rowOf(item) == nil
+  each(item, function(x) x.y, x.src = nil, item.oldSrc end)
+  MountSheetSyncDB.showOff = nil
+  FARM.fresh()
+end
+""")
+E = g.EVERY
+check("3.2.5: killed by everybody, and everybody farms it: a row of the grid until the reset, not in the counts, before the rows nobody farms",
+      E.found and E.idle is True and E.counts is True and E.order is True, (E.found, E.idle, E.counts, E.order))
+check("3.2.5: …hidden by default; with the setting grey, a dash for everybody", E.hidden is True and E.grey is True and E.dash is True, (E.hidden, E.grey, E.dash))
+check("3.2.5: …not when its kind is hidden, and never a reward", E.kind is True and E.reward is True, (E.kind, E.reward))
+
 env.finish()

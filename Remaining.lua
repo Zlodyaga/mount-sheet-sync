@@ -522,8 +522,12 @@ function ns.GetSummary()
           summaryKey[it] = k
         end
         local row = byKey[k]
-        if row == nil then
-          row = { kind = ns.GroupOf(it), item = it, names = {}, total = 0, done = {} }
+        local group = row == nil and ns.GroupOf(it)
+        if group == "reward" or group == "guaranteed" or group == "mobs" then
+          row = false   -- как в первом цикле: им в сетке не место и убитым
+          byKey[k] = false
+        elseif row == nil then
+          row = { kind = group, item = it, names = {}, total = 0, done = {} }
           byKey[k] = row
           rows[#rows + 1] = row
         end
@@ -561,10 +565,10 @@ function ns.GetSummary()
   for _, row in ipairs(rows) do
     if #row.names > 0 then
       open[#open + 1] = row
-    elseif row.off then
-      -- убивать на этой неделе некому, но кто-то строку не фармит: в сетке — только с настройкой «показывать, что никто
-      -- не фармит», серой, чтобы правым щелчком можно было включить «Фармлю» ещё кому-то. Не фармит никто — offOnly;
-      -- убили все, кто фармит, — idle (у них черта, у остальных крестик; 3.0.13). Убили все, и фармят все, — не в сетке
+    else
+      -- убивать до сброса некому: в сетке — только с настройкой «показывать, что никто не фармит», серой, чтобы правым
+      -- щелчком можно было включить «Фармлю» ещё кому-то. Не фармит никто — offOnly; убили все, кто фармит, — idle
+      -- (у них черта, у остальных крестик; 3.0.13), и так же, если фармят все (3.2.5: иначе босс как будто пропадал)
       if next(row.done) == nil then
         row.offOnly = true
       else
@@ -585,6 +589,9 @@ function ns.GetSummary()
     end
     if #a.names ~= #b.names then
       return #a.names > #b.names
+    end
+    if (a.idle or false) ~= (b.idle or false) then
+      return a.idle == true   -- убитые на этой неделе — перед теми, кого не фармит никто
     end
     return tostring(a.item.boss) < tostring(b.item.boss)
   end)
