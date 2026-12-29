@@ -165,6 +165,29 @@ namespace MountSheetSync
             }
         }
 
+        /// <summary>
+        /// Сложности, на которых маунт тоже падает, хотя в «Сложности» строки их нет: таблица игры JournalItemXDifficulty (30.12.2026).
+        /// Это попытка, но не отметка недели: у путешествия во времени и поиска рейда сохранения свои. У коня Ривендера сложность
+        /// в таблице не ограничена. 24 и 33 — путешествие во времени, 17 — поиск рейда, 23 и 8 — эпохальное подземелье и ключ.
+        /// </summary>
+        static readonly Dictionary<long, int[]> AlsoDrops = new Dictionary<long, int[]>
+        {
+            { 69, new[] { 24 } },        // Конь смерти Ривендера
+            { 213, new[] { 24 } },       // Стремительный белый крылобег
+            { 264, new[] { 24 } },       // Синий протодракон
+            { 395, new[] { 8, 24 } },    // Дракон северного ветра
+            { 397, new[] { 23, 24 } },   // Камнешкурый дракон
+            { 415, new[] { 33 } },       // Чистокровный огнеястреб
+            { 425, new[] { 33 } },       // Пламенное Крыло Алисразор
+            { 1217, new[] { 17 } },      // ГМЖС
+        };
+
+        static bool AlsoDropsOn(long id, object difficulty)
+        {
+            int[] list;
+            return id > 0 && AlsoDrops.TryGetValue(id, out list) && list.Any(d => d == Number(difficulty));
+        }
+
         static void CountIn(IBook book, string masterName, Dictionary<string, object> kill, string kind, List<string> names, List<object> counted)
         {
             SheetEntry entry = masterName != null ? ByName(book, masterName) : null;
@@ -184,6 +207,7 @@ namespace MountSheetSync
             int cMount = FindCol(header, "маунт", 3);
             int cPlace = FindCol(header, "^рейд|подземел|локац", 2);
             int cDrop = FindCol(header, DropPattern, -1);
+            int cId = FindCol(header, "^id в игре$", -1);
             bool world = masterName == SheetBuilder.WorldSheet || masterName == RareSheet;
             bool loose = kind == "manual";
             for (int r = 1; r < entry.Data.Count; r++)
@@ -206,7 +230,17 @@ namespace MountSheetSync
                 }
                 else
                 {
-                    hit = RowMatch(kill, names, At(row, cBoss), cDiff >= 0 ? At(row, cDiff) : "", At(row, cPlace)) == Match3.Yes;
+                    Match3 match = RowMatch(kill, names, At(row, cBoss), cDiff >= 0 ? At(row, cDiff) : "", At(row, cPlace));
+                    hit = match == Match3.Yes;
+                    if (match == Match3.Difficulty)
+                    {
+                        long id = cId >= 0 ? MountIndex.IdOf(At(row, cId)) : 0;
+                        if (id <= 0)
+                        {
+                            id = CatalogIndex().Find(MountIndex.KindOfSheet(masterName), At(row, cMount), JsString(At(row, cBoss)));
+                        }
+                        hit = AlsoDropsOn(id, J.Get(kill, "difficultyID"));
+                    }
                 }
                 if (!hit)
                 {
@@ -613,6 +647,12 @@ namespace MountSheetSync
                     if (id > 0)
                     {
                         item["id"] = (double)id;
+                    }
+                    List<object> fits = (List<object>)item["d"];
+                    int[] also;
+                    if (fits.Count > 0 && AlsoDrops.TryGetValue(id, out also))
+                    {
+                        fits.AddRange(also.Where(d => !fits.Contains((double)d)).Select(d => (object)(double)d));
                     }
                     List<object> npcs;
                     if (m[1] == "rare" && id > 0 && RareNpcs().TryGetValue(id, out npcs))

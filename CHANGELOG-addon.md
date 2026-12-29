@@ -8,6 +8,7 @@ The addon and the Windows program are released separately; the program's changes
 - `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Left": no extra attempt.
 - Without the companion app: an attempt number you have corrected stays when an earlier mark by hand is taken back.
 - Two mounts of one boss no longer swap places in the "All characters" grid.
+- Timewalking kills count as attempts for the mounts that drop there: Deathcharger's Reins, Swift White Hawkstrider, Blue Proto-Drake, Vitreous Stone Drake, Drake of the North Wind, Pureblood Fire Hawk, Flametalon of Alysrazor. Mekkatorque's G.M.O.D. also counts in Raid Finder. The weekly or daily row stays as it was: those saves are separate.
 
 ## 3.2.4
 - A character that logged in for the first time while the companion app was off is shown at once. Until now the lists had only the characters the app knew, and the new one was missing even while you played it.

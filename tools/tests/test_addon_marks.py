@@ -80,4 +80,16 @@ for _, way in ipairs({{a,b},{b,a}}) do
 end
 """)
 check("two mounts of one boss: the order in the grid does not jump", L.eval("O") == "АаБбАаБб", L.eval("O"))
+L.execute("""
+fresh("local") login()
+function count(id) for _, m in ipairs(s.GetAttemptsList()) do if m.id==id then return m.n end end end
+W = ""
+for _, k in ipairs({{69,484,"party",24}, {264,581,"party",24}, {264,581,"party",1}, {415,1203,"raid",33}}) do
+  local row = pick(function(m) return m.id==k[1] end)
+  MOCK.inst = {name="Место", type=k[3], diff=k[4], max=5, id=1}
+  Fire("ENCOUNTER_END", row.e and row.e[1] or k[2], row.boss, k[4], 5, 1) for i=1,20 do RunTimers() end
+  W = W .. count(k[1]) .. (function() for _, it in ipairs(s.GetRemaining().items) do if it.item.id==k[1] and it.item.boss==row.boss then return it.done and "-" or "=" end end return "?" end)() .. " "
+end
+""")
+check("Timewalking: the game's loot table has the mount, so the kill is an attempt, and its own row on «Left» is not ticked", L.eval("W") == "1= 1= 1= 1= ", L.eval("W"))
 env.finish()

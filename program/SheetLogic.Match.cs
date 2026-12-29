@@ -658,6 +658,8 @@ namespace MountSheetSync
             { 151, new Diff("timewalking", 0) },
             { 205, new Diff("follower", 0) },
             { 220, new Diff("story", 0) },
+            { 241, new Diff("story", 0) },        // «Хранители истории»: не рейд недели и не попытка (2.10.8)
+            { 257, new Diff("timewalking", 0) },  // рейд путешествия во времени, новый номер
         };
 
         public static List<object> KnownDifficultyIds()

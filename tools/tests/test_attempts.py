@@ -285,6 +285,14 @@ out, s3 = handle(s2, [kill(7, "Скади Безжалостный", "party", 2)
                       kill(9, "Сильвана Ветрокрылая", "raid", 16, weekEnd=NOW - 3600)])
 rr = out["reply"]["results"]
 check("Heroic Skadi: «Синий протодракон» attempt 1 (~1%)", rr[0].get("attempts") == [{"mount": "Синий протодракон", "n": 1, "p": 0.01, "sheet": "Подземелья", "row": 2}], rr[0])
+s2tw = json.loads(json.dumps(s2))
+dung = next(s for s in s2tw if s["name"] == "Подземелья")["rows"]
+dung[1][next(i for i, h in enumerate(dung[0]) if str(h).lower() == "id в игре")] = 264   # the fixture has another mount's number there
+tw_out, _ = handle(s2tw, [kill(80, "Скади Безжалостный", "party", 24), kill(81, "Скади Безжалостный", "party", 1), kill(82, "Сильвана Ветрокрылая", "raid", 241)])
+tw = tw_out["reply"]["results"]
+check("2.10.8: Skadi in Timewalking: an attempt (the game's own loot table), the Heroic row of the week is not ticked",
+      tw[0].get("attempts", [{}])[0].get("mount") == "Синий протодракон" and tw[0]["status"] != "marked", tw[0])
+check("…on Normal and in Lorewalking (241): neither", "attempts" not in tw[1] and "attempts" not in tw[2] and tw[2]["status"] != "marked", tw[1:])
 check("Galleon (world boss): attempt 1 on «Мировые боссы»", rr[1].get("attempts", [{}])[0].get("n") == 1 and rr[1]["attempts"][0]["sheet"] == "Мировые боссы", rr[1])
 check("a kill from before the weekly reset: no «Да» any more, but still an attempt (3)", rr[2]["status"] == "stale" and rr[2].get("attempts", [{}])[0].get("n") == 3, rr[2])
 # a hand-typed count is continued
