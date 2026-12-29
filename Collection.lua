@@ -139,6 +139,7 @@ function ns.RememberCharacter()
   end
   c.seen = time()
   if before ~= table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid) }, "|") then
+    ns.ListTouched()
     ns.rev = (ns.rev or 0) + 1   -- фракция, класс и номер персонажа — в списках «Осталось»: собрать их заново
   end
   db.chars[key] = c
@@ -197,6 +198,7 @@ function ns.ForgetCharacter(text)
     end
   end
   if #removed > 0 then
+    ns.ListTouched()
     if ns.BuildStandalone then
       ns.BuildStandalone()
     end

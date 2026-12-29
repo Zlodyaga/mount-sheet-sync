@@ -148,6 +148,11 @@ ns.SafeCall = SafeCall
 -- Сообщить окну, что журнал изменился. ns.rev — в ключах кэшей списков: правка, которой не видно по длине журнала и
 -- последней записи, тоже их сбрасывает.
 ns.rev = 0
+-- ns.listRev — только «кто что фармит» и состав списка: убийства его не трогают (индекс «Попыток», Attempts.lua).
+ns.listRev = 0
+function ns.ListTouched()
+  ns.listRev = ns.listRev + 1
+end
 local function Changed()
   ns.rev = ns.rev + 1
   if ns.OnChange then
@@ -909,8 +914,31 @@ local function AddManual(text)
   -- есть ли такой босс в списке (хоть скрытый, хоть «не фармлю») и не убит ли он уже: вторая отметка — лишняя попытка
   local r, M = ns.GetRemaining(), ns.Match
   local found, open = r.state ~= "ok", r.state ~= "ok"
-  if r.state == "ok" then
-    local known = M.KnownIds(MountSheetSyncSheet)
+  local known = M.KnownIds(MountSheetSyncSheet)
+  -- строки «не фармлю» в списке не разобраны: убит ли босс — по отметке таблицы и журналу, с тем же откатом, что в списке
+  local function Killed(item)
+    local cycle = ns.DungeonCycle(item)
+    if cycle == "repeat" then return false end
+    if item.y and item.kind ~= "rare" and not r.afterReset then return true end
+    local every = item.kind == "rare" and (item.every or "") or cycle == "daily" and "daily" or nil
+    for _, k in ipairs(db.kills) do
+      if k.charKey == player.key and k.boss and k.kind ~= "plan" and k.kind ~= "attempts" and k.kind ~= "mount" and k.kind ~= "reset"
+         and (every or k.weekEnd == rec.weekEnd) and M.Fits(item, k, M.RecordName(k), known)
+         and (not every or M.RareWait(tonumber(k.time) or 0, item.kind == "rare" and item.every or "daily", stamp, rec.weekEnd) > 0) then
+        return true
+      end
+    end
+    return false
+  end
+  if r.state ~= "ok" then   -- персонажа в списке нет (галочка снята): второй отметки за неделю всё равно не надо
+    local fits, free
+    for _, item in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
+      if item.src ~= "reward" and M.Fits(item, rec, M.RecordName(rec), known) then
+        fits, free = true, free or not Killed(item)
+      end
+    end
+    open = not fits or free or false
+  else
     local function look(item, done)
       if type(item) == "table" and M.Fits(item, rec, M.RecordName(rec), known) then
         found, open = true, open or not done
@@ -921,18 +949,7 @@ local function AddManual(text)
     end
     for _, item in ipairs(r.marked or {}) do look(item, true) end
     for _, item in ipairs(r.off or {}) do
-      -- «не фармлю»: убит ли он на этой неделе, знает только журнал (рара и подземелье можно убить снова)
-      local killed = false
-      if type(item) == "table" and (item.kind == "raid" or item.kind == "world") then
-        for _, k in ipairs(db.kills) do
-          if k.charKey == player.key and k.weekEnd == rec.weekEnd and k.boss and k.kind ~= "plan" and k.kind ~= "attempts"
-             and k.kind ~= "mount" and M.Fits(item, k, M.RecordName(k), known) then
-            killed = true
-            break
-          end
-        end
-      end
-      look(item, killed)
+      look(item, type(item) == "table" and Killed(item))
     end
   end
   if found and not open then
@@ -1010,6 +1027,7 @@ end
 -- Отметка, которую показывает аддон, пока программа не прислала новый список: db.notFarmed прячет строку, db.farmAgain
 -- возвращает. stamp — с какого времени она считается новее списка (обычно время записи).
 function ns.MarkPlan(key, rec, stamp)
+  ns.ListTouched()
   db.notFarmed = type(db.notFarmed) == "table" and db.notFarmed or {}
   db.farmAgain = type(db.farmAgain) == "table" and db.farmAgain or {}
   DropPlans(db.notFarmed, key, rec)

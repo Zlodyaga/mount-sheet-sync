@@ -4,6 +4,10 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.2.5
 - "All characters": a boss that every character has already killed this week no longer vanishes from the grid until the reset. With "Show rows nobody farms" on it stays there in grey, a dash for everybody, and does not count.
+- "Attempts" with the companion app: the number of characters who can still go no longer counts characters taken off the list and rows switched off in the game.
+- `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Left": no extra attempt.
+- Without the companion app: an attempt number you have corrected stays when an earlier mark by hand is taken back.
+- Two mounts of one boss no longer swap places in the "All characters" grid.
 
 ## 3.2.4
 - A character that logged in for the first time while the companion app was off is shown at once. Until now the lists had only the characters the app knew, and the new one was missing even while you played it.

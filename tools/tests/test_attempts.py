@@ -329,6 +329,11 @@ check("N/H/M row, kill on Normal: still «Нет», «N» in the hidden column",
 st = run({"catalog": None, "sheets": n1, "mode": "handle", "properties": {"layout": "6"}, "request": {"action": "status"}})["reply"]
 sep_item = next(i for c in st["chars"] for i in c["items"] if i["boss"] == sep_boss and i.get("k"))
 check("…the list for the addon: the row is separate, N is killed", sep_item.get("sep") is True and sep_item["k"] == "N" and not sep_item.get("y"), sep_item)
+n1off = json.loads(json.dumps(n1))
+sep_row(n1off)[2][next(i for i, h in enumerate(sep_head) if str(h).startswith("Фармлю"))] = False
+st = run({"catalog": None, "sheets": n1off, "mode": "handle", "properties": {"layout": "6"}, "request": {"action": "status"}})["reply"]
+sep_off = next((i for c in st["chars"] for i in c.get("off", []) if i["boss"] == sep_boss and i.get("sep")), {})
+check("2.10.8: …also when «Farmed» is unticked: farmed again in the game, the killed N does not come back", sep_off.get("k") == "N", sep_off)
 out, n2 = handle(n1, [kill(91, sep_boss, "raid", 14)])
 check("…the same difficulty again: nothing new", sep_row(n2)[2][-1] == "N" and out["reply"]["results"][0]["status"] != "marked", out["reply"]["results"][0])
 out, n3 = handle(n2, [kill(92, sep_boss, "raid", 16)])

@@ -198,6 +198,7 @@ function ns.SetListed(key, listed)
     state.sheetAt[key] = time()
   end
   outside[key] = nil
+  ns.ListTouched()
   if listed and c and not ns.standalone and type(source) == "table" and type(source.chars) == "table" then AddExtra(key) end
   ns.rev = (ns.rev or 0) + 1   -- the program's list stays as it is, Remaining.lua leaves the character out
   ns.BuildStandalone()
@@ -291,7 +292,7 @@ function ns.LocalEdit(m, n)
   if not m.id then return false end
   Fold(MountSheetSyncSheet)
   state.edited = state.edited or {}
-  state.edited[Counter(m)] = true
+  state.edited[Counter(m)] = time()   -- до 3.2.5 — просто true
   state.attempts[Counter(m)] = n
   ns.BuildStandalone()
   ns.Changed()
@@ -305,7 +306,8 @@ function ns.LocalForget(rec)
   local known = ns.Match.KnownIds(MountSheetSyncSheet)
   for _, m in ipairs(MountSheetSyncSheet.mounts) do
     local edit = db.attemptEdits and db.attemptEdits[ns.AttemptKey(m)]
-    if not (edit and (tonumber(edit.time) or 0) >= rec.time) then
+    local own = state.edited and tonumber(state.edited[Counter(m)])
+    if math.max(edit and tonumber(edit.time) or 0, own or 0) < rec.time then
       local own = ns.CountNow(setmetatable({n=0}, {__index=m}), alone, {rec}, known)
       if own > 0 then
         m.n = math.max(0, (m.n or 0) - own)
@@ -607,6 +609,7 @@ local function SendOff()
 end
 
 function ns.StartMode()
+  ns.ListTouched()
   updateComparison, onEdit = nil, nil
   started = started or GetTime()
   db = ns.GetDB()

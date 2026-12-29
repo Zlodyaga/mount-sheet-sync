@@ -536,7 +536,7 @@ local function GridView(rows, all)
     elseif #shownNames > 3 then
       whoShort = string.format(L.grid_tip_more, Safe(row.names[1]), Safe(row.names[2]), #shownNames - 2)
     end
-    local tip = { Safe(ns.Shown(item, "mount")), BossAndDiff(ns.Shown(item, "boss"), item.diff), whoShort }
+    local tip = { Safe(ns.Shown(item, "mount")), BossAndDiff(ns.Shown(item, "boss"), item.diff), whoShort ~= "" and whoShort or nil }
     local killedThisWeek, notFarming = {}, {}
     for _, c in ipairs(all) do
       if row.done and row.done[c.name] then

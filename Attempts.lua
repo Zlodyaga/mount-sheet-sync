@@ -404,14 +404,23 @@ KILL_KEEP.rare = function(rec, ch) return KIND_FITS.rare[rec.kind] and RecordBy(
 
 -- Строки персонажей по маунту, один раз на список из таблицы: [kind|маунт] = { { ch, item }, … }
 -- (у персонажа — первая такая строка). Без него вкладка «Попытки» нормализовала бы имена сотни тысяч раз.
+local indexKey = setmetatable({}, { __mode = "k" })   -- строка таблицы > её ключ (строки живут до /reload)
 local function MountIndex(data)
-  if not data._byMount then
+  -- список без программы собирается заново на каждую правку, а список программы тот же: его правки из игры — по ns.listRev
+  local list = type(data.chars) == "table" and data.chars or {}
+  local stamp = data.standalone and "" or ns.listRev .. "|" .. #list
+  if data._byMountRev ~= stamp then
     local index = {}
-    for _, ch in ipairs(type(data.chars) == "table" and data.chars or {}) do
-      local seen = {}
-      for _, item in ipairs(type(ch) == "table" and type(ch.items) == "table" and ch.items or {}) do
+    data._byMountRev = stamp
+    for _, e in ipairs(data.standalone and list or #list > 0 and ns.ListedRows(data) or {}) do
+      local ch, seen = e.ch or e, {}
+      for _, item in ipairs(type(e) == "table" and type(e.items) == "table" and e.items or {}) do
         if type(item) == "table" then
-          local k = tostring(item.kind) .. "|" .. Norm(item.mount)
+          local k = indexKey[item]
+          if not k then
+            k = tostring(item.kind) .. "|" .. Norm(item.mount)
+            indexKey[item] = k
+          end
           if not seen[k] then
             seen[k] = true
             index[k] = index[k] or {}

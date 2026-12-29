@@ -332,7 +332,7 @@ g.RunTimers()
 click_all()
 rows = shown_rows()
 summ = ns.GetSummary()
-week = [summ[i] for i in range(1, len(summ) + 1) if summ[i].kind != "repeat"]   # repeatable dungeons are not the week's
+week = [summ[i] for i in range(1, len(summ) + 1) if summ[i].kind != "repeat" and not summ[i].idle and not summ[i].offOnly]   # repeatable dungeons and grey rows are not in the count
 check("«Все персонажи»: head line with rows and characters",
       rows[0] == "|cff8c8c8cЕщё убить на этой неделе: строк %d, попыток %d - персонажей в таблице: %d|r" % (len(week), sum(x.total for x in week), len(allr)), rows[0])
 check("…grouped by kind", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r", REPEAT],

@@ -166,27 +166,24 @@ namespace MountSheetSync
                         // (off) — чтобы галочку можно было вернуть из игры («Все персонажи», правый щелчок)
                         bool off = cFarm >= 0 && IsUnticked(At(row, cFarm));
                         Dictionary<string, object> statusItem = StatusItem(kind, entry.Name, r, At(row, cPlace), boss, At(row, cDiff), mount, yes);
+                        if (SeparateRow(At(row, cDiff)))
+                        {
+                            statusItem["sep"] = true;
+                            // и у снятых: вернут «Фармлю» в игре — убитые сложности не должны ожить
+                            string killedParts = cParts >= 0 ? CellText(At(row, cParts)) : "";
+                            if (!yes && killedParts.Length > 0)
+                            {
+                                statusItem["k"] = killedParts;
+                            }
+                        }
                         if (off)
                         {
-                            if (SeparateRow(At(row, cDiff)))
-                            {
-                                statusItem["sep"] = true;
-                            }
                             if (!ch.ContainsKey("off"))
                             {
                                 ch["off"] = new List<object>();
                             }
                             ((List<object>)ch["off"]).Add(statusItem);
                             continue;
-                        }
-                        if (SeparateRow(At(row, cDiff)))
-                        {
-                            statusItem["sep"] = true;
-                            string killedParts = cParts >= 0 ? CellText(At(row, cParts)) : "";
-                            if (!yes && killedParts.Length > 0)
-                            {
-                                statusItem["k"] = killedParts;
-                            }
                         }
                         ((List<object>)ch["items"]).Add(statusItem);
                     }

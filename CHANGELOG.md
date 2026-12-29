@@ -2,6 +2,9 @@
 
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
+## 2.10.8
+- Raids with separate Normal / Heroic / Mythic saves: the difficulties already killed this week are remembered for a row you no longer farm too. Farmed again in the game, it does not offer them once more.
+
 ## 2.10.7
 - The last change of the list of characters counts, made here or in the addon (3.2.4): a character removed in "Characters…" comes back when you tick it in the game later, one unticked in the game is not added again by itself. With a Google spreadsheet the addon shows such a character, its sheets are still added by you.
 

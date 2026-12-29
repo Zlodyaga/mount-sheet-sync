@@ -84,6 +84,7 @@ function ns.GroupGoals(c,guild)
     local m=e.item
     if m.im and m.sep and (e.done or e.killed and e.killed.M) then locked[m.im]=true end
   end
+  for _,m in ipairs(c.r.marked or {}) do if m.im and m.sep then locked[m.im]=true end end   -- killed, says the companion's list
   for _,m in ipairs(c.r.off or {}) do if m.id then got[m.id]=true end end
   local function add(m,section,place,raid)
     if m.got or section==2 and locked[m.im] then return end

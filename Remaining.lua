@@ -102,6 +102,9 @@ local function OtherSide(item, key)
     return false
   end
   local mount = type(item.mount) == "string" and item.mount or ""
+  if mount:byte(-1) ~= 93 then   -- не кончается на «]»: маунт общий, как почти все строки
+    return false
+  end
   local db = MountSheetSyncDB
   local faction
   if key and type(db) == "table" and type(db.chars) == "table" then
@@ -309,7 +312,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
         skipped[#skipped + 1], items[i] = items[i], nil
       end
       for i = #marked, marked0 + 1, -1 do
-        marked[i] = nil
+        skipped[#skipped + 1], marked[i] = { item = marked[i], done = true }, nil
       end
       left, total = left0, total0
     end
@@ -330,25 +333,8 @@ end
 -- Все персонажи из таблицы: { { name, classFile, current, r }, … }, r — как у ns.GetRemaining().
 -- Текущий персонаж первым, дальше — у кого больше осталось, потом по имени. Пересчёт — только когда
 -- поменялись список из таблицы, журнал, неделя или персонаж.
-local allFull = {}   -- и убранные из списка: для окна «Персонажи в списке»
-local allKey, allResult, allAt, allTill
-
-function ns.GetAllRemaining()
-  local data = MountSheetSyncSheet
-  if type(data) ~= "table" or type(data.chars) ~= "table" then
-    allFull = {}
-    return {}
-  end
-  local player = ns.GetPlayer()
-  local weekEnd = ns.WeekEnd()
-  local db = ns.GetDB()
-  local kills = db and db.kills or {}
-  local last = kills[#kills]
-  local key = table.concat({ tostring(data), tostring(data.generated), tostring(data.resetAt), player.key or "?",
-    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareDay(data), ns.rev, ns.HiddenText() or "" }, "|")
-  if key == allKey and Fresh(allAt, allTill) then
-    return allResult
-  end
+-- Кто из персонажей аккаунта какой строке списка соответствует: текущая строка, [строка] = персонаж, [персонаж] = его ключ.
+local function Owners(data, player, db)
   -- персонажи этого аккаунта (класс и GUID) по ключу, как в таблице
   local byKey, byShort, taken, own, keyOf = {}, {}, {}, nil, {}
   for k, c in pairs(db and type(db.chars) == "table" and db.chars or {}) do
@@ -387,6 +373,62 @@ function ns.GetAllRemaining()
       end
     end
   end
+  return current, knownOf, keyOf
+end
+
+local function OwnerKey(ch, knownOf, keyOf)
+  local known = knownOf[ch]
+  return ch.listKey or known and keyOf[known] or "sheet:" .. tostring(ch.name)
+end
+
+local function OwnerWho(ch, known)
+  if known then
+    return { name = known.name, realm = known.realm, key = known.guid or (known.name .. "-" .. tostring(known.realm or "?")) }
+  end
+  return { name = ch.name, key = "?" }   -- персонаж с другого аккаунта: его записей здесь нет
+end
+
+-- Что фармит каждый персонаж списка программы сейчас, с правками из игры, которых она ещё не видела («не фармлю», снятая
+-- галочка персонажа): { { ch, items }, … } — для «сколько персонажей ещё могут» (Attempts.lua), чтобы сходилось с «Осталось».
+function ns.ListedRows(data)
+  local player, out = ns.GetPlayer(), {}
+  local current, knownOf, keyOf = Owners(data, player, ns.GetDB())
+  for _, ch in ipairs(data.chars) do
+    if type(ch) == "table" and ns.IsListed(OwnerKey(ch, knownOf, keyOf)) then
+      local key = ch == current and player.key or OwnerWho(ch, knownOf[ch]).key
+      local source, _, hidden = ns.SplitRows(ch, key)
+      local items = {}
+      for _, item in ipairs(source) do
+        if type(item) == "table" and not (#hidden > 0 and ns.IsNotFarmed(hidden, item)) and not OtherSide(item, key) then
+          items[#items + 1] = item
+        end
+      end
+      out[#out + 1] = { ch = ch, items = items }
+    end
+  end
+  return out
+end
+
+local allFull = {}   -- и убранные из списка: для окна «Персонажи в списке»
+local allKey, allResult, allAt, allTill
+
+function ns.GetAllRemaining()
+  local data = MountSheetSyncSheet
+  if type(data) ~= "table" or type(data.chars) ~= "table" then
+    allFull = {}
+    return {}
+  end
+  local player = ns.GetPlayer()
+  local weekEnd = ns.WeekEnd()
+  local db = ns.GetDB()
+  local kills = db and db.kills or {}
+  local last = kills[#kills]
+  local key = table.concat({ tostring(data), tostring(data.generated), tostring(data.resetAt), player.key or "?",
+    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareDay(data), ns.rev, ns.HiddenText() or "" }, "|")
+  if key == allKey and Fresh(allAt, allTill) then
+    return allResult
+  end
+  local current, knownOf, keyOf = Owners(data, player, db)
   local list = {}
   -- Убранные из списка в игре (ns.SetListed). Без программы их нет уже в data; список программы целый, убираем здесь —
   -- только показ: в таблице персонаж и его отметки остаются.
@@ -394,7 +436,7 @@ function ns.GetAllRemaining()
   allFull = {}
   for _, ch in ipairs(data.chars) do
     local known = type(ch) == "table" and knownOf[ch]
-    local listKey = type(ch) == "table" and (ch.listKey or known and keyOf[known] or "sheet:" .. tostring(ch.name))
+    local listKey = type(ch) == "table" and OwnerKey(ch, knownOf, keyOf)
     local before = known and "sheet:" .. tostring(ch.name)
     if before and skipped[before] then   -- убран, когда персонажа здесь ещё не знали, а потом им вошли
       skipped[listKey], skipped[before] = true, nil
@@ -408,14 +450,7 @@ function ns.GetAllRemaining()
         level = known and known.level, seen = known and known.seen }
     end
     if listKey and (ns.standalone or ns.IsListed(listKey)) then
-      local who
-      if ch == current then
-        who = player
-      elseif known then
-        who = { name = known.name, realm = known.realm, key = known.guid or (known.name .. "-" .. tostring(known.realm or "?")) }
-      else
-        who = { name = ch.name, key = "?" }   -- персонаж с другого аккаунта: его записей здесь нет
-      end
+      local who = ch == current and player or OwnerWho(ch, known)
       list[#list + 1] = {
         listKey = listKey,
         ch = ch,
@@ -593,7 +628,13 @@ function ns.GetSummary()
     if (a.idle or false) ~= (b.idle or false) then
       return a.idle == true   -- убитые на этой неделе — перед теми, кого не фармит никто
     end
-    return tostring(a.item.boss) < tostring(b.item.boss)
+    if a.item.boss ~= b.item.boss then
+      return tostring(a.item.boss) < tostring(b.item.boss)
+    end
+    if a.item.mount ~= b.item.mount then   -- два маунта с одного босса: порядок не должен прыгать
+      return tostring(a.item.mount) < tostring(b.item.mount)
+    end
+    return tostring(a.item.diff) < tostring(b.item.diff)
   end)
   -- у кого строка есть (фармит, убил или не фармит) — им в меню можно менять «фармлю»
   local whoBy = {}
