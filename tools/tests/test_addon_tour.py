@@ -36,7 +36,7 @@ function open(view)
   for i=1,60 do RunTimers() end
 end
 """)
-VIEWS = {"left": 8, "all": 7, "ach": 2, "attempts": 7, "log": 3, "drops": 3, "history": 3, "plan": 6, "group": 6, "guild": 7, "help": 4}
+VIEWS = {"left": 10, "all": 7, "ach": 2, "attempts": 7, "log": 3, "drops": 3, "history": 3, "plan": 6, "group": 6, "guild": 7, "help": 4}
 first = {}
 for view, count in VIEWS.items():
     L.execute("open('%s') before=text(ns.GetDB()) S.help:GetScript('OnClick')(S.help) RunTimers()" % view)
@@ -201,6 +201,22 @@ ui.Tour() ui.TourStop()
 check("half-filled guild consent survives the guide", L.eval("box():GetChecked()==ticked and ticked~=nil"), L.eval("tostring(ticked)"))
 # the very first opening after the installation
 check("an existing player sees no welcome", L.eval("S.welcome==nil and ns.GetDB().newcomer==nil"))
+# what is new in 3.3.0 can be seen in the example, not only read
+L.execute("""
+open("left") S.help:GetScript("OnClick")(S.help) RunTimers()
+new={level=false,early=false,rule=false,low=false}
+S.listBox:ForEachFrame(function(f) local e=f.elem
+  if e.values and tostring(e.values.level):find("35",1,true) then new.level=true end
+  if e.fold and tostring(e.text):find("Рано по уровню",1,true) then new.early=true end
+  if e.values and tostring(e.values.boss):find("|cffff9a4d!|r",1,true) then new.rule=true end end)
+S.charBox:ForEachFrame(function(f) if f.elem.low==72 or f.elem.low==45 then new.low=true end end)
+ui.TourStop()
+open("all") S.help:GetScript("OnClick")(S.help) RunTimers()
+S.listBox:ForEachFrame(function(f) local e=f.elem if e.early and next(e.early) then new.grid=true end end)
+ui.TourStop() open("left")
+""")
+check("the example shows the column of levels, what is too early, the orange mark, a low character and the number in the grid", L.eval("new.level and new.early and new.rule and new.low and new.grid"),
+      {k: L.eval("new.%s" % k) for k in ("level", "early", "rule", "low", "grid")})
 L.execute("""
 local journal,ach=C_MountJournal.GetMountInfoByID,GetAchievementInfo
 function example(have)     -- the rows of the example: open ones, what is earned, the choice of the saddle

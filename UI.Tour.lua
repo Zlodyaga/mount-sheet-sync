@@ -18,7 +18,9 @@ local MOUNTS={
   {363,42,.01},{304,57,.01},{183,118,.017},{349,23,.01},{445,9,.01},
   {69,64,.008},{185,31,.01},{213,76,.03},{473,28,.0005},{515,15,.0005},{1314,12,.01},
   {1500,18,.03},   -- each difficulty has its own save: letters instead of a circle
+  {1818,6,.01},    -- too early for the first and the last of them: the column of levels, the grey line, the number in the grid
 }
+local LEVELS={72,nil,nil,nil,45}   -- the others are of the highest level
 local CLASSES={"DRUID","MAGE","PALADIN","SHAMAN","DEATHKNIGHT"}
 
 local function split(text)
@@ -55,9 +57,10 @@ local function Example()
 
   local all={}
   for i,name in ipairs(names) do
-    local r={state="ok",left=0,total=0,generated=now-3600,items={},off={},marked={}}
+    local r={state="ok",left=0,total=0,generated=now-3600,items={},off={},marked={},early={},level=LEVELS[i]}
     for j,m in ipairs(items) do
-      if i>1 and not m.sep and (i*3+j)%7==0 then r.off[#r.off+1]=m
+      if ns.TooEarly(m,r.level) then r.early[#r.early+1]={item=m}
+      elseif i>1 and not m.sep and (i*3+j)%7==0 then r.off[#r.off+1]=m
       else
         local killed=m.sep and {N=i<4 or nil,H=i==2 or nil} or nil
         local parts=killed and 3-(killed.N and 1 or 0)-(killed.H and 1 or 0) or 1
@@ -231,6 +234,11 @@ local function again(key)
   local row=find(function(e) return e.repeats end)
   return row and {key,"above",row,row,row,row} or false
 end
+-- A row with an orange "!": the drop has a condition.
+local function marked(key)
+  local row=find(function(e) return e.ruleTip and not e.fold end)
+  return row and {key,"below",row,row,row,row} or false
+end
 -- The row of the grid with N H M: from the first character to the last.
 local function letters(key,side)
   local row,first,last=find(function(e) return e.killed and next(e.killed) end)
@@ -254,6 +262,8 @@ local STEPS={
     box("tour_side","right",S.charBox),
     box("tour_left","in",S.listBox),
     column("tour_diff","right","col_diff"),
+    column("tour_level","right","col_level"),
+    marked("tour_rule"),
     column("tour_chance","left","col_attempts","col_chance"),
     again("tour_repeat"),
     box("tour_hide","below",S.hideLabel,S.hideButtons[1]),
