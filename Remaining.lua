@@ -16,6 +16,7 @@ local M = ns.Match   -- общее с другими файлами списка
 local WEEK, Norm, AddKilledParts, AddRecordPart, CountPartsLeft = M.WEEK, M.Norm, M.AddKilledParts, M.AddRecordPart, M.CountPartsLeft
 local Fits, RecordName, KnownIds, FindCharacter, RareDay = M.Fits, M.RecordName, M.KnownIds, M.FindCharacter, M.RareDay
 local RareWait, ResetTime, Fresh, Sooner = M.RareWait, M.ResetTime, M.Fresh, M.Sooner
+local RARE_KINDS = M.KIND_FITS.rare
 local L = ns.L
 
 -- «Скрыть» на вкладке «Осталось» (3.0.7): виды строк, которые сейчас не показывать — db.hideKinds = { dungeon = true, … }.
@@ -72,6 +73,13 @@ function ns.DoneText(entry)
     or ns.standalone and L.left_killed or L.left_done
 end
 
+-- Ключ списка: пока он тот же, список верен (до конца ближайшего отката — Fresh).
+local function ListKey(data, player, weekEnd, kills)
+  local last = kills[#kills]
+  return table.concat({ tostring(data), tostring(data.generated), tostring(data.resetAt), player.key or "?",
+    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareDay(data), ns.rev, ns.HiddenText() or "" }, "|")   -- и «Скрыть»
+end
+
 -- Сколько секунд до конца отката строки: в списке хранится момент (againAt), список живёт дольше минуты.
 function ns.AgainIn(entry)
   return entry.againAt and math.max(0, entry.againAt - time()) or nil
@@ -86,9 +94,7 @@ function ns.GetRemaining()
   local weekEnd = ns.WeekEnd()
   local db = ns.GetDB()
   local kills = db and db.kills or {}
-  local last = kills[#kills]
-  local key = table.concat({ tostring(data), tostring(data.generated), tostring(data.resetAt), player.key or "?",
-    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareDay(data), ns.rev, ns.HiddenText() or "" }, "|")   -- и «Скрыть»
+  local key = ListKey(data, player, weekEnd, kills)
   if key == cacheKey and Fresh(cacheAt, cacheResult.till) then
     return cacheResult
   end
@@ -216,7 +222,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local source, off, hidden = ns.SplitRows(ch, player.key)   -- result.off — что этот персонаж не фармит
   result.off = off
   local marked = {}
-  local mine   -- все записи этого персонажа (для раров), один проход по журналу на вызов, а не на каждый рар
+  local mine   -- записи этого персонажа, которые могут подойти рару: один проход по журналу на вызов, а не на каждый рар
   for _, item in ipairs(source) do
     local items0, left0, total0, marked0 = #items, left, total, #marked
     if type(item) == "table" and OtherSide(item, player.key) then
@@ -232,8 +238,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
       if not mine then
         mine = {}
         for _, rec in ipairs(kills) do
-          if rec.kind ~= "reset" and rec.kind ~= "mount"
-            and (rec.charKey == player.key or (not rec.charKey and rec.char == player.name)) then
+          if RARE_KINDS[rec.kind] and (rec.charKey == player.key or (not rec.charKey and rec.char == player.name)) then
             mine[#mine + 1] = rec
           end
         end
@@ -425,6 +430,50 @@ end
 local allFull = {}   -- и убранные из списка: для окна «Персонажи в списке»
 local allKey, allResult, allAt, allTill
 
+-- Списки заранее (3.3.0): открытие окна больше чем наполовину состояло из их расчёта (/mss perf), поэтому после входа и после
+-- каждого изменения, пока окно закрыто, они считаются в сопрограмме — по персонажу за кадр, вне боя. Кто спросит раньше,
+-- посчитает сам, как прежде: результат у обоих один и тот же.
+local ahead, aheadRev, aheadFor, aheadAsked
+
+local function Breathe()
+  if ahead and coroutine.running() == ahead then
+    coroutine.yield()
+  end
+end
+
+local function AheadStep()
+  local frame = ns.UI and ns.UI.state.frame
+  if frame and frame:IsShown() then   -- открытое окно считает само
+    ahead, aheadAsked = nil, nil
+    return
+  end
+  if InCombatLockdown and InCombatLockdown() then
+    ahead = nil
+    C_Timer.After(5, function() AheadStep() end)
+    return
+  end
+  if not ahead or aheadRev ~= ns.rev or aheadFor ~= MountSheetSyncSheet then   -- за это время что-то поменялось: сначала
+    aheadRev, aheadFor = ns.rev, MountSheetSyncSheet
+    ahead = coroutine.create(function() ns.GetSummary() end)
+  end
+  local ok, err = coroutine.resume(ahead)
+  if ok and coroutine.status(ahead) ~= "dead" then
+    C_Timer.After(0, function() AheadStep() end)
+    return
+  end
+  ahead, aheadAsked = nil, nil
+  if not ok then
+    ns.SafeCall(error, err, 0)
+  end
+end
+
+function ns.ListsAhead()
+  if not aheadAsked then
+    aheadAsked = true
+    C_Timer.After(2, function() AheadStep() end)
+  end
+end
+
 function ns.GetAllRemaining()
   local data = MountSheetSyncSheet
   if type(data) ~= "table" or type(data.chars) ~= "table" then
@@ -435,18 +484,17 @@ function ns.GetAllRemaining()
   local weekEnd = ns.WeekEnd()
   local db = ns.GetDB()
   local kills = db and db.kills or {}
-  local last = kills[#kills]
-  local key = table.concat({ tostring(data), tostring(data.generated), tostring(data.resetAt), player.key or "?",
-    tostring(weekEnd), #kills, last and tostring(last.id) or "", RareDay(data), ns.rev, ns.HiddenText() or "" }, "|")
+  local key = ListKey(data, player, weekEnd, kills)
   if key == allKey and Fresh(allAt, allTill) then
     return allResult
   end
+  local at = time()
   local current, knownOf, keyOf = Owners(data, player, db)
   local list = {}
   -- Убранные из списка в игре (ns.SetListed). Без программы их нет уже в data; список программы целый, убираем здесь —
   -- только показ: в таблице персонаж и его отметки остаются.
   local skipped = not ns.standalone and db and type(db.standalone) == "table" and db.standalone.skipped or {}
-  allFull = {}
+  local full = {}
   for _, ch in ipairs(data.chars) do
     local known = type(ch) == "table" and knownOf[ch]
     local listKey = type(ch) == "table" and OwnerKey(ch, knownOf, keyOf)
@@ -459,7 +507,7 @@ function ns.GetAllRemaining()
       end
     end
     if listKey then
-      allFull[#allFull + 1] = { key = listKey, name = known and known.name or tostring(ch.name), realm = known and known.realm,
+      full[#full + 1] = { key = listKey, name = known and known.name or tostring(ch.name), realm = known and known.realm,
         level = known and known.level, seen = known and known.seen }
     end
     if listKey and (ns.standalone or ns.IsListed(listKey)) then
@@ -473,6 +521,7 @@ function ns.GetAllRemaining()
         current = ch == current,
         r = ns.BuildRemaining(data, who, weekEnd, kills, ch),
       }
+      Breathe()
     end
   end
   table.sort(list, function(a, b)
@@ -484,7 +533,8 @@ function ns.GetAllRemaining()
     end
     return a.name < b.name
   end)
-  allKey, allResult, allAt, allTill = key, list, time(), nil
+  allFull = full
+  allKey, allResult, allAt, allTill = key, list, at, nil
   for _, c in ipairs(list) do
     allTill = Sooner(allTill, c.r.till)
   end
@@ -556,6 +606,7 @@ function ns.GetSummary()
           end
         end
       end
+      Breathe()
     end
   end
   -- убит и уже отмечен программой (r.marked): в сетке это «убит», а не «не фармит». Строки может ещё не быть

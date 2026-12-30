@@ -155,6 +155,9 @@ function ns.ListTouched()
 end
 local function Changed()
   ns.rev = ns.rev + 1
+  if ns.ListsAhead then
+    ns.ListsAhead()   -- списки персонажей — заранее, пока окно закрыто (Remaining.lua)
+  end
   if ns.OnChange then
     SafeCall(ns.OnChange)
   end
@@ -1473,7 +1476,9 @@ frame:SetScript("OnEvent", function(self, event, ...)
     if ns.RememberAccess then
       SafeCall(ns.RememberAccess)   -- доступ к входу, общий на аккаунт: запомнить у этого персонажа (Access.lua)
     end
+    ns.ListsAhead()
     C_Timer.After(3, RequestLockouts)
+    C_Timer.After(6, function() ns.ListsAhead() end)       -- если за это время игра назвала сброс или пришли сохранения
     C_Timer.After(8, function() SafeCall(LoginNote) end)   -- после сохранений: список уже учитывает их
     C_Timer.After(10, function() SafeCall(ns.RarityHint or function() end) end)   -- один раз: можно взять попытки из Rarity
     C_Timer.After(12, function() SafeCall(ns.HolidayNote or function() end) end)   -- идёт праздник с маунтом (Holidays.lua)

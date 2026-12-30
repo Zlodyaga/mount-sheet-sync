@@ -68,7 +68,7 @@ check("2.10.7: a new character is added by itself, without a date; not with the 
 check("…removed in the window: the date is kept, neither the login nor an older tick brings the character back", r["rosterRemoved"] == "Бета-now||", r["rosterRemoved"])
 check("…the addon is told", r["rosterTold"] is True)
 check("…a newer tick in the game does", r["rosterBack"] == "Бета|", r["rosterBack"])
-check("…added in the window: dated too", r["rosterWindow"] == "Гамма-now;Бета+now", r["rosterWindow"])
+check("…added in the window: dated too", r["rosterWindow"] == "Бета+now;Гамма-now", r["rosterWindow"])
 check("…a group added to a character of the list is not an addition", r["rosterGroup"] == "Гамма-0", r["rosterGroup"])
 check("…removed before 2.10.7, no date: only a tick in the game brings back", r["rosterUndated"] == "Гамма-0||Гамма|", r["rosterUndated"])
 check("no file and no backup: a clear error", "не удалось прочитать" in r["missing"], r["missing"])

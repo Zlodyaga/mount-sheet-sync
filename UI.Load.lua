@@ -238,7 +238,7 @@ local function prepare()
   if from and ns.GetDB().perf then
     ns.Print(string.format("perf: window prepared in %.0f ms", debugprofilestop() - from))
   end
-  C_Timer.After(0, function() ns.SafeCall(ns.GetAllRemaining) end)   -- списки — уже в следующем кадре
+  ns.ListsAhead()
 end
 
 function ns.PrepareWindow()

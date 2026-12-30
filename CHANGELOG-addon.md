@@ -4,6 +4,7 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.3.0
 - "Plan": right-click a row to pin it - that run stays in the plan and the rest fits around it - or to skip it until the daily reset. "Remaining" and the spreadsheet stay as they are. A green line on top says what 10 minutes more would give and adds them with a click. "Not in the plan" at the bottom opens to show what was left out and why. A mount that has just dropped no longer keeps your other characters in the plan.
+- The window opens faster the first time and after each kill: the lists of all characters are made ready beforehand, one character a frame, out of combat - and in half the time.
 - "Dropped": two lines on top name your best and your worst luck, compared by the chance over all attempts, not by their number.
 - Rares of Arathi Highlands and Darkshore (10 mounts): their loot is once per warfront cycle for each character, not once a day as the addon used to say. It now asks the game whether the character you play has taken it; for the others it goes by what it saw last time, until there is a sign of a new cycle. Loot you had already taken in this cycle is no longer counted as an attempt, the tooltip says who holds the zone, and the two captains of Arathi are listed only for the side that can loot them.
 - Joining a group whose raid or dungeon is half done: the bosses it had already killed are closed for the week, as before, but no longer counted as your attempts.

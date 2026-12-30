@@ -335,7 +335,7 @@ namespace MountSheetSync
             };
             Func<string> roster = delegate
             {
-                return string.Join(";", Roster.Read(LocalBook.Load(rosterFile)).Select(x => x.Name + (x.Listed ? "+" : "-") + (x.At == 0 ? "0" : Math.Abs(x.At - Epoch.Now) < 60 ? "now" : "?")));
+                return string.Join(";", Roster.Read(LocalBook.Load(rosterFile)).OrderBy(x => x.Name, StringComparer.Ordinal).Select(x => x.Name + (x.Listed ? "+" : "-") + (x.At == 0 ? "0" : Math.Abs(x.At - Epoch.Now) < 60 ? "now" : "?")));
             };
             Action<string[]> window = delegate(string[] names)
             {

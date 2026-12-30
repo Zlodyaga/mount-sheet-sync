@@ -272,6 +272,7 @@ function ns.BuildStandalone()
   data.importEdits = state.importEdits
   Fold(data)
   data.importEdits, state.importEdits = nil, nil
+  ns.ListsAhead()
 end
 
 function ns.LocalPlan(key, rec, defer)

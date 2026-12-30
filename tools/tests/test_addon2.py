@@ -126,8 +126,9 @@ MOCK.saved = {
 }
 MOCK.world = { { "Ша Злости", 1, %d } }
 """ % (UNTIL_RESET, UNTIL_RESET + 7 * 86400, UNTIL_RESET))
+waiting = len(g.TIMERS)   # the lists built ahead wait here too (Remaining.lua)
 g.Fire("UPDATE_INSTANCE_INFO"); g.Fire("UPDATE_INSTANCE_INFO")
-check("scan is debounced", len(g.TIMERS) == 1)
+check("scan is debounced", len(g.TIMERS) == waiting + 1)
 g.RunTimers()
 lk = [k for k in kills() if str(k["id"]).startswith(("L-", "W-"))]
 check("lockout scan: 2 raid + 1 world boss, extended skipped", len(lk) == 3 and sorted(k["kind"] for k in lk) == ["raid", "raid", "world"])
