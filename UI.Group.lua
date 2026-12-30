@@ -20,6 +20,28 @@ local RAIDS={
   ["The Dreamrift"]=1314, ["The Voidspire"]=1307,
 }
 
+-- Where a mount is, for a line of text. An achievement of several raids is written shortly in the catalogue ("MSV / HoF"):
+-- the raids get the names of the game. Sorts of dungeons ("WotLK Heroic Dungeons") are no place to go to: nothing.
+local function place(m)
+  if not m.ach then return P.Safe(ns.Shown(m,"place") or "") end
+  local names,out={},{}
+  for _,i in ipairs((ns.GetDB().journal or {}).instances or {}) do names[i.id]=i.name end
+  for part in tostring(m.place or ""):gmatch("[^/]+") do
+    part=part:match("^%s*(.-)%s*$")
+    local ids=RAIDS[part]
+    for _,id in ipairs(type(ids)=="table" and ids or {ids}) do out[#out+1]=names[id] end
+    if not ids then
+      local label=ns.Shown({place=part},"place")
+      if label==part then
+        label=nil
+        for _,row in ipairs(ns.CATALOG.items) do if row.place==part and not row.ach then label=part break end end
+      end
+      out[#out+1]=label
+    end
+  end
+  return P.Safe(table.concat(out,", "))
+end
+
 -- Instance maps where the achievement still has open parts: {[map]=how many, known={[map]=true}}; nil - nothing known.
 function ns.AchievementMaps(ach)
   local parts=ns.ACH_MAPS and ns.ACH_MAPS[ach]
@@ -61,7 +83,7 @@ end
 -- which are quicker alone.
 function ns.GroupGoals(c,guild)
   local db,data=ns.GetDB(),MountSheetSyncSheet or {}
-  local got,side,maps,out={},{},{},{}
+  local got,off,side,maps,out={},{},{},{},{}
   for _,id in ipairs((db.collection or {}).ids or {}) do
     got[id]=true
     if ns.SIDE_TWINS[id] then got[ns.SIDE_TWINS[id]]=true end
@@ -86,7 +108,7 @@ function ns.GroupGoals(c,guild)
     if m.im and m.sep and (e.done or e.killed and e.killed.M) then locked[m.im]=true end
   end
   for _,m in ipairs(c.r.marked or {}) do if m.im and m.sep then locked[m.im]=true end end   -- killed, says the companion's list
-  for _,m in ipairs(c.r.off or {}) do if m.id then got[m.id]=true end end
+  for _,m in ipairs(c.r.off or {}) do if m.id then off[m.id]=true end end   -- for the achievements: the rows themselves are not in items
   local function add(m,section,place,raid)
     if m.got or section==2 and locked[m.im] then return end
     if m.id and C_MountJournal and C_MountJournal.GetMountInfoByID then
@@ -94,7 +116,7 @@ function ns.GroupGoals(c,guild)
       if public(collected) then return end
     end
     local f=m.faction or side[m.id]
-    if not m.id or got[m.id] or ns.IsNotFarmed(hidden,m) or
+    if not m.id or got[m.id] or section==1 and off[m.id] or ns.IsNotFarmed(hidden,m) or
        (f and faction and f~=faction and not ns.SIDE_TWINS[m.id]) then return end
     local inst=ns.ItemInstance(m)
     if m.ach and place then
@@ -292,6 +314,7 @@ local helping   -- the page "Help": what the others need
 local opened   -- what "All players" shows or showed last: the card or all of them
 local openedAs   -- the choice it was made for: "Guild" shares it and may have changed it since
 local whole=true   -- the common list instead of one card: all searches of the guild, all raids of the finder
+local revealed=0   -- grows when a card is opened from the page on the right
 local counts,sentAt={},0
 local counted={}   -- when: a number five minutes old says nothing any more
 -- One of our searches is over (or never left): the next answers are not ours.
@@ -348,7 +371,10 @@ local function event(_,e,name,what)
       if what:match("ClearCreationTextFields") then key="CreateListing" end
     end
     if key then
-      if not activeAction then finder() end
+      if not activeAction then   -- the refusal came after the call: what action() does for one at once
+        if key:find("^Search") then unsent() end
+        if key~="SearchCard" and key~="SearchTab" then finder() end
+      end
       local db=ns.GetDB()
       db.groupBlocked=db.groupBlocked or {}
       db.groupBlocked[key]=build()
@@ -438,7 +464,7 @@ function D.text(f,x,y,w,str,font,color,align,h)
   v:SetText(str)
   if font=="MSSFontTitle" or font=="MSSFontBold" or font=="MSSFontStrong" then
     -- Keep whole words in long localized objective names.
-    while v:GetStringWidth()>w do
+    while v:GetUnboundedStringWidth()>w do   -- the plain width is of the text already cut
       local prefix=str:match("^(.*)%s+%S+$")
       if not prefix then break end
       str=prefix.."…"
@@ -556,20 +582,46 @@ function D.check(f,x,y,str,on,fn)
   b:SetScript("OnClick",fn)
   return b
 end
-function D.list(f,key,x,y,w,h,extent,rows)
+-- The tooltip stands to the left of the row, as in the other tabs: it does not cover the list.
+local function rowTip(row)
+  if not row._tip then return end
+  GameTooltip:SetOwner(row,"ANCHOR_NONE")
+  GameTooltip:SetPoint("RIGHT",row,"LEFT",-8,0)
+  row._tip(GameTooltip)
+  GameTooltip:Show()
+end
+local function hideTip() GameTooltip:Hide() end
+-- what - whose rows these are: another list begins from its top (or from its chosen row, at), the same one stays where it was.
+function D.list(f,key,x,y,w,h,extent,rows,what,at)
   local holder=widget(f,key,x,y,function(p)
     local frame=CreateFrame("Frame",nil,p)
     frame.box=P.GroupList(frame,extent,function(row,paint)
       reset(row)
+      if not row._glow then
+        row._glow=row:CreateTexture(nil,"HIGHLIGHT")
+        row._glow:SetAllPoints()
+        row._glow:SetColorTexture(1,1,1,.08)
+        row:SetScript("OnEnter",rowTip)
+        row:SetScript("OnLeave",hideTip)
+      end
       row:SetHeight(extent)
       row:SetScript("OnClick",nil)
+      row._tip=nil
       paint(row)
+      row._glow:SetShown(row._tip~=nil or row:GetScript("OnClick")~=nil)
     end)
     frame.box:SetAllPoints()
     return frame
   end)
   holder:SetSize(w,h)
   holder.box:SetDataProvider(CreateDataProvider(rows),ScrollBoxConstants.RetainScrollPosition)
+  if holder._what~=what then
+    holder._what=what
+    holder.box:ScrollToBegin()
+    if at and at*extent>h then
+      holder.box:ScrollToElementDataIndex(at,ScrollBoxConstants.AlignCenter)
+    end
+  end
   return holder
 end
 function D.empty(f,str,y)
@@ -605,7 +657,7 @@ local function title(v)
 end
 -- The search above the list on the left. Its box is not one of the pooled widgets: those are hidden at every redraw, and
 -- the box would lose the keyboard at each letter.
-local filter,filtered,first="",""
+local filter,first=""
 local function filterBox(f)
   local box=S.groupSearch
   if not box then
@@ -871,7 +923,7 @@ local function listings(f,t)
     search(t)
     UI.Refresh()
   end,"main")
-  if t.m then D.button(f,701+D.B,54,125,L.gr_create,function() create(t) end,"main") end
+  if t.m then D.button(f,701+D.B,54,125,L.gr_create,function() create(t) end) end
   local wide=math.floor(D.B*.7)   -- the title gets most of the room, the leader the rest
   for i,key in ipairs({"gr_head","gr_leader","gr_size","gr_age"}) do
     D.text(f,({303,507+wide,595+D.B,655+D.B})[i],105,({200+wide,86+D.B-wide,58,66})[i],L[key],"Bold",skin.COLOR.control)
@@ -885,8 +937,7 @@ local function listings(f,t)
     -- Groups of every card at once: the numbers on the left, again after each change of the list.
     for _,v in ipairs(t.goals or {}) do
       local _,_,own=ns.Activities(v)
-      counts[v.key]=own and v.cat==3 and #ns.GroupResults(read,own) or nil
-      counted[v.key]=updated
+      if own and v.cat==3 then counts[v.key],counted[v.key]=#ns.GroupResults(read,own),updated end   -- the rest keep the number of their own search
     end
     for n,r in ipairs(ns.GroupResults(read,by)) do
       local rid,v,section=r.id,r.info,r.section
@@ -894,6 +945,7 @@ local function listings(f,t)
       if not status then _,_,status,pending=pcall(a.GetApplicationInfo,rid) end
       local unknown=not public(status) or (issecretvalue and issecretvalue(pending))
       local sent=unknown or status~="none" or public(pending)
+      local name=P.Safe(public(v.censored) and CENSORED_LFG_GROUP_NAME or public(v.name) or "-")   -- as the game: a title under moderation is not shown
       local function join()
         if IsInGroup and IsInGroup() and UnitIsGroupLeader and not UnitIsGroupLeader("player") then
           return ns.Print(L.gr_joinonly)
@@ -903,8 +955,15 @@ local function listings(f,t)
         action("ApplyToGroup",a.ApplyToGroup,rid,public(tank) or false,public(heal) or false,public(damage) or false)
       end
       rows[#rows+1]=function(row)
+        -- The game's own tooltip: the whole title, the comment, who is there and the bosses already killed.
+        function row._tip(tip)
+          local done=not S.demo and LFGListUtil_SetSearchEntryTooltip and pcall(LFGListUtil_SetSearchEntryTooltip,tip,rid)
+          if done then return end
+          tip:SetText(name,1,1,1,1,true)
+          tip:AddLine(P.Safe(section.name or ""),.6,.6,.6)
+        end
         if n%2==0 then D.fill(row,0,0,517+D.B,38,skin.COLOR.window) end
-        D.text(row,7,3,198+wide,P.Safe(public(v.name) or "-"))
+        D.text(row,7,3,198+wide,name)
         D.text(row,7,20,198+wide,P.Safe(section.name or ""),"Small")
         D.text(row,211+wide,10,84+D.B-wide,P.Safe(public(v.leaderName) or "-"),"Small")
         local size=public(v.numMembers)
@@ -919,7 +978,7 @@ local function listings(f,t)
     if t.m then counts[t.key],counted[t.key]=#rows,updated end
     D.text(f,298,428,510+D.B,string.format(L.gr_updated,date("%H:%M",updated)),"Small")
   end
-  if #rows>0 then D.list(f,"results",296,128,518+D.B,292,38,rows)
+  if #rows>0 then D.list(f,"results",296,128,518+D.B,292,38,rows,t.key)
   else criteria(f,t,wait and L.gr_wait or blocked and L.gr_blocked or ours and (updated and L.gr_empty or L.gr_looking) or L.gr_start) end
 end
 local function header(f,t)
@@ -939,11 +998,26 @@ local function header(f,t)
       end)
   elseif t.section>3 then
     local diff=P.ShortDiff(m.diff)
-    D.text(f,356,76,290+D.B,P.Safe(ns.Shown(m,"place"))..(diff~="" and " - "..diff or ""),"Small")
+    D.text(f,356,76,290+D.B,place(m)..(diff~="" and " - "..diff or ""),"Small")
   end
 end
-
+-- Tooltip of a card on the left: its names whole, where it is, and what "Left" says about it.
+function D.card(tip,m,name,names)
+  tip:SetText(name,1,.82,0)
+  tip:AddLine(names or P.Safe(ns.Shown(m,"mount") or ""),D.purple[1],D.purple[2],D.purple[3],true)
+  local where,diff=place(m),m.ach and "" or P.ShortDiff(m.diff)
+  if where..diff~="" then tip:AddLine(where..(where~="" and diff~="" and " - " or "")..diff,1,1,1,true) end
+  if not m.ach then
+    local _,p=ns.ItemAttempts(m)
+    for _,line in ipairs({ns.OddsText(m,p) or "",ns.LevelText(m) or ""}) do
+      if line~="" then tip:AddLine(line,1,1,1,true) end
+    end
+  end
+  local advice=ns.FarmTip(m.id)
+  if advice then tip:AddLine(P.Safe(advice),.72,.85,.72,true) end
+end
 P.Draw=D
+D.place=place
 D.reset=reset
 function D.tabs(f,labels,active,choose)
   D.fill(f,2,30,832+D.A+D.B,1)
@@ -996,7 +1070,7 @@ function UI.Group(sel,chars)
   D.fill(f,284,31,1,427)
   if helping then
     ns.Guild.Sync()
-    D.list(f,"goals",5,32,260+D.A,418,42,UI.GuildHelp(D,ns.Guild.People()))
+    D.list(f,"goals",5,32,260+D.A,418,42,UI.GuildHelp(D,ns.Guild.People()),"help")
     return
   end
   local own
@@ -1045,8 +1119,11 @@ function UI.Group(sel,chars)
       for id in pairs(mine) do
         local item=not seen[id] and ns.Guild.Item(id)
         if item then
-          seen[id]={m=item,section=item.ach and 1 or ({world=3,rare=4})[item.kind] or 5,key=id..":mine"}
-          goals[#goals+1]=seen[id]
+          local card={m=item,section=item.ach and 1 or ({world=3,rare=4})[item.kind] or 5,key=id..":mine"}
+          local at=#goals+1   -- to its own kind: a second heading of the same name would open at the end of the list
+          while at>1 and goals[at-1].section>card.section do at=at-1 end
+          seen[id]=card
+          table.insert(goals,at,card)
         end
       end
     end
@@ -1064,7 +1141,7 @@ function UI.Group(sel,chars)
   end
   local function open(id)
     local _,key=known(id)
-    if key then selected,whole=key,false UI.Refresh() end
+    if key then selected,whole,revealed=key,false,revealed+1 UI.Refresh() end   -- the list on the left shows where it is
   end
   local active=false
   if guild then
@@ -1112,6 +1189,7 @@ function UI.Group(sel,chars)
   for _,v in ipairs(goals) do if wanted[v.m.id] then own=own+1 sorted[own]=v end end
   for _,v in ipairs(goals) do if not wanted[v.m.id] then sorted[#sorted+1]=v end end
   local top=#rows
+  local at   -- the row of the open card
   first=nil
   for i,v in ipairs(sorted) do if fits(v) then
     local section
@@ -1123,15 +1201,17 @@ function UI.Group(sel,chars)
     if section then
       rows[#rows+1]=function(row) D.text(row,6,15,254+D.A,section,"Strong",D.gold) end
     end
-    local count=active and ns.Guild.Count(v.m.id,peers) or not guild and (query=="*" or time()-(counted[v.key] or time())<300) and counts[v.key] or nil
+    local count=active and ns.Guild.Count(v.m.id,peers) or not guild and (query=="*" and v.cat==3 or time()-(counted[v.key] or time())<300) and counts[v.key] or nil
     local function choose()
       selected,whole,blocked,wait=v.key,false,false,nil
       if not guild then search(v,"Card") end
       UI.Refresh()
     end
     first=first or choose
+    if v==t and not all then at=#rows+1 end
     rows[#rows+1]=function(row)
       local m=v.m
+      function row._tip(tip) D.card(tip,m,title(v),mounts(v)) end
       if v==t and not all then D.fill(row,0,0,260+D.A,41,skin.COLOR.activeFill) end
       D.fill(row,6,6,30,30,nil,ns.MountIcon(m.id) or 134400)
       D.text(row,43,3,190+D.A,title(v),"Bold")
@@ -1144,8 +1224,7 @@ function UI.Group(sel,chars)
   if #rows==top and filter~="" then
     rows[#rows+1]=function(row) D.text(row,6,12,248+D.A,L.gr_nofind,"Dim") end
   end
-  local list=D.list(f,"goals",5,64,260+D.A,386,42,rows)
-  if filter~=filtered then filtered=filter list.box:ScrollToBegin() end
+  D.list(f,"goals",5,64,260+D.A,386,42,rows,tostring(guild)..revealed..filter,filter=="" and at)
 end
 -- The game searches for groups only on a click or a key press, never by a timer. So every click that opens this page asks
 -- anew when there is no answer yet or it is over a minute old. Call it only from OnClick and before anything is drawn:

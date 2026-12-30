@@ -7,7 +7,7 @@ local state,owner,tag,me,valid
 local leaving,lastTag   -- the check whether the guild was really left (the number of seenGuild); the last guild seen
 local seenGuild=0       -- grows whenever a guild is seen: a check started before that is void
 local joined   -- the guild was seen this session: "not in a guild" is then true, not a login that has not loaded yet
-local pending,last,delay,rates=nil,0,1,{}
+local pending,last,delay,rates=nil,-10,1,{}   -- last: by GetTime(), it has the parts of a second
 -- The game's guild list is old until it is asked for, so it cannot say who is here. A message can: it comes from a member who
 -- is online. heard[name] - when; met[name] - has written this session; listAt - when the game last gave a fresh list:
 -- one older than the message knows nothing about the sender.
@@ -149,28 +149,33 @@ local function packet(kind)
   return msg
 end
 
-local function queue(kind,wait)
+local GAP=1.5   -- seconds between two messages: the others read one of a member per second of their clock and drop the next
+-- hold - the game asked to wait: nothing goes out sooner. Otherwise what the player has just done takes the waiting answer along.
+local function queue(kind,wait,hold)
+  local now=GetTime()
+  wait=math.max(wait or 0,last+GAP-now,0.1)
   if pending then
     if kind=="D" or pending.kind=="D" or kind=="Q" then pending.kind=kind end
-    return
+    if pending.hold or now+wait>=pending.at then return end
+    kind=pending.kind
   end
-  local ticket={kind=kind}
+  local ticket={kind=kind,at=now+wait,hold=hold}
   pending=ticket
-  C_Timer.After(math.max(wait or 0,last+1-time(),0.1),function()
+  C_Timer.After(wait,function()
     if pending~=ticket then return end
     pending=nil
     local k=ticket.kind
     if not state or not me or identity()~=tag then return end
     if k=="D" and state.on or k~="D" and not state.on then return end
-    if InCombatLockdown and InCombatLockdown() then queue(k,5) return end
+    if InCombatLockdown and InCombatLockdown() then queue(k,5,true) return end
     local msg=k=="D" and "1:D" or packet(k)
-    last=time()
+    last=GetTime()
     local ok,res=pcall(C_ChatInfo.SendAddonMessage,prefix,msg,"GUILD")
     local e=(Enum or {}).SendAddonMessageResult or {}
     if not ok or (issecretvalue and issecretvalue(res)) or res~=nil and
        (res==e.NotInGuild or res==e.AddonMessageThrottle or res==e.ChannelThrottle or res==e.AddOnMessageLockdown or res==e.InChatMessagingLockdown) then
       delay=math.min(60,delay*2)
-      queue(k,delay)
+      queue(k,delay,true)
     else
       delay=1
       if k=="D" then state.pendingDelete=nil end

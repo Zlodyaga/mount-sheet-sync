@@ -124,6 +124,7 @@ function Region:GetStringHeight()   -- wrapped text: about 6.8 px per character,
   end
   return lines * 15
 end
+function Region:GetUnboundedStringWidth() return self:GetStringWidth() end
 function Region:GetStringWidth()
   assert(self._type == "FontString", "mock: GetStringWidth on " .. tostring(self._type))
   return select(2, (self._text or ""):gsub("[^\128-\191]", "")) * 6
@@ -268,7 +269,12 @@ local TEMPLATE_SETUP = {
       end
       self._data = dp._items
     end
-    box._keys.ScrollToBegin = function(self) self._vscroll = 0 end
+    box._keys.ScrollToBegin = function(self) self._vscroll = 0 self._shownIndex = nil end
+    box._keys.ScrollToElementDataIndex = function(self, i, align)
+      assert(self._data and self._data[i], "mock: no element " .. tostring(i))
+      assert(type(align) == "number")
+      self._shownIndex = i
+    end
     box._keys.ForEachFrame = function(self, fn)
       for _, f in ipairs(self._pool) do if f._shown then fn(f) end end
     end
@@ -297,7 +303,7 @@ function CreateFont(name)
   return font
 end
 function CreateDataProvider(list) return { _items = list or {} } end
-ScrollBoxConstants = { RetainScrollPosition = true, DiscardScrollPosition = false }
+ScrollBoxConstants = { AlignCenter = 0.5, RetainScrollPosition = true, DiscardScrollPosition = false }
 ScrollUtil = {}
 function ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
   assert(box._template == "WowScrollBoxList" and bar._template == "MinimalScrollBar", "mock: InitScrollBoxListWithScrollBar(box, bar, view)")

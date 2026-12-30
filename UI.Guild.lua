@@ -221,7 +221,7 @@ function UI.GuildHelp(D,peers,online,classes)
     D.fill(f,298,43,48,48,nil,ns.MountIcon(t.id) or 134400)
     D.text(f,356,39,355+D.B,heading(m),"Title")
     D.text(f,356,58,355+D.B,P.Safe(ns.Shown(m,"mount") or ""),"Name",D.purple)
-    D.text(f,356,76,355+D.B,P.Safe(ns.Shown(m,m.ach and "place" or "boss") or "")..(not m.ach and diff~="" and " - "..diff or ""),"Small")
+    D.text(f,356,76,355+D.B,(m.ach and D.place(m) or P.Safe(ns.Shown(m,"boss") or ""))..(not m.ach and diff~="" and " - "..diff or ""),"Small")
     local rows={}
     for _,kind in ipairs({"seek","need"}) do
       local list=t[kind]
@@ -240,7 +240,7 @@ function UI.GuildHelp(D,peers,online,classes)
         end
       end
     end
-    D.list(f,"people",298,122,518+D.B,282,30,rows)
+    D.list(f,"people",298,122,518+D.B,282,30,rows,"help"..t.id)
   else
     local first,rest=L.gh_empty:match("^(.-%.)%s+(.+)$")
     D.empty(f,first or L.gh_empty)
@@ -251,7 +251,7 @@ function UI.GuildHelp(D,peers,online,classes)
   D.check(f,300,419,L.gg_3,s[3],function()
     -- the last thing shared: nothing is left to share, so sharing goes off
     if s[1] or s[2] or s[4] or not s[3] then G.Save({s[1],s[2],not s[3],s[4],s[5]}) else G.Save(nil) end
-    UI.Refresh()
+    update()
   end)
   local left,last={},nil
   for _,c in ipairs(cards) do
@@ -267,6 +267,7 @@ function UI.GuildHelp(D,peers,online,classes)
       D.text(row,43,20,190+D.A,P.Safe(ns.Shown(c.item,"mount") or ""),"Body",D.purple)
       D.text(row,232+D.A,11,24,#c.seek+#c.need,"Strong",c.here>0 and D.green or P.Skin.COLOR.control,"RIGHT")
       row:SetScript("OnClick",function() helpId=c.id UI.Refresh() end)
+      function row._tip(tip) D.card(tip,c.item,heading(c.item)) end
     end
   end
   return left
@@ -345,17 +346,25 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
     end
   end
   for _,name in ipairs(names) do
-    for mount,d in pairs(peers[name].drops) do
-      local label=C_MountJournal.GetMountInfoByID(mount) or tostring(mount)
-      drops[#drops+1]=function(row)
+    for mount,d in pairs(peers[name].drops) do drops[#drops+1]={name=name,mount=mount,d=d} end
+  end
+  -- One line of them is in sight: the newest first, and always in the same order.
+  table.sort(drops,function(a,b)
+    if a.d.day~=b.d.day then return a.d.day>b.d.day end
+    if a.name~=b.name then return a.name<b.name end
+    return a.mount<b.mount
+  end)
+  for i,v in ipairs(drops) do
+    local name,mount,d=v.name,v.mount,v.d
+    local label=C_MountJournal.GetMountInfoByID(mount) or tostring(mount)
+    drops[i]=function(row)
         D.text(row,0,5,82,L.gg_drop..":","Strong",D.gold)
         D.text(row,83,5,111,short(name))
         D.text(row,197,5,154+D.B,P.Safe(label),"Name",D.purple)
         D.text(row,353+D.B,5,163,ns.ShortDate(d.day*86400,false,true)..(d.n and ", "..string.format(L.gg_try,d.n) or ""),"Small",nil,"RIGHT")
-      end
     end
   end
-  if #rows>0 then D.list(f,"people",298,top,518+D.B,(#drops>0 and 405 or 440)-top,30,rows)
+  if #rows>0 then D.list(f,"people",298,top,518+D.B,(#drops>0 and 405 or 440)-top,30,rows,id or "all")
   else D.empty(f,whole and (s[2] and L.gg_nobody or L.gg_nobody:match("^(.-%.)") or L.gg_nobody) or L.gg_empty,math.max(218,top+16)) end
   if #drops>0 then
     D.fill(f,298,412,528+D.B,1)
