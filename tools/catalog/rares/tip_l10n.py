@@ -13,6 +13,31 @@ FIXED = {
         "fr": "La monture est garantie.",
         "es": "La montura está garantizada.",
         "pt": "A montaria é garantida."},
+    "Loot once per warfront cycle for each character.": {
+        "de": "Beute einmal pro Kriegsfront-Zyklus und Charakter.",
+        "fr": "Butin une fois par cycle du front et par personnage.",
+        "es": "Botín una vez por ciclo del frente y personaje.",
+        "pt": "Saque uma vez por ciclo da frente e por personagem."},
+    "Alliance only, and only while it holds the zone.": {
+        "de": "Nur für die Allianz und nur, solange sie das Gebiet hält.",
+        "fr": "Alliance uniquement, et seulement quand elle tient la zone.",
+        "es": "Solo para la Alianza y solo mientras controla la zona.",
+        "pt": "Só para a Aliança e só enquanto ela controla a zona."},
+    "Horde only, and only while it holds the zone.": {
+        "de": "Nur für die Horde und nur, solange sie das Gebiet hält.",
+        "fr": "Horde uniquement, et seulement quand elle tient la zone.",
+        "es": "Solo para la Horda y solo mientras controla la zona.",
+        "pt": "Só para a Horda e só enquanto ela controla a zona."},
+    "Appears while your faction holds the zone.": {
+        "de": "Erscheint, solange deine Fraktion das Gebiet hält.",
+        "fr": "Apparaît quand votre faction tient la zone.",
+        "es": "Aparece mientras tu facción controla la zona.",
+        "pt": "Aparece enquanto a sua facção controla a zona."},
+    "Croz Bloodrage appears only while the Alliance holds the zone.": {
+        "de": "{n:Croz Bloodrage} erscheint nur, solange die Allianz das Gebiet hält.",
+        "fr": "{n:Croz Bloodrage} n'apparaît que si l'Alliance tient la zone.",
+        "es": "{n:Croz Bloodrage} solo aparece mientras la Alianza controla la zona.",
+        "pt": "{n:Croz Bloodrage} só aparece enquanto a Aliança controla a zona."},
     "Friendly: no fight needed.": {
         "de": "Freundlich: kein Kampf nötig.",
         "fr": "Amical : aucun combat nécessaire.",

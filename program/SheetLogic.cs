@@ -949,7 +949,9 @@ namespace MountSheetSync
 
         public string CreatorApp { get { return Creator; } }
 
-        public SheetLang Lang { get { return SheetLang.Russian; } }
+        public SheetLang Language = SheetLang.Russian;
+
+        public SheetLang Lang { get { return Language; } }
 
         public bool Reusable { get { return true; } }
 

@@ -1077,6 +1077,7 @@
   "попытки": "attempts",
   "проверяю связь…": "checking connection…",
   "работает": "running",
+  "рары фронтов: добыча раз в цикл фронта ({0})": "warfront rares: loot once per warfront cycle ({0})",
   "редкие монстры перенесены на отдельный лист ({0})": "rare monsters moved to their own sheet ({0})",
   "рейдовые маунты текущего контента на листах персонажей ({0})": "current-content raid mounts on the character sheets ({0})",
   "сброс недели": "weekly reset",

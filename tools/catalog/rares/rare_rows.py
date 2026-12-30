@@ -8,7 +8,7 @@ order (sheet-i18n.json is built from game_names.json).
 
 Inputs: rare_scan.py (Rarity's database, a local copy — not in the repository) -> rare_scan.json; npc_names.py;
 rare_zones.py. The wago.tools tables (UiMap, Mount…) are the cache that entrances.py and game_names.py use."""
-import csv, io, json, os, re, subprocess, sys, tempfile
+import csv, datetime, io, json, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -42,11 +42,12 @@ SPEC = [
     ([(142423, "")], "Battle for Azeroth", 14, (33.44, 36.94), "Вход в пещеру — у точки.", "The cave entrance is at the point."),
     ([(142437, "")], "Battle for Azeroth", 14, (57.15, 45.75), "", ""),
     ([(142709, "")], "Battle for Azeroth", 14, (67.06, 65.89), "", ""),
-    ([(142741, A)], "Battle for Azeroth", 14, None, "Добыча только для Альянса.", "Alliance only."),
-    ([(142739, H)], "Battle for Azeroth", 14, None, "Добыча только для Орды.", "Horde only."),
+    ([(142741, A)], "Battle for Azeroth", 14, None, "Добыча только для Альянса и только пока он владеет зоной.", "Alliance only, and only while it holds the zone."),
+    ([(142739, H)], "Battle for Azeroth", 14, None, "Добыча только для Орды и только пока она владеет зоной.", "Horde only, and only while it holds the zone."),
     ([(148787, "")], "Battle for Azeroth", 62, (56.4, 30.8), "", ""),
-    ([(149652, A), (149660, H)], "Battle for Azeroth", 62, None, "", ""),
-    ([(149655, A), (149663, H)], "Battle for Azeroth", 62, None, "", ""),
+    ([(149652, A), (149660, H)], "Battle for Azeroth", 62, None, "Появляется, пока зоной владеет твоя фракция.", "Appears while your faction holds the zone."),
+    ([(149655, A), (149663, H)], "Battle for Azeroth", 62, None,
+     "Кроз Ярость Крови появляется, только пока зоной владеет Альянс.", "Croz Bloodrage appears only while the Alliance holds the zone."),
     ([(147701, A), (148037, H)], "Battle for Azeroth", 62, None, "", ""),
     ([(152182, "")], "Battle for Azeroth", 1462, (65.8, 79.6), "", ""),
     ([(154342, "")], "Battle for Azeroth", 1462, (52.0, 41.4), "", ""),
@@ -117,6 +118,9 @@ def num(v):
     return ("%.2f" % v).rstrip("0").rstrip(".")
 
 
+# The warfront zones: loot once per warfront cycle, not once a day (Blizzard's support and players on its forums); who holds the zone - HandyNotes.
+# The addon knows the cycle from the game's hidden quests (Warfronts.lua), "Раз в цикл фронта" is a word of sheet_words.txt.
+FRONTS = {14, 62}
 rows, content, named, zones = [], [], {}, {}
 seen = set()
 for mid, npcs, exp, ui, xy, ru_x, en_x in ROWS:
@@ -149,10 +153,13 @@ for mid, npcs, exp, ui, xy, ru_x, en_x in ROWS:
     if ru_x:
         ru += " " + ru_x
         en += " " + en_x
-    if daily:
+    if ui in FRONTS:
+        ru += " Добыча — один раз за цикл фронта на персонажа."
+        en += " Loot once per warfront cycle for each character."
+    elif daily:
         ru += " Лут раз в день на персонажа."
         en += " Loot once a day per character."
-    rows.append([exp, zone_en, mount["ru"][mid], boss_ru, "Ежедневно", ru, pct(c),
+    rows.append([exp, zone_en, mount["ru"][mid], boss_ru, "Раз в цикл фронта" if ui in FRONTS else "Ежедневно", ru, pct(c),
                  "https://www.wowhead.com/npc=%d" % npcs[0][0], mid, "", "", "", "", ", ".join(str(n) for n, _ in npcs),
                  ("%d %s %s" % (ui, num(xy[0]), num(xy[1]))) if xy else str(ui), ""])
     content.append((boss_ru, boss["en"]))
@@ -406,7 +413,7 @@ if WRITE:
     block = ('    {"sheet": "Редкие монстры", "key": "rare", "columns": ' + json.dumps(cols, ensure_ascii=False) + ', "rows": [\n'
              + ",\n".join("      " + json.dumps(r, ensure_ascii=False) for r in [ishak] + rows) + "\n    ]}")
     s = s[:a] + block + s[b:]
-    s = s.replace('"version": "2026-11-02"', '"version": "2026-11-10"', 1)
+    s = re.sub(r'"version": "[\d-]+"', '"version": "%s"' % datetime.date.today().isoformat(), s, count=1)
     json.loads(s)
     open(p, "w", encoding="utf-8", newline="\n").write(s)
 

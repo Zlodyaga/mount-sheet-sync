@@ -327,6 +327,13 @@ fr: Quotidien
 es: Diario
 pt: Diário
 
+@ Раз в цикл фронта
+en: Once per warfront cycle
+de: Einmal pro Kriegsfront-Zyklus
+fr: Une fois par cycle du front
+es: Una vez por ciclo del frente
+pt: Uma vez por ciclo da frente
+
 @ Разово
 en: Once
 de: Einmalig

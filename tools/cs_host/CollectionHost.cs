@@ -21,6 +21,10 @@ namespace MountSheetSync
             MemoryBook book = new MemoryBook();
             book.BookTitle = "Тест";
             book.Creator = J.Str(job, "creator");
+            if (J.Str(job, "lang").Length > 0)
+            {
+                book.Language = SheetLang.Get(J.Str(job, "lang"));   // the rows come as after ToRussian: Russian headers and words, own texts
+            }
             foreach (KeyValuePair<string, object> kv in J.Obj(J.Get(job, "properties")) ?? new Dictionary<string, object>())
             {
                 book.Properties[kv.Key] = SheetLogic.JsString(kv.Value);

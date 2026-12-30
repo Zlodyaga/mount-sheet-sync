@@ -26,7 +26,7 @@ SavedVariables. Игра сохраняет файл
 
 local ADDON_NAME, ns = ...
 
-local VERSION = "3.2.5"
+local VERSION = "3.3.0"
 local DUPLICATE_WINDOW = 60           -- ENCOUNTER_END и BOSS_KILL об одном бое, сек; короче самого быстрого повтора подземелья
 
 local PREFIX = "|cff4fc3f7Mount Sheet Sync:|r "
@@ -413,6 +413,7 @@ local function RememberRare(unit)
   end
   rareNames[guid] = name
   rareCount = rareCount + 1
+  ns.FrontMet(unit)   -- рар фронта: взята ли добыча этого цикла, надо знать до боя (Warfronts.lua)
 end
 
 local function NameOfGuid(guid)
@@ -465,14 +466,17 @@ local function OnLootReady()
   for guid in pairs(guids) do
     local npc = guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-") or "0"
     -- сначала по номеру существа: строка, которую по имени не узнать (завоеватель Зандалари №2, любой рар зоны)
-    local byNpc = ns.RareRowForNpc and ns.RareRowForNpc(npc)
-    local name = byNpc or Clean(NameOfGuid(guid))
-    local ours = name and (byNpc or ns.RareRow(name, tonumber(npc)))
+    local byNpc, mount = ns.RareRowForNpc(npc)
+    local name, ours = byNpc or Clean(NameOfGuid(guid)), byNpc
+    if name and not byNpc then
+      ours, mount = ns.RareRow(name, tonumber(npc))
+    end
     if ours then
       lootedGuids[guid] = true   -- только рары со строкой: трупов обычных монстров за вечер — тысячи
     end
     local stamp = time()
-    if ours and player.name and not RecentlyRecorded(player, name, stamp, byNpc and npc) then
+    local spent = ours and ns.FrontLoot(mount)   -- добыча рара фронта в этом цикле уже взята: маунт выпасть не мог, это не попытка
+    if ours and not spent and player.name and not RecentlyRecorded(player, name, stamp, byNpc and npc) then
       local rec = BaseRecord(player, stamp)
       rec.id = string.format("D-%s-%s-%d", player.key, npc, stamp)
       rec.boss = name
@@ -920,12 +924,15 @@ local function AddManual(text)
     local cycle = ns.DungeonCycle(item)
     if cycle == "repeat" then return false end
     if item.y and item.kind ~= "rare" and not r.afterReset then return true end
-    local every = item.kind == "rare" and (item.every or "") or cycle == "daily" and "daily" or nil
+    local every = item.kind == "rare" or cycle == "daily"
     for _, k in ipairs(db.kills) do
+      local t = tonumber(k.time) or 0
       if k.charKey == player.key and k.boss and k.kind ~= "plan" and k.kind ~= "attempts" and k.kind ~= "mount" and k.kind ~= "reset"
-         and (every or k.weekEnd == rec.weekEnd) and M.Fits(item, k, M.RecordName(k), known)
-         and (not every or M.RareWait(tonumber(k.time) or 0, item.kind == "rare" and item.every or "daily", stamp, rec.weekEnd) > 0) then
-        return true
+         and (every or k.weekEnd == rec.weekEnd) and M.Fits(item, k, M.RecordName(k), known) then
+        local wait = item.kind == "rare" and ns.RareFreeIn(item, player.key, t, stamp, rec.weekEnd) or every and M.RareWait(t, "daily", stamp, rec.weekEnd)
+        if not wait or wait == math.huge and stamp - t < ns.FRONT_KEEP or wait > 0 and wait < math.huge then
+          return true
+        end
       end
     end
     return false
@@ -945,7 +952,7 @@ local function AddManual(text)
       end
     end
     for _, list in ipairs({ r.items, r.skipped or {} }) do
-      for _, e in ipairs(list) do look(e.item, e.done) end
+      for _, e in ipairs(list) do look(e.item, e.done and not ns.FrontUnmarked(e)) end
     end
     for _, item in ipairs(r.marked or {}) do look(item, true) end
     for _, item in ipairs(r.off or {}) do

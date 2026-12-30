@@ -1,6 +1,7 @@
 """Where things are in the repository, and where the tests put their scratch files (MSS_TEST_TMP)."""
 import locale
 import os
+import re
 import tempfile
 
 # Lua's string.lower works byte by byte through the C locale. Python on Windows switches LC_CTYPE to the system
@@ -18,6 +19,9 @@ PROGRAM = os.path.join(ROOT, "program")
 CODE_GS = os.path.join(ROOT, "script", "Code.gs")
 HOSTS = os.path.join(ROOT, "tools", "cs_host")
 FIXTURES = os.path.join(HERE, "fixtures")
+# the layout number the program gives a table now (SheetUpgrade.Current), as the table keeps it
+with open(os.path.join(PROGRAM, "SheetUpgrade.cs"), encoding="utf-8") as source:
+    LAYOUT = re.search(r"const int Current = (\d+);", source.read()).group(1)
 
 
 def work(name):

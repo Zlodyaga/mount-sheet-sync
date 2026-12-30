@@ -42,7 +42,7 @@ s.UI.Toggle() s.UI.SelectTab(1) for i = 1, 5 do RunTimers() end
 hit = false
 for _, b in ipairs(ALL_REGIONS) do
   local elem = rawget(b, "elem") or rawget(b, "_keys") and rawget(b, "_keys").elem
-  if elem and elem.assaultFor == 1311 and b:GetScript("OnEnter") and not hit then b:GetScript("OnEnter")(b) hit = true end
+  if elem and elem.zoneFor == 1311 and b:GetScript("OnEnter") and not hit then b:GetScript("OnEnter")(b) hit = true end
 end
 said = table.concat(lines, "\n")
 """)

@@ -2,7 +2,8 @@
 
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
-## 2.10.8
+## 2.11.0
+- Rares of Arathi Highlands and Darkshore (10 mounts): the table says "once per warfront cycle" instead of "daily", and the tips follow. Existing tables change by themselves (layout 11), in any language; what you have written there yourself stays.
 - Raids with separate Normal / Heroic / Mythic saves: the difficulties already killed this week are remembered for a row you no longer farm too. Farmed again in the game, it does not offer them once more.
 - Timewalking kills count as attempts for seven mounts that drop there, and Raid Finder kills for G.M.O.D.; the weekly mark is not touched.
 

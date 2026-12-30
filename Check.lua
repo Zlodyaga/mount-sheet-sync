@@ -188,6 +188,22 @@ function ns.SelfCheck()
     add(q and "OK" or "!!", "quests", "IsQuestFlaggedCompleted %s (story-locked entrances)", q and "present" or "missing")
   end)
 
+  try("warfronts", function()
+    local collector = C_ContributionCollector and C_ContributionCollector.GetState
+    if not collector or not (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) then
+      add("--", "warfronts", "C_ContributionCollector or the quest log missing: rares there wait for the daily reset")
+      return
+    end
+    ns.ScanFronts()
+    local taken = {}
+    for mount in pairs(ns.FRONT_RARES) do
+      if ns.FrontTaken(mount, ns.GetPlayer().key) then taken[#taken + 1] = tostring(C_MountJournal.GetMountInfoByID(mount) or mount) end
+    end
+    table.sort(taken)
+    add("OK", "warfronts", "Arathi: %s (%s), Darkshore: %s (%s); loot of this cycle taken: %s", tostring(ns.FrontSide(14)), V(collector(11)),
+      tostring(ns.FrontSide(62)), V(collector(118)), #taken > 0 and table.concat(taken, ", ") or "none")
+  end)
+
   try("tooltips", function()
     local t = TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
     add(t and "OK" or "!!", "tooltips", "TooltipDataProcessor %s", t and "present" or "missing")

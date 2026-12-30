@@ -184,6 +184,9 @@ en: corrected drop chances ({0})
 @ уточнённые советы по фарму ({0})
 en: more exact farming tips ({0})
 
+@ рары фронтов: добыча раз в цикл фронта ({0})
+en: warfront rares: loot once per warfront cycle ({0})
+
 @ счётчик попыток на общих листах ({0})
 en: attempt counter on the main sheets ({0})
 

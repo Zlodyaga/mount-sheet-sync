@@ -228,6 +228,14 @@ ns.ASSAULT_MOUNTS = {
 ns.CAUGHT = { [682] = true, [802] = true, [1201] = true, [1258] = true, [1311] = true, [1324] = true, [1329] = true, [1414] = true,
   [1507] = true, [1511] = true, [2749] = true }
 
+--- Что сейчас в зоне рара, для подсказок строки и точки на карте: чья зона фронта или какое идёт нападение Н'Зота; и годится ли это.
+function ns.ZoneNote(id)
+  if ns.FRONT_RARES[tonumber(id) or 0] then
+    return ns.FrontNote(id)
+  end
+  return ns.AssaultNote(id)
+end
+
 --- «Сейчас идёт «Нападение: …»» для подсказки строки и то ли это нападение. nil - маунту нападение не нужно или игра молчит.
 function ns.AssaultNote(id)
   local need = ns.ASSAULT_MOUNTS[tonumber(id) or 0]

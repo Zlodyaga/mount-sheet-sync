@@ -2521,3 +2521,73 @@ de: Freundlich: kein Kampf nötig. Fliegt nach den Quests seiner Legende über d
 fr: Amical : aucun combat nécessaire. Vole au-dessus de la zone après les quêtes de sa légende. Récupérez 500 éclats célestes sur les ennemis de la zone, utilisez-les et rejoignez-le dans les airs (détails sur Wowhead). La monture est garantie.
 es: Amistoso: no hace falta luchar. Vuela sobre la zona tras las misiones de su leyenda. Reúne 500 fragmentos de cielo de los enemigos de la zona, úsalos y alcánzalo en el aire (detalles en Wowhead). La montura está garantizada.
 pt: Amigável: não é preciso lutar. Voa sobre a zona depois das missões da sua lenda. Junte 500 estilhaços do céu dos inimigos da zona, use-os e alcance-o no ar (detalhes no Wowhead). A montaria é garantida.
+
+@ Рар: Нагорье Арати, точка 67.48, 60.58. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Arathi Highlands, at 67.48, 60.58. Loot once per warfront cycle for each character.
+de: Rar: Arathihochland, Punkt 67.48, 60.58. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Hautes-terres Arathies, point 67.48, 60.58. Butin une fois par cycle du front et par personnage.
+es: Raro: Tierras Altas de Arathi, punto 67.48, 60.58. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Planalto Arathi, ponto 67.48, 60.58. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Нагорье Арати, точка 33.44, 36.94. Вход в пещеру — у точки. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Arathi Highlands, at 33.44, 36.94. The cave entrance is at the point. Loot once per warfront cycle for each character.
+de: Rar: Arathihochland, Punkt 33.44, 36.94. Der Höhleneingang ist am Punkt. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Hautes-terres Arathies, point 33.44, 36.94. L'entrée de la grotte est au point indiqué. Butin une fois par cycle du front et par personnage.
+es: Raro: Tierras Altas de Arathi, punto 33.44, 36.94. La entrada de la cueva está en el punto. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Planalto Arathi, ponto 33.44, 36.94. A entrada da caverna fica no ponto. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Нагорье Арати, точка 57.15, 45.75. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Arathi Highlands, at 57.15, 45.75. Loot once per warfront cycle for each character.
+de: Rar: Arathihochland, Punkt 57.15, 45.75. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Hautes-terres Arathies, point 57.15, 45.75. Butin une fois par cycle du front et par personnage.
+es: Raro: Tierras Altas de Arathi, punto 57.15, 45.75. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Planalto Arathi, ponto 57.15, 45.75. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Нагорье Арати, точка 67.06, 65.89. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Arathi Highlands, at 67.06, 65.89. Loot once per warfront cycle for each character.
+de: Rar: Arathihochland, Punkt 67.06, 65.89. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Hautes-terres Arathies, point 67.06, 65.89. Butin une fois par cycle du front et par personnage.
+es: Raro: Tierras Altas de Arathi, punto 67.06, 65.89. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Planalto Arathi, ponto 67.06, 65.89. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Нагорье Арати, точек появления несколько. Добыча только для Альянса и только пока он владеет зоной. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Arathi Highlands, several spawn points. Alliance only, and only while it holds the zone. Loot once per warfront cycle for each character.
+de: Rar: Arathihochland, mehrere Fundorte. Nur für die Allianz und nur, solange sie das Gebiet hält. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Hautes-terres Arathies, plusieurs points d'apparition. Alliance uniquement, et seulement quand elle tient la zone. Butin une fois par cycle du front et par personnage.
+es: Raro: Tierras Altas de Arathi, varios puntos de aparición. Solo para la Alianza y solo mientras controla la zona. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Planalto Arathi, vários pontos de surgimento. Só para a Aliança e só enquanto ela controla a zona. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Нагорье Арати, точек появления несколько. Добыча только для Орды и только пока она владеет зоной. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Arathi Highlands, several spawn points. Horde only, and only while it holds the zone. Loot once per warfront cycle for each character.
+de: Rar: Arathihochland, mehrere Fundorte. Nur für die Horde und nur, solange sie das Gebiet hält. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Hautes-terres Arathies, plusieurs points d'apparition. Horde uniquement, et seulement quand elle tient la zone. Butin une fois par cycle du front et par personnage.
+es: Raro: Tierras Altas de Arathi, varios puntos de aparición. Solo para la Horda y solo mientras controla la zona. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Planalto Arathi, vários pontos de surgimento. Só para a Horda e só enquanto ela controla a zona. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Темные берега, точка 56.4, 30.8. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Darkshore, at 56.4, 30.8. Loot once per warfront cycle for each character.
+de: Rar: Dunkelküste, Punkt 56.4, 30.8. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Sombrivage, point 56.4, 30.8. Butin une fois par cycle du front et par personnage.
+es: Raro: Costa Oscura, punto 56.4, 30.8. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Costa Negra, ponto 56.4, 30.8. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Темные берега, точек появления несколько. Альянсу — Агата Вирмвуд, Орде — Чернолап. Появляется, пока зоной владеет твоя фракция. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Darkshore, several spawn points. Alliance: Agathe Wyrmwood, Horde: Blackpaw. Appears while your faction holds the zone. Loot once per warfront cycle for each character.
+de: Rar: Dunkelküste, mehrere Fundorte. Allianz: Agathe Wyrmholz, Horde: Schwarzpranke. Erscheint, solange deine Fraktion das Gebiet hält. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Sombrivage, plusieurs points d'apparition. Alliance : Agathe Wyrmebois, Horde : Patte-Noire. Apparaît quand votre faction tient la zone. Butin une fois par cycle du front et par personnage.
+es: Raro: Costa Oscura, varios puntos de aparición. Alianza: Agathe Wyrmwood, Horda: Zarpanegra. Aparece mientras tu facción controla la zona. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Costa Negra, vários pontos de surgimento. Aliança: Ágata Bosque da Serpe, Horda: Patanegra. Aparece enquanto a sua facção controla a zona. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Темные берега, точек появления несколько. Альянсу — Кроз Ярость Крови, Орде — Тенекоготь. Кроз Ярость Крови появляется, только пока зоной владеет Альянс. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Darkshore, several spawn points. Alliance: Croz Bloodrage, Horde: Shadowclaw. Croz Bloodrage appears only while the Alliance holds the zone. Loot once per warfront cycle for each character.
+de: Rar: Dunkelküste, mehrere Fundorte. Allianz: Croz Blutzorn, Horde: Schattenklaue. Croz Blutzorn erscheint nur, solange die Allianz das Gebiet hält. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Sombrivage, plusieurs points d'apparition. Alliance : Croz Ragesang, Horde : Ombregriffe. Croz Ragesang n'apparaît que si l'Alliance tient la zone. Butin une fois par cycle du front et par personnage.
+es: Raro: Costa Oscura, varios puntos de aparición. Alianza: Croz Sanguinarius, Horda: Garrasombría. Croz Sanguinarius solo aparece mientras la Alianza controla la zona. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Costa Negra, vários pontos de surgimento. Aliança: Croz Fúria Sanguinária, Horda: Garrassombra. Croz Fúria Sanguinária só aparece enquanto a Aliança controla a zona. Saque uma vez por ciclo da frente e por personagem.
+
+@ Рар: Темные берега, точек появления несколько. Альянсу — Палач Мохо, Орде — Атилия Огненная Роса. Добыча — один раз за цикл фронта на персонажа.
+en: A rare in Darkshore, several spawn points. Alliance: Moxo the Beheader, Horde: Athil Dewfire. Loot once per warfront cycle for each character.
+de: Rar: Dunkelküste, mehrere Fundorte. Allianz: Moxo der Köpfer, Horde: Athil Tauglanz. Beute einmal pro Kriegsfront-Zyklus und Charakter.
+fr: Rare : Sombrivage, plusieurs points d'apparition. Alliance : Moxo le Tranche-Tête, Horde : Athil Brûlerosée. Butin une fois par cycle du front et par personnage.
+es: Raro: Costa Oscura, varios puntos de aparición. Alianza: Moxo el Decapitador, Horda: Athil Condensafuego. Botín una vez por ciclo del frente y personaje.
+pt: Raro: Costa Negra, vários pontos de surgimento. Aliança: Moxo, o Decapitador, Horda: Athil Fogorvalha. Saque uma vez por ciclo da frente e por personagem.

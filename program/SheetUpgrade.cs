@@ -5,6 +5,8 @@
 //   5 — рары из каталога (Исхак) — с «Мировых боссов» на отдельный лист «Редкие монстры» (2.9.2).
 //   6 — рары, которых нет на листе «Редкие монстры», дописываются из каталога; нет листа — он создаётся (2.10.1).
 //   9 — уточнённые шансы выпадения (2.10.5).
+//   10 — маунты, которых ловят и кормят; какое нападение Н'Зота нужно рару (2.10.6).
+//   11 — рары фронтов: добыча раз в цикл фронта, а не в день (2.11.0).
 // Колонку «ID в игре» добавляет CollectionSync — ей нужна коллекция из игры.
 
 using System;
@@ -16,11 +18,14 @@ namespace MountSheetSync
 {
     static class SheetUpgrade
     {
-        public const int Current = 10;
+        public const int Current = 11;
         public const string Property = "layout";
 
         /// <summary>Вид 10 (2.10.6): маунты, которых не выбивают, а ловят, кормят или фотографируют (FRIENDLY в rare_rows.py).</summary>
         static readonly long[] Friendly = { 682, 802, 1201, 1258, 1307, 1311, 1324, 1329, 1414, 1507, 1511, 2749 };
+
+        /// <summary>Вид 11: рары Нагорья Арати и Тёмных берегов — добыча раз в цикл фронта (FRONTS в rare_rows.py, Warfronts.lua аддона).</summary>
+        static readonly HashSet<long> FrontRares = new HashSet<long> { 1173, 1174, 1180, 1182, 1183, 1185, 1199, 1200, 1203, 1205 };
 
         static readonly string[] Masters = { SheetBuilder.RaidsSheet, SheetBuilder.DungeonsSheet, SheetBuilder.WorldSheet };
 
@@ -170,13 +175,18 @@ namespace MountSheetSync
                     rares = friendly;
                     done.Add(friendly);
                 }
-                if (layout >= 7)   // виду 6 тексты уже обновил шаг вида 7
+            }
+            if (layout < 11)
+            {
+                int texts = layout >= 7 ? RefreshTexts(book) : 0;   // видам до 7 тексты уже обновил шаг вида 7
+                if (texts > 0)
                 {
-                    int texts = RefreshTexts(book);
-                    if (texts > 0)
-                    {
-                        done.Add(Tr.L("уточнённые советы по фарму ({0})", texts));
-                    }
+                    done.Add(Tr.L("уточнённые советы по фарму ({0})", texts));
+                }
+                int fronts = FrontResets(book);
+                if (fronts > 0)
+                {
+                    done.Add(Tr.L("рары фронтов: добыча раз в цикл фронта ({0})", fronts));
                 }
             }
             if ((moved != null || rares != null) && book.GetProperty(CollectionSync.CheckedProperty) != null)
@@ -391,15 +401,24 @@ namespace MountSheetSync
         /// <summary>
         /// Вид 7: русские тексты каталога, переписанные без английских слов (советы, пропуски боссов, пути) — и в готовой
         /// таблице. Меняется только ячейка, где текст в точности старый: поправленное игроком остаётся. В таблице на другом
-        /// языке делать нечего: перевод тот же, а в памяти её тексты уже новые.
+        /// языке ячейку узнаём по переводу старого текста: он остаётся в sheet_content.txt, если с русским сменился и перевод.
         /// </summary>
         static int RefreshTexts(IStructuredBook book)
         {
+            Dictionary<string, string> renamed = SheetLang.RenamedTexts;
             if (book.Lang != null && !book.Lang.IsRussian)
             {
-                return 0;
+                Dictionary<string, string> own = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (KeyValuePair<string, string> kv in renamed)
+                {
+                    string old = book.Lang.Content(kv.Key), now = book.Lang.Content(kv.Value);
+                    if (old != kv.Key && now != kv.Value && old != now)
+                    {
+                        own[old] = now;
+                    }
+                }
+                renamed = own;
             }
-            Dictionary<string, string> renamed = SheetLang.RenamedTexts;
             if (renamed.Count == 0)
             {
                 return 0;
@@ -431,6 +450,40 @@ namespace MountSheetSync
                             changed++;
                         }
                     }
+                }
+            }
+            return changed;
+        }
+
+        /// <summary>Вид 11: «Ежедневно» у раров фронтов — «Раз в цикл фронта». Другой текст в ячейке — игрока, его не трогаем.</summary>
+        static int FrontResets(IStructuredBook book)
+        {
+            SheetEntry rare = SheetLogic.ByName(book, SheetBuilder.RareSheet);
+            if (rare == null || rare.Data.Count < 2)
+            {
+                return 0;
+            }
+            object[] header = rare.Data[0];
+            int cEvery = SheetLogic.FindCol(header, "сброс|частота", -1);
+            int cId = SheetLogic.FindCol(header, "^id в игре$", -1);
+            int cMount = SheetLogic.FindCol(header, "маунт", -1);
+            int cBoss = SheetLogic.FindCol(header, "босс", -1);
+            MountIndex index = MountIndex.For(Catalog.Embedded());
+            string kind = MountIndex.KindOfSheet(rare.Name);
+            int changed = 0;
+            for (int r = 1; cEvery >= 0 && r < rare.Data.Count; r++)
+            {
+                object[] row = rare.Data[r];
+                long id = cId >= 0 ? MountIndex.IdOf(SheetLogic.At(row, cId)) : 0;
+                if (id <= 0 && cMount >= 0)
+                {
+                    id = index.Find(kind, SheetLogic.At(row, cMount), cBoss >= 0 ? SheetLogic.At(row, cBoss) : "");
+                }
+                if (FrontRares.Contains(id) && SheetLogic.CellText(SheetLogic.At(row, cEvery)) == "Ежедневно"
+                    && !rare.Formulas.Contains(SheetLogic.Key(r, cEvery)))
+                {
+                    book.Set(rare, r, cEvery, "Раз в цикл фронта");
+                    changed++;
                 }
             }
             return changed;

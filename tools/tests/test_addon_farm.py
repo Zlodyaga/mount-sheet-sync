@@ -214,7 +214,7 @@ L.execute("""
 local ns = MSS_NS
 EDIT = { oldMounts = MountSheetSyncSheet.mounts }
 MountSheetSyncSheet.mounts = { { id = 990363, mount = "Непобедимый", boss = "Король-лич", p = 0.01, n = 10, kind = "raid", sheet = "Рейды" } }
-MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+MountSheetSyncSheet.generated = time() - 1   -- the steps above moved it ahead of the clock: an edit made now would be older than the list
 local e = ns.GetAttemptsList()[1]
 EDIT.before = e and e.n
 EDIT.bad = { ns.SetAttempts(e.raw, -1), ns.SetAttempts(e.raw, "много"), ns.SetAttempts(nil, 5) }

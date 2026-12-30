@@ -324,7 +324,7 @@ function ns.RareRow(name, npc)
     if type(m) == "table" and (m.kind == "world" or m.kind == "rare") and not Collected(m) and ns.RowHasNpc(m, npc) ~= false then
       for _, n in ipairs(type(m.names) == "table" and m.names or {}) do
         if MatchPrepared(want, Prepare(n), false) then
-          return true
+          return true, m.id
         end
       end
     end
@@ -344,7 +344,7 @@ function ns.RareRowForNpc(npc)
     if type(m) == "table" and m.kind == "rare" and type(m.npcs) == "table" and type(m.boss) == "string" and not Collected(m) then
       for _, n in ipairs(m.npcs) do
         if tonumber(n) == npc then
-          return m.boss
+          return m.boss, m.id
         end
       end
     end
@@ -424,7 +424,7 @@ local function MountIndex(data)
           if not seen[k] then
             seen[k] = true
             index[k] = index[k] or {}
-            index[k][#index[k] + 1] = { ch = ch, item = item }
+            index[k][#index[k] + 1] = { ch = ch, item = item, key = e.key or ch.listKey }
           end
         end
       end
@@ -459,16 +459,16 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
         till = Sooner(till, done and now + wait or nil)
       end
     elseif e.item.kind == "rare" then
-      local now = time()
+      local now, last = time(), nil
       for _, rec in ipairs(KillsWhere(kills, "rare", e.ch)) do
         if rec.kind ~= "reset" and rec.kind ~= "mount" and Fits(e.item, rec, RecordName(rec), known) then
-          local wait = RareWait(tonumber(rec.time) or 0, e.item.every, now, weekEnd)
-          if wait > 0 then
-            done = true
-            till = Sooner(till, now + wait)
-            break
-          end
+          last = math.max(last or 0, tonumber(rec.time) or 0)
         end
+      end
+      local wait = ns.RareFreeIn(e.item, e.key, last, now, weekEnd)
+      if wait > 0 then
+        done = true
+        till = Sooner(till, wait < math.huge and now + wait or nil)
       end
     elseif not done and weekEnd then
       local killed = e.item.sep and {} or nil

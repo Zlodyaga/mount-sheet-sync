@@ -66,6 +66,12 @@ end
 
 local cacheKey, cacheResult, cacheAt   -- до 3.2.3 — случайные глобальные: local остался в Match.lua
 
+-- Когда убитая строка вернётся: « — снова через 5 ч», у рара фронта — « — до нового цикла фронта», иначе — убит на этой неделе.
+function ns.DoneText(entry)
+  return entry.againAt and string.format(L.left_again, ns.FormatDuration(ns.AgainIn(entry))) or entry.front and L.left_front
+    or ns.standalone and L.left_killed or L.left_done
+end
+
 -- Сколько секунд до конца отката строки: в списке хранится момент (againAt), список живёт дольше минуты.
 function ns.AgainIn(entry)
   return entry.againAt and math.max(0, entry.againAt - time()) or nil
@@ -98,11 +104,14 @@ end
 local SIDE_MARKS = { ["[Орда]"] = "Horde", ["[Альянс]"] = "Alliance" }
 ns.SIDE_TWINS = { [287] = 286, [286] = 287 }   -- Большой черный боевой мамонт (Склеп Аркавона): Орда / Альянс
 local function OtherSide(item, key)
-  if ns.SIDE_TWINS[tonumber(item.id) or 0] then
+  local id = tonumber(item.id) or 0
+  if ns.SIDE_TWINS[id] then
     return false
   end
   local mount = type(item.mount) == "string" and item.mount or ""
-  if mount:byte(-1) ~= 93 then   -- не кончается на «]»: маунт общий, как почти все строки
+  local front = ns.FRONT_RARES[id]   -- рар фронта, который даёт добычу только одной стороне (в названии маунта её нет)
+  local only = front and front[3] ~= "own" and front[3] or nil
+  if not only and mount:byte(-1) ~= 93 then   -- не кончается на «]»: маунт общий, как почти все строки
     return false
   end
   local db = MountSheetSyncDB
@@ -117,6 +126,9 @@ local function OtherSide(item, key)
   end
   if faction ~= "Horde" and faction ~= "Alliance" then
     return false
+  end
+  if only then
+    return only ~= faction
   end
   for mark, side in pairs(SIDE_MARKS) do
     if side ~= faction and mount:sub(-#mark) == mark then
@@ -232,10 +244,11 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
           by, byTime = rec, t
         end
       end
-      local wait = by and RareWait(byTime, item.every, now, weekEnd) or 0
-      local againAt = wait > 0 and now + wait or nil
+      local wait = ns.RareFreeIn(item, player.key, byTime, now, weekEnd)
+      local front = wait == math.huge or nil   -- добыча этого цикла фронта взята, а когда следующий, игра не говорит (Warfronts.lua)
+      local againAt = wait > 0 and not front and now + wait or nil
       till = Sooner(till, againAt)
-      items[#items + 1] = { item = item, done = wait > 0, by = by, againAt = againAt }
+      items[#items + 1] = { item = item, done = wait > 0, by = by, againAt = againAt, front = front }
       if wait <= 0 and counts then
         left = left + 1
       end
@@ -403,7 +416,7 @@ function ns.ListedRows(data)
           items[#items + 1] = item
         end
       end
-      out[#out + 1] = { ch = ch, items = items }
+      out[#out + 1] = { ch = ch, items = items, key = key }
     end
   end
   return out
@@ -768,7 +781,7 @@ function ns.FormatRemaining(entry)
     diff = table.concat(left, ", ")
   end
   if entry.done then
-    local tail = entry.againAt and string.format(L.left_again, ns.FormatDuration(ns.AgainIn(entry))) or ns.standalone and L.left_killed or L.left_done
+    local tail = ns.DoneText(entry)
     return DONE_ICON .. "|cff8c8c8c" .. boss .. (diff ~= "" and (" (" .. diff .. ")") or "")
       .. tail .. "|r"
   end

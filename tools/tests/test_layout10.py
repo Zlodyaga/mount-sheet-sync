@@ -47,14 +47,14 @@ sheet = [RARE] + [row(r, old_tip.get(r[5]), 7 if r[8] == 1297 else 0) for r in b
 up = run({"sheets": [{"name": "Редкие монстры", "rows": sheet}], "mode": "upgrade", "properties": {"layout": "9"}})
 rows = [s for s in up["sheets"] if s["name"] == "Редкие монстры"][0]["rows"][1:]
 ids = [int(r[12]) for r in rows]
-check("the upgrade ran, layout 10", up["changed"] is True and up["properties"].get("layout") == "10", up["properties"])
+check("the upgrade ran to the current layout", up["changed"] is True and up["properties"].get("layout") == paths.LAYOUT, up["properties"])
 check("the twelve are in the catalog and come below the old rows, once each", set(ids[len(before):]) == FRIENDLY and len(ids) == len(before) + 12, ids[len(before):])
 check("...a rare the player has removed does not come back", 2176 not in ids)
 serpent = rows[ids.index(1311)]
 check("the serpent: a sure mount, no attempts to count, the assault named", serpent[8] == "Гарантированно" and "враждебные кланы" in serpent[7], serpent)
 hali = rows[ids.index(1297)]
 check("the tip of a rare names its assault, its 7 attempts stay", hali[7] == new_tip[1297] and "враждебные кланы" in hali[7] and hali[9] == 7, hali)
-again = run({"sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": "10"}})
+again = run({"sheets": up["sheets"], "mode": "upgrade", "properties": {"layout": paths.LAYOUT}})
 check("the second run changes nothing", again["changed"] is False, again.get("changed"))
 
 # the collection was compared with the table before these rows: it has to be compared once more, or a collected one stays "No"

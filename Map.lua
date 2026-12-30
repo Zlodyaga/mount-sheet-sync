@@ -313,7 +313,7 @@ local function PlaceName(area)
 end
 
 -- Откат рара у этого персонажа — из его списка «Осталось» (там же, где окно берёт «убит, снова через …»):
--- nil — рара в его списке нет (не фармит или списка нет), 0 — можно убить, иначе секунд до отката.
+-- nil — рара в его списке нет (не фармит или списка нет), 0 — можно убить, math.huge — в новом цикле фронта, иначе секунд до отката.
 local function RareWait(mount)
   if not ns.GetRemaining then
     return nil
@@ -324,7 +324,7 @@ local function RareWait(mount)
   end
   for _, e in ipairs(r.items) do
     if type(e.item) == "table" and e.item.kind == "rare" and tonumber(e.item.id) == mount then
-      return ns.AgainIn(e) or 0
+      return e.front and math.huge or ns.AgainIn(e) or 0
     end
   end
   return nil
@@ -339,18 +339,17 @@ local function DotEnter(self)
   end
   local caught = ns.CAUGHT and ns.CAUGHT[self.mount]
   local wait = not caught and RareWait(self.mount) or nil
-  if wait and wait > 0 then
+  if wait == math.huge then
+    GameTooltip:AddLine(L.map_routes_front, 1, 0.5, 0.4, true)
+  elseif wait and wait > 0 then
     GameTooltip:AddLine(string.format(L.map_routes_wait, ns.FormatDuration and ns.FormatDuration(wait) or tostring(wait)), 1, 0.5, 0.4, true)
   elseif wait then
     GameTooltip:AddLine(L.map_routes_ready, 0.55, 1, 0.55, true)
   end
   GameTooltip:AddLine(string.format(L.map_routes_spawn, self.x, self.y), 0.8, 0.8, 0.8, true)
-  local assault, right
-  if ns.AssaultNote then
-    assault, right = ns.AssaultNote(self.mount)
-  end
-  if assault then
-    GameTooltip:AddLine(assault, right and 0.55 or 1, right and 1 or 0.6, right and 0.55 or 0.2, true)
+  local zone, right = ns.ZoneNote(self.mount)
+  if zone then
+    GameTooltip:AddLine(zone, right and 0.55 or 1, right and 1 or 0.6, right and 0.55 or 0.2, true)
   end
   local how = caught and ns.FarmTip and ns.FarmTip(self.mount)
   if how then

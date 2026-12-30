@@ -155,7 +155,7 @@ end
 -- Куда ведут щелчки по строке: путеводитель и путь к входу в рейд или подземелье, а к мировому боссу — метка, где его показывает игра.
 local function WithPlace(elem, item)
   elem.farmTip = ns.FarmTip(item.id)
-  elem.assaultFor = ns.ASSAULT_MOUNTS[tonumber(item.id) or 0] and item.id or nil
+  elem.zoneFor = (ns.ASSAULT_MOUNTS[tonumber(item.id) or 0] or ns.FRONT_RARES[tonumber(item.id) or 0]) and item.id or nil
   elem.instance = ns.ItemInstance(item)
   elem.anchorTip = ns.AnchorTip(elem.instance)
   -- «~12 мин на заход (по 5)», по заходам игрока (Runs.lua); сложности — те же, что у столбца «Мин.» (строка «Попыток» — raw)
@@ -173,8 +173,7 @@ end
 
 -- Последняя ячейка убитой строки: «убит» или «снова через …» (оставшееся время — на момент показа).
 local function DoneStatus(entry)
-  local text = entry.againAt and string.format(L.left_again, ns.FormatDuration(ns.AgainIn(entry))) or ns.standalone and L.left_killed or L.left_done
-  return "|cff8c8c8c" .. text:gsub("^%s*—%s*", "") .. "|r"
+  return "|cff8c8c8c" .. ns.DoneText(entry):gsub("^%s*—%s*", "") .. "|r"
 end
 
 -- Строка таблицы у персонажа: осталось — со счётчиком попыток, убита — серая, с галочкой.
