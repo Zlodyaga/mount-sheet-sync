@@ -62,7 +62,11 @@ function markup(t) {
     if (t[i] === "|" && t[i + 1] === "T") {
       const end = t.indexOf("|t", i);
       const path = t.substring(i + 2, end);
-      out += /ReadyCheck-Ready/.test(path) ? '<span class="tick">✓</span>' : "";
+      const own = /Media\\(\w+):(\d+):(\d+).*:(\d+):(\d+):(\d+)$/.exec(path);   // the addon's own white texture with a colour
+      if (own && window.MASKS[own[1]]) {
+        out += '<span style="display:inline-block;vertical-align:-2px;width:' + own[2] + 'px;height:' + own[3] + 'px;background:rgb(' + own.slice(4, 7) +
+          ');-webkit-mask:url(' + window.MASKS[own[1]] + ') 0 0/100% 100%"></span>';
+      } else out += /ReadyCheck-Ready/.test(path) ? '<span class="tick">✓</span>' : "";
       i = end + 2; continue;
     }
     out += esc(t[i]); i++;

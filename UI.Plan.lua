@@ -66,15 +66,46 @@ local function placeOf(t)
   return P.Safe(ns.Shown(t.item,"place")), P.Safe(diff or "")
 end
 
+-- The player's marks (right click on a row), in db.plan: pin - always in the plan, skip - not before the daily reset (when it ends).
+-- A mark is put on the stop, not on a boss: the character, the place, the difficulty - whoever is still alive there.
+local function saved()
+  local db = ns.GetDB()
+  if type(db.plan) ~= "table" then db.plan = {} end
+  return db.plan
+end
+local function marks(name)
+  local plan = ns.GetDB().plan
+  local list = type(plan) == "table" and plan[name]
+  return type(list) == "table" and list or {}
+end
+local function skips()
+  local list, n = marks("skip"), 0
+  for key,till in pairs(list) do
+    if time() >= (tonumber(till) or 0) then list[key] = nil else n = n+1 end
+  end
+  return list, n
+end
+local function stopKey(c, item, inst, part)
+  return c.who.key.."|"..tostring(item.kind).."|"..tostring(inst or item.im or item.boss).."|"..(part or "")
+end
+local function instanceOf(item)
+  return (item.kind == "raid" or item.kind == "dungeon") and ns.ItemInstance(item) or nil
+end
+
 -- Besides the stops: what the plan has to leave out. closed - raids the story keeps shut for this character,
--- unseen - characters whose access nobody has checked yet, rest - mounts without an entrance or an estimate.
+-- unseen - characters whose access nobody has checked yet, rest - mounts without an entrance or an estimate,
+-- today - skipped till the daily reset, idle - pinned, but nothing is left there now, other - pins of characters not in this plan.
 local function targets(all, tick)
   local out, got, chances, access, repeats = {}, {}, {}, {}, {}
-  local skipped = {closed={}, unseen={}, rest={}}
+  local skipped = {closed={}, unseen={}, rest={}, today={}, idle={}, other=0}
   local data, db = MountSheetSyncSheet or {}, ns.GetDB()
+  local pins, skip = marks("pin"), skips()
   for _,id in ipairs(db.collection and db.collection.ids or {}) do
     got[id] = true
     if ns.SIDE_TWINS[id] then got[ns.SIDE_TWINS[id]] = true end
+  end
+  for id,d in pairs(type(db.drops) == "table" and db.drops or {}) do   -- in the bags, not learned yet: nobody needs it any more
+    if type(d) == "table" and d.bag and time()-(tonumber(d.time) or 0) < 43200 and tonumber(id) then got[tonumber(id)] = true end
   end
   for _,m in ipairs(data.mounts or {}) do
     local p = tonumber(m.p)
@@ -90,8 +121,22 @@ local function targets(all, tick)
     end
   end
   for key,info in pairs(db.chars or {}) do factions[info.guid or key] = info.faction end
+  local function takesPart(c) return c.current or everyone and c.who.key ~= "?" end
+  local marked = next(pins) or next(skip)
+  if marked then
+    for _,c in ipairs(all) do
+      for _,entry in ipairs(takesPart(c) and c.r.items or {}) do
+        -- A run without a lockout is planned for one character: for the one the player has marked.
+        local key = entry.repeatable and stopKey(c,entry.item,instanceOf(entry.item))
+        if key and (pins[key] or skip[key]) then
+          local run = ns.AttemptKey(entry.item)
+          repeats[run] = repeats[run] or c.who.key
+        end
+      end
+    end
+  end
   for char,c in ipairs(all) do
-    if c.current or everyone and c.who.key ~= "?" then
+    if takesPart(c) then
       local groups, separate = {}, {}
       for _,entry in ipairs(c.r.items or {}) do
         if entry.item.sep and entry.item.im then separate[entry.item.im] = entry end
@@ -109,7 +154,7 @@ local function targets(all, tick)
           local key = place.."|"..diff   -- Antorus: one mount on every difficulty, the other on mythic only
           local t = shut[key]
           if not t then
-            t = {item=item, none=1, mounts={}, bosses={}}
+            t = {item=item, inst=inst, none=1, mounts={}, bosses={}}
             shut[key], skipped.closed[#skipped.closed+1] = t,t
           end
           t.none = t.none*(1-chance(item))
@@ -135,7 +180,8 @@ local function targets(all, tick)
         end
         if not t then
           t = {char=char, current=c.current, name=P.Safe(c.name), inst=inst, part=part, item=item,
-               drops={}, mounts={}, bosses={}, none=1, index=#out+1}
+               drops={}, mounts={}, bosses={}, none=1, index=#out+1, key=stopKey(c,item,inst,part)}
+          t.pin, t.skip = pins[t.key] and true or nil, skip[t.key] and true or nil
           zone(t)
           groups[key],out[#out+1] = t,t
         end
@@ -165,9 +211,9 @@ local function targets(all, tick)
         local wanted = (not side or not faction or side == faction) and item.src ~= "reward" and not got[item.id]
           and not ns.IsNotFarmed(hidden,item)
         -- No lockout: one character repeats it as well as all of them, so one stop - the first one's.
-        local other = entry.repeatable and repeats[ns.AttemptKey(item)]
-        if wanted and not entry.done and not entry.againAt and not other then
-          local inst = (item.kind == "raid" or item.kind == "dungeon") and ns.ItemInstance(item) or nil
+        local owner = entry.repeatable and repeats[ns.AttemptKey(item)]
+        if wanted and not entry.done and not entry.againAt and (not owner or owner == c.who.key) then
+          local inst = instanceOf(item)
           if inst and access[inst] == nil then access[inst] = ns.AccessCheck(inst) or {} end
           local gate = access[inst]
           local allowed = not gate or gate.open ~= false
@@ -176,7 +222,7 @@ local function targets(all, tick)
             allowed = known and known[inst]
           end
           if allowed then
-            if entry.repeatable then repeats[ns.AttemptKey(item)] = true end
+            if entry.repeatable then repeats[ns.AttemptKey(item)] = c.who.key end
             if item.sep then
               for i,part in ipairs(ns.PARTS) do
                 if not entry.killed[part] then add(item,inst,part,{13+i}) end
@@ -212,7 +258,41 @@ local function targets(all, tick)
     if a.map ~= b.map then return (a.map or -1) < (b.map or -1) end
     return a.index < b.index
   end)
-  return out, skipped
+  if not marked then return out, skipped end
+  local stay, present = {}, {}
+  for _,t in ipairs(out) do
+    present[t.key] = true
+    local list = t.skip and skipped.today or stay
+    list[#list+1] = t
+  end
+  for _,t in ipairs(skipped.closed) do present[t.inst or 0] = true end
+  for _,c in ipairs(all) do
+    if takesPart(c) then
+      for _,entry in ipairs(c.r.items or {}) do
+        local item = entry.item
+        local inst = instanceOf(item)
+        for _,part in ipairs({"","N","H","M"}) do
+          local key = stopKey(c,item,inst,part)
+          local t = present[key]
+          if pins[key] and not t and not (c.current and inst and present[inst]) then
+            t = {key=key, item=item, part=part ~= "" and part or nil, name=P.Safe(c.name), current=c.current, pin=true, idle=true, bosses={}, mounts={}}
+            present[key], skipped.idle[#skipped.idle+1] = t,t
+          end
+          if type(t) == "table" then
+            local boss, listed = ns.Shown(item,"boss"), nil
+            for _,other in ipairs(t.bosses) do listed = listed or other == boss end
+            if not listed then t.bosses[#t.bosses+1] = boss end
+            t.mounts[#t.mounts+1] = ns.Shown(item,"mount")
+          end
+        end
+      end
+    else
+      for key in pairs(pins) do
+        if key:sub(1,#c.who.key+1) == c.who.key.."|" then skipped.other = skipped.other+1 end
+      end
+    end
+  end
+  return stay, skipped
 end
 
 local function decimal(text)
@@ -223,10 +303,140 @@ local function short(secs)
   return secs < 600 and decimal(string.format("%.1f",secs/60)) or tostring(math.floor(secs/60+0.5))
 end
 
+local GREY, GOLD, GREEN, LEFT_OUT = "|cff8c8c8c", "|cffffd200", "|cff7fdc7f", 15
+local function icon(name, color)
+  return "|TInterface\\AddOns\\MountSheetSync\\Media\\"..name..":13:13:0:0:32:32:0:32:0:32:"..color.."|t"
+end
+local PIN = icon("Pin","255:210:0")
+
+local function stopName(t)
+  local place, diff = placeOf(t)
+  return place..(diff ~= "" and " "..diff or "")
+end
+
+local function withName(t)
+  return stopName(t)..((everyone or not t.current) and " ("..t.name..")" or "")
+end
+
+-- "Karazhan (Eira), Ulduar (Eira), +2"
+local function names(list)
+  local out = {}
+  for i=1,math.min(#list,2) do out[i] = withName(list[i]) end
+  if #list > 2 then out[3] = "+"..(#list-2) end
+  return table.concat(out,", ")
+end
+
+-- What some more time is worth: the same calculation with 10, 20, 30 minutes more - the first that raises the shown chance.
+local function offer(r, items, road, budget, tick)
+  if not budget or r.over or #r.order >= (r.known or 0) then return end
+  local had = {}
+  for _,t in ipairs(r.order) do had[t] = true end
+  for extra=10,30,10 do
+    local more = ns.Plan(items,road,budget+extra*60,tick)
+    local before, after = ns.FormatChance(1,r.chance), ns.FormatChance(1,more.chance)
+    if more.expected > r.expected and more.chance > r.chance and before ~= after then
+      local new, gone, stays = {}, {}, {}
+      for _,t in ipairs(more.order) do
+        stays[t] = true
+        if not had[t] then new[#new+1] = t end
+      end
+      for _,t in ipairs(r.order) do if not stays[t] then gone[#gone+1] = t end end
+      local what = #gone > 0 and string.format(L.plan_instead,names(new),names(gone)) or names(new)
+      local tip = {string.format(L.plan_add,extra)}
+      for _,t in ipairs(new) do
+        tip[#tip+1] = withName(t).." - "..(ns.FormatDropChance(1-t.none) or "?")
+      end
+      tip[#tip+1] = L.tip_plan_more
+      return {text=GREEN..string.format(L.plan_more,extra,what,before,after).."|r", more=extra, tip=tip}
+    end
+  end
+end
+
+-- The rows below the route: who was left out and why, as {title, rows}. A right click brings a stop back or pins it.
+local function outside(r, items, road, cols, skipped, tick)
+  local out, count = {}, 0
+  local function put(title, list, format, all)
+    if #list == 0 then return end
+    all = all or #list
+    count = count+all
+    out[#out+1] = P.Line(GOLD..(title:find("%%d") and string.format(title,all) or title).."|r")
+    for i,t in ipairs(list) do
+      local v, tip = format(t)
+      for key,text in pairs(v) do v[key] = GREY..text.."|r" end
+      v.num = t.pin and PIN or ""
+      out[#out+1] = P.PlanPlace({plan=true,out=true,closed=title == L.plan_closed or nil,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values=v}, t.item)
+    end
+    if all > #list then out[#out+1] = P.Line(GREY..string.format(L.plan_out_rest,all-#list).."|r") end
+  end
+  local function cells(t)
+    local place, boss, mount = stopName(t), P.Safe(table.concat(t.bosses,", ")), P.Safe(table.concat(t.mounts,", "))
+    local who = t.name and (everyone or not t.current) and t.name or nil
+    local v = {place=(who and who..": " or "")..place, boss=boss, mount=mount, min="", chance=t.none and ns.FormatDropChance(1-t.none) or ""}
+    return v, {place..(who and " - "..who or ""), boss, mount}
+  end
+  local function run(t)
+    local v, tip = cells(t)
+    if t.seconds then
+      local way = road(nil,t)
+      v.min = "~"..short(t.seconds+way)
+      tip[#tip+1] = string.format(L.plan_leg,short(t.seconds),short(way))
+    end
+    if t.skip then tip[#tip+1] = L.tip_plan_skipped end
+    return v, tip
+  end
+  put(L.plan_out_skip,skipped.today,run)
+  local used, late, all = {}, {}, 0
+  for _,t in ipairs(r.order) do used[t] = true end
+  local function worth(t) return (1-t.none)/math.max(1,t.seconds) end   -- the best chance per minute first
+  for _,t in ipairs(items) do   -- the first of them only, in one pass: with all the characters there are thousands
+    if t.seconds and next(t.drops) and not used[t] then
+      tick()
+      all = all+1
+      local at = #late+1
+      while at > 1 and worth(t) > worth(late[at-1]) do at = at-1 end
+      if at <= LEFT_OUT then
+        table.insert(late,at,t)
+        late[LEFT_OUT+1] = nil
+      end
+    end
+  end
+  put(L.plan_out_time,late,run,all)
+  -- A click on such a row tells the next step of the story (UI.Route.lua).
+  put(L.plan_closed,skipped.closed,function(t)
+    local v, tip = cells(t)
+    tip[#tip+1] = L.plan_closed
+    return v, tip
+  end)
+  put(L.plan_out_idle,skipped.idle,function(t)
+    local v, tip = cells(t)
+    tip[#tip+1] = L.tip_plan_idle
+    return v, tip
+  end)
+  return out, count
+end
+
+-- The list of the tab out of its parts: "Not in the plan" opens by a click (remembered), by itself - only when there is no route.
+local function compose(v)
+  local list, plan = {}, ns.GetDB().plan
+  local open = type(plan) == "table" and plan.out
+  if type(open) ~= "boolean" then open = v.empty end
+  v.open = open and true or false
+  local function put(rows) for _,row in ipairs(rows) do list[#list+1] = row end end
+  put(v.top)
+  if v.count > 0 then
+    list[#list+1] = {text=icon(open and "ArrowDown" or "ArrowRight","255:210:0").." "..GOLD..string.format(L.plan_out,v.count).."|r",
+      fold=true, tip={string.format(L.plan_out,v.count),L.tip_plan_out}}
+    if open then put(v.out) end
+  end
+  put(v.notes)
+  if not S.demo then P.AddHiddenLine(list) end
+  return {list=list,plan=true,cols=v.cols,parts=v}
+end
+
 -- One row is one stop: where to go, whom to kill, how long it takes with the road, the chance.
 local function view(r, items, road, tick, skipped, budget)
   local cols = P.PlanColumns({
-    {key="num",w=30}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss"},
+    {key="num",w=36}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss"},
     {key="mount",flex=1.1,label="col_mount"}, {key="min",w=62,label="col_min",tip="tip_plan_min"},
     {key="chance",w=112,label="plan_chance",tip="tip_plan_chance"},
   }, S.listWidth)
@@ -241,19 +451,25 @@ local function view(r, items, road, tick, skipped, budget)
       if last or not t.current then switch = SWITCH+ALT_TRAVEL end
       last, chars, secs = t.char, chars+1, secs-switch
       if everyone or switch > 0 then
-        list[#list+1] = P.Line("|cffffd200"..t.name.."|r"..(switch > 0 and "  |cff8c8c8c"..
+        list[#list+1] = P.Line(GOLD..t.name.."|r"..(switch > 0 and "  "..GREY..
           string.format(L.plan_switch,short(switch)).."|r" or ""))
       end
     end
     local tip = {place..(diff ~= "" and " - "..diff or ""), boss, mount,
       string.format(L.plan_leg, short(t.seconds), short(math.max(0,secs-t.seconds))),
       t.runs > 0 and string.format(L.plan_runs,t.runs) or L.plan_guess}
-    list[#list+1] = P.PlanPlace({plan=true,cols=cols,stripe=i%2==0,tip=tip,values={
-      num=tostring(i), place=place..(diff ~= "" and " |cff8c8c8c"..diff.."|r" or ""), boss=boss, mount=mount,
-      min=t.runs > 0 and "~"..short(secs) or "|cff8c8c8c~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
+    if t.pin then tip[#tip+1] = L.tip_plan_pinned end
+    list[#list+1] = P.PlanPlace({plan=true,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values={
+      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss, mount=mount,
+      min=t.runs > 0 and "~"..short(secs) or GREY.."~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
   end
-  local head
-  if #r.order > 0 then
+  local head, extra
+  if r.over then
+    -- The pinned stops alone take longer than there is time for.
+    head = "|cffff9a4d"..string.format(L.plan_pins_over,math.ceil(r.seconds/60),math.ceil(r.over/60)).."|r"
+    local add = math.ceil(r.over/300)*5
+    extra = {text=GREEN..string.format(L.plan_add,add).."|r", more=add, tip={string.format(L.plan_add,add),L.tip_plan_more}}
+  elseif #r.order > 0 then
     head = string.format(L.plan_total,#r.order,tries,math.ceil(r.seconds/60),chars,ns.FormatChance(1,r.chance))
   else
     local best, cost
@@ -270,23 +486,18 @@ local function view(r, items, road, tick, skipped, budget)
       head = (everyone or shown < 2) and L.plan_none or L.plan_other
     end
   end
+  extra = extra or offer(r,items,road,budget,tick)
+  if extra then table.insert(list,1,extra) end
   table.insert(list,1,P.Line(head))
-  local function note(text) list[#list+1] = P.Line("|cff8c8c8c"..text.."|r") end
-  -- A click on such a row tells the next step of the story (UI.Route.lua).
-  if skipped and #skipped.closed > 0 then
-    list[#list+1] = P.Line("|cffffd200"..L.plan_closed.."|r")
-    for i,t in ipairs(skipped.closed) do
-      local place, diff = placeOf(t)
-      local values = {num="", place=place..(diff ~= "" and " "..diff or ""), min="",
-        boss=P.Safe(table.concat(t.bosses,", ")), mount=P.Safe(table.concat(t.mounts,", ")), chance=ns.FormatDropChance(1-t.none) or "?"}
-      local tip = {values.place, values.boss, values.mount, L.plan_closed}
-      for key,text in pairs(values) do values[key] = "|cff8c8c8c"..text.."|r" end
-      list[#list+1] = P.PlanPlace({plan=true,closed=true,cols=cols,stripe=i%2==0,tip=tip,values=values}, t.item)
-    end
+  local notes, out, left = {}, {}, 0
+  local function note(text) notes[#notes+1] = P.Line(GREY..text.."|r") end
+  if skipped then
+    out, left = outside(r,items,road,cols,skipped,tick)
+    if skipped.other > 0 then note(string.format(L.plan_pins_other,skipped.other)) end
   end
-  if skipped and #skipped.unseen > 0 then 
+  if skipped and #skipped.unseen > 0 then
     note(string.format(L.plan_unseen,table.concat(skipped.unseen,", ")))
-    list[#list].tip = skipped.unseen   -- a long list does not fit into the line
+    notes[#notes].tip = skipped.unseen   -- a long list does not fit into the line
   end
   -- Bosses with an unknown wait or time only pad a plan: say how many mounts were left out, by kind.
   local seen, count = {}, {}
@@ -306,7 +517,7 @@ local function view(r, items, road, tick, skipped, budget)
     if count[kind] then parts[#parts+1] = L[kind].." - "..count[kind] end
   end
   if #parts > 0 then note(string.format(L.plan_rest,table.concat(parts,", "))) end
-  return {list=list,plan=true,cols=cols}
+  return compose({top=list,out=out,count=left,notes=notes,cols=cols,empty=#r.order == 0})
 end
 
 P.PlanView = view   -- for the example of the tour
@@ -322,7 +533,8 @@ local function finish()
   return at
 end
 local function save(at)
-  ns.GetDB().plan = {min=minutes, all=everyone or nil, finish=minutes > 0 and at or nil}
+  local plan = saved()
+  plan.min, plan.all, plan.finish = minutes, everyone or nil, minutes > 0 and at or nil
   if clock.update then clock.update() end
 end
 function UI.PlanGo()
@@ -330,22 +542,70 @@ function UI.PlanGo()
   save(time()+minutes*60)
 end
 
--- What the plan was made from: after a kill or a new list it is made again.
-local function stamp()
-  local kills, data = ns.GetDB().kills or {}, MountSheetSyncSheet or {}
-  local last = kills[#kills]
+-- A click on "Add 10 min": the evening gets longer; one that is over goes on from this moment.
+function UI.PlanMore(extra)
+  if S.demo then return end
   local at = finish()
-  return tostring(at and at-time() < 60).."|"..(ns.HiddenText() or "").."|"..#kills.."|"..tostring(last and last.id).."|"..tostring(data.generated).."|"..tostring(ns.WeekEnd())
+  if at and at-time() < 60 then at = time()+extra*60
+  else minutes, at = minutes+extra, at and at+extra*60 end
+  save(at)
+  if clock.chips then clock.chips() end
+  S.listBox:ScrollToBegin()
+  UI.StartPlan()
+  UI.Refresh()
+end
+
+-- "Pin" / "Skip today" and back (the menu of a row). The first skipped stop opens "Not in the plan": it is there now.
+function UI.PlanMark(name, key, on)
+  if S.demo or not key then return end
+  local plan = saved()
+  if type(plan[name]) ~= "table" then plan[name] = {} end
+  if name == "skip" then
+    plan.skip[key] = on and time()+(ns.UntilDaily() or 86400) or nil
+    if on and plan.out == nil then plan.out = true end
+  else
+    plan.pin[key] = on and true or nil
+  end
+  UI.StartPlan(true)
+end
+
+function UI.PlanFold()
+  local v = S.planView and S.planView.parts
+  if S.demo or not v then return end
+  saved().out = not v.open
+  S.planView = compose(v)
+  UI.Refresh()
+end
+
+-- The moment of the daily reset. The clock of the computer and the server's differ by seconds: only a jump is a new day.
+local dailyAt
+local function daily()
+  local left = ns.UntilDaily()
+  local at = left and time()+left
+  if at and not (dailyAt and math.abs(at-dailyAt) < 3600) then dailyAt = at end
+  return dailyAt or "?"
+end
+
+-- What the plan was made from: after a kill, a new mount, a new list or a reset it is made again.
+local function stamp()
+  local db, data = ns.GetDB(), MountSheetSyncSheet or {}
+  local kills, own, drops = db.kills or {}, type(db.collection) == "table" and db.collection or {}, 0
+  for _ in pairs(type(db.drops) == "table" and db.drops or {}) do drops = drops+1 end
+  local last, at = kills[#kills], finish()
+  local _, skipped = skips()
+  return table.concat({tostring(at and at-time() < 60), ns.HiddenText() or "", #kills, tostring(last and last.id), tostring(data.generated),
+    tostring(ns.WeekEnd()), daily(), skipped, #(own.ids or {}), drops}, "|")
 end
 
 function UI.PlanCheck()
   if S.planView and S.planStamp ~= stamp() then UI.StartPlan() end
 end
 
-function UI.StartPlan()
+-- keep - the old list stays on the screen until the new one is ready: a mark must not throw the player to the top.
+function UI.StartPlan(keep)
   if clock.update then clock.update() end
   generation = generation+1
-  S.planView, S.planStamp = nil, stamp()
+  S.planView, S.planStamp = keep and S.planView or nil, stamp()
   if P.TAB_KEYS[S.frame.selectedTab] ~= "plan" then return end
   local token, n = generation, 0
   local function tick()
@@ -356,13 +616,12 @@ function UI.StartPlan()
   local budget = at and at-time() or minutes > 0 and minutes*60 or nil
   local job = coroutine.create(function()
     if at and budget < 60 then
-      return {plan=true, list={P.Line("|cffffd200"..string.format(L.plan_over,date("%H:%M",at)).."|r")}}
+      return {plan=true, list={P.Line(GOLD..string.format(L.plan_over,date("%H:%M",at)).."|r"),
+        {text=GREEN..string.format(L.plan_add,10).."|r", more=10, tip={string.format(L.plan_add,10),L.tip_plan_more}}}}
     end
     local items, skipped = targets(ns.GetAllRemaining(),tick)
     local road = matrix()
-    local v = view(ns.Plan(items,road,budget,tick),items,road,tick,skipped,budget)
-    P.AddHiddenLine(v.list)
-    return v
+    return view(ns.Plan(items,road,budget,tick),items,road,tick,skipped,budget)
   end)
   local function step()
     if token ~= generation or not S.frame:IsShown() then return end
@@ -377,11 +636,12 @@ function UI.StartPlan()
 end
 
 function UI.PlanButtons()
-  local saved = ns.GetDB().plan
-  if type(saved) == "table" then minutes, everyone = tonumber(saved.min) or minutes, saved.all == true end
+  local plan = ns.GetDB().plan
+  if type(plan) == "table" then minutes, everyone = tonumber(plan.min) or minutes, plan.all == true end
   S.planBar = CreateFrame("Frame",nil,S.toolbar)
   S.planBar:SetAllPoints()
   local prev, updates = nil, {}
+  function clock.chips() for _,fn in ipairs(updates) do fn() end end
   S.planChips = {}
   for _,v in ipairs({15,30,60,120,0,"plan_one","plan_all"}) do
     local b = Skin.Chip(S.planBar,22)
@@ -389,9 +649,11 @@ function UI.PlanButtons()
     prev = b
     S.planChips[#S.planChips+1] = b
     local function update()
-      b:SetText(type(v)=="string" and L[v] or v==0 and L.plan_free or tostring(v).." "..L.unit_min)
+      -- "Add 10 min" is shown on the nearest smaller time: "30+10 min"; a click on it goes back to 30.
+      local added = type(v)=="number" and v > 0 and minutes > v and minutes < (({[15]=30,[30]=60,[60]=120})[v] or math.huge) and minutes-v
+      b:SetText(type(v)=="string" and L[v] or v==0 and L.plan_free or tostring(v)..(added and "+"..added or "").." "..L.unit_min)
       b:SetWidth(b.label:GetStringWidth()+20)
-      Skin.ChipState(b,v==minutes or v==(everyone and "plan_all" or "plan_one"))
+      Skin.ChipState(b,added or v==minutes or v==(everyone and "plan_all" or "plan_one"))
     end
     update()
     updates[#updates+1],P.relabel[#P.relabel+1] = update,update
@@ -403,7 +665,7 @@ function UI.PlanButtons()
         at = at and at > time() and time()+v*60 or nil
       else everyone=v=="plan_all" end
       save(at)
-      for _,fn in ipairs(updates) do fn() end
+      clock.chips()
       S.listBox:ScrollToBegin()
       UI.StartPlan()
       UI.Refresh()

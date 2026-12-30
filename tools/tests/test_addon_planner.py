@@ -83,6 +83,7 @@ check("a closed raid without an estimate is counted with the current ones, not l
 L.execute("""
 local ns=MSS_NS
 GUESSED=ns.RunGuess
+ns.GetDB().plan={min=30,out=true}   -- "Not in the plan" is open
 ns.RunGuess=function(it) return it.im==123 and 600 or GUESSED(it) end
 ns.UI.StartPlan() for i=1,10 do RunTimers() end
 shutRows=ns.UI.state.planView.list
@@ -94,6 +95,7 @@ MEASURED=true
 MSS_NS.UI.StartPlan() for i=1,10 do RunTimers() end
 ownRows=MSS_NS.UI.state.planView.list
 MEASURED=nil
+MSS_NS.GetDB().plan.out=nil
 MSS_NS.UI.StartPlan() for i=1,10 do RunTimers() end
 """)
 check("...with own runs instead of an estimate: named too", len([r for r in env.g.ownRows.values() if r.closed])==1)
@@ -146,9 +148,9 @@ ns.RunGuess = function() return 5400 end
 tooLong = openPlan()
 ns.RunAverage, ns.RunGuess = real, guess
 """)
-g = env.g.guessed
-check("no own runs: the estimate of the farthest boss, and the tooltip says so", g[2]["values"].min=="|cff8c8c8c~21|r" and "оценка" in str(list(g[2].tip.values())[-1]),
-      (g[2]["values"].min, list(g[2].tip.values())))
+g = [r for r in env.g.guessed.values() if r.plan and not r.out][0]
+check("no own runs: the estimate of the farthest boss, and the tooltip says so", g["values"].min=="|cff8c8c8c~21|r" and "оценка" in str(list(g.tip.values())[-1]),
+      (g["values"].min, list(g.tip.values())))
 check("nothing fits: the shortest target and its time", "30" in env.g.tooLong[1].text and "91" in env.g.tooLong[1].text, env.g.tooLong[1].text)
 rows = env.g.openPlan()
 L.execute("""
@@ -190,9 +192,9 @@ for code in ["deDE","enUS","esES","frFR","ptBR","ruRU"]:
 L.execute("""
 S,ns=MSS_NS.UI.state,MSS_NS
 function spin() for i=1,10 do RunTimers() end end
-function budget()   -- what the planner is given
+function budget()   -- what the planner is given (then it is asked once more: what 10 minutes more would give)
   local real,got=ns.Plan
-  ns.Plan=function(a,b,limit,t) got=limit return real(a,b,limit,t) end
+  ns.Plan=function(a,b,limit,t) got=got or limit return real(a,b,limit,t) end
   ns.UI.StartPlan() spin()
   ns.Plan=real
   return got
@@ -212,7 +214,8 @@ check("another time while it runs counts from now", L.eval("budget()")==3600)
 L.execute("Advance(3601) old=S.planView S.frame:GetScript('OnUpdate')(S.frame,31) spin()")
 check("the open window notices the end by itself", L.eval("S.planView~=old"))
 L.execute("calls=budget()")
-check("time is up: said so, nothing is planned", L.eval("calls") is None and L.eval("#S.planView.list")==1 and "Время вышло" in L.eval("S.planView.list[1].text"))
+check("time is up: said so, nothing is planned, only 10 minutes more are offered", L.eval("calls") is None and L.eval("#S.planView.list")==2
+      and "Время вышло" in L.eval("S.planView.list[1].text") and L.eval("S.planView.list[2].more")==10)
 L.execute("Advance(1800)")
 check("half an hour later the evening is forgotten", L.eval("budget()")==3600 and L.eval("ns.GetDB().plan.finish") is None)
 L.execute("ns.UI.PlanGo() first=ns.GetDB().plan.finish Advance(60) ns.UI.PlanGo()")

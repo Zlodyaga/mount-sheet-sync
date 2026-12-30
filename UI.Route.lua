@@ -272,9 +272,11 @@ end
 -- Континент карты (тип Continent у одного из её родителей), nil — не узнать.
 function Mz.Continent(map)
   for _ = 1, 10 do
-    local ok, info = pcall(C_Map.GetMapInfo, map)
-    info = ok and map and info or nil
-    if not info then
+    local ok, info
+    if map then
+      ok, info = pcall(C_Map.GetMapInfo, map)
+    end
+    if not ok or not info then
       return nil
     end
     if info.mapType == Enum.UIMapType.Continent then

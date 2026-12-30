@@ -44,6 +44,21 @@ def arrow_down(x, y):
     return abs(x - 16) <= half
 
 
+def arrow_right(x, y):
+    return arrow_down(y, x)
+
+
+def pin(x, y):
+    # an upright drawing pin: cap, body, collar, needle - still readable at 12 pixels
+    if y < 9:
+        return y >= 4 and abs(x - 16) <= 7
+    if y < 16:
+        return abs(x - 16) <= 4.5
+    if y < 20.5:
+        return abs(x - 16) <= 4.5 + (y - 16) * 1.2
+    return y <= 30 and abs(x - 16) <= 1.6
+
+
 def gear(x, y):
     dx, dy = x - 16, y - 16
     d = math.hypot(dx, dy)
@@ -66,6 +81,8 @@ SHAPES = {
     "CheckMark": check,
     "Close": close,
     "ArrowDown": arrow_down,
+    "ArrowRight": arrow_right,
+    "Pin": pin,
     "Gear": gear,
 }
 

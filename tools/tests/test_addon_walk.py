@@ -73,7 +73,7 @@ V1, S1 = s.UI.state.planView, s.UI.state.planStamp
 s.UI.PlanCheck() SAME = s.UI.state.planView == V1
 MOCK.now = MOCK.now + 567
 s.UI.PlanCheck() for i = 1, 200 do RunTimers() end
-OVER = s.UI.state.planView ~= V1 and #s.UI.state.planView.list == 1
+OVER = s.UI.state.planView ~= V1 and #s.UI.state.planView.list == 2 and s.UI.state.planView.list[2].more == 10
 V2 = s.UI.state.planView
 s.SetLanguage("enUS") for i = 1, 200 do RunTimers() end
 LANGUAGE = s.UI.state.planView ~= V2

@@ -69,6 +69,26 @@ local function ShowAttemptsMenu(button)
   end)
 end
 
+-- Правый щелчок в «Плане»: закрепить остановку или пропустить её до ежедневного сброса (отметки — UI.Plan.lua).
+local function ShowPlanMenu(button)
+  local elem = button.elem
+  local t = elem.stop
+  if not t or S.demo or not MenuUtil or not MenuUtil.CreateContextMenu then
+    return
+  end
+  MenuUtil.CreateContextMenu(button, function(owner, root)
+    root:CreateTitle(elem.tip[1])
+    root:CreateButton(t.pin and L.plan_unpin or L.plan_pin, function()
+      UI.PlanMark("pin", t.key, not t.pin)
+    end)
+    if not t.idle then
+      root:CreateButton(t.skip and L.plan_unskip or L.plan_skip, function()
+        UI.PlanMark("skip", t.key, not t.skip)
+      end)
+    end
+  end)
+end
+
 local function ShowRowMenu(button)
   local rec = button.elem and button.elem.forget
   if rec and MenuUtil and MenuUtil.CreateContextMenu then
@@ -177,6 +197,8 @@ local function ClickRow(button, mouse)
       ShowAttemptsMenu(button)   -- правка числа (UI.Edit.lua) и заходы (Runs.lua)
     elseif button.elem and button.elem.gridItem then
       ShowGridMenu(button)
+    elseif button.elem and button.elem.plan then
+      ShowPlanMenu(button)
     else
       ShowRowMenu(button)
     end
@@ -190,10 +212,14 @@ local function ClickRow(button, mouse)
     ns.ShowHidden()
     UI.StartPlan()   -- только если открыт «План»
     UI.Refresh()
+  elseif elem.more then
+    UI.PlanMore(elem.more)   -- «Добавить 10 мин»
+  elseif elem.fold then
+    UI.PlanFold()   -- «Вне плана»
   elseif elem.plan or IsControlKeyDown() then
     if elem.route then
       ShowRoute(elem)
-      if elem.plan and not elem.closed then UI.PlanGo() end   -- поехали: время вечера пошло
+      if elem.plan and not elem.out then UI.PlanGo() end   -- поехали: время вечера пошло
     end
   elseif elem.achievement and OverColumn(button, "boss") then
     ShowAchievement(elem.achievement)
@@ -257,7 +283,8 @@ local function ShowRowTooltip(button, event)
     -- что делают щелчки: одинаково на каждой строке, поэтому под Alt (одна строка — показываем сразу)
     local help = {}
     if elem.plan then   -- в «Плане» щелчок по любому месту строки ведёт к входу
-      help[#help + 1] = elem.route and L.tip_plan_route or nil
+      help[#help + 1] = elem.route and (elem.out and L.tip_plan_way or L.tip_plan_route) or nil
+      help[#help + 1] = elem.stop and L.tip_plan_menu or nil
     else
       if elem.instance then
         help[#help + 1] = L.tip_row_guide
@@ -281,7 +308,7 @@ local function ShowRowTooltip(button, event)
     if elem.gridItem and (elem.gridItem.kind == "raid" or elem.gridItem.kind == "dungeon") then
       help[#help + 1] = L.tip_grid_menu
     end
-    if shift or (#help <= 1 and not elem.tipLong) then
+    if shift or elem.plan or (#help <= 1 and not elem.tipLong) then
       for _, line in ipairs(help) do
         GameTooltip:AddLine(line, 0.6, 0.6, 0.6, true)
       end
