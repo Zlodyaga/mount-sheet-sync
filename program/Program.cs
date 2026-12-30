@@ -584,7 +584,7 @@ namespace MountSheetSync
             plan.Characters.Clear();
             foreach (CharacterInTable c in chars)
             {
-                plan.Characters.Add(new BuildCharacter(c.Name, c.RaidSheet != null, c.DungeonSheet != null));
+                plan.Characters.Add(new BuildCharacter(c.Name, c.RaidSheet != null, c.DungeonSheet != null, c.WorldColumn >= 0));
             }
             CreatedSheet sheet = SheetCreator.Create(plan, progress);
             GoogleBook book = GoogleBook.Load(sheet.Id);

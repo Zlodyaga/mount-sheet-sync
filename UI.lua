@@ -173,6 +173,11 @@ local function FormatRow(rec, n)
   return string.format("|cff8c8c8c%s|r  %s  |c%s%s|r", when, rec.char or "?", color, text)
 end
 
+-- Значок из Media в строке текста: name — файл, color — "r:g:b".
+local function MediaIcon(name, color)
+  return "|TInterface\\AddOns\\MountSheetSync\\Media\\" .. name .. ":13:13:0:0:32:32:0:32:0:32:" .. color .. "|t"
+end
+
 local function FillBrokerTooltip(tooltip)
   tooltip:AddLine("Mount Sheet Sync")
   local db = ns.GetDB()
@@ -392,6 +397,7 @@ P.ADDON_NAME, P.ICON, P.WINDOW_NAME, P.WIDTH, P.HEIGHT, P.SIDE_WIDTH = ADDON_NAM
 P.ROW_HEIGHT, P.CHAR_HEIGHT, P.TOOLBAR_HEIGHT, P.HEAD_HEIGHT, P.SLIDER_ROOM, P.COLUMN_GAP = ROW_HEIGHT, CHAR_HEIGHT, TOOLBAR_HEIGHT, HEAD_HEIGHT, SLIDER_ROOM, COLUMN_GAP
 P.CHANCE_BAR_WIDTH, P.GRID_SCROLL, P.GRID_ALL, P.MIN_TEXT_WIDTH, P.TAB_LEFT, P.TAB_ACH = CHANCE_BAR_WIDTH, GRID_SCROLL, GRID_ALL, MIN_TEXT_WIDTH, TAB_LEFT, TAB_ACH
 P.TAB_DROPS, P.TAB_ATTEMPTS, P.TAB_KEYS, P.TAB_LABELS, P.ALL_CHARS, P.FILTER_KINDS, P.L = TAB_DROPS, TAB_ATTEMPTS, TAB_KEYS, TAB_LABELS, ALL_CHARS, FILTER_KINDS, L
+P.MediaIcon = MediaIcon
 P.Skin, P.relabel, P.tabs, P.filterButtons, P.headCells, P.grid = Skin, relabel, tabs, filterButtons, headCells, grid
 P.FormatDuration, P.AttachTooltip, P.Label, P.MakeButton, P.FormatRow, P.FillBrokerTooltip = FormatDuration, AttachTooltip, Label, MakeButton, FormatRow, FillBrokerTooltip
 P.ConfirmClear, P.SubmitManual, P.Safe, P.FirstLetters, P.ShortDiff, P.ShortBoss = ConfirmClear, SubmitManual, Safe, FirstLetters, ShortDiff, ShortBoss

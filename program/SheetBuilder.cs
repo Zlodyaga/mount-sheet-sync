@@ -89,6 +89,12 @@ namespace MountSheetSync
         };
         static readonly int[] DungeonCharWidths = { 204, 161, 230, 273, 395, 214, 340, 80 };
 
+        /// <summary>Все колонки, которые заводит сама программа (SheetLogic.FindCol: своя колонка игрока с похожим именем — не она).</summary>
+        public static IEnumerable<string> OwnColumns()
+        {
+            return new[] { RaidMaster, DungeonMaster, WorldMaster, RareMaster, DropsHeader, RaidChar, DungeonChar }.SelectMany(h => h);
+        }
+
         static readonly string[] RaidStatuses =
         {
             "Фармится", "Фармится / нужен контент-группинг", "Текущий контент", "Фармится через Timelost Saddle",

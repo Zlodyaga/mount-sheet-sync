@@ -63,6 +63,10 @@ namespace MountSheetSync
             {
                 return Tr._("Нужно снова войти в Google");
             }
+            if (Tr.StartsWith(message, "не удалось записать данные на диск") || Tr.StartsWith(message, "не удалось прочитать данные с диска"))
+            {
+                return Tr._("Данные на этом компьютере не записать или не прочитать");
+            }
             return Tr._("Таблица не приняла запрос");
         }
 

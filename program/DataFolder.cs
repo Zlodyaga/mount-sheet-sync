@@ -3,6 +3,8 @@
 
 using System;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace MountSheetSync
 {
@@ -88,26 +90,94 @@ namespace MountSheetSync
             return true;
         }
 
+        // Файлы программы — по точным именам (с добавками .bak, .damaged, .lock и т. п.): игрок мог выбрать папку, где лежит и своё,
+        // в том числе похожее — «local-data-budget.xlsx».
+        static readonly Regex OurNames = new Regex(
+            @"^(settings\.json|local-data\.json|state\.json|stats\.json|sync\.log|google-token\.dat|data-folder\.txt"
+            + @"|sent-ids(-local|-google-[a-z0-9_-]+)?\.txt)(\.[a-z0-9-]+)*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        static readonly Regex CopyNames = new Regex(
+            @"^(local-data-\d{4}-\d\d-\d\d|before-restore)\.json(\.[a-z0-9-]+)*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        const string Backups = "backups";
+
+        static string[] Ours(string dir, Regex names)
+        {
+            return !Directory.Exists(dir) ? new string[0] : Directory.GetFiles(dir).Where(f => names.IsMatch(Path.GetFileName(f))).ToArray();
+        }
+
+        static bool Inside(string dir, string parent)
+        {
+            return Path.GetFullPath(dir).StartsWith(Path.GetFullPath(parent).TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        }
+
+        static void DeleteOurs(string dir)
+        {
+            foreach (string file in Ours(dir, OurNames).Concat(Ours(Path.Combine(dir, Backups), CopyNames)))
+            {
+                try
+                {
+                    File.Delete(file);
+                }
+                catch (Exception swallowed)
+                {
+                    Log.Quiet("DataFolder.Remove", swallowed);
+                }
+            }
+            DeleteIfEmpty(Path.Combine(dir, Backups));
+            DeleteIfEmpty(dir);
+        }
+
         static void Copy(string from, string to)
         {
-            foreach (string file in Directory.GetFiles(from))
+            foreach (string file in Ours(from, OurNames))
             {
                 string name = Path.GetFileName(file);
-                if (name == PointerName || name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))
+                if (name != PointerName && !name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))
                 {
-                    continue;
+                    File.Copy(file, Path.Combine(to, name), true);
                 }
-                File.Copy(file, Path.Combine(to, name), true);
             }
-            foreach (string dir in Directory.GetDirectories(from))
+            string[] copies = Ours(Path.Combine(from, Backups), CopyNames);
+            if (copies.Length > 0)
             {
-                string target = Path.Combine(to, Path.GetFileName(dir));
-                if (Same(dir, to))
+                Directory.CreateDirectory(Path.Combine(to, Backups));
+            }
+            foreach (string file in copies)
+            {
+                File.Copy(file, Path.Combine(Path.Combine(to, Backups), Path.GetFileName(file)), true);
+            }
+        }
+
+        /// <summary>
+        /// Удаление программы вместе с данными. Выбранная игроком папка — его: уходят только файлы программы, сама папка — если опустела.
+        /// Обычная папка — программы, она удаляется целиком; данные по ключу --data её не касаются.
+        /// </summary>
+        public static void Remove(string dir)
+        {
+            if (!Same(dir, DefaultDir))
+            {
+                string chosen = Chosen();
+                DeleteOurs(dir);
+                if (chosen == null || !Same(chosen, dir))
                 {
-                    continue;   // новая папка внутри прежней
+                    return;
                 }
-                Directory.CreateDirectory(target);
-                Copy(dir, target);
+                if (Directory.Exists(dir) && Inside(dir, DefaultDir))
+                {
+                    DeleteOurs(DefaultDir);   // выбранная папка внутри обычной, и в ней осталось чужое
+                    return;
+                }
+            }
+            if (Directory.Exists(DefaultDir))
+            {
+                Directory.Delete(DefaultDir, true);
+            }
+        }
+
+        static void DeleteIfEmpty(string dir)
+        {
+            if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+            {
+                Directory.Delete(dir);
             }
         }
     }

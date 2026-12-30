@@ -189,7 +189,7 @@ check("skipped: out of the route, the block opens by itself and shows it first",
 check("...only in the plan: nothing is marked «not farming»", ev("#ns.GetAllRemaining()[1].r.items==before") and not any(
       dict(k.items()).get("kind") == "plan" for k in ns.GetDB().kills.values()))
 items = [str(x.text) for x in ev("menu(outs()[1])")["items"].values()]
-check("the way back is in its menu", items[1:] == ["Закрепить в плане", "Вернуть в план"], items)
+check("the way back is in its menu", items[1:] == ["Закрепить и вернуть на сегодня", "Вернуть в план"], items)
 L.execute("choose(outs()[1],ns.L.plan_unskip)")
 check("back in the plan", ev("next(ns.GetDB().plan.skip)") is None and ev("""(function() for _,e in ipairs(stops()) do if e.stop.key==fkey then return true end end end)()"""))
 L.execute("""

@@ -58,6 +58,7 @@ function ns.RarityPlan()
     local n = type(item) == "table" and tonumber(item.attempts)
     if n and n > 0 then
       local ok, id = pcall(MountOf, item)
+      id = ok and id and not byMount[id] and ns.SIDE_TWINS[id] or id   -- мамонт Альянса — та же строка, что у Орды
       if ok and id and byMount[id] and math.floor(n) > (best[id] or 0) then
         best[id] = math.floor(n)
       end
@@ -94,6 +95,9 @@ function ns.RarityFinds()
       local ok, id = pcall(MountOf, item)
       if ok and id then
         out[id] = math.floor(n)
+        if ns.SIDE_TWINS[id] then
+          out[ns.SIDE_TWINS[id]] = out[id]
+        end
       end
     end
   end
@@ -138,11 +142,15 @@ function ns.RarityImport(apply)
   else
     local done = 0
     for _, p in ipairs(plan) do
-      if ns.SetAttempts(p.entry.raw, p.to) then
+      if ns.SetAttempts(p.entry.raw, p.to, true) then
         done = done + 1
       end
     end
-    ns.Print(string.format(L.rarity_done, done))
+    if ns.standalone and done > 0 then   -- список без программы — один раз на все маунты
+      ns.BuildStandalone()
+      ns.Changed()
+    end
+    ns.Print(string.format(ns.standalone and L.rarity_done_here or L.rarity_done, done))
   end
   if shared > 0 then
     ns.Print(string.format(L.rarity_shared, shared))

@@ -117,6 +117,9 @@ namespace MountSheetSync
                     if (sheetProblems.Add(path))
                     {
                         Log.Write(Tr.L("Не удалось записать {0}: {1}", path, ex.Message));
+                        AddRecent(Tr._("Аддон не получил новый список"));
+                        Send(Tr._("Аддон не получил новый список"),
+                            Tr.F("{0} Проверь права на папку аддона и место на диске.", TextUtil.Sentence(ex.Message)), true, false);
                     }
                 }
             }

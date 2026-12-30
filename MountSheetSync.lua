@@ -816,7 +816,7 @@ end
 local function AnnounceDrop(mountID, name, drop, stamp, player, bag)
   db.drops = type(db.drops) == "table" and db.drops or {}
   ns.History.Drop(db, mountID, stamp, player.key, player.name)
-  db.drops[tostring(mountID)] = { n = tonumber(drop.n) or 0, time = stamp, char = player.name, bag = bag or nil, owner = player.key }
+  db.drops[tostring(mountID)] = { n = tonumber(drop.n) or 0, time = stamp, char = player.name, bag = bag or nil, owner = player.key, row = drop.row }
   if ns.Guild and ns.Guild.Current() and ns.Guild.Current()[4] then ns.Guild.Changed() end
   local _, _, icon = C_MountJournal.GetMountInfoByID(mountID)
   drop.icon = icon
@@ -1190,9 +1190,9 @@ local function AddPlan(item, scope, farm, who, quiet, batch)
   if farm then
     Print(string.format(L.plan_on, PlanWhat(rec), player.name))
   elseif scope == "place" then
-    Print(string.format(L.plan_place, ns.Shown(item, "place") or place, player.name) .. " " .. L.plan_back)
+    Print(string.format(L.plan_place, ns.Shown(item, "place") or place, player.name) .. " " .. (who and L.plan_back or L.plan_back_own))
   else
-    Print(string.format(L.plan_row, PlanWhat(rec), player.name) .. " " .. L.plan_back)
+    Print(string.format(L.plan_row, PlanWhat(rec), player.name) .. " " .. (who and L.plan_back or L.plan_back_own))
   end
   return true
 end
@@ -1200,14 +1200,14 @@ end
 -- Число попыток, поправленное игроком (вкладка «Попытки», правый щелчок): запись для программы — она поставит его в
 -- «Попыток» таблицы — и отметка db.attemptEdits, по которой аддон показывает новое число уже сейчас.
 -- m — строка счётчика из списка программы (MountSheetSyncSheet.mounts).
-local function SetAttempts(m, n)
+local function SetAttempts(m, n, batch)
   n = tonumber(n)
   local player = GetPlayer()
   if type(m) ~= "table" or not n or n < 0 or n > 100000 or not player.name or not Clean(m.boss) or not ns.AttemptKey then
     return false
   end
   n = math.floor(n)
-  if ns.standalone then return ns.LocalEdit(m, n) end
+  if ns.standalone then return ns.LocalEdit(m, n, batch) end   -- batch: список соберёт зовущий, один раз на все правки
   local stamp = time()
   local rec = BaseRecord(player, stamp)
   rec.id = ns.Journal.NewId("A", player.key, stamp)
@@ -1229,8 +1229,8 @@ local function SetAttempts(m, n)
   return true
 end
 
-function ns.SetAttempts(m, n)
-  local ok, done = pcall(SetAttempts, m, n)
+function ns.SetAttempts(m, n, batch)
+  local ok, done = pcall(SetAttempts, m, n, batch)
   return ok and done or false
 end
 
@@ -1365,7 +1365,11 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
     return
   end
   local cmd, rest = (msg or ""):match("^ *([^ ]*) *(.-) *$")
+  local typed = (cmd or ""):lower()
   cmd = ns.Norm(cmd) ~= "" and ns.Norm(cmd) or cmd or ""   -- и «Настройки» с большой буквы: lower() кириллицу не трогает
+  if (cmd == "clear" or cmd == "reset" or cmd == "sync" or cmd == "reload") and (rest ~= "" or typed ~= cmd) then
+    cmd = "help"   -- «/mss clear?» спрашивает, а не просит стереть журнал
+  end
   if cmd == "mode" then
     if rest == "local" or rest == "auto" or rest == "program" then
       db.mode = rest
@@ -1446,7 +1450,7 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
   elseif cmd == "clear" then
     ns.ClearLog()
   elseif cmd == "minimap" then
-    local shown = ns.ToggleMinimapButton and ns.ToggleMinimapButton()
+    local shown = ns.ToggleMinimapButton and ns.ToggleMinimapButton(({ on = "on", off = "off" })[rest:lower()])
     if shown ~= nil then
       Print(shown and L.minimap_shown or L.minimap_hidden)
     end

@@ -49,7 +49,7 @@ n0, e0 = g.Kills(), g.Edits()
 ns.RarityImport(False)
 out = env.chat()
 check("preview lists the mount and the numbers, nothing is written", "3 > 25" in out and "/mss rarity ok" in out and g.Kills() == n0 and g.Edits() == e0, out[-300:])
-check("…and says about the skipped one", "пропущено" in out)
+check("…and says about the skipped one", "Пропущено маунтов: 1" in out)
 
 check("Rarity is there: the Attempts tab shows its button", ns.RarityAvailable() is True)
 ns.RarityHint()

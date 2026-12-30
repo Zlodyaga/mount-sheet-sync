@@ -400,6 +400,10 @@ namespace MountSheetSync
 
         static int ResetCell(IBook book, SheetEntry entry, int r, int c)
         {
+            if (entry.Formulas.Contains(Key(r, c)))
+            {
+                return 0;   // формулу сюда поставил игрок
+            }
             object value = Cell(entry, r, c);
             if (value is bool && (bool)value)
             {
@@ -761,14 +765,44 @@ namespace MountSheetSync
         public static int FindCol(object[] header, string pattern, int fallback)
         {
             Regex re = new Regex(pattern);
+            int first = -1, noted = -1;
             for (int i = 0; i < header.Length; i++)
             {
-                if (re.IsMatch(Norm(header[i])))
+                if (!re.IsMatch(Norm(header[i])))
+                {
+                    continue;
+                }
+                if (OwnColumns.Contains(Norm(header[i])))
                 {
                     return i;
                 }
+                if (noted < 0 && OwnColumns.Contains(Norm(StripNote(header[i]))))
+                {
+                    noted = i;   // «Фармлю (с другом)»: наша с пометкой — если точной нет
+                }
+                if (first < 0)
+                {
+                    first = i;   // колонку переименовали или таблица старая: годится и похожее имя
+                }
             }
-            return fallback;
+            return noted >= 0 ? noted : first >= 0 ? first : fallback;
+        }
+
+        static HashSet<string> ownColumns;
+
+        /// <summary>Имена колонок программы: «Фармлю» важнее своей колонки игрока «Фармлю с другом», где бы та ни стояла.</summary>
+        static HashSet<string> OwnColumns
+        {
+            get
+            {
+                if (ownColumns == null)
+                {
+                    HashSet<string> names = new HashSet<string>(SheetBuilder.OwnColumns().Select(h => Norm(h)));
+                    names.Add(Norm(PartsColumn));
+                    ownColumns = names;
+                }
+                return ownColumns;
+            }
         }
 
         static readonly Regex NoWord = new Regex("^(нет|no|false)$");

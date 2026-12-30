@@ -33,12 +33,21 @@ namespace MountSheetSync
             List<object> req = new List<object>();
             List<Action> memory = new List<Action>();
             List<string> names = new List<string>();
+            HashSet<long> waiting = new HashSet<long>();   // лист есть, но пока не похож на наш (колонку переименовали): в другой раз
             foreach (bool raid in new[] { true, false })
             {
                 string[] header = SheetBuilder.MasterHeader(raid);
                 int cId = Array.IndexOf(header, SheetBuilder.IdColumn);
                 List<object[]> rows = SheetBuilder.MasterRows(plan, raid).Where(r => fresh.Contains(MountIndex.IdOf(r[cId]))).ToList();
-                if (rows.Count > 0 && AddMasterRows(book, req, memory, header, rows, raid))
+                if (rows.Count > 0 && !AddMasterRows(book, req, memory, header, rows, raid))
+                {
+                    SheetEntry sheet = SheetLogic.ByName(book, raid ? SheetBuilder.RaidsSheet : SheetBuilder.DungeonsSheet);
+                    if (sheet != null && sheet.Data.Count > 0)   // листа нет совсем — игрок его убрал, ждать нечего
+                    {
+                        waiting.UnionWith(rows.Select(r => MountIndex.IdOf(r[cId])));
+                    }
+                }
+                else if (rows.Count > 0)
                 {
                     SheetUpgrade.AddCharacterRows(book, req, memory, SheetBuilder.CharacterRows(header, rows, raid), raid);
                     int cMount = Array.IndexOf(header, "Маунт");
@@ -50,11 +59,14 @@ namespace MountSheetSync
             {
                 names.Add(rares);
             }
-            string arrived = string.Join("/", had.Union(fresh).OrderBy(id => id).Select(id => id.ToString(CultureInfo.InvariantCulture)).ToArray());
+            string arrived = string.Join("/", had.Union(fresh.Where(id => !waiting.Contains(id))).OrderBy(id => id).Select(id => id.ToString(CultureInfo.InvariantCulture)).ToArray());
             if (req.Count == 0)
             {
-                book.SetProperty(Property, arrived);   // новая таблица: строки в ней с самого начала
-                book.Flush();
+                if (arrived != (book.GetProperty(Property) ?? ""))
+                {
+                    book.SetProperty(Property, arrived);   // новая таблица: строки в ней с самого начала
+                    book.Flush();
+                }
                 return false;
             }
             if (book.GetProperty(CollectionSync.CheckedProperty) != null)

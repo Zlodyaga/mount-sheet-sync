@@ -476,7 +476,8 @@ namespace MountSheetSync
                     continue;
                 }
                 bool isNew = !sent.Contains(Id(r));
-                bool sameWeek = hasWeek && r.ContainsKey("weekEnd") && J.Long(r, "weekEnd") == week;
+                // и неделя, которая ещё идёт: персонажи другого региона (США и Европа сбрасываются в разные дни)
+                bool sameWeek = r.ContainsKey("weekEnd") && (hasWeek && J.Long(r, "weekEnd") == week || J.Long(r, "weekEnd") > nowSec);
                 if (isNew)
                 {
                     list.Add(r);
@@ -850,7 +851,7 @@ namespace MountSheetSync
             }
             if (stale > 0)
             {
-                Log.Write(Tr.L("[ ] Убийства до еженедельного сброса, пропущено: {0}", stale));
+                Log.Write(Tr.L("[ ] Убийства прошлой недели: попытки посчитаны, отметки недели им уже не нужны: {0}", stale));
             }
             sum.NotFound += notFound.Count;
             sum.Stale += stale;

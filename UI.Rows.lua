@@ -77,10 +77,17 @@ local function ShowPlanMenu(button)
     return
   end
   MenuUtil.CreateContextMenu(button, function(owner, root)
-    root:CreateTitle(elem.tip[1])
-    root:CreateButton(t.pin and L.plan_unpin or L.plan_pin, function()
-      UI.PlanMark("pin", t.key, not t.pin)
-    end)
+    root:CreateTitle((t.current or elem.out) and elem.tip[1] or t.name .. ": " .. elem.tip[1])
+    if t.skip and not t.pin then
+      root:CreateButton(L.plan_pin_back, function()
+        UI.PlanMark("pin", t.key, true)
+        UI.PlanMark("skip", t.key, false)
+      end)
+    else
+      root:CreateButton(t.pin and L.plan_unpin or L.plan_pin, function()
+        UI.PlanMark("pin", t.key, not t.pin)
+      end)
+    end
     if not t.idle then
       root:CreateButton(t.skip and L.plan_unskip or L.plan_skip, function()
         UI.PlanMark("skip", t.key, not t.skip)
@@ -96,6 +103,16 @@ local function ShowRowMenu(button)
       root:CreateTitle(Safe(rec.boss))
       root:CreateButton(L.log_forget, function()
         ns.Journal.Forget(rec)
+      end)
+    end)
+    return
+  end
+  local again = button.elem and button.elem.again
+  if again and MenuUtil and MenuUtil.CreateContextMenu then
+    MenuUtil.CreateContextMenu(button, function(owner, root)
+      root:CreateTitle(ns.Shown(again, "boss") or "?")
+      root:CreateButton(L.menu_again, function()
+        ns.AddPlan(again, "row", true)
       end)
     end)
     return
@@ -215,7 +232,11 @@ local function ClickRow(button, mouse)
   elseif elem.more then
     UI.PlanMore(elem.more)   -- «Добавить 10 мин»
   elseif elem.fold then
-    UI.PlanFold()   -- «Вне плана»
+    if type(elem.fold) == "function" then
+      elem.fold()   -- «Не фармлю» в конце «Осталось»
+    else
+      UI.PlanFold()   -- «Вне плана»
+    end
   elseif elem.plan or IsControlKeyDown() then
     if elem.route then
       ShowRoute(elem)
@@ -301,6 +322,8 @@ local function ShowRowTooltip(button, event)
     end
     if elem.entry then
       help[#help + 1] = L.tip_row_menu
+    elseif elem.again then
+      help[#help + 1] = L.tip_row_again
     end
     if elem.attempt then
       help[#help + 1] = L.tip_attempts_edit

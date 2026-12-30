@@ -339,7 +339,7 @@ namespace MountSheetSync
             double n;
             if (!(total is double) || !SheetLogic.AttemptCount(attempts, out n) || n <= 0)
             {
-                return !(total is double);
+                return SheetLogic.CellText(total).Length == 0;   // текст — от формулы игрока
             }
             return Math.Abs((double)total - SheetLogic.ChanceValue(n, old)) < 1e-6;
         }

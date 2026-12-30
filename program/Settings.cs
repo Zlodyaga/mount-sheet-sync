@@ -494,8 +494,8 @@ namespace MountSheetSync
                     }
                     else
                     {
-                        double num = double.Parse(raw, System.Globalization.NumberStyles.Float,
-                            System.Globalization.CultureInfo.InvariantCulture);
+                        double num;   // «1e999» в повреждённом файле — не повод бросить весь файл
+                        double.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out num);
                         if (Math.Floor(num) == num && Math.Abs(num) < 1e15)
                         {
                             value = (long)num;

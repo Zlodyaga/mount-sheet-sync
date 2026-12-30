@@ -123,6 +123,18 @@ check("a column of the player's own is not written over, not even with nothing",
       (wrote, rows(own, "Рейды")[-1]))
 gone = [x for x in plain["sheets"] if x["name"] not in ("Подземелья", "Подземелья Мирна")]
 part = run("arrive", gone, UPCOMING)
+import copy
+odd = copy.deepcopy(plain["sheets"])
+for x in odd:
+    if x["name"] == "Рейды":
+        x["rows"][0] = ["Награда" if v == "Маунт" else v for v in x["rows"][0]]
+first = run("arrive", odd, UPCOMING)
+for x in first["sheets"]:
+    if x["name"] == "Рейды":
+        x["rows"][0] = ["Маунт" if v == "Награда" else v for v in x["rows"][0]]
+second = run("arrive", first["sheets"], UPCOMING, props=first["properties"])
+check("a renamed column: the row waits until the sheet is ours again", str(RAID) not in (first["properties"].get("arrived") or "") and mounts(second, "Рейды")[-1] == name[RAID],
+      (first["properties"].get("arrived"), mounts(second, "Рейды")[-1]))
 check("a deleted sheet is not missed", part["changed"] is True and mounts(part, "Рейды")[-1] == name[RAID] and part["properties"]["arrived"] == "3045/3079")
 
 for lang in ("en", "de", "fr", "es", "pt"):

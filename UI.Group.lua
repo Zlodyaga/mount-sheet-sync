@@ -1004,7 +1004,7 @@ function UI.Group(sel,chars)
     if c.current then own=c end
     if not sel and not guild and key(c)==S.groupChar then sel=c end
   end
-  sel=sel or own or chars[1]
+  sel=sel or own or not guild and chars[1] or nil
   -- Whose goals: the characters on the left stay with "Left". The guild sees the played one, so nobody else there.
   local pick=sel and not guild and #chars>1
   D.text(f,320,6,(pick and 338 or 506)+D.B,L.gr_scope,"Dim",nil,"RIGHT")

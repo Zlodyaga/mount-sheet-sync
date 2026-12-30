@@ -299,6 +299,17 @@ local function Fits(item, rec, recName, known)
   return false
 end
 
+-- Закрывает ли убийство строку до сброса. Кроме своей сложности — та, с которой сохранение общее: в старых рейдах это обычная и героическая
+-- одного размера. Король-лич, убитый на обычной, героического Непобедимого на этой неделе уже не даст; попыткой это не становится.
+local SAME_LOCK = { [3] = 5, [4] = 6, [5] = 3, [6] = 4 }
+local function Closes(item, rec, recName, known)
+  if Fits(item, rec, recName, known) then
+    return true
+  end
+  local twin = item.kind == "raid" and not item.sep and SAME_LOCK[tonumber(rec.difficultyID) or 0]
+  return twin and Fits(item, setmetatable({ difficultyID = twin }, { __index = rec }), recName, known) or false
+end
+
 ---------------------------------------------------------------------------
 -- Список для текущего персонажа
 ---------------------------------------------------------------------------
@@ -522,6 +533,22 @@ local function ResetTime(kills, weekEnd)
   return last
 end
 
+-- Чьи отметки «Да» в списке программы. Первое — afterReset: прошлой недели, все строки снова открыты. Так после «Сброса недели», который
+-- новее списка, и когда сам список собран до начала этой недели: игрок был в игре во время сброса или программа с тех пор не работала.
+-- Второе — notReset: список уже этой недели, а был ли в таблице сброс, неизвестно.
+local function WeekState(data, kills, weekEnd)
+  local resetT, generated = ResetTime(kills, weekEnd), tonumber(data.generated)
+  if resetT then
+    return not generated or generated < resetT, false
+  elseif not weekEnd or data.standalone then   -- без программы список живой: ждать сброса незачем
+    return false, false
+  elseif generated and generated < weekEnd - WEEK then
+    return true, false
+  end
+  local resetAt = tonumber(data.resetAt)   -- сброс мог прийти и с другого компьютера или аккаунта — тогда о нём знает таблица
+  return false, not (resetAt and resetAt >= weekEnd - WEEK - 3600)
+end
+
 ns.Match = {
   WEEK = WEEK,
   Norm = Norm,
@@ -532,6 +559,7 @@ ns.Match = {
   AddRecordPart = AddRecordPart,
   CountPartsLeft = CountPartsLeft,
   Fits = Fits,
+  Closes = Closes,
   RecordName = RecordName,
   KnownIds = KnownIds,
   FindCharacter = FindCharacter,
@@ -541,5 +569,5 @@ ns.Match = {
   RareWait = RareWait,
   KILL_KEEP = KILL_KEEP,
   KillsWhere = KillsWhere,
-  ResetTime = ResetTime,
+  WeekState = WeekState,
 }

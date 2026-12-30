@@ -133,11 +133,30 @@ end
 
 local NOTE_MAX = 3   -- маунтов в строке, остальные — «и ещё N»
 
---- Маунты подземелья inst на сложности diff: строка для чата или nil (нет таких).
+-- Строки, где персонаж до сброса уже ничего не получит: босс убит (у раздельных сохранений — на этой сложности).
+local function DeadRows(diff)
+  local r, dead = ns.GetRemaining and ns.GetRemaining() or {}, {}
+  local part = ({ [14] = "N", [15] = "H", [16] = "M" })[diff]
+  for _, list in ipairs({ r.items or {}, r.skipped or {} }) do
+    for _, e in ipairs(list) do
+      if e.done or e.killed and part and e.killed[part] then
+        dead[ns.AttemptKey(e.item)] = true
+      end
+    end
+  end
+  for _, list in ipairs({ r.marked or {}, r.off or {} }) do   -- и то, что этот персонаж не фармит
+    for _, item in ipairs(list) do
+      dead[ns.AttemptKey(item)] = true
+    end
+  end
+  return dead
+end
+
+--- Маунты подземелья inst на сложности diff, которые ещё могут выпасть: строка для чата или nil (нет таких).
 function ns.EnterNoteText(inst, diff)
-  local parts, more = {}, 0
+  local parts, more, dead = {}, 0, DeadRows(diff)
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
-    if ns.ItemInstance(m) == inst and DiffFits({ diff = diff }, (m.raw or m).d) then
+    if ns.ItemInstance(m) == inst and DiffFits({ diff = diff }, (m.raw or m).d) and not dead[ns.AttemptKey(m.raw or m)] then
       if #parts < NOTE_MAX then
         parts[#parts + 1] = string.format(L.enter_item, tostring(m.name), tostring(m.boss or "?"),
           ns.FormatDropChance(m.p) or "?", (tonumber(m.n) or 0) + 1)

@@ -299,14 +299,16 @@ function ns.LocalPlan(key, rec, defer)
   if not defer then ns.BuildStandalone() end
 end
 
-function ns.LocalEdit(m, n)
+function ns.LocalEdit(m, n, batch)
   if not m.id then return false end
   Fold(MountSheetSyncSheet)
   state.edited = state.edited or {}
   state.edited[Counter(m)] = time()   -- до 3.3.0 — просто true
   state.attempts[Counter(m)] = n
-  ns.BuildStandalone()
-  ns.Changed()
+  if not batch then
+    ns.BuildStandalone()
+    ns.Changed()
+  end
   return true
 end
 

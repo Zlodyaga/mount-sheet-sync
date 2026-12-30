@@ -8,6 +8,12 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - Raids with separate Normal / Heroic / Mythic saves: the difficulties already killed this week are remembered for a row you no longer farm too. Farmed again in the game, it does not offer them once more.
 - Timewalking kills count as attempts for seven mounts that drop there, and Raid Finder kills for G.M.O.D.; the weekly mark is not touched.
 - A formula of your own drawn down below the last row stays when new mounts are added to the sheet: the program no longer writes into columns that are not its own.
+- Your own columns, formulas and notes in the spreadsheet are safer: a column such as "Farm with a friend" is no longer taken for ours, the weekly reset and kills do not write over a formula, a new character's column does not cover notes to the right.
+- "Export to a Google spreadsheet" also carries over the dropped mounts, the difficulties of a raid killed this week and which characters have a column on "World Bosses".
+- Characters in the US and in Europe in one table: the reset of one region no longer opens what the other has killed in its week.
+- If the addon's list cannot be written (no permission, no free space), the program says so instead of only noting it in the log.
+- Uninstalling with the settings deletes only the program's own files from a data folder you have chosen. Until now it deleted that whole folder, with everything else in it.
+- "Characters…" removes only what it has shown you, not a sheet another computer has added in the meantime; "Attempts…" adds the kills counted while its window was open. A text column of your own on "World Bosses" is no longer listed as a character.
 
 ## 2.10.7
 - The last change of the list of characters counts, made here or in the addon (3.2.4): a character removed in "Characters…" comes back when you tick it in the game later, one unticked in the game is not added again by itself. With a Google spreadsheet the addon shows such a character, its sheets are still added by you.

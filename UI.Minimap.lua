@@ -171,12 +171,16 @@ function ns.SetupMinimapButton()
 end
 
 -- /mss minimap: спрятать или вернуть кнопку у миникарты.
-function ns.ToggleMinimapButton()
+function ns.ToggleMinimapButton(want)   -- "on" / "off" — так и сделать, без слова — наоборот
   local settings = MinimapSettings()
   if not settings or not minimapButton then
     return nil
   end
-  settings.hide = not settings.hide or nil
+  if want then
+    settings.hide = want == "off" or nil
+  else
+    settings.hide = not settings.hide or nil
+  end
   ns.SetupMinimapButton()
   return not settings.hide
 end

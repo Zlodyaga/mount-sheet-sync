@@ -14,8 +14,8 @@ local ADDON_NAME, ns = ...
 
 local M = ns.Match   -- общее с другими файлами списка (Match.lua)
 local WEEK, Norm, AddKilledParts, AddRecordPart, CountPartsLeft = M.WEEK, M.Norm, M.AddKilledParts, M.AddRecordPart, M.CountPartsLeft
-local Fits, RecordName, KnownIds, FindCharacter, RareDay = M.Fits, M.RecordName, M.KnownIds, M.FindCharacter, M.RareDay
-local RareWait, ResetTime, Fresh, Sooner = M.RareWait, M.ResetTime, M.Fresh, M.Sooner
+local Fits, Closes, RecordName, KnownIds, FindCharacter, RareDay = M.Fits, M.Closes, M.RecordName, M.KnownIds, M.FindCharacter, M.RareDay
+local RareWait, WeekState, Fresh, Sooner = M.RareWait, M.WeekState, M.Fresh, M.Sooner
 local RARE_KINDS = M.KIND_FITS.rare
 local L = ns.L
 
@@ -62,7 +62,7 @@ end
 --- « (скрыто: Рейды)» — к сообщениям и подсказкам со счётом; пусто, когда показано всё.
 function ns.HiddenNote()
   local text = ns.HiddenText()
-  return text and " (" .. string.format(L.left_hidden, text) .. ")" or ""
+  return text and " (" .. string.format(L.left_hidden_kinds, text) .. ")" or ""
 end
 
 local cacheKey, cacheResult, cacheAt   -- до 3.2.3 — случайные глобальные: local остался в Match.lua
@@ -146,6 +146,44 @@ end
 
 ns.OtherSide = OtherSide
 
+-- Маунты, которые игра уже числит собранными, { [id] = true }: список программы узнаёт о новом маунте только со следующей
+-- синхронизацией, а фармить его больше некому уже сейчас — ни этому персонажу, ни другим.
+local owned, ownedFor, ownedCount
+function ns.OwnedMounts()
+  local db = ns.GetDB()
+  local ids = db and type(db.collection) == "table" and db.collection.ids or nil
+  if type(ids) ~= "table" then
+    return {}
+  end
+  if ownedFor ~= ids or ownedCount ~= #ids then
+    owned, ownedFor, ownedCount = {}, ids, #ids
+    for _, id in ipairs(ids) do
+      owned[id] = true
+      if ns.SIDE_TWINS[id] then
+        owned[ns.SIDE_TWINS[id]] = true
+      end
+    end
+  end
+  return owned
+end
+
+-- Без строк таких маунтов; убирать нечего — та же таблица. Достижения не трогаем: получено ли, решает их вкладка.
+local function NotOwned(list, got)
+  local out
+  for i, item in ipairs(list) do
+    local drop = type(item) == "table" and item.src ~= "reward" and got[tonumber(item.id) or 0]
+    if drop and not out then
+      out = {}
+      for k = 1, i - 1 do
+        out[k] = list[k]
+      end
+    elseif out and not drop then
+      out[#out + 1] = item
+    end
+  end
+  return out or list
+end
+
 -- Строки персонажа: из списка и те «не фармлю» (ch.off), что в игре уже вернули, а программа ещё не видела; второе —
 -- что этот персонаж не фармит (для меню, сетки «Все персонажи» и «Фармить так же, как», FarmCopy.lua); третье — отметки «не
 -- фармлю» новее списка: ими строки из первого ещё надо проверить (ns.IsNotFarmed).
@@ -153,7 +191,8 @@ function ns.SplitRows(ch, key)
   local generated = tonumber(MountSheetSyncSheet and MountSheetSyncSheet.generated)
   local hidden = ns.NotFarmed and ns.NotFarmed(key, generated) or {}
   local again = ns.FarmAgain and ns.FarmAgain(key, generated) or {}
-  local source, off = type(ch.items) == "table" and ch.items or {}, {}
+  local got = ns.OwnedMounts()   -- список без программы собран уже без них, там искать нечего
+  local source, off = NotOwned(type(ch.items) == "table" and ch.items or {}, got), {}
   if #hidden > 0 then
     for _, item in ipairs(source) do
       if type(item) == "table" and ns.IsNotFarmed(hidden, item) and not OtherSide(item, key) then
@@ -163,7 +202,7 @@ function ns.SplitRows(ch, key)
   end
   if type(ch.off) == "table" and #ch.off > 0 then
     local copied
-    for _, item in ipairs(ch.off) do
+    for _, item in ipairs(NotOwned(ch.off, got)) do
       if type(item) == "table" and not OtherSide(item, key) then
         if #again > 0 and ns.IsNotFarmed(again, item) and not ns.IsNotFarmed(hidden, item) then
           if not copied then
@@ -186,13 +225,7 @@ end
 -- ch — строка персонажа из таблицы, если она уже известна (список всех персонажей), иначе ищется по player.
 function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local result = { generated = tonumber(data.generated) }
-  local resetT = ResetTime(kills, weekEnd)
-  result.afterReset = resetT ~= nil and (not result.generated or result.generated < resetT)
-  if weekEnd and not resetT and not data.standalone then   -- без программы список живой: ждать сброса незачем
-    -- сброс мог прийти и с другого компьютера или аккаунта — тогда о нём знает таблица
-    local resetAt = tonumber(data.resetAt)
-    result.notReset = not (resetAt and resetAt >= weekEnd - WEEK - 3600)
-  end
+  result.afterReset, result.notReset = WeekState(data, kills, weekEnd)
   ch = ch or FindCharacter(data, player)
   if not ch then
     result.state = "nochar"
@@ -312,7 +345,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
       if not item.y or afterReset then
         local by
         for _, rec in ipairs(recs) do
-          if Fits(item, rec, RecordName(rec), known) then
+          if Closes(item, rec, RecordName(rec), known) then
             by = rec
             break
           end

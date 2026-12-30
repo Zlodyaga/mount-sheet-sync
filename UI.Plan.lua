@@ -304,9 +304,7 @@ local function short(secs)
 end
 
 local GREY, GOLD, GREEN, LEFT_OUT = "|cff8c8c8c", "|cffffd200", "|cff7fdc7f", 15
-local function icon(name, color)
-  return "|TInterface\\AddOns\\MountSheetSync\\Media\\"..name..":13:13:0:0:32:32:0:32:0:32:"..color.."|t"
-end
+local icon = P.MediaIcon
 local PIN = icon("Pin","255:210:0")
 
 local function stopName(t)
@@ -347,7 +345,7 @@ local function offer(r, items, road, budget, tick)
         tip[#tip+1] = withName(t).." - "..(ns.FormatDropChance(1-t.none) or "?")
       end
       tip[#tip+1] = L.tip_plan_more
-      return {text=GREEN..string.format(L.plan_more,extra,what,before,after).."|r", more=extra, tip=tip}
+      return {text=GREEN..string.format(L.plan_more,extra,before,after,what).."|r", more=extra, tip=tip}
     end
   end
 end
@@ -483,7 +481,7 @@ local function view(r, items, road, tick, skipped, budget)
     else
       local shown = 0
       for _,c in ipairs(ns.RosterList()) do if ns.IsListed(c.key) then shown = shown+1 end end
-      head = (everyone or shown < 2) and L.plan_none or L.plan_other
+      head = skipped and #skipped.today > 0 and L.plan_all_skipped or (everyone or shown < 2) and L.plan_none or L.plan_other
     end
   end
   extra = extra or offer(r,items,road,budget,tick)
@@ -586,6 +584,13 @@ local function daily()
   return dailyAt or "?"
 end
 
+-- A quest handed in or an achievement may have opened a door the story kept shut.
+local story = 0
+local watch = CreateFrame("Frame")
+watch:RegisterEvent("QUEST_TURNED_IN")
+watch:RegisterEvent("ACHIEVEMENT_EARNED")
+watch:SetScript("OnEvent",function() story = story+1 end)
+
 -- What the plan was made from: after a kill, a new mount, a new list or a reset it is made again.
 local function stamp()
   local db, data = ns.GetDB(), MountSheetSyncSheet or {}
@@ -593,12 +598,12 @@ local function stamp()
   for _ in pairs(type(db.drops) == "table" and db.drops or {}) do drops = drops+1 end
   local last, at = kills[#kills], finish()
   local _, skipped = skips()
-  return table.concat({tostring(at and at-time() < 60), ns.HiddenText() or "", #kills, tostring(last and last.id), tostring(data.generated),
+  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or "-", ns.HiddenText() or "", story, #kills, tostring(last and last.id), tostring(data.generated),
     tostring(ns.WeekEnd()), daily(), skipped, #(own.ids or {}), drops}, "|")
 end
 
 function UI.PlanCheck()
-  if S.planView and S.planStamp ~= stamp() then UI.StartPlan() end
+  if S.planView and S.planStamp ~= stamp() then UI.StartPlan(true) end
 end
 
 -- keep - the old list stays on the screen until the new one is ready: a mark must not throw the player to the top.

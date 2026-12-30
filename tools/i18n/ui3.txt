@@ -68,6 +68,27 @@ fr: Reconnectez-vous à Google
 es: Hay que volver a iniciar sesión en Google
 pt: É preciso entrar no Google de novo
 
+@ Данные на этом компьютере не записать или не прочитать
+en: The data on this computer cannot be written or read
+de: Die Daten auf diesem Computer lassen sich nicht schreiben oder lesen
+fr: Les données de cet ordinateur ne peuvent pas être écrites ou lues
+es: No se pueden escribir o leer los datos de este ordenador
+pt: Não dá para gravar ou ler os dados deste computador
+
+@ Аддон не получил новый список
+en: The addon did not get the new list
+de: Das Addon hat die neue Liste nicht bekommen
+fr: L'addon n'a pas reçu la nouvelle liste
+es: El addon no recibió la lista nueva
+pt: O addon não recebeu a lista nova
+
+@ {0} Проверь права на папку аддона и место на диске.
+en: {0} Check the permissions of the addon's folder and the free disk space.
+de: {0} Prüfe die Rechte am Addon-Ordner und den freien Speicherplatz.
+fr: {0} Vérifiez les droits sur le dossier de l'addon et l'espace disque.
+es: {0} Comprueba los permisos de la carpeta del addon y el espacio en disco.
+pt: {0} Verifique as permissões da pasta do addon e o espaço em disco.
+
 @ Таблица не приняла запрос
 en: The spreadsheet rejected the request
 de: Die Tabelle hat die Anfrage abgelehnt

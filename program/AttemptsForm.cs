@@ -48,9 +48,17 @@ namespace MountSheetSync
         public static int Save(IBook book, IEnumerable<AttemptRow> changed)
         {
             int written = 0;
+            // пока окно было открыто, программа могла посчитать новые убийства: они прибавляются к введённому числу
+            Dictionary<string, double> now = new Dictionary<string, double>();
+            foreach (AttemptRow row in Rows(book))
+            {
+                now[row.Mount + "|" + row.Boss] = row.N;
+            }
             foreach (AttemptRow row in changed)
             {
-                if (SheetLogic.SetAttemptsFor(book, row.Mount, row.Boss, row.Id, row.N))
+                double fresh;
+                double added = now.TryGetValue(row.Mount + "|" + row.Boss, out fresh) ? Math.Max(0, fresh - row.Original) : 0;
+                if (SheetLogic.SetAttemptsFor(book, row.Mount, row.Boss, row.Id, row.N + added))
                 {
                     written++;
                 }

@@ -123,8 +123,8 @@ local view = MSS_NS.UI.state.planView
 Advance(MOCK.untilReset + 60)
 MOCK.untilReset = 604800 - 60
 MSS_NS.UI.Refresh()
-afterReset = MSS_NS.UI.state.planView ~= view
 for i=1,10 do RunTimers() end
+afterReset = MSS_NS.UI.state.planView ~= view
 """)
 check("the weekly reset makes the plan again", env.g.afterReset)
 check("refresh uses snapshot",L.eval("(function() local u=MSS_NS.UI local v=u.state.planView u.Refresh() return u.state.planView==v end)()"))
@@ -166,7 +166,9 @@ check("a kill makes the plan again", env.g.remade)
 L.execute("""
 local ns = MSS_NS
 local chars = ns.GetAllRemaining()
-chars[#chars].r.items = {chars[1].r.items[1]}
+local first   -- something the plan has a time and a chance for
+for _,row in ipairs(ns.UI.state.planView.list) do first = first or row.stop and not row.out and row.stop.item end
+for _,e in ipairs(chars[1].r.items) do if e.item == first then chars[#chars].r.items = {e} end end
 function toggleEveryone()
   for _,b in ipairs(FRAMES) do
     if b._text == ns.L.plan_all and b._parent == ns.UI.state.planBar then

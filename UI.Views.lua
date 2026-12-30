@@ -228,6 +228,35 @@ local function ResetIn()
   return " - " .. string.format(L.reset_in, ns.FormatDuration(left))
 end
 
+-- «Не фармлю: N» в конце своего «Осталось»: снятое возвращают там же, где сняли, — и когда персонаж один и «Все персонажи» не открыть.
+local function ToggleOff()
+  S.offOpen = not S.offOpen or nil
+  UI.Refresh()
+end
+
+local function AddOffRows(list, off)
+  local skip, rows = ns.HiddenKinds(), {}
+  for _, item in ipairs(off) do
+    if item.src ~= "reward" and (item.kind == "raid" or item.kind == "dungeon") and not skip[item.kind] then
+      rows[#rows + 1] = item
+    end
+  end
+  if #rows == 0 then
+    return
+  end
+  local title = string.format(L.left_off, #rows)
+  list[#list + 1] = { text = P.MediaIcon(S.offOpen and "ArrowDown" or "ArrowRight", "255:210:0") .. " |cffffd200" .. title .. "|r",
+    fold = ToggleOff, tip = { title, L.tip_left_off } }
+  for i, item in ipairs(S.offOpen and rows or {}) do
+    local elem = RemainingRow({ item = item }, false, i % 2 == 0)
+    elem.again = item
+    for key, text in pairs(elem.values) do
+      elem.values[key] = "|cff8c8c8c" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r"
+    end
+    list[#list + 1] = elem
+  end
+end
+
 -- Вкладка «Осталось» у персонажа: строки «Нет» из таблицы, убитые после обновления списка — с галочкой внизу группы.
 -- own — список текущего персонажа: только у него правый щелчок «Не фармлю».
 local function RemainingView(r, own)
@@ -268,10 +297,11 @@ local function RemainingView(r, own)
   if r.total == 0 and #list > (note and 1 or 0) + (hiddenText and 1 or 0) then
     -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
   elseif r.total == 0 and not hiddenText then
-    list[#list + 1] = Line("|cff8c8c8c" .. L.left_norows .. "|r")
+    list[#list + 1] = Line("|cff8c8c8c" .. (own and #(r.off or {}) > 0 and L.left_alloff or L.left_norows) .. "|r")
   elseif r.total > 0 and r.left == 0 then
     list[#list + 1] = Line("|cff8cff8c" .. (hiddenText and L.left_shown_done or L.left_alldone) .. "|r")
   end
+  AddOffRows(list, own and r.off or {})
   local function Summary()
     return "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
       .. ResetIn() .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r"

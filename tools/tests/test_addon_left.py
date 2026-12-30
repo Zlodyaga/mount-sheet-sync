@@ -1618,7 +1618,7 @@ check("sheet says it was reset this week: no reminder", not r.notReset and not r
 g.MountSheetSyncSheet.resetAt = week_start - 2 * 86400
 check("sheet was last reset before this week: reminder", remaining().notReset is True)
 g.MountSheetSyncSheet.generated = NOW - 8 * 86400
-check("list from last week, no reset: reminder (not «after reset»)", remaining().notReset is True and not remaining().afterReset)
+check("list from last week: its «Да» are of that week, the rows are back without waiting for the program", remaining().afterReset is True and not remaining().notReset)
 g.MountSheetSyncSheet.generated = saved_generated
 g.MountSheetSyncSheet.resetAt = None
 

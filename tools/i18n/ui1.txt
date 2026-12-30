@@ -635,6 +635,13 @@ fr: colonne « {0} » sur « Boss mondiaux »
 es: columna «{0}» en «Jefes del mundo»
 pt: coluna “{0}” em “Chefes mundiais”
 
+@ Будут удалены вместе с отметками и всем, что вы добавили в них сами:
+en: These will be deleted along with their marks and everything you have added there yourself:
+de: Diese werden samt Markierungen und allem gelöscht, was du dort selbst eingetragen hast:
+fr: Seront supprimés avec leurs marques et tout ce que vous y avez ajouté vous-même :
+es: Se borrarán junto con sus marcas y todo lo que hayas añadido allí:
+pt: Serão apagados junto com as marcações e tudo o que você adicionou ali:
+
 @ Будут удалены вместе с отметками:
 en: These will be deleted along with their marks:
 de: Diese werden samt Markierungen gelöscht:

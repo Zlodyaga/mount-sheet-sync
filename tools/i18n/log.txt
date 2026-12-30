@@ -253,8 +253,8 @@ en: [!] {0}: {1} — {2}
 @ [ ] Нет на листах персонажа, пропущено: {0}
 en: [ ] Not on the character's sheets, skipped: {0}
 
-@ [ ] Убийства до еженедельного сброса, пропущено: {0}
-en: [ ] Kills from before the weekly reset, skipped: {0}
+@ [ ] Убийства прошлой недели: попытки посчитаны, отметки недели им уже не нужны: {0}
+en: [ ] Kills of last week: the attempts are counted, the weekly marks are no longer needed: {0}
 
 @ [!] {0}: маунт «{1}» — {2}
 en: [!] {0}: mount “{1}” — {2}

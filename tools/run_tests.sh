@@ -73,6 +73,7 @@ run test_addon_upcoming.py
 run test_addon_foreign.py
 run test_addon_lockouts.py
 run test_addon_play.py
+run test_addon_everyday.py
 run test_addon_hidden.py
 run test_addon_group.py
 run test_addon_guild.py
@@ -84,6 +85,7 @@ run test_layout9.py
 run test_layout10.py
 run test_layout11.py
 run test_arrivals.py
+run test_own_data.py
 run test_realms.py
 run test_encounters.py
 run test_routes_from_probe.py

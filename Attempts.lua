@@ -9,8 +9,8 @@ local ADDON_NAME, ns = ...
 
 local M = ns.Match   -- общее с другими файлами списка (Match.lua)
 local Norm, Prepare, MatchPrepared, KIND_FITS, AddKilledParts = M.Norm, M.Prepare, M.MatchPrepared, M.KIND_FITS, M.AddKilledParts
-local AddRecordPart, CountPartsLeft, Fits, RecordName, KnownIds = M.AddRecordPart, M.CountPartsLeft, M.Fits, M.RecordName, M.KnownIds
-local RareDay, RareWait, KILL_KEEP, KillsWhere, ResetTime = M.RareDay, M.RareWait, M.KILL_KEEP, M.KillsWhere, M.ResetTime
+local AddRecordPart, CountPartsLeft, Fits, Closes, RecordName, KnownIds = M.AddRecordPart, M.CountPartsLeft, M.Fits, M.Closes, M.RecordName, M.KnownIds
+local RareDay, RareWait, KILL_KEEP, KillsWhere, WeekState = M.RareDay, M.RareWait, M.KILL_KEEP, M.KillsWhere, M.WeekState
 local Fresh, Sooner = M.Fresh, M.Sooner
 local L = ns.L
 
@@ -439,8 +439,7 @@ end
 -- Сколько персонажей из таблицы ещё не убивали этого босса на этой неделе (строка с этим маунтом у них есть), и когда
 -- закончится ближайший откат (nil — ждать нечего): тогда число изменится само.
 local function CharactersLeft(m, data, kills, known, weekEnd)
-  local resetT = ResetTime(kills, weekEnd)
-  local afterReset = resetT ~= nil and (not tonumber(data.generated) or tonumber(data.generated) < resetT)
+  local afterReset = WeekState(data, kills, weekEnd)
   local left, till = 0, nil
   for _, e in ipairs(MountIndex(data)[tostring(m.kind) .. "|" .. Norm(m.mount)] or {}) do
     local done = e.item.y and not afterReset
@@ -478,7 +477,7 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
         AddKilledParts(killed, e.item.k)
       end
       for _, rec in ipairs(KillsWhere(kills, "by", e.ch)) do
-        if rec.weekEnd == weekEnd and Fits(e.item, rec, RecordName(rec), known) then
+        if rec.weekEnd == weekEnd and (killed and Fits or Closes)(e.item, rec, RecordName(rec), known) then
           if not killed then
             done = true
             break
@@ -665,9 +664,16 @@ function ns.GetDrops()
   end
   local kills = db.kills or {}
   local known = KnownIds(data)
-  local out, seen = {}, {}
-  local function Add(id, n, when, char)
-    local m = byId[id]
+  local out, seen, byRow = {}, {}, {}
+  for _, list in ipairs({ data.had or {}, data.mounts }) do
+    for _, m in ipairs(list) do
+      if type(m) == "table" then
+        byRow[ns.AttemptKey(m)] = m
+      end
+    end
+  end
+  local function Add(id, n, when, char, row)   -- row: с какой строки выпал, когда у маунта их две
+    local m = row and byRow[row] or byId[id]
     if m and not seen[id] then
       seen[id] = true
       out[#out + 1] = { id = id, name = MountName(m), boss = ns.Shown(m, "boss"), p = tonumber(m.p),
@@ -676,7 +682,7 @@ function ns.GetDrops()
   end
   for id, d in pairs(type(db.drops) == "table" and db.drops or {}) do
     if type(d) == "table" then
-      Add(tonumber(id), d.n, d.time, d.char)
+      Add(tonumber(id), d.n, d.time, d.char, d.row)
     end
   end
   for i = #kills, 1, -1 do

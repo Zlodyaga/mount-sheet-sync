@@ -130,9 +130,13 @@ function ns.FrontTaken(mount, key, killed)
 end
 
 --- Seconds until this character can loot the rare again after the kill at t (nil - no kill known): 0 - now, math.huge - in the next cycle.
---- On the day of the kill a warfront rare waits for the daily reset like the others, even if the game has said nothing yet.
+--- On the day of the kill a warfront rare waits for the daily reset like the others, even if the game has said nothing yet - unless it has shown
+--- since then that a new cycle is on.
 function ns.RareFreeIn(item, key, t, now, weekEnd)
   if ns.FrontTaken(item.id, key, t) then return math.huge end
+  local rare, c = RARES[tonumber(item.id) or 0], nil
+  if rare and t then c = Character(key) end
+  if c and c.faction and t <= (tonumber(Zone(rare[1]).free[c.faction]) or 0) then return 0 end
   return t and ns.Match.RareWait(t, item.every, now, weekEnd) or 0
 end
 

@@ -124,7 +124,7 @@ function ns.FarmLike(c, source)
   for _, row in ipairs(ns.AddPlans(rows, c.who, source.name)) do
     last.rows[Key(row.item)], last.n = row, last.n + 1
   end
-  undo[c.listKey] = last.n > 0 and last or nil
+  if last.n > 0 then undo[c.listKey] = last end   -- the same already: the way back from the change before stays
   if known then known.askFarm = nil end
   return last.n
 end

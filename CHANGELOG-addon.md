@@ -11,6 +11,17 @@ The addon and the Windows program are released separately; the program's changes
 - A raid switched to another difficulty halfway, for example Dragon Soul to Heroic for the last boss: the bosses killed before the switch are not counted as attempts a second time. Nor are last week's saves that the game still shows in the second of the reset.
 - Ready for patch 12.2: Soulfire Pegasus (Xal'atath, Mythic, The Worldcore) and Radiant Core Drake (Stenvarg, Thraegar's Stand) are built in and appear in the lists by themselves as soon as your game has them.
 - "All characters": a boss that every character has already killed this week no longer vanishes from the grid until the reset. With "Show rows nobody farms" on it stays there in grey, a dash for everybody, and does not count.
+- "Not farming" can be taken back where you set it: "Not farming: N" at the end of your "Remaining" list opens the rows, a right click brings one back. Until now that was possible only in "All characters", which a player with one character does not have.
+- A new week does not wait for the companion app: a list made before the weekly reset no longer shows last week's kills as done.
+- A mount you have just learned leaves the lists of all your characters at once, also with the companion app.
+- An old raid cleared on normal closes the row of its heroic-only mount until the reset (Invincible, Life-Binder's Handmaiden): both difficulties share one save.
+- Entering a raid whose boss this character has already killed this week no longer announces its mount in chat.
+- With a kind hidden on "Remaining", the login line and the minimap tooltip said that a character called "Raids" was not in the list. Now they say what is hidden.
+- "Plan": while the evening's clock runs, the plan and the green "Add 10 min" line follow the time that is left. "Guild" shows the goals of the character you play, never another one's. "History" starts a new week at the reset while it is open.
+- The header says how many bosses you have killed this week, not how many log records there are.
+- Blue Drake drops from Malygos and in the Oculus: "Dropped" and the alert now take the attempts of the boss you have just killed, not of the other one.
+- `/mss clear?` or `/mss clear help` shows the help instead of clearing the log. `/mss minimap on` and `off` do what they say.
+- Rarity: the attempts at the Alliance's Grand Black War Mammoth are imported too.
 - "Attempts" with the companion app: the number of characters who can still go no longer counts characters taken off the list and rows switched off in the game.
 - `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Left": no extra attempt.
 - Without the companion app: an attempt number you have corrected stays when an earlier mark by hand is taken back.

@@ -631,7 +631,8 @@ namespace MountSheetSync
             }
             if (v is double)
             {
-                return (long)(double)v;
+                double number = (double)v;
+                return number > -9e18 && number < 9e18 ? (long)number : 0;
             }
             long n;
             long.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out n);

@@ -581,9 +581,10 @@ namespace MountSheetSync
                 ShowStatus(Tr._("Отметьте хотя бы одного персонажа (галочки «Рейды», «Подземелья» или «Мир. боссы»)."), UiStyle.Bad);
                 return;
             }
+            CharacterChanges diff = null;
             if (addMode)
             {
-                CharacterChanges diff = SheetCreator.Diff(loadedBook, chars);
+                diff = SheetCreator.Diff(loadedBook, chars);
                 if (!diff.Any)
                 {
                     ShowStatus(Tr._("Ничего не поменялось."), SystemColors.ControlText);
@@ -601,7 +602,7 @@ namespace MountSheetSync
                         lines.AddRange(diff.RemovedSheets.Select(n => "• " + Tr.F("лист «{0}»", n)));
                         lines.AddRange(diff.RemovedWorld.Select(n => "• " + Tr.F("колонка «{0}» на «Мировых боссах»", n)));
                     }
-                    DialogResult answer = MessageBox.Show(this, Tr._("Будут удалены вместе с отметками:") + "\n\n" + string.Join("\n", lines.ToArray())
+                    DialogResult answer = MessageBox.Show(this, (settings.IsLocal ? Tr._("Будут удалены вместе с отметками:") : Tr._("Будут удалены вместе с отметками и всем, что вы добавили в них сами:")) + "\n\n" + string.Join("\n", lines.ToArray())
                         + "\n\n" + (settings.IsLocal ? Tr._("Вернуть можно: поставить галочку снова, отметки начнутся заново.") : Tr._("Вернуть можно: поставить галочку снова (лист создастся заново, без старых отметок) или «Файл» → «История версий» в Google Таблицах. Удалить?")),
                         Program.Title, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                     if (answer != DialogResult.OK)
@@ -643,7 +644,7 @@ namespace MountSheetSync
                 {
                     if (addMode)
                     {
-                        changes = SheetCreator.UpdateCharacters(target, chars, progress);
+                        changes = SheetCreator.UpdateCharacters(target, chars, progress, diff);
                     }
                     else
                     {

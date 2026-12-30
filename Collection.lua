@@ -255,6 +255,7 @@ function ns.ScanCollection(pause)
       end
     end
   end
+  local before = type(db.collection) == "table" and type(db.collection.ids) == "table" and #db.collection.ids or -1
   db.collection = {
     updated = time(),
     locale = GetLocale and GetLocale() or nil,   -- язык названий (программа берёт их для таблицы на этом языке)
@@ -264,6 +265,9 @@ function ns.ScanCollection(pause)
     ids = got,
     mounts = mounts,
   }
+  if before ~= #got then
+    ns.rev = (ns.rev or 0) + 1   -- в списках программы собранного больше нет (ns.OwnedMounts)
+  end
   if ns.BuildStandalone then ns.BuildStandalone() end
   return #got
 end
@@ -299,6 +303,7 @@ function ns.CollectionAdd(mountID, name)
   c.collected = #c.ids
   MarkGot(c.mounts, mountID)
   c.updated = time()
+  ns.rev = (ns.rev or 0) + 1   -- его строк в списках больше нет (ns.OwnedMounts)
   if ns.BuildStandalone then ns.BuildStandalone() end
   return true
 end

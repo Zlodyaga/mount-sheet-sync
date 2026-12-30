@@ -268,7 +268,7 @@ function UI.Refresh()
     build = function() return GridView(rows, all) end
   elseif tab == TAB_LEFT then
     local r = sel and sel.r or own
-    key = "left|" .. tostring(r) .. "|" .. tostring(all)   -- all: на кого быть похожим, решает и чужой список
+    key = "left|" .. tostring(r) .. "|" .. tostring(all) .. "|" .. tostring(S.offOpen)   -- all: на кого быть похожим, решает и чужой список
     build = function()
       local view = RemainingView(r, not sel)
       view.farm, view.all = sel, all
@@ -756,7 +756,7 @@ local function CreateWindow()
     hint:ClearAllPoints()
     hint:SetPoint("LEFT", online and syncButton or warn, "RIGHT", online and 10 or 6, 0)
     hint:SetPoint("RIGHT", gear, "LEFT", -10, 0)
-    hint:SetText(ns.standalone and ns.ModeText() or (L[online and "window_hint" or ("window_" .. state)] .. (ns.ModeText and " - " .. ns.ModeText() or "")))
+    hint:SetText(L[online and "window_hint" or ("window_" .. state)] .. (ns.ModeText and " - " .. ns.ModeText() or ""))
     warn:SetShown(not online)
     hover:SetShown(ns.standalone or not online)
     if ns.standalone then
@@ -797,7 +797,7 @@ local function CreateWindow()
     if elapsedTotal > 30 then   -- раз в 30 с — шапка; «Осталось» и «Попытки» — ещё «снова через …» и закончившиеся откаты
       elapsedTotal = 0
       local tab = S.frame.selectedTab
-      local list = tab == TAB_LEFT or tab == TAB_ATTEMPTS or S.group and S.group:IsShown()
+      local list = tab == TAB_LEFT or tab == TAB_ATTEMPTS or tab == TAB_DROPS and S.showHistory or S.group and S.group:IsShown()
       if list then UI.Refresh() else UI.RefreshHeader() end
       if TAB_KEYS[S.frame.selectedTab] == "plan" then UI.PlanCheck() end   -- время вечера могло выйти
     end

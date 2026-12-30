@@ -137,10 +137,12 @@ namespace MountSheetSync
             if (world != null && world.Data.Count > 0)
             {
                 object[] wh = world.Data[0];
+                HashSet<string> known = new HashSet<string>(list.Select(c => SheetLogic.Norm(c.Name)));
                 for (int i = SheetBuilder.WorldFirstCharColumn(wh); i < wh.Length; i++)
                 {
                     string name = SheetLogic.CellText(wh[i]);
-                    if (name.Length > 0)
+                    // своя колонка игрока («Заметки») — не персонаж: у персонажа там галочки
+                    if (name.Length > 0 && (world.Data.Count < 2 || SheetLogic.IsCharacterColumn(world.Data, i, known)))
                     {
                         get(name).WorldColumn = i;
                     }
@@ -163,12 +165,13 @@ namespace MountSheetSync
             }
         }
 
-        public static CharacterChanges UpdateCharacters(Settings settings, IList<BuildCharacter> desired, Action<string> progress)
+        /// <summary>shown — что показали человеку перед сохранением: лист, появившийся с тех пор (другой компьютер), не удаляем.</summary>
+        public static CharacterChanges UpdateCharacters(Settings settings, IList<BuildCharacter> desired, Action<string> progress, CharacterChanges shown = null)
         {
             using (settings.ExclusiveBook())
             {
                 progress(settings.IsLocal ? Tr._("Читаю данные…") : Tr._("Читаю таблицу…"));
-                CharacterChanges ch = UpdateCharacters(settings.OpenBook(), desired, progress);
+                CharacterChanges ch = UpdateCharacters(settings.OpenBook(), desired, progress, shown);
                 SyncEngine.AskReplay(settings, ch.AddedCharacterNames());
                 return ch;
             }
@@ -205,13 +208,40 @@ namespace MountSheetSync
         /// добавить, лишние — удалить (персонажа нет в списке или все галочки сняты — он уходит из таблицы).
         /// Формулы «Осталось попыток выбить» пересчитываются.
         /// </summary>
-        public static CharacterChanges UpdateCharacters(IStructuredBook book, IList<BuildCharacter> desired, Action<string> progress)
+        public static CharacterChanges UpdateCharacters(IStructuredBook book, IList<BuildCharacter> desired, Action<string> progress, CharacterChanges shown = null)
         {
             GoogleSheetService.Upgrade(book);
             HashSet<string> before = Names(book);
-            CharacterChanges ch = Apply(book, desired, progress);
+            CharacterChanges ch = Apply(book, shown == null ? desired : Keep(book, desired, shown), progress);
             Remember(book, ch, desired, before, true);
             return ch;
+        }
+
+        /// <summary>Список персонажей, где стоит и то, что ушло бы без ведома человека: удаления, которых ему не показали.</summary>
+        static IList<BuildCharacter> Keep(IBook book, IList<BuildCharacter> desired, CharacterChanges shown)
+        {
+            CharacterChanges now = Diff(book, desired);
+            List<BuildCharacter> list = desired.Select(c => new BuildCharacter(c.Name, c.Raids, c.Dungeons, c.World)).ToList();
+            foreach (CharacterInTable c in TableCharacters(book))
+            {
+                bool raids = c.RaidSheet != null && now.RemovedSheets.Contains(c.RaidSheet.Name) && !shown.RemovedSheets.Contains(c.RaidSheet.Name);
+                bool dungeons = c.DungeonSheet != null && now.RemovedSheets.Contains(c.DungeonSheet.Name) && !shown.RemovedSheets.Contains(c.DungeonSheet.Name);
+                bool world = c.WorldColumn >= 0 && now.RemovedWorld.Contains(c.Name) && !shown.RemovedWorld.Contains(c.Name);
+                if (!raids && !dungeons && !world)
+                {
+                    continue;
+                }
+                BuildCharacter have = list.FirstOrDefault(d => SheetLogic.Norm(d.Name) == SheetLogic.Norm(c.Name));
+                if (have == null)
+                {
+                    list.Add(new BuildCharacter(c.Name, raids, dungeons, world));
+                    continue;
+                }
+                have.Raids |= raids;
+                have.Dungeons |= dungeons;
+                have.World |= world;
+            }
+            return list;
         }
 
         /// <summary>Данные на компьютере: кого человек убрал сам, того программа сама не вернёт.</summary>
@@ -227,6 +257,18 @@ namespace MountSheetSync
             {
                 local.NoteCharacters(ch.RemovedCharacters, chars.Where(c => c.Raids || c.Dungeons || c.World).Select(c => c.Name));
             }
+        }
+
+        static bool ColumnEmpty(SheetEntry entry, int c)
+        {
+            for (int r = 0; r < entry.Data.Count; r++)
+            {
+                if (entry.Formulas.Contains(SheetLogic.Key(r, c)) || (c < entry.Data[r].Length && SheetLogic.CellText(entry.Data[r][c]).Length > 0))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         static HashSet<string> Names(IBook book)
@@ -376,8 +418,9 @@ namespace MountSheetSync
             {
                 string[] wh = world.Data[0].Select(v => SheetLogic.CellText(v)).ToArray();
                 int firstChar = SheetBuilder.WorldFirstCharColumn(world.Data[0]);
-                int width = wh.Length;
-                while (width > firstChar && wh[width - 1].Length == 0)
+                // за последней заполненной колонкой, а не за последним заголовком: справа могут быть заметки игрока без заголовка
+                int width = world.Data.Max(r => r.Length);
+                while (width > firstChar && ColumnEmpty(world, width - 1))
                 {
                     width--;
                 }

@@ -406,7 +406,7 @@ namespace MountSheetSync
                 Log.Close();
                 try
                 {
-                    Directory.Delete(AppPaths.DataDir, true);
+                    DataFolder.Remove(AppPaths.DataDir);
                 }
                 catch (Exception)
                 {

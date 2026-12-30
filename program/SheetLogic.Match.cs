@@ -94,7 +94,7 @@ namespace MountSheetSync
         }
 
         /// <summary>Колонка персонажа на «Мировых боссах»: по имени из листов или колонка из одних галочек.</summary>
-        static bool IsCharacterColumn(List<object[]> data, int c, HashSet<string> known)
+        internal static bool IsCharacterColumn(List<object[]> data, int c, HashSet<string> known)
         {
             string head = Norm(StripNote(Cell(data, 0, c)));
             if (head.Length > 0 && known.Contains(head))
@@ -152,6 +152,12 @@ namespace MountSheetSync
                     continue;
                 }
                 object current = At(row, cStatus);
+                if (entry.Formulas.Contains(Key(r, cStatus)))
+                {
+                    // формулу в «Пытался…» поставил игрок: строка нашлась, а менять её не нам
+                    ctx.Cells.Add(CellInfo(entry, r, Truthy(At(row, cMount)) ? JsString(At(row, cMount)) : "", false));
+                    continue;
+                }
                 string part = J.Str(kill, "kind") == "manual" ? null : PartOf(J.Get(kill, "difficultyID"));
                 if (part != null && IsNo(current) && SeparateRow(At(row, cDiff)) && book is IStructuredBook)
                 {

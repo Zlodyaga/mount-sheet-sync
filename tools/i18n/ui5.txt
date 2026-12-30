@@ -347,12 +347,26 @@ de: „Versuche“ aus der Spielstatistik: {0} ({1})
 fr: « Tentatives » d'après les statistiques du jeu : {0} ({1})
 es: «Intentos» según las estadísticas del juego: {0} ({1})
 pt: “Tentativas” pelas estatísticas do jogo: {0} ({1})
+@ не удалось прочитать данные с диска
+en: could not read the data from the disk
+de: die Daten konnten nicht vom Datenträger gelesen werden
+fr: impossible de lire les données sur le disque
+es: no se pudieron leer los datos del disco
+pt: não foi possível ler os dados do disco
+
 @ не удалось прочитать данные с диска: {0}
 en: could not read the data from the disk: {0}
 de: die Daten konnten nicht vom Datenträger gelesen werden: {0}
 fr: impossible de lire les données sur le disque : {0}
 es: no se pudieron leer los datos del disco: {0}
 pt: não foi possível ler os dados do disco: {0}
+
+@ не удалось записать данные на диск
+en: could not write the data to the disk
+de: die Daten konnten nicht auf den Datenträger geschrieben werden
+fr: impossible d'écrire les données sur le disque
+es: no se pudieron escribir los datos en el disco
+pt: não foi possível gravar os dados no disco
 
 @ не удалось записать данные на диск: {0}
 en: could not write the data to the disk: {0}

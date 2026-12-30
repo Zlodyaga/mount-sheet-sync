@@ -191,6 +191,22 @@ function ns.ShowDrop(info)
   return true
 end
 
+-- Один маунт у двух боссов (Синий дракон: Малигос и сундук Окулуса) — счёт у каждого свой: маунт выпал с того, кого убили последним.
+local function LastKilled(rows)
+  local M, kills = ns.Match, ns.GetDB().kills
+  local known, best, at, me = M.KnownIds(MountSheetSyncSheet), nil, time() - 3600, ns.GetPlayer().key
+  for _, e in ipairs(rows) do
+    for i = #kills, math.max(1, #kills - 50), -1 do
+      local rec = kills[i]
+      -- убийство этого персонажа и настоящее: восстановленное по списку сохранений (again) добычи не давало
+      if rec.charKey == me and not rec.again and (tonumber(rec.time) or 0) > at and M.Fits(e.raw or e, rec, M.RecordName(rec), known) then
+        best, at = e, tonumber(rec.time)
+      end
+    end
+  end
+  return best
+end
+
 --- Что известно о маунте до того, как он станет собранным: строка вкладки «Попытки» и сколько в ней несобранных.
 --- Звать до ns.CollectionAdd: собранные из этого списка пропадают.
 function ns.DropInfo(mountID)
@@ -198,13 +214,15 @@ function ns.DropInfo(mountID)
     return nil
   end
   local list = ns.GetAttemptsList(mountID)   -- к этому времени игра уже числит маунт собранным: оставить его в списке
+  local rows = {}
   for _, e in ipairs(list) do
     -- у другой фракции выпадает двойник (ns.SIDE_TWINS) — строка та же
     if tonumber(e.id) == tonumber(mountID) or (ns.SIDE_TWINS and ns.SIDE_TWINS[tonumber(mountID) or 0] == tonumber(e.id)) then
-      return { name = e.name, n = e.n, p = e.p, left = #list }
+      rows[#rows + 1] = e
     end
   end
-  return nil
+  local e = #rows > 1 and LastKilled(rows) or rows[1]
+  return e and { name = e.name, n = e.n, p = e.p, left = #list, row = ns.AttemptKey(e.raw or e) } or nil
 end
 
 --- /mss drop — оповещение с выдуманным выпадением: посмотреть и послушать, ничего не записывается.

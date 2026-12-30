@@ -87,6 +87,7 @@
 "issecretvalue": {"args": [["value", "any"]], "returns": [["isSecret", "boolean"]]}
 },
 "events": {
+"ACHIEVEMENT_EARNED": [["achievementID", "number"], ["alreadyEarned", "boolean", 1]],
 "ADDON_ACTION_BLOCKED": [["isTainted", "string"], ["function", "string"]],
 "ADDON_ACTION_FORBIDDEN": [["isTainted", "string"], ["function", "string"]],
 "ADDON_LOADED": [["addOnName", "string"], ["containsBindings", "boolean"]],
@@ -114,6 +115,7 @@
 "PLAYER_LOGIN": [],
 "PLAYER_LOGOUT": [],
 "PLAYER_TARGET_CHANGED": [],
+"QUEST_TURNED_IN": [["questID", "number"], ["xpReward", "number"], ["moneyReward", "number"]],
 "SUPER_TRACKING_CHANGED": [],
 "UPDATE_INSTANCE_INFO": [],
 "UPDATE_MOUSEOVER_UNIT": [],
