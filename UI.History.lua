@@ -18,13 +18,19 @@ local function panel(key,height)
   return f
 end
 
-function UI.DropTabs()
+-- rows - the list (ns.GetDrops): how many there are stands on the right, where «История» says since when it counts.
+function UI.DropTabs(rows)
   local f=panel("dropTabs",32)
   D.tabs(f,{L.hist_list,L.hist_history},S.showHistory and 2 or 1,function(i)
     local on=i==2
     S.showHistory=on
     UI.Refresh(true)
   end)
+  if rows and #rows>0 then
+    local before=0
+    for _,d in ipairs(rows) do if UI.DroppedBefore(d) then before=before+1 end end
+    D.text(f,422,6,398+D.A+D.B,string.format(L.drops_head,#rows-before)..(before>0 and "   —   "..string.format(L.drops_before,before) or ""),"Dim",nil,"RIGHT")
+  end
   return f
 end
 
@@ -38,6 +44,9 @@ local function measured(s)
     return string.format(L.hist_run,s.runs)
   end
   return string.format(L.hist_runs,s.runs)
+end
+local function inside(text)   -- the same in brackets, after a number
+  return (text:gsub("^П","п"):gsub("^%u",string.lower))
 end
 local function record(m)
   return m and string.format(L.hist_try,m.n,m.name) or "—"
@@ -131,7 +140,7 @@ function UI.Weekly(auto)
     {L.hist_drops,H.Mounts(s.drops,L)},
     {L.hist_kills,s.kills},
     {L.hist_chars,#s.chars},
-    {L.hist_time,s.runs>0 and duration(s.secs).." ("..measured(s)..")" or "—"}
+    {L.hist_time,s.runs>0 and duration(s.secs).." ("..inside(measured(s))..")" or "—"}
   }
   -- One drop is a line of its own; the luckiest and the longest are told apart only among several.
   local mounts=s.mounts

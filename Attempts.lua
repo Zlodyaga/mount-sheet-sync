@@ -669,10 +669,12 @@ function ns.GetDrops()
     return nil
   end
   local byId = {}
-  if data.standalone then
-    for _, m in ipairs(data.had) do
-      byId[m.id] = m
-      if ns.SIDE_TWINS[m.id] then byId[ns.SIDE_TWINS[m.id]] = m end
+  -- собранное в списке уже отдельно (data.had), и у программы тоже: выпавшее при аддоне остаётся со своими датой, персонажем и попыткой
+  for _, m in ipairs(type(data.had) == "table" and data.had or {}) do
+    local p, id = type(m) == "table" and tonumber(m.p), type(m) == "table" and tonumber(m.id)
+    if id and p and p > 0 and p < 1 then
+      byId[id] = m
+      if ns.SIDE_TWINS[id] then byId[ns.SIDE_TWINS[id]] = m end
     end
   end
   for _, m in ipairs(data.mounts) do

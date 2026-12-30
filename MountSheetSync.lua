@@ -931,7 +931,7 @@ local function RecentlyKilled(player, stamp)
     if (tonumber(rec.time) or 0) < stamp - BAG_RECENT then
       return false
     end
-    if rec.charKey == player.key and not notKill[rec.kind] then
+    if rec.charKey == player.key and not notKill[rec.kind] and not rec.again then   -- again - вписано по списку сохранений, добычи не было
       return true
     end
   end
@@ -957,7 +957,7 @@ local function OnBagsChanged()
       name = Clean(name)
       if name and not collected and RecentlyKilled(player, stamp) then
         local drop = ns.DropInfo and select(2, pcall(ns.DropInfo, mountID))
-        if type(drop) == "table" then
+        if type(drop) == "table" and (tonumber(drop.n) or 0) > 0 then   -- ни одной попытки - не с босса; посчитают позже - скажет OnMountAdded
           AnnounceDrop(mountID, name, drop, stamp, player, true)
           Changed()
         end

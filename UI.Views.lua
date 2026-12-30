@@ -659,6 +659,11 @@ end
 -- (рейды, подземелья, мировые боссы, рары; d.group), внутри группы — как пришло: новые сверху, собранное раньше — внизу.
 local dropCols
 
+-- Собран до аддона, и о нём известно только имя: ни даты, ни попыток.
+function UI.DroppedBefore(d)
+  return d.old and not (tonumber(d.n) and d.n > 0) or false
+end
+
 function UI.DropsView(rows)
   if not rows then
     return NoDataView()
@@ -718,7 +723,7 @@ function UI.DropsView(rows)
     end
   end
   for _, s in ipairs(sorted) do
-    s.before = s.d.old and not (tonumber(s.d.n) and s.d.n > 0) or false
+    s.before = UI.DroppedBefore(s.d)
     known = known or not s.before
   end
   for _, s in ipairs(sorted) do
@@ -741,7 +746,7 @@ function UI.DropsView(rows)
     end
   end
   Before()
-  return { list = list, cols = cols, summary = "|cff8c8c8c" .. string.format(L.drops_head, #rows) .. "|r" }
+  return { list = list, cols = cols }
 end
 
 -- Персонажи для столбцов сетки: имя, цвет класса (без класса — серый: персонаж другого аккаунта).

@@ -50,6 +50,8 @@ The addon and the Windows program are released separately; the program's changes
 - `/mss test` also tries the tooltips and the right-click menus of every tab, "Pin" and "Skip" of the plan (on a copy of your marks), the settings and the smaller windows, the pictures and the maps. `/mss check` says how much time the addon takes, as the game itself counts it.
 
 - "Plan" uses up the time you give it: about one evening in ten had room for one more run. The raid you are standing in stays in the plan - no road to it, and only what is left of the run counts. A click on a run of another character also says who has to go there, and the list no longer blinks when you choose another time.
+- "Dropped" with the companion app: a mount that dropped before 3.2.3 keeps its day, character and attempt. As soon as the app had taken it off the list it went to "Collected earlier". The tab also says how many mounts have dropped.
+- The drop notice: a long name no longer runs into the attempts, and the second of two mounts waits for the first. A mount without a single attempt taken out of the bank or the mail shortly after a kill is no longer called a drop.
 
 ## 3.2.4
 - A character that logged in for the first time while the companion app was off is shown at once. Until now the lists had only the characters the app knew, and the new one was missing even while you played it.

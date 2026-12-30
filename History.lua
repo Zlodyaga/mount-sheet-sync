@@ -184,6 +184,11 @@ function H.Init(db)
   adopt(db)   -- old kills may carry only a name too
 end
 
+local function gameName(id)   -- the row has left the list since then
+  local name=C_MountJournal and C_MountJournal.GetMountInfoByID and C_MountJournal.GetMountInfoByID(tonumber(id) or 0)
+  return not (issecretvalue and issecretvalue(name)) and name or nil
+end
+
 function H.Date(t) return ns.FullDate(t) end
 
 function H.Summary(week)
@@ -225,7 +230,7 @@ function H.Summary(week)
       end
       local day=H.Date(t)
       days[day],last[day]=(days[day] or 0)+1,math.max(last[day] or 0,t)
-      local name=names[tonumber(id)] or ("#"..id)
+      local name=names[tonumber(id)] or gameName(id) or ("#"..id)
       if week then s.mounts[#s.mounts+1]=name end
       local n=tonumber(d.n)
       if n and n>0 then

@@ -22,6 +22,7 @@ local FADE_IN, STRIKE_AT, STRIKE_TIME, HOLD, FADE_OUT = 0.3, 0.9, 1.1, 5, 0.8
 local TEST_MOUNT = 363   -- Непобедимый: для /mss drop
 
 local frame, shownAt, current
+local waiting = {}
 
 local function Play(file)
   local db = ns.GetDB and ns.GetDB()
@@ -71,6 +72,7 @@ local function Create()
   f.tries = f:CreateFontString(nil, "OVERLAY", "MSSFontDim")
   f.tries:SetPoint("RIGHT", f, "TOPRIGHT", -12, -49)
   f.tries:SetJustifyH("RIGHT")
+  f.name:SetPoint("RIGHT", f.tries, "LEFT", -10, 0)   -- длинное название не заходит на попытки
 
   -- черта: растёт от левого края имени. На своём кадре уровнем выше: в одном слое с надписью игра рисует
   -- текстуру под буквами, и черта оказывалась за названием
@@ -87,6 +89,15 @@ local function Create()
   f:RegisterForClicks("AnyUp")
   f:SetScript("OnClick", function(self)
     self:Hide()
+  end)
+  f:SetScript("OnHide", function(self)
+    if not self:IsShown() and #waiting > 0 then   -- не просто спрятан весь интерфейс
+      C_Timer.After(0, function()
+        if #waiting > 0 and not self:IsShown() then
+          ns.ShowDrop(table.remove(waiting, 1))
+        end
+      end)
+    end
   end)
   f:Hide()
   return f
@@ -113,7 +124,7 @@ local function OnUpdate(self)
     Play(SOUND_STRIKE)
   end
   if info.striking and not info.struck then
-    local full = math.min(self.name:GetStringWidth() + 4, WIDTH - 150)
+    local full = math.min(self.name:GetStringWidth(), WIDTH - 78 - self.tries:GetStringWidth()) + 4
     local part = Ease((t - STRIKE_AT) / STRIKE_TIME)
     self.line:SetWidth(math.max(1, full * part))
     if part >= 1 then
@@ -130,7 +141,6 @@ local function OnUpdate(self)
   end
 end
 
---- Показать оповещение. info = { name, icon, n (попыток), p (шанс 0..1), left (сколько было в списке несобранных), quiet (без звука) }.
 -- Сообщение о выпавшем маунте в группу и в гильдию (3.0.7): каждое — своей галочкой (db.tellGroup, db.tellGuild),
 -- по умолчанию выключены. Только при настоящем выпадении (не /mss drop). Текст — на языке аддона, без цветов.
 -- Возвращает, в сколько каналов ушло.
@@ -158,6 +168,8 @@ function ns.TellDrop(name, n)
   return sent
 end
 
+--- Показать оповещение. info = { name, icon, n (попыток), p (шанс 0..1), left (сколько было в списке несобранных), quiet (без звука) }.
+--- Два маунта сразу: второй - когда уйдёт панель первого (проба /mss drop никого не ждёт и заменяется сразу).
 function ns.ShowDrop(info)
   if type(info) ~= "table" or not info.name then
     return false
@@ -171,7 +183,11 @@ function ns.ShowDrop(info)
     return false
   end
   frame = frame or Create()
-  current = { left = tonumber(info.left) }
+  if frame:IsShown() and not info.test and not current.test then
+    waiting[#waiting + 1] = info
+    return true
+  end
+  current = { left = tonumber(info.left), test = info.test }
   shownAt = GetTime()
   frame.name:SetText(tostring(info.name))
   frame.name:SetTextColor(COLOR.gold[1], COLOR.gold[2], COLOR.gold[3])

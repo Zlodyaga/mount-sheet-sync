@@ -34,6 +34,7 @@ run test_addon_standalone.py
 run test_addon_parity.py
 run test_addon_left.py
 run test_addon_drops.py
+run test_addon_drops_review.py
 run test_addon_chance.py
 run test_addon_journal.py
 run test_addon_audit.py

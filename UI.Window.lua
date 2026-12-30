@@ -293,8 +293,8 @@ function UI.Refresh()
     key = S.planView or "planning"
     build = function() return S.planView or {plan=true, list={}} end
   elseif tab == TAB_DROPS then
-    UI.DropTabs()
     local rows = ns.GetDrops()
+    UI.DropTabs(rows)
     local newest = rows and rows[1]
     key = "drops|" .. tostring(rows and #rows) .. "|" .. tostring(newest and newest.id) .. "|" .. ns.CurrentLanguage() .. "|" .. tostring(S.foldRev) .. "|" .. ns.rev .. "|" .. tostring(MountSheetSyncSheet) .. "|" .. tostring(MountSheetSyncSheet and MountSheetSyncSheet.generated)
     build = function() return UI.DropsView(rows) end
