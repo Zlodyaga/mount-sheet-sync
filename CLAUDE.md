@@ -222,6 +222,7 @@
 - `Routes.lua` (маршруты раров для карты мира) — генерируется: `python3 tools/catalog/routes.py --write` после правки `tools/catalog/rares/routes.json`.
 - `GroupMaps.lua` (разделы поиска групп по достижениям) — генерируется: `python3 tools/catalog/group_maps.py --write` (таблицы игры с wago.tools) после новых достижений и мировых боссов.
 - `Tips.lua` (советы по фарму для подсказок) — тоже генерируется: `python3 tools/catalog/tips.py --write` после правки каталога или переводов.
+- `Levels.lua` (уровни рейдов, подземелий и зон) — тоже генерируется из таблиц игры: `python3 tools/catalog/levels.py --write` после новых мест в каталоге и с новым сезоном.
 - `Statistics.lua` не править руками — генерирует `python3 tools/catalog/statistic_ids.py --write`. `Entrances.lua` — тоже:
   `python3 tools/catalog/entrances.py --write` (таблицы игры с wago.tools; там же точки раров из колонки «Точка»); после новых мест и раров в каталоге — перезапустить.
   Точки, которые показала сама игра, — `tools/catalog/entrances_game.json` (их собирает аддон-сборщик `tools/probe/MountSheetSyncProbe`,

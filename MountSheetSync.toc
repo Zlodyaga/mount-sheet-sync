@@ -52,6 +52,7 @@ Warfronts.lua
 Collection.lua
 Match.lua
 Catalog.lua
+Levels.lua
 Standalone.lua
 Remaining.lua
 Attempts.lua

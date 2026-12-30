@@ -120,7 +120,7 @@ function ns.RememberCharacter()
   if new then c.since = time() end              -- первый вход: он новее, чем последний список программы (Standalone.lua)
   if c.askFarm and not c.since then c.since = tonumber(c.seen) end   -- впервые вошёл с 3.2.3
   if new and others then c.askFarm = true end   -- «Осталось» спросит, как кто его фармить (FarmCopy.lua)
-  local before = table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid) }, "|")
+  local before = table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid), tostring(c.level) }, "|")
   c.name = name
   c.realm = realm
   if UnitClass then
@@ -138,7 +138,7 @@ function ns.RememberCharacter()
     c.guid = Text(UnitGUID("player")) or c.guid
   end
   c.seen = time()
-  if before ~= table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid) }, "|") then
+  if before ~= table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid), tostring(c.level) }, "|") then
     ns.ListTouched()
     ns.rev = (ns.rev or 0) + 1   -- фракция, класс и номер персонажа — в списках «Осталось»: собрать их заново
   end

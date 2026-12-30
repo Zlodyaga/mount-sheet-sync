@@ -4,6 +4,7 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.3.0
 - New players: the first window names a first target and shows the way there. It begins with Sartharion, whose mount always drops if you leave the three drakes alone; then come short raids of the old expansions, always one whose mount you do not have.
+- Levels: the addon knows from which level a raid or a dungeon can be done alone. What it is too early for leaves the list of that character ("Level too low" at the end of the section), its numbers and the plan, and comes back when it has grown up; the table of all characters shows the level it needs. The levels are the game's own.
 - Entering an old raid or dungeon on a difficulty where its mount cannot drop, the addon says which one is needed and how to change it. Special conditions are said too, such as no help from the Keepers for Mimiron's Head; an orange "!" beside the boss marks them in the lists.
 - "Remaining": raids that need a group have a section of their own. A click on the place shows the way, without Ctrl. The tooltip tells the chance of one try, how often you can try and when again, and names difficulties in your language.
 - "Plan": "Start" shows the way to the first place. Mounts that always drop are in the plan now: the drakes of Sartharion, the Bronze Drake, Aerial Unit R-21/X.

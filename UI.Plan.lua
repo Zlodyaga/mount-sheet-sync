@@ -101,10 +101,12 @@ end
 
 -- Besides the stops: what the plan has to leave out. closed - raids the story keeps shut for this character,
 -- unseen - characters whose access nobody has checked yet, rest - mounts without an entrance or an estimate,
+-- early - { "name - how many" } raids and dungeons it is too early for (Basics.lua), from - the lowest level that opens one of them,
+-- any - somebody has a raid or a dungeon within reach, done or not,
 -- today - skipped till the daily reset, idle - pinned, but nothing is left there now, other - pins of characters not in this plan.
 local function targets(all, tick)
   local out, got, chances, access, repeats = {}, {}, {}, {}, {}
-  local skipped = {closed={}, unseen={}, rest={}, today={}, idle={}, other=0}
+  local skipped = {closed={}, unseen={}, rest={}, today={}, idle={}, other=0, early={}}
   local data, db = MountSheetSyncSheet or {}, ns.GetDB()
   local pins, skip = marks("pin"), skips()
   for _,id in ipairs(db.collection and db.collection.ids or {}) do
@@ -144,6 +146,12 @@ local function targets(all, tick)
   end
   for char,c in ipairs(all) do
     if takesPart(c) then
+      local from, count = ns.FirstLevel(c.r.early)
+      if from then
+        skipped.early[#skipped.early+1] = P.Safe(c.name).." - "..count
+        skipped.from = math.min(skipped.from or from,from)
+      end
+      for _,e in ipairs(c.r.items or {}) do skipped.any = skipped.any or (e.item.kind == "raid" or e.item.kind == "dungeon") and ns.LevelNeed(e.item) ~= nil end
       local groups, separate = {}, {}
       for _,entry in ipairs(c.r.items or {}) do
         if entry.item.sep and entry.item.im then separate[entry.item.im] = entry end
@@ -499,7 +507,7 @@ local function view(r, items, road, tick, skipped, budget)
     else
       local shown = 0
       for _,c in ipairs(ns.RosterList()) do if ns.IsListed(c.key) then shown = shown+1 end end
-      head = skipped and #skipped.today > 0 and L.plan_all_skipped or (everyone or shown < 2) and L.plan_none or L.plan_other
+      head = skipped and skipped.from and not skipped.any and string.format(L.left_allearly,skipped.from) or skipped and #skipped.today > 0 and L.plan_all_skipped or (everyone or shown < 2) and L.plan_none or L.plan_other
     end
   end
   extra = extra or offer(r,items,road,budget,tick)
@@ -510,6 +518,10 @@ local function view(r, items, road, tick, skipped, budget)
   if skipped then
     out, left = outside(r,items,road,cols,skipped,tick)
     if skipped.other > 0 then note(string.format(L.plan_pins_other,skipped.other)) end
+  end
+  if skipped and #skipped.early > 0 then
+    note(string.format(L.plan_early,table.concat(skipped.early,", ")))
+    notes[#notes].tip = skipped.early
   end
   if skipped and #skipped.unseen > 0 then
     note(string.format(L.plan_unseen,table.concat(skipped.unseen,", ")))

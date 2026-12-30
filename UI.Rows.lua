@@ -146,7 +146,8 @@ local function ShowGridMenu(button)
   local state, order = {}, {}
   for _, c in ipairs(grid.chars) do
     local who = elem.who and elem.who[c.name]
-    local farms = (elem.names or elem.farm)[c.name] or (elem.done and elem.done[c.name]) or false
+    -- «рано по уровню» (elem.early) — тоже фармит, только потом: галочку можно снять и ему
+    local farms = (elem.names or elem.farm)[c.name] or (elem.done and elem.done[c.name]) or (elem.early and elem.early[c.name]) or false
     local off = elem.off and elem.off[c.name] or false
     if who and who.key and who.key ~= "?" and (farms or off) then
       state[c.name] = farms and true or false
@@ -452,6 +453,18 @@ local function DrawGrid(button, elem)
       dot:SetSize(10, 10)
       dot:SetTexture(DOT_TEXTURE)
       dot:SetVertexColor(c.r, c.g, c.b)
+    elseif c and elem.early and elem.early[c.name] then
+      -- рано по уровню: вместо крестика — с какого уровня
+      if not mark then
+        mark = button:CreateFontString(nil, "OVERLAY", "MSSFontHead")
+        button.marks[slot] = mark
+      end
+      mark:ClearAllPoints()
+      mark:SetPoint("CENTER", button, "LEFT", grid.x + (slot - 0.5) * grid.cell, 0)
+      mark:SetText("|cff8c8c8c" .. elem.early[c.name] .. "|r")
+      dot:SetSize(1, 1)
+      dot:SetColorTexture(0, 0, 0, 0)
+      dot:SetVertexColor(1, 1, 1)
     elseif c and not (elem.done and elem.done[c.name]) then
       dot:SetSize(8, 8)
       dot:SetTexture(NONE_TEXTURE)
@@ -706,7 +719,7 @@ local function InitCharRow(button, elem)
     button.count:SetText(elem.total > 0 and tostring(elem.total) or DONE_MARK)
     return
   end
-  button.name:SetText(ClassColored(elem.name, elem.classFile))
+  button.name:SetText(ClassColored(elem.name, elem.classFile) .. (elem.low and " |cff8c8c8c" .. elem.low .. "|r" or ""))
   local r = elem.r
   if r.state ~= "ok" then
     button.count:SetText("")

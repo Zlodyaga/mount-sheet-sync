@@ -106,7 +106,9 @@ L.execute("S.welcome.go:GetScript('OnClick')(S.welcome.go) settle()")
 check("...and the button opens it", L.eval("P.TAB_KEYS[S.frame.selectedTab]") == "plan" and L.eval("S.frame:IsShown()"))
 low = hello("have({}) LEVEL = 34")
 check("...a low character is not sent to raids alone", "34-го уровня" in low and "Сартарион" not in low and red() == ["Показать по шагам"] and not L.eval("S.welcome.go:IsShown()"), (low, red()))
-L.execute("S.welcome:Hide() LEVEL = 82")
+mid = hello("LEVEL = 41")
+check("...from the level the raid is for it is", "Сартарион" in mid and red() == ["Показать путь"], (mid, red()))
+L.execute("S.welcome:Hide() LEVEL = 82 fresh()")
 check("...ten levels below the highest one are fine", L.eval("n.TooLow()") is None)
 bad = {}
 for lang in ("ruRU", "enUS", "deDE", "frFR", "esES", "ptBR"):

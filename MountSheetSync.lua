@@ -1046,7 +1046,7 @@ local function AddManual(text)
         found, open = true, open or not done
       end
     end
-    for _, list in ipairs({ r.items, r.skipped or {} }) do
+    for _, list in ipairs({ r.items, r.skipped or {}, r.early or {} }) do
       for _, e in ipairs(list) do look(e.item, e.done and not ns.FrontUnmarked(e)) end
     end
     for _, item in ipairs(r.marked or {}) do look(item, true) end
@@ -1524,6 +1524,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
       self:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
       self:RegisterEvent("NAME_PLATE_UNIT_ADDED")
       self:RegisterEvent("BAG_UPDATE_DELAYED")
+      self:RegisterEvent("PLAYER_LEVEL_UP")
     end
   elseif event == "PLAYER_LOGIN" then
     if ns.SetupMinimapButton then
@@ -1566,6 +1567,8 @@ frame:SetScript("OnEvent", function(self, event, ...)
     end
     C_Timer.After(2, RequestLockouts)
     C_Timer.After(15, RequestLockouts)
+  elseif event == "PLAYER_LEVEL_UP" then
+    SafeCall(ns.OnLevelUp, (...))   -- рейды, до которых персонаж дорос (Basics.lua)
   elseif event == "CURRENCY_DISPLAY_UPDATE" then
     SafeCall(OnCurrency, ...)
   elseif event == "LOOT_READY" then

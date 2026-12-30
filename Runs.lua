@@ -164,11 +164,14 @@ local function Wanted(inst, diff)
       out[#out + 1] = { item = item, name = tostring(m.name), boss = tostring(m.boss or "?"), p = m.p, n = tonumber(m.n) or 0, fits = DiffFits({ diff = diff }, item.d) }
     end
   end
-  for _, e in ipairs(ns.GetRemaining().items or {}) do
-    local item, sure = e.item, ns.IsSure(e.item)
-    -- сложность не известна — «всегда» не обещаем: на 10 и на 25 маунты разные
-    if item.src ~= "reward" and not e.done and not seen[ns.AttemptKey(item)] and (diff or not sure) and ns.ItemInstance(item) == inst then
-      out[#out + 1] = { item = item, name = tostring(ns.Shown(item, "mount")), boss = tostring(ns.Shown(item, "boss")), sure = sure, blind = not sure, n = 0, fits = DiffFits({ diff = diff }, item.d) }
+  local r = ns.GetRemaining()
+  for _, list in ipairs({ r.items or {}, r.early or {} }) do   -- пришёл, хоть и рано: говорим и ему
+    for _, e in ipairs(list) do
+      local item, sure = e.item, ns.IsSure(e.item)
+      -- сложность не известна — «всегда» не обещаем: на 10 и на 25 маунты разные
+      if item.src ~= "reward" and not e.done and not seen[ns.AttemptKey(item)] and (diff or not sure) and ns.ItemInstance(item) == inst then
+        out[#out + 1] = { item = item, name = tostring(ns.Shown(item, "mount")), boss = tostring(ns.Shown(item, "boss")), sure = sure, blind = not sure, n = 0, fits = DiffFits({ diff = diff }, item.d) }
+      end
     end
   end
   return out
@@ -443,6 +446,10 @@ local GUESS = {
 
 --- Оценка захода к боссу строки, секунды; nil — не знаем (нынешние рейды и подземелья).
 function ns.RunGuess(item)
+  local need = ns.LevelNeed(item)
+  if need and need.raised then
+    return nil   -- подземелье нынешней ротации ключей: его эпохальный режим сейчас как у новых, одному не пройти
+  end
   local min = GUESS[tonumber(item.je)] or not item.je and GUESS.map[tonumber(item.im)]
   return min and min * 60 or nil
 end

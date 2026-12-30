@@ -77,7 +77,7 @@ function ns.GroupGoals(c,guild)
   local locked={}
   -- "Show" on Left is about that list only: a kind hidden there still has its goals and its lockouts here.
   local items={}
-  for _,list in ipairs({c.r.items or {},c.r.skipped or {}}) do
+  for _,list in ipairs({c.r.items or {},c.r.skipped or {},c.r.early or {}}) do
     for _,e in ipairs(list) do items[#items+1]=e end
   end
   for _,e in ipairs(items) do

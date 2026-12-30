@@ -439,11 +439,11 @@ end
 local hello
 -- The words of the first window: what this is, where to begin, what is done by itself. The second value - the row to go to.
 local function HelloWords()
-  local rows, low = ns.FirstTarget(), ns.TooLow()
+  local rows, low, from = ns.FirstTarget(), ns.TooLow()
   local first = rows and rows[1]
   local step
   if low then
-    step, first = string.format(L.hello_low,tostring(ns.GetPlayer().name or "?"),low), nil
+    step, first = string.format(L.hello_low,tostring(ns.GetPlayer().name or "?"),low,from), nil
   elseif first then
     local mounts = {}
     for i,item in ipairs(rows) do

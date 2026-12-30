@@ -38,7 +38,7 @@ local function Columns(spec, width)
   return out
 end
 
-local attemptsCols, leftCols, leftDone   -- столбцы вкладок: ширина окна задаётся один раз
+local attemptsCols, leftCols, leftDone = nil, {}, {}   -- столбцы вкладок: ширина окна задаётся один раз
 
 -- Пустых ячеек в таблице нет: нечего показать — серая «-», иначе кажется, что строка не загрузилась.
 local function Muted(text)
@@ -66,29 +66,46 @@ local function AttemptsColumns()
   return attemptsCols
 end
 
+-- Столбец «Уровень» — только пока кому-то из персонажей что-то рано (S.showLevels, ставит RemainingView): остальным он ни к чему.
 local function LeftColumns()
-  if not leftCols then
-    leftCols = Columns({
+  local wide = S.showLevels or false
+  if not leftCols[wide] then
+    local spec = {
       { key = "icon", w = 18 },
       { key = "boss", flex = 1.15, label = "col_boss" },
       { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "mount", flex = 1.25, label = "col_mount" },
-      { key = "place", flex = 0.9, label = "col_where", tip = "tip_col_where" },
+      { key = "place", flex = wide and 1 or 0.9, label = "col_where", tip = "tip_col_where" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts" },
       { key = "chance", w = 76, right = true, bold = true, label = "col_chance", tip = "tip_col_chance" },
-    }, S.listWidth)
+    }
+    if wide then
+      table.insert(spec, 4, { key = "level", w = 48, label = "col_level", tip = "tip_col_level" })
+    end
+    leftCols[wide] = Columns(spec, S.listWidth)
     -- убитая строка: вместо шанса — «убит»; длинное «убит, ждёт таблицы» занимает и «Попыток», «снова через …» — и место
-    leftDone = {}
-    for first = 7, 5, -1 do
-      local cols, at, last = {}, leftCols[first], leftCols[7]
+    local all, done = leftCols[wide], {}
+    for first = #all, #all - 2, -1 do
+      local cols, at, last = {}, all[first], all[#all]
       for i = 1, first - 1 do
-        cols[i] = leftCols[i]
+        cols[i] = all[i]
       end
       cols[first] = { key = "status", x = at.x, w = last.x + last.w - at.x, right = true }
-      leftDone[#leftDone + 1] = cols
+      done[#done + 1] = cols
     end
+    leftDone[wide] = done
   end
-  return leftCols, leftDone
+  return leftCols[wide], leftDone[wide]
+end
+
+-- С какого уровня туда идти: рано — оранжевым, можно, но тяжело — жёлтым.
+local function LevelCell(item, level)
+  local need = ns.LevelNeed(item)
+  if not need then
+    return "|cff8c8c8c-|r"
+  end
+  local color = level and level < need.from and "ff9a4d" or level and need.easy and level < need.easy and "ffd24a" or "8c8c8c"
+  return "|cff" .. color .. string.format(L.level_from, need.from) .. "|r"
 end
 
 -- Сетка: сколько столбцов показать и где они начинаются; лишние персонажи — за полосой прокрутки.
@@ -159,7 +176,7 @@ local function AddFold(list, key, cols, title, tip, items, make, open)
     local elem = make(item)
     elem.dim, elem.stripe = true, i % 2 == 0
     for column, text in pairs(elem.values) do
-      elem.values[column] = "|cff8c8c8c" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r"
+      elem.values[column] = column == elem.bright and text or "|cff8c8c8c" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r"
     end
     list[#list + 1] = elem
   end
@@ -304,7 +321,7 @@ local function DoneColumns(entry)
 end
 
 -- Строка таблицы у персонажа: осталось — со счётчиком попыток, убита — серая, с галочкой.
-local function RemainingRow(entry, menu, stripe)
+local function RemainingRow(entry, menu, stripe, level)
   local item = entry.item
   local tip = { Safe(ns.Shown(item, "mount")), BossAndDiff(ns.Shown(item, "boss"), item.diff) }
   if Safe(ns.Shown(item, "place")) ~= "" then
@@ -312,6 +329,7 @@ local function RemainingRow(entry, menu, stripe)
   end
   local n, p, id = ns.ItemAttempts(item)
   tip[#tip + 1] = ns.OddsText(item, p)
+  tip[#tip + 1] = ns.LevelText(item)
   if entry.done then
     local again = not entry.againAt and not entry.front and ns.NextTry(item)
     if again and again > 0 then
@@ -323,6 +341,7 @@ local function RemainingRow(entry, menu, stripe)
     return WithPlace({ waiting = entry.againAt and entry, cols = DoneColumns(entry), done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
       boss = "|cff8c8c8c" .. ShortBoss(ns.Shown(item, "boss")) .. "|r",
       diff = Grey(ShortDiff(item.diff)),
+      level = LevelCell(item),
       mount = "|cff8c8c8c" .. Safe(ns.Shown(item, "mount")) .. "|r",
       place = Grey(Safe(ns.Shown(item, "place"))),
       n = Grey(n and n > 0 and tostring(n) or ""),
@@ -344,6 +363,7 @@ local function RemainingRow(entry, menu, stripe)
   return WithPlace({ cols = LeftColumns(), icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, repeats = entry.repeatable, tip = tip, entry = menu and entry or nil, values = {
     boss = P.BossCell(item),
     diff = diff,
+    level = LevelCell(item, level),
     mount = "|cffc9a0ff" .. Safe(ns.Shown(item, "mount")) .. "|r",
     place = Grey(Safe(ns.Shown(item, "place"))),
     n = n and n > 0 and tostring(n) or "|cff8c8c8c-|r",
@@ -360,6 +380,10 @@ local function RemainingView(r, own)
   if r.state == "nochar" then
     return { list = {}, empty = string.format(L.left_hidden, r.name or "?") }
   end
+  S.showLevels = false
+  for _, c in ipairs(ns.GetAllRemaining()) do
+    S.showLevels = S.showLevels or c.r.early ~= nil and #c.r.early > 0
+  end
   local list, shown = {}, 0
   -- что этот персонаж не фармит — в том же разделе, свёрнуто: снятое возвращают там же, где сняли
   local off, skip = {}, ns.HiddenKinds()
@@ -371,8 +395,33 @@ local function RemainingView(r, own)
     end
   end
   local function OffRow(item)
-    local elem = RemainingRow({ item = item }, false)
+    local elem = RemainingRow({ item = item }, false, nil, r.level)
     elem.again = item
+    return elem
+  end
+  -- кому сюда рано по уровню (Basics.lua) — тоже внутри раздела, ближайшее сверху
+  local early = {}
+  for _, e in ipairs(r.early or {}) do
+    local kind = ns.GroupOf(e.item)
+    early[kind] = early[kind] or {}
+    table.insert(early[kind], e.item)
+  end
+  for _, list in pairs(early) do
+    local at = {}
+    for i, item in ipairs(list) do
+      at[item] = i
+    end
+    table.sort(list, function(a, b)
+      local x, y = ns.LevelNeed(a).from, ns.LevelNeed(b).from
+      if x ~= y then
+        return x < y
+      end
+      return at[a] < at[b]
+    end)
+  end
+  local function EarlyRow(item)
+    local elem = RemainingRow({ item = item }, false, nil, r.level)
+    elem.bright = "level"
     return elem
   end
   local note = ns.RemainingNote(r)
@@ -386,7 +435,7 @@ local function RemainingView(r, own)
         group[#group + 1] = entry
       end
     end
-    if #group > 0 or off[kind] then
+    if #group > 0 or off[kind] or early[kind] then
       list[#list + 1] = GroupLine(kind)
       shown = shown + #group
       local stripe = false
@@ -394,7 +443,7 @@ local function RemainingView(r, own)
         for _, entry in ipairs(group) do
           if entry.done == (pass == 2) then
             local menu = own and kind ~= "world" and kind ~= "rare" and kind ~= "guaranteed" and kind ~= "mobs" and not entry.done
-            list[#list + 1] = RemainingRow(entry, menu, stripe)
+            list[#list + 1] = RemainingRow(entry, menu, stripe, r.level)
             stripe = not stripe
           end
         end
@@ -402,10 +451,16 @@ local function RemainingView(r, own)
       if off[kind] then
         AddFold(list, "off_" .. kind, (LeftColumns()), string.format(L.left_off, #off[kind]), L.tip_left_off, off[kind], OffRow)
       end
+      if early[kind] then
+        AddFold(list, "early_" .. kind, (LeftColumns()), string.format(L.left_early, #early[kind]), L.tip_left_early, early[kind], EarlyRow)
+      end
     end
   end
   local hiddenText = ns.HiddenText()
-  if r.total == 0 and shown > 0 then
+  local from = ns.FirstLevel(r.early)
+  if r.total == 0 and from and not next(off) then
+    table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. string.format(L.left_allearly, from) .. "|r"))
+  elseif r.total == 0 and shown > 0 then
     -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
   elseif r.total == 0 and next(off) then
     table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. L.left_alloff .. "|r"))
@@ -751,12 +806,14 @@ local function GridView(rows, all)
       whoShort = string.format(L.grid_tip_more, Safe(row.names[1]), Safe(row.names[2]), #shownNames - 2)
     end
     local tip = { Safe(ns.Shown(item, "mount")), BossAndDiff(ns.Shown(item, "boss"), item.diff), whoShort ~= "" and whoShort or nil }
-    local killedThisWeek, notFarming = {}, {}
+    local killedThisWeek, notFarming, tooEarly = {}, {}, {}
     for _, c in ipairs(all) do
       if row.done and row.done[c.name] then
         killedThisWeek[#killedThisWeek + 1] = Safe(c.name)
       elseif row.off and row.off[c.name] then
         notFarming[#notFarming + 1] = Safe(c.name)
+      elseif row.early and row.early[c.name] then
+        tooEarly[#tooEarly + 1] = Safe(c.name) .. " (" .. string.format(L.level_from, row.early[c.name]) .. ")"
       end
     end
     -- строка, где убивать некому (никто не фармит или все, кто фармит, уже убили), — серая
@@ -768,11 +825,14 @@ local function GridView(rows, all)
     if #notFarming > 0 then
       tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_none, table.concat(notFarming, ", ")) .. "|r"
     end
+    if #tooEarly > 0 then
+      tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_early, table.concat(tooEarly, ", ")) .. "|r"
+    end
     if repeats then
       tip[#tip + 1] = L.tip_repeat
     end
     list[#list + 1] = WithPlace({ cols = repeats and repeatCols or cols, names = not repeats and names or nil, farm = names, repeats = repeats, killed = row.killed or false, done = row.done or false,
-      off = row.off or false, who = row.who, gridItem = item, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
+      off = row.off or false, early = row.early or false, who = row.who, gridItem = item, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
       tip = tip, tipLong = who ~= whoShort and { [3] = who } or nil, values = {
         boss = P.BossCell(item),
         diff = Muted(ShortDiff(item.diff)),

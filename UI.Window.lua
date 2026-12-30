@@ -221,6 +221,7 @@ local function RefreshChars(all, sel)
   end
   for i, c in ipairs(all) do
     elems[#elems + 1] = { listKey = c.listKey, name = c.name, classFile = c.classFile, r = c.r, current = c.current, index = i,
+      low = ns.LowLevel(c.r.level),   -- уровень — рядом с именем, пока он не высший
       can = #all > 1 and ns.CanFarmLike(c),
       selected = (not showAll and ((sel and c == sel) or (not sel and c.current))) or false }
   end

@@ -5,6 +5,7 @@ Mount Sheet Sync - what every farmer knows and a newcomer does not (3.3.0, "a ne
 - ns.IsSure(item), ns.DropRule(item): the mount that always drops, and what the drop depends on besides the kill;
 - ns.DiffText(diff), ns.DiffNow(id): the difficulty in the language of the addon (the catalog writes it in English);
 - ns.HowOften(item), ns.NextTry(item): how often a character can try and when again;
+- ns.LevelNeed(item), ns.TooEarly(item, level): from which level one can go there, and whom it is too early for;
 - ns.FirstTarget(): where to begin, for the window of the first start (UI.Tour.lua).
 What is said at the entrance is in Runs.lua (ns.EnterNoteText, ns.EnterRules, ns.WrongDiffText).
 ]]
@@ -21,24 +22,30 @@ local GROUP_RAIDS = {
   [2913] = true, [3004] = true, [3051] = true,   -- March on Quel'Danas, The Venomous Abyss, The Worldcore
 }
 
-local groupBosses   -- the same by the boss in the Adventure Guide: a row of the player's own table may have no map
-function ns.NeedsGroup(item)
-  if item.kind ~= "raid" then
-    return false
-  end
-  local map = tonumber(item.im)
-  if map then
-    return GROUP_RAIDS[map] == true
-  end
-  if not groupBosses then
-    groupBosses = {}
+-- A row of the player's own table may have no map and no difficulties: the same mount of the catalog has them. { [kind .. mount] = row }, also by
+-- the boss in the Adventure Guide.
+local known
+local function Known(item)
+  if not known then
+    known = {}
     for _, m in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
-      if m.je and GROUP_RAIDS[m.im or 0] then
-        groupBosses[m.je] = true
+      if m.im and m.src ~= "reward" then
+        known[tostring(m.kind) .. tostring(m.id)] = m
+        known[tostring(m.kind) .. "j" .. tostring(m.je)] = known[tostring(m.kind) .. "j" .. tostring(m.je)] or m
       end
     end
   end
-  return groupBosses[tonumber(item.je) or 0] == true
+  local kind = tostring(item.kind)
+  return known[kind .. tostring(item.id)] or item.je and known[kind .. "j" .. tostring(item.je)] or nil
+end
+
+local function MapOf(item)
+  local same = not item.im and (item.kind == "raid" or item.kind == "dungeon") and Known(item)
+  return tonumber(item.im or same and same.im)
+end
+
+function ns.NeedsGroup(item)
+  return item.kind == "raid" and GROUP_RAIDS[MapOf(item) or 0] == true
 end
 
 ---------------------------------------------------------------------------
@@ -192,7 +199,7 @@ end
 --- the characters): another one is open at once.
 function ns.NextTryAfter(row)
   local key, r = ns.AttemptKey(row), ns.GetRemaining()
-  for _, list in ipairs({ r.items or {}, r.skipped or {}, r.marked or {}, r.off or {} }) do   -- also what is hidden or not farmed
+  for _, list in ipairs({ r.items or {}, r.skipped or {}, r.early or {}, r.marked or {}, r.off or {} }) do   -- also what is hidden or not farmed
     for _, e in ipairs(list) do
       local item = e.item or e
       if item.sep and ns.AttemptKey(item) == key then
@@ -217,12 +224,8 @@ function ns.OddsText(item, p)
 end
 
 ---------------------------------------------------------------------------
--- Where to begin
+-- From which level
 ---------------------------------------------------------------------------
--- Short old raids any difficulty of which will do, by the boss in the Adventure Guide. Sartharion first: his mount always drops.
-local FIRST = { 1616, 1651, 1617, 1553, 155, 194, 819, 1987 }   -- Onyxia, Malygos, Attumen, Al'Akir, Alysrazor, Horridon, the Hounds of Sargeras
-local NEAR_TOP = 10   -- levels below the highest one: old raids are still easy
-
 local function Number(v)
   if issecretvalue and issecretvalue(v) then
     return nil
@@ -230,11 +233,206 @@ local function Number(v)
   return tonumber(v)
 end
 
---- The level of a character too low to go to old raids alone; nil - fine.
+-- Levels.lua holds facts: the level of the monsters, for an old raid also of its door. How much higher a character has to be is a judgement
+-- (decisions.md): { from, easy }. Below "from" the row leaves the character's list; "easy" is only said. Nobody kills a raid boss of the own level
+-- alone, five levels above it players do, ten levels above it is a walk. A dungeon is easier, at a world boss there are others, a rare is as high
+-- as the player from the lowest level of its zone on.
+local ALONE = { raid = { 5, 10 }, mythic = { 5, 10 }, dungeon = { 0, 5 }, world = { 0, 10 }, rare = { 0 } }
+local needs = setmetatable({}, { __mode = "k" })   -- { [row] = need or false }
+
+local function TopLevel()
+  return GetMaxLevelForLatestExpansion and Number(GetMaxLevelForLatestExpansion()) or 90
+end
+
+-- Dungeons of the keystone rotation are as high as the newest ones on heroic and mythic. The game names them, but not right after the login: until
+-- then - the list of Levels.lua. { [map] = true }
+local season, seasonAsked
+local function InSeason(map)
+  local now = GetTime and GetTime() or 0
+  if not season and C_ChallengeMode and C_ChallengeMode.GetMapTable and (not seasonAsked or now - seasonAsked > 60) then
+    seasonAsked = now
+    local found, whole = {}, true
+    local ok, list = pcall(C_ChallengeMode.GetMapTable)
+    for _, id in ipairs(ok and type(list) == "table" and list or {}) do
+      local answered, _, _, _, _, _, place = pcall(C_ChallengeMode.GetMapUIInfo, id)
+      place = answered and Number(place)
+      if place then
+        found[place] = true
+      else
+        whole = false   -- only a part of the answer: ask again
+      end
+    end
+    if whole and next(found) then
+      season, needs = found, setmetatable({}, { __mode = "k" })
+      C_Timer.After(0, function()   -- the lists were made with the list of the addon
+        ns.rev = ns.rev + 1
+        if ns.OnChange then
+          ns.OnChange()
+        end
+      end)
+    end
+  end
+  return (season or ns.SEASON)[map] == true
+end
+
+-- The level on the easiest difficulty the mount drops on; the second value - raised by the rotation.
+local function MonsterLevel(item)
+  local map = MapOf(item)
+  local by = map and ns.LEVELS[map]
+  if not by then
+    return ns.MOUNT_LEVELS[tonumber(item.id) or 0]
+  end
+  local fits, some = {}, false
+  local d = type(item.d) == "table" and item.d or (Known(item) or {}).d
+  for _, id in ipairs(type(d) == "table" and d or {}) do
+    fits[tonumber(id) or 0], some = true, true
+  end
+  local level = type(by) == "number" and by or nil
+  for diff, n in pairs(level and {} or by) do
+    if not some or fits[diff] then
+      level = math.min(level or n, n)
+    end
+  end
+  return level, item.kind == "dungeon" and some and not fits[1] and InSeason(map)
+end
+
+--- { door, from, easy, group, raised }: the level of the place, from which level one can go there, from which it is easy (nil - not said);
+--- group - not alone, raised - by the keystone rotation. nil - not known: such a row is never too early.
+function ns.LevelNeed(item)
+  local need = needs[item]
+  if need == nil then
+    need = false
+    local level, raised
+    if item.src ~= "reward" then
+      level, raised = MonsterLevel(item)
+    end
+    if level then
+      local top = TopLevel()
+      local mythic = item.kind == "dungeon" and tostring(item.diff or ""):find("^Mythic") and not ns.DungeonCycle(item)
+      local more = ALONE[mythic and "mythic" or item.kind] or { 0 }
+      level = raised and top or level
+      if raised or ns.NeedsGroup(item) or level + more[1] > top then
+        need = { door = level, from = level, group = true, raised = raised or nil }
+      else
+        need = { door = level, from = level + more[1], easy = more[2] and math.min(top, level + more[2]) or nil }
+      end
+    end
+    if season or item.kind ~= "dungeon" then   -- the rotation is not known yet: ask again next time
+      needs[item] = need
+    end
+  end
+  return need or nil
+end
+
+--- The level of a character by the key of the lists; nil - it has not logged in with the addon.
+local levels, levelsFor = {}, nil
+function ns.CharLevel(key)
+  local stamp = tostring(ns.rev) .. "|" .. tostring(UnitLevel and Number(UnitLevel("player")))
+  if levelsFor ~= stamp then
+    levels, levelsFor = {}, stamp
+  end
+  if levels[key] ~= nil then
+    return levels[key] or nil
+  end
+  local db, level = ns.GetDB(), nil
+  for name, c in pairs(db and type(db.chars) == "table" and db.chars or {}) do
+    if type(c) == "table" and (c.guid == key or name == key) then
+      level = Number(c.level)
+      break
+    end
+  end
+  if UnitLevel and key == ns.GetPlayer().key then
+    level = math.max(level or 0, Number(UnitLevel("player")) or 0)   -- right after a level-up the game still tells the old one
+  end
+  levels[key] = level and level > 0 and level or false
+  return levels[key] or nil
+end
+
+--- The level to show beside a name; nil - the highest one there is, or not known.
+function ns.LowLevel(level)
+  return level and level < TopLevel() and level or nil
+end
+
+function ns.TooEarly(item, level)
+  local need = level and ns.LevelNeed(item)
+  return need ~= nil and need ~= false and level < need.from
+end
+
+--- "Level: the door opens at 35, alone from 40, easy from about 45." for the tooltip of a row; nil - not known.
+function ns.LevelText(item)
+  local need = ns.LevelNeed(item)
+  if not need then
+    return nil
+  elseif need.group then
+    return string.format(L.level_group, need.door)
+  elseif need.from > need.door then
+    return string.format(L.level_alone, need.door, need.from, need.easy)
+  elseif need.easy and need.easy > need.from then
+    return string.format(L.level_door, need.from, need.easy)
+  end
+  return string.format(L.level_only, need.from)
+end
+
+--- Of rows it is too early for (r.early): from which level the first raid is that one does alone; the second value - how many raids and dungeons.
+function ns.FirstLevel(early)
+  local from, count = nil, 0
+  for _, e in ipairs(early or {}) do
+    if e.item.kind == "raid" or e.item.kind == "dungeon" then
+      count = count + 1
+      local need = e.item.kind == "raid" and ns.LevelNeed(e.item)
+      if need and not need.group then
+        from = math.min(from or need.from, need.from)
+      end
+    end
+  end
+  return from, count
+end
+
+--- PLAYER_LEVEL_UP: the rows the character has grown up to come back by themselves; the chat says how many.
+function ns.OnLevelUp(level)
+  level = Number(level)
+  local db, player = ns.GetDB(), ns.GetPlayer()
+  if not level or not db then
+    return
+  end
+  local _, before = ns.FirstLevel(ns.GetRemaining().early)
+  ns.RememberCharacter()
+  for name, c in pairs(type(db.chars) == "table" and db.chars or {}) do
+    if type(c) == "table" and (c.guid == player.key or name == player.key) then
+      c.level = level
+    end
+  end
+  ns.rev = ns.rev + 1
+  local _, after = ns.FirstLevel(ns.GetRemaining().early)
+  if before > after and not db.quiet then
+    ns.Print(string.format(L.level_opened, level, before - after))
+  end
+  if ns.OnChange then
+    ns.OnChange()
+  end
+end
+
+---------------------------------------------------------------------------
+-- Where to begin
+---------------------------------------------------------------------------
+-- Short old raids any difficulty of which will do, by the boss in the Adventure Guide. Sartharion first: his mount always drops.
+local FIRST = { 1616, 1651, 1617, 1553, 155, 194, 819, 1987 }   -- Onyxia, Malygos, Attumen, Al'Akir, Alysrazor, Horridon, the Hounds of Sargeras
+
+--- The level of a character whom it is too early for all old raids alone, and the level the first one is from; nil - there is where to go.
 function ns.TooLow()
-  local level = UnitLevel and Number(UnitLevel("player"))
-  local top = GetMaxLevelForPlayerExpansion and Number(GetMaxLevelForPlayerExpansion())
-  return level and top and level > 0 and level < top - NEAR_TOP and level or nil
+  local r = ns.GetRemaining()
+  for _, list in ipairs({ r.items or {}, r.skipped or {}, r.marked or {} }) do   -- done this week as well: it could
+    for _, e in ipairs(list) do
+      local item = e.item or e
+      if item.kind == "raid" and item.src ~= "reward" and not ns.NeedsGroup(item) then
+        return nil
+      end
+    end
+  end
+  local from = ns.FirstLevel(r.early)
+  if from then
+    return r.level, from
+  end
 end
 
 --- The rows of the first boss of the list this character can still do this week and whose mount is missing: one or two (Sartharion, Malygos).

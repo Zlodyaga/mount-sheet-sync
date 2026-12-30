@@ -252,6 +252,25 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local items, left, total = {}, 0, 0
   local now = time()
   local till   -- когда закончится ближайший откат: до тех пор список не меняется сам
+  -- Рано по уровню (Basics.lua, 3.3.0): туда персонажа не пустят или в одиночку ему там не выжить. Ни в списке, ни в счёте, лежат в
+  -- result.early; дорастёт — вернутся сами. Кого он хоть раз уже убивал, тот ему, выходит, по силам.
+  local level, early, own = ns.CharLevel(player.key), {}, nil
+  local function Did(item)
+    if not own then
+      own = {}
+      for _, rec in ipairs(kills) do
+        if rec.kind ~= "reset" and rec.kind ~= "mount" and (rec.charKey == player.key or (not rec.charKey and rec.char == player.name)) then
+          own[#own + 1] = rec
+        end
+      end
+    end
+    for _, rec in ipairs(own) do
+      if Fits(item, rec, RecordName(rec), known) then
+        return true
+      end
+    end
+    return false
+  end
   local source, off, hidden = ns.SplitRows(ch, player.key)   -- result.off — что этот персонаж не фармит
   result.off = off
   local marked = {}
@@ -367,8 +386,14 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
       end
       left, total = left0, total0
     end
+    local entry = #items > items0 and items[#items]
+    if entry and not entry.done and ns.TooEarly(item, level) and not Did(item) then
+      early[#early + 1], items[#items] = entry, nil
+      left, total = left0, total0
+    end
   end
   result.skipped = skipped
+  result.early, result.level = early, level
   result.till = till
   -- в списке программы уже «Да» (убит на этой неделе): в «Осталось» персонажа таких строк нет, но сетке «Все персонажи»
   -- они нужны — иначе убитый босс выглядит как «не фармит»
@@ -693,6 +718,28 @@ function ns.GetSummary()
       end
     end
   end
+  -- кому рано по уровню: row.early = { [имя] = нужный уровень } — в клетке число, а не крестик
+  for _, c in ipairs(all) do
+    for _, e in ipairs(c.r.state == "ok" and c.r.early or {}) do
+      local it = e.item
+      local k = summaryKey[it]
+      if not k then
+        k = table.concat({ tostring(it.kind), Norm(it.boss), Norm(it.diff), Norm(it.mount) }, "|")
+        summaryKey[it] = k
+      end
+      local row = byKey[k]
+      local group = row == nil and ns.GroupOf(it)
+      if group and group ~= "guaranteed" and group ~= "mobs" then
+        row = { kind = group, item = it, names = {}, total = 0, done = {} }
+        byKey[k] = row
+        rows[#rows + 1] = row
+      end
+      if row then
+        row.early = row.early or {}
+        row.early[c.name] = ns.LevelNeed(it).from
+      end
+    end
+  end
   local open = {}
   for _, row in ipairs(rows) do
     if #row.names > 0 then
@@ -701,7 +748,7 @@ function ns.GetSummary()
       -- убивать до сброса некому: в сетке — только с настройкой «показывать, что никто не фармит», серой, чтобы правым
       -- щелчком можно было включить «Фармлю» ещё кому-то. Не фармит никто — offOnly; убили все, кто фармит, — idle
       -- (у них черта, у остальных крестик; 3.0.13), и так же, если фармят все (3.3.0: иначе босс как будто пропадал)
-      if next(row.done) == nil then
+      if next(row.done) == nil and not row.early then
         row.offOnly = true
       else
         row.idle = true

@@ -436,6 +436,19 @@ local function MountIndex(data)
   return data._byMount
 end
 
+-- Рано по уровню (Basics.lua): туда этого персонажа пока не считаем — если он там ещё никогда не убивал.
+local function Early(e, kills, known)
+  if not ns.TooEarly(e.item, ns.CharLevel(e.key)) then
+    return false
+  end
+  for _, rec in ipairs(KillsWhere(kills, "by", e.ch)) do
+    if Fits(e.item, rec, RecordName(rec), known) then
+      return false
+    end
+  end
+  return true
+end
+
 -- Сколько персонажей из таблицы ещё не убивали этого босса на этой неделе (строка с этим маунтом у них есть), и когда
 -- закончится ближайший откат (nil — ждать нечего): тогда число изменится само.
 local function CharactersLeft(m, data, kills, known, weekEnd)
@@ -489,7 +502,7 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
         done = true
       end
     end
-    if not done then
+    if not done and not Early(e, kills, known) then
       left = left + 1
     end
   end

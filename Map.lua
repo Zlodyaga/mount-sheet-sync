@@ -322,7 +322,7 @@ local function RareWait(mount)
   if not ok or type(r) ~= "table" or r.state ~= "ok" or type(r.items) ~= "table" then
     return nil
   end
-  for _, list in ipairs({ r.items, r.skipped or {} }) do   -- рары, скрытые в «Осталось», на карте есть
+  for _, list in ipairs({ r.items, r.skipped or {}, r.early or {} }) do   -- рары, скрытые в «Осталось», на карте есть
     for _, e in ipairs(list) do
       if type(e.item) == "table" and e.item.kind == "rare" and tonumber(e.item.id) == mount then
         return e.front and math.huge or ns.AgainIn(e) or 0
