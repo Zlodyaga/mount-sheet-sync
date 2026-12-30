@@ -368,6 +368,22 @@
    "pt": "Ula'tek",
    "ru": "Ула'тек"
   },
+  "2909": {
+   "de": "Xal'atath",
+   "en": "Xal'atath",
+   "es": "Xal'atath",
+   "fr": "Xal’atath",
+   "pt": "Xal'atath",
+   "ru": "Ксал'атат"
+  },
+  "2915": {
+   "de": "Stenvarg",
+   "en": "Stenvarg",
+   "es": "Stenvarg",
+   "fr": "Stenvarg",
+   "pt": "Stenvarg",
+   "ru": "Стенварг"
+  },
   "331": {
    "de": "Ultraxion",
    "en": "Ultraxion",
@@ -2356,6 +2372,14 @@
    "pt": "Cabeça de Mimiron",
    "ru": "Голова Мимирона"
   },
+  "3045": {
+   "de": "Seelenfeuerpegasus",
+   "en": "Soulfire Pegasus",
+   "es": "Pegaso de fuego de alma",
+   "fr": "Pégase feu de l’âme",
+   "pt": "Pégaso de Fogo d'Alma",
+   "ru": "Пегас огня души"
+  },
   "3051": {
    "de": "Topasfarbener Himmelszahn",
    "en": "Topaz Skyfang",
@@ -2411,6 +2435,14 @@
    "fr": "Proto-drake rouillé",
    "pt": "Protodraco Enferrujado",
    "ru": "Ржавый протодракон"
+  },
+  "3079": {
+   "de": "Drache des strahlenden Kerns",
+   "en": "Radiant Core Drake",
+   "es": "Draco de Núcleo radiante",
+   "fr": "Drake du Cœur radieux",
+   "pt": "Draco do Núcleo Radiante",
+   "ru": "Дракон Сияющего ядра"
   },
   "342": {
    "de": "Schneller Wolf der Horde",
@@ -3429,6 +3461,22 @@
    "fr": "L’abîme Venimeux",
    "pt": "Abismo Peçonhento",
    "ru": "Отравленная бездна"
+  },
+  "3051": {
+   "de": "Der Weltenkern",
+   "en": "The Worldcore",
+   "es": "El Núcleo del Mundo",
+   "fr": "Le Noyau-monde",
+   "pt": "O Núcleo",
+   "ru": "Ядро мира"
+  },
+  "3062": {
+   "de": "Bollwerk der Thraegar",
+   "en": "Thraegar's Stand",
+   "es": "Bastión de Thraegar",
+   "fr": "Ferté des Thraegars",
+   "pt": "Reduto dos Thraegares",
+   "ru": "Оплот траэгаров"
   },
   "329": {
    "de": "Stratholme - Haupttor",

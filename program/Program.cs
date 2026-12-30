@@ -417,6 +417,7 @@ namespace MountSheetSync
             }
             plan.CollectedMounts = game.CollectedMounts;
             plan.CollectedIds = game.CollectedIds;
+            plan.GameMounts = game.MountIds();
             plan.CollectionStamp = game.CollectionUpdated;
             return plan;
         }

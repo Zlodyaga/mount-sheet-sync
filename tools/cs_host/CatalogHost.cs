@@ -11,6 +11,10 @@ namespace MountSheetSync
             Console.OutputEncoding = new UTF8Encoding(false);
             GameSnapshot game = new GameSnapshot();
             game.Characters.Add(new GameCharacter { Name = "Example", Realm = "Realm" });
+            foreach (long id in Catalog.Embedded().Upcoming)
+            {
+                game.Mounts.Add(new GameDrop { Id = id });   // the addon has these rows too, they wait there (ns.InGame)
+            }
             LocalBook book = LocalBook.Create(args[0], Program.PlanFor(game, "Catalog", "ru"));
             if (args.Length == 6)
             {

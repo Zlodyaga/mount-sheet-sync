@@ -617,6 +617,7 @@ namespace MountSheetSync
             plan.Characters = chars;
             plan.CollectedMounts = game != null ? game.CollectedMounts : new List<string>();
             plan.CollectedIds = game != null ? game.CollectedIds : new HashSet<long>();
+            plan.GameMounts = game != null ? game.MountIds() : new HashSet<long>();
             plan.CollectionStamp = game != null ? game.CollectionUpdated : 0;
             if (!addMode)
             {

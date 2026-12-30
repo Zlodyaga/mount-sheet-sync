@@ -264,3 +264,5 @@
 1507	Darkmaul
 1414	Sinrunner Blanchy
 2749	Echo of Aln'sharan
+3045	Soulfire Pegasus
+3079	Radiant Core Drake

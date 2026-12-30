@@ -35,6 +35,8 @@ namespace MountSheetSync
         public CatalogSheet Rare;
         /// <summary>mountID → прежние названия маунта в каталоге (до названий «как в игре»).</summary>
         public Dictionary<long, List<string>> Aliases = new Dictionary<long, List<string>>();
+        /// <summary>Маунты следующего обновления игры: их строк нет ни в новой, ни в готовой таблице, пока их не знает игра игрока (SheetArrivals).</summary>
+        public HashSet<long> Upcoming = new HashSet<long>();
 
         public static Catalog Parse(string json)
         {
@@ -78,6 +80,10 @@ namespace MountSheetSync
             if (c.Raids == null || c.Dungeons == null || c.World == null)
             {
                 throw new FormatException("в каталоге нет листа рейдов, подземелий или мировых боссов");
+            }
+            foreach (object id in J.Arr(J.Get(root, "upcoming")))
+            {
+                c.Upcoming.Add((long)(double)id);
             }
             Dictionary<string, object> aliases = J.Obj(J.Get(root, "aliases"));
             if (aliases != null)
@@ -148,6 +154,8 @@ namespace MountSheetSync
         public List<string> CollectedMounts = new List<string>();
         /// <summary>mountID собранных маунтов — по ним «Собрано?» = «Да» (точнее имён).</summary>
         public HashSet<long> CollectedIds = new HashSet<long>();
+        /// <summary>mountID всех маунтов журнала игрока: без них нет строк маунтов следующего обновления (Catalog.Upcoming).</summary>
+        public HashSet<long> GameMounts = new HashSet<long>();
         public DateTime Today = DateTime.Today;
         /// <summary>Время снимка коллекции, по которому отмечено «Собрано?» (0 — нет снимка).</summary>
         public long CollectionStamp;

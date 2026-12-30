@@ -162,6 +162,12 @@ namespace MountSheetSync
             return IsCollected(mountCell, names);
         }
 
+        /// <summary>Строки каталога для «Рейдов» или «Подземелий», колонки — MasterHeader.</summary>
+        public static List<object[]> MasterRows(BuildPlan plan, bool raid)
+        {
+            return MasterRows(raid ? plan.Catalog.Raids : plan.Catalog.Dungeons, raid ? RaidMaster : DungeonMaster, plan).Select(r => r.Cells).ToList();
+        }
+
         static List<MasterRow> MasterRows(CatalogSheet sheet, string[] header, BuildPlan plan)
         {
             List<MasterRow> rows = new List<MasterRow>();
@@ -171,10 +177,15 @@ namespace MountSheetSync
             int cAttempts = Array.IndexOf(header, AttemptsColumn);
             foreach (object[] catalogRow in sheet.Rows)
             {
+                long id = cId >= 0 ? MountIndex.IdOf(catalogRow[cId]) : 0;
+                if (plan.Catalog.Upcoming.Contains(id) && !plan.GameMounts.Contains(id))
+                {
+                    continue;   // маунт следующего обновления: у игрока его ещё нет
+                }
                 object[] attempt = cAttempts >= 0 && cDrop >= 0
                     ? SheetLogic.AttemptCells(catalogRow[cDrop], cAttempts, rows.Count + 1)
                     : new object[] { "", "" };
-                bool got = IsCollected(cId >= 0 ? MountIndex.IdOf(catalogRow[cId]) : 0, catalogRow[cMount], plan.CollectedIds, plan.CollectedMounts);
+                bool got = IsCollected(id, catalogRow[cMount], plan.CollectedIds, plan.CollectedMounts);
                 object[] src = LocalRow(sheet, catalogRow, plan);
                 object[] cells = new object[header.Length];
                 for (int i = 0; i < header.Length; i++)
@@ -283,10 +294,10 @@ namespace MountSheetSync
         /// <summary>Статусы, добавленные в 2.10.1: их строки вид таблицы 6 дописывает на готовые листы «Рейды &lt;Имя&gt;».</summary>
         public static readonly string[] RaidStatusesAdded = { "Текущий контент", "Фармится / нужен контент-группинг" };
 
-        /// <summary>Колонки листа «Рейды &lt;Имя&gt;» новой таблицы.</summary>
-        public static string[] RaidCharHeader
+        /// <summary>Колонки листа «Рейды &lt;Имя&gt;» или «Подземелья &lt;Имя&gt;» новой таблицы.</summary>
+        public static string[] CharHeader(bool raid)
         {
-            get { return RaidChar; }
+            return raid ? RaidChar : DungeonChar;
         }
 
         public static List<object[]> CharacterRows(string[] masterHeader, IEnumerable<object[]> masterRows, bool raid)
@@ -840,35 +851,60 @@ namespace MountSheetSync
                     "secondBandColor", Color(White))))));
         }
 
-        /// <summary>«Собрано?» и «Статус» с выпадающими списками, цвета статусов и скипа, фильтр.</summary>
-        static void MasterExtras(List<object> req, int sheetId, string[] header, int rowCount, string[] statuses, bool raid)
+        /// <summary>
+        /// Строки start..end общего листа: «Собрано?» и «Статус» с выпадающими списками, цвета статусов и скипа, выравнивание, форматы
+        /// «Попыток». Колонки ищем по названию: на готовом листе (AppendMaster) их могли переставить или убрать.
+        /// </summary>
+        static void MasterRowFormats(List<object> req, int sheetId, string[] header, int start, int end, bool raid)
         {
-            int end = rowCount + 1;
             int cCollected = Array.IndexOf(header, Collected);
             int cStatus = Array.IndexOf(header, "Статус");
-            req.Add(Validation(sheetId, 1, end, cCollected, ListRule(new[] { SheetLogic.No, SheetLogic.Yes }, null)));
-            req.Add(Validation(sheetId, 1, end, cStatus, ListRule(statuses, null)));
-
-            string statusCol = ColumnName(cStatus);
-            req.Add(ConditionalFormula(sheetId, 1, end, cStatus, "=ISNUMBER(SEARCH(\"Недоступ\", " + statusCol + "2))", RedBg, null));
-            req.Add(ConditionalFormula(sheetId, 1, end, cStatus, "=ISNUMBER(SEARCH(\"Текущий\", " + statusCol + "2))", GreenBg, null));
+            string row = (start + 1).ToString(CultureInfo.InvariantCulture);
+            if (cCollected >= 0)
+            {
+                req.Add(Validation(sheetId, start, end, cCollected, ListRule(new[] { SheetLogic.No, SheetLogic.Yes }, null)));
+            }
+            if (cStatus >= 0)
+            {
+                req.Add(Validation(sheetId, start, end, cStatus, ListRule(raid ? RaidStatuses : DungeonStatuses, null)));
+                string statusCol = ColumnName(cStatus);
+                req.Add(ConditionalFormula(sheetId, start, end, cStatus, "=ISNUMBER(SEARCH(\"Недоступ\", " + statusCol + row + "))", RedBg, null));
+                req.Add(ConditionalFormula(sheetId, start, end, cStatus, "=ISNUMBER(SEARCH(\"Текущий\", " + statusCol + row + "))", GreenBg, null));
+            }
             if (raid)
             {
                 int cSkip = Array.IndexOf(header, "Скип есть?");
-                string skipCol = ColumnName(cSkip);
-                req.Add(ConditionalFormula(sheetId, 1, end, cSkip, "=" + skipCol + "2=\"Да\"", GreenBg, null));
-                req.Add(ConditionalFormula(sheetId, 1, end, cSkip, "=" + skipCol + "2=\"Нет\"", OrangeBg, null));
+                if (cSkip >= 0)
+                {
+                    string skipCol = ColumnName(cSkip);
+                    req.Add(ConditionalFormula(sheetId, start, end, cSkip, "=" + skipCol + row + "=\"Да\"", GreenBg, null));
+                    req.Add(ConditionalFormula(sheetId, start, end, cSkip, "=" + skipCol + row + "=\"Нет\"", OrangeBg, null));
+                }
                 // «Осталось попыток» и «Шанс» — по центру, на цвете полосы
                 foreach (string name in new[] { Left, "Шанс выпадения" })
                 {
                     int c = Array.IndexOf(header, name);
-                    req.Add(RepeatFormat(sheetId, 1, end, c, c + 1, O("backgroundColor", Color(BandFirst), "horizontalAlignment", "CENTER"),
-                        "userEnteredFormat.backgroundColor,userEnteredFormat.horizontalAlignment"));
+                    if (c >= 0)
+                    {
+                        req.Add(RepeatFormat(sheetId, start, end, c, c + 1, O("backgroundColor", Color(BandFirst), "horizontalAlignment", "CENTER"),
+                            "userEnteredFormat.backgroundColor,userEnteredFormat.horizontalAlignment"));
+                    }
                 }
             }
-            req.Add(RepeatFormat(sheetId, 1, end, cCollected, cCollected + 1, O("horizontalAlignment", "CENTER"),
-                "userEnteredFormat.horizontalAlignment"));
-            req.AddRange(AttemptFormats(sheetId, Array.IndexOf(header, AttemptsColumn), end, raid));
+            if (cCollected >= 0)
+            {
+                req.Add(RepeatFormat(sheetId, start, end, cCollected, cCollected + 1, O("horizontalAlignment", "CENTER"),
+                    "userEnteredFormat.horizontalAlignment"));
+            }
+            req.AddRange(AttemptFormats(sheetId, Array.IndexOf(header, AttemptsColumn), end, raid, start));
+        }
+
+        /// <summary>Оформление всех строк общего листа (MasterRowFormats), скрытый номер маунта, цвета «Собрано?», фильтр.</summary>
+        static void MasterExtras(List<object> req, int sheetId, string[] header, int rowCount, string[] statuses, bool raid)
+        {
+            int cCollected = Array.IndexOf(header, Collected);
+            int cStatus = Array.IndexOf(header, "Статус");
+            MasterRowFormats(req, sheetId, header, 1, rowCount + 1, raid);
             int cId = Array.IndexOf(header, IdColumn);
             if (cId >= 0)
             {
@@ -1043,7 +1079,19 @@ namespace MountSheetSync
         /// </summary>
         public static void AppendRare(List<object> req, int sheetId, int start, List<object[]> data)
         {
-            int columns = RareMaster.Length;
+            AppendRows(req, sheetId, start, data, RareMaster.Length);
+            RareRowFormats(req, sheetId, start, start + data.Count);
+        }
+
+        /// <summary>То же на «Рейдах» и «Подземельях» готовой таблицы (SheetArrivals). header — колонки этого листа.</summary>
+        public static void AppendMaster(List<object> req, int sheetId, int start, List<object[]> data, string[] header, bool raid)
+        {
+            AppendRows(req, sheetId, start, data, header.Length);
+            MasterRowFormats(req, sheetId, header, start, start + data.Count, raid);
+        }
+
+        static void AppendRows(List<object> req, int sheetId, int start, List<object[]> data, int columns)
+        {
             int end = start + data.Count;
             req.Add(O("appendDimension", O("sheetId", sheetId, "dimension", "ROWS", "length", data.Count)));
             req.Add(UpdateCells(sheetId, start, 0, data));
@@ -1060,7 +1108,6 @@ namespace MountSheetSync
                 "rowProperties", O(
                     "firstBandColor", Color(first ? BandFirst : White),
                     "secondBandColor", Color(first ? White : BandFirst))))));
-            RareRowFormats(req, sheetId, start, end);
         }
 
         /// <summary>
@@ -1069,23 +1116,8 @@ namespace MountSheetSync
         /// </summary>
         public static void AppendCharacterRows(List<object> req, int sheetId, int start, List<object[]> data, object[] header)
         {
-            int columns = header.Length;
             int end = start + data.Count;
-            req.Add(O("appendDimension", O("sheetId", sheetId, "dimension", "ROWS", "length", data.Count)));
-            req.Add(UpdateCells(sheetId, start, 0, data));
-            req.Add(RepeatFormat(sheetId, start, end, 0, columns,
-                O("textFormat", O("fontFamily", Font, "fontSize", 11), "verticalAlignment", "TOP", "wrapStrategy", "WRAP"),
-                "userEnteredFormat.textFormat,userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy"));
-            req.Add(O("updateDimensionProperties", O(
-                "range", O("sheetId", sheetId, "dimension", "ROWS", "startIndex", start, "endIndex", end),
-                "properties", O("pixelSize", RowHeight),
-                "fields", "pixelSize")));
-            bool first = (start - 1) % 2 == 0;
-            req.Add(O("addBanding", O("bandedRange", O(
-                "range", Range(sheetId, start, end, 0, columns),
-                "rowProperties", O(
-                    "firstBandColor", Color(first ? BandFirst : White),
-                    "secondBandColor", Color(first ? White : BandFirst))))));
+            AppendRows(req, sheetId, start, data, header.Length);
             req.Add(Validation(sheetId, start, end, 0, ListRule(new[] { SheetLogic.No, SheetLogic.Yes },
                 new[] { new[] { ChipNoBg, ChipNoFg }, new[] { ChipYesBg, ChipYesFg } })));
             req.Add(RepeatFormat(sheetId, start, end, 0, 1, O("horizontalAlignment", "CENTER"), "userEnteredFormat.horizontalAlignment"));
@@ -1155,10 +1187,10 @@ namespace MountSheetSync
         }
 
         /// <summary>«Попыток» и «Шанс за все попытки»: по центру, шанс — в процентах (на «Рейдах» — на цвете полосы).</summary>
-        public static List<object> AttemptFormats(int sheetId, int cAttempts, int end, bool band)
+        public static List<object> AttemptFormats(int sheetId, int cAttempts, int end, bool band, int start = 1)
         {
             List<object> req = new List<object>();
-            if (cAttempts < 0 || end <= 1)
+            if (cAttempts < 0 || end <= start)
             {
                 return req;
             }
@@ -1168,10 +1200,10 @@ namespace MountSheetSync
             string fields = band ? "userEnteredFormat.backgroundColor,userEnteredFormat.horizontalAlignment" : "userEnteredFormat.horizontalAlignment";
             // updateCells с каждой ячейкой, а не repeatCell: repeatCell пропускает строки, скрытые фильтром листа
             // (в 2.8 собранные маунты так остались без формата процента)
-            req.Add(CellsFormat(sheetId, 1, end, cAttempts, cAttempts + 2, center, fields));
-            req.Add(CellsFormat(sheetId, 1, end, cAttempts, cAttempts + 1, O("numberFormat", O("type", "NUMBER", "pattern", "0")),
+            req.Add(CellsFormat(sheetId, start, end, cAttempts, cAttempts + 2, center, fields));
+            req.Add(CellsFormat(sheetId, start, end, cAttempts, cAttempts + 1, O("numberFormat", O("type", "NUMBER", "pattern", "0")),
                 "userEnteredFormat.numberFormat"));
-            req.Add(CellsFormat(sheetId, 1, end, cAttempts + 1, cAttempts + 2, O("numberFormat", O("type", "PERCENT", "pattern", ChancePattern)),
+            req.Add(CellsFormat(sheetId, start, end, cAttempts + 1, cAttempts + 2, O("numberFormat", O("type", "PERCENT", "pattern", ChancePattern)),
                 "userEnteredFormat.numberFormat"));
             return req;
         }

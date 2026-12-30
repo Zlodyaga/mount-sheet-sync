@@ -1,4 +1,5 @@
 """Standalone vs a synthetic LocalBook, plus Lua-only regressions."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -7,6 +8,9 @@ from addon_env import start
 
 env = start(with_sheet=False)
 L, check = env.L, env.check
+UPCOMING = json.loads((Path(__file__).resolve().parents[2] / "program" / "catalog.json").read_text(encoding="utf-8"))["upcoming"]
+for i in UPCOMING:   # the snapshot's player has them in the journal too
+    L.execute("MOCK.mounts[%d] = { 'Mount %d', %d }" % (i, i, 900000 + i))
 L.execute("""
 s, db = MSS_NS, MountSheetSyncDB
 alt = s.GetAllRemaining()[2]

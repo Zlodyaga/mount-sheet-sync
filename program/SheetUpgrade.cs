@@ -576,7 +576,7 @@ namespace MountSheetSync
         /// листа, с «Нет» в «Собрано?» (собранные отметит CollectionSync) и счётчиком попыток с нуля. Листа нет, а
         /// «Мировые боссы» есть (таблица программы) — лист создаётся из всех рар каталога.
         /// </summary>
-        static string AddRares(IStructuredBook book, List<object> req, List<Action> memory, long[] only)
+        public static string AddRares(IStructuredBook book, List<object> req, List<Action> memory, long[] only, BuildPlan plan = null)
         {
             Catalog catalog = Catalog.Embedded();
             SheetEntry world = SheetLogic.ByName(book, SheetBuilder.WorldSheet);
@@ -586,8 +586,7 @@ namespace MountSheetSync
                 return null;
             }
             string[] header = SheetBuilder.RareMaster;
-            BuildPlan plan = new BuildPlan { Catalog = catalog, Lang = book.Lang ?? SheetLang.Russian };
-            List<object[]> rows = SheetBuilder.RareRows(plan);
+            List<object[]> rows = SheetBuilder.RareRows(plan ?? new BuildPlan { Catalog = catalog, Lang = book.Lang ?? SheetLang.Russian });
             int rChance = Array.IndexOf(header, SheetBuilder.ChanceColumn);
             if (rare == null)
             {
@@ -674,19 +673,21 @@ namespace MountSheetSync
             }
             List<object[]> fresh = master.Data.Skip(1)
                 .Where(m => SheetBuilder.RaidStatusesAdded.Contains(SheetLogic.CellText(SheetLogic.At(m, cStatus)))).ToList();
-            List<object[]> rows = SheetBuilder.CharacterRows(mh, fresh, true);
-            if (rows.Count == 0)
-            {
-                return null;
-            }
-            string[] rc = SheetBuilder.RaidCharHeader;
+            int added = AddCharacterRows(book, req, memory, SheetBuilder.CharacterRows(mh, fresh, true), true);
+            return added > 0 ? Tr.L("рейдовые маунты текущего контента на листах персонажей ({0})", added) : null;
+        }
+
+        /// <summary>Строки (колонки новой таблицы) — в конец листов всех персонажей, кроме тех, что там уже есть. Сколько добавлено.</summary>
+        public static int AddCharacterRows(IStructuredBook book, List<object> req, List<Action> memory, List<object[]> rows, bool raid)
+        {
+            string[] rc = SheetBuilder.CharHeader(raid);
             int iMount = Array.IndexOf(rc, "Маунт");
-            int iBoss = Array.IndexOf(rc, "Босс / достижение / сундук");
+            int iBoss = Array.FindIndex(rc, x => x.StartsWith("Босс", StringComparison.Ordinal));
             int iDiff = Array.IndexOf(rc, "Сложность / режим");
             int added = 0;
             foreach (SheetEntry e in book.Entries.ToList())
             {
-                if (SheetLogic.SheetOwner(e.Name, SheetLogic.RaidPrefix) == null || !IsCharacterSheet(e))
+                if (SheetLogic.SheetOwner(e.Name, raid ? SheetLogic.RaidPrefix : SheetLogic.DungeonPrefix) == null || !IsCharacterSheet(e))
                 {
                     continue;
                 }
@@ -726,11 +727,11 @@ namespace MountSheetSync
                 memory.Add(() => target.Data.AddRange(add));
                 added += add.Count;
             }
-            return added > 0 ? Tr.L("рейдовые маунты текущего контента на листах персонажей ({0})", added) : null;
+            return added;
         }
 
         /// <summary>Строки в копию листа в памяти: формула «Шанса за все попытки» — пустая ячейка с отметкой в Formulas.</summary>
-        static void AddRows(SheetEntry entry, List<object[]> rows, int rChance)
+        public static void AddRows(SheetEntry entry, List<object[]> rows, int rChance)
         {
             foreach (object[] source in rows)
             {

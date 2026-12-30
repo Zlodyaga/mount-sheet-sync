@@ -108,6 +108,19 @@ namespace MountSheetSync
             }
         }
 
+        /// <summary>Маунты нового обновления игры — в готовую таблицу. Ошибка здесь не мешает сверке с коллекцией.</summary>
+        static void Arrive(IStructuredBook book, GameSnapshot game)
+        {
+            try
+            {
+                SheetArrivals.Ensure(book, game);
+            }
+            catch (SyncException ex)
+            {
+                Log.Write(Tr.L("Добавить в таблицу маунты нового обновления не получилось: {0}. Попробую в следующий раз.", ex.Message));
+            }
+        }
+
         /// <summary>Строки собранных маунтов — с листов персонажей. Ошибка здесь не мешает отправке записей.</summary>
         static void RemoveCollected(IStructuredBook book)
         {
@@ -133,6 +146,7 @@ namespace MountSheetSync
             }
             IStructuredBook book = Book();
             Upgrade(book);   // до проверки: новые строки каталога тоже надо сверить с коллекцией
+            Arrive(book, game);
             string stamp = game.CollectionUpdated.ToString(CultureInfo.InvariantCulture);
             if (!force && book.GetProperty(CollectionSync.CheckedProperty) == stamp)
             {

@@ -15,6 +15,12 @@ local function Counter(m)
   return m.id
 end
 
+--- Rows of the next game patch come with the addon in advance (soon) and wait until the game itself has the mount.
+function ns.InGame(row)
+  if row.soon and C_MountJournal and C_MountJournal.GetMountInfoByID(row.id) then row.soon = nil end
+  return not row.soon
+end
+
 local function Copy(row)
   local out = {}
   for k, v in pairs(row) do out[k] = v end
@@ -100,7 +106,11 @@ local function Pool()
       end
     end
   end
-  if #pool == 0 then pool = catalog.items end
+  if #pool == 0 then
+    for _, item in ipairs(catalog.items) do
+      if ns.InGame(item) then pool[#pool+1] = item end
+    end
+  end
   return pool
 end
 
@@ -230,7 +240,7 @@ function ns.BuildStandalone()
                 keys={ns.Norm(c.key), names[c.name] == 1 and ns.Norm(c.name) or nil}, items={}, off={}}
     local off = state.off[key] or {}
     for _, item in ipairs(catalog.items) do
-      if not got[item.id] and (not item.faction or not saved.faction or saved.faction == item.faction
+      if ns.InGame(item) and not got[item.id] and (not item.faction or not saved.faction or saved.faction == item.faction
           or ns.SIDE_TWINS[item.id]) then
         local dest = next(off) and off[ns.AttemptKey(item)] and ch.off or ch.items
         dest[#dest+1] = item
@@ -248,7 +258,7 @@ function ns.BuildStandalone()
     byIndex[index] = m
     if m.id then Seed(m, got[m.id]) end
     m.n = state.attempts[Counter(m)] or 0
-    if not got[m.id] then
+    if ns.InGame(m) and not got[m.id] then
       data.mounts[#data.mounts+1] = m
     end
   end
@@ -428,7 +438,7 @@ local function Compare()
     local listed = {}
     Each(source, function(m) listed[Counter(m)] = true end)
     for _, m in ipairs(catalog.mounts) do
-      if m.id and not listed[Counter(m)] then
+      if m.id and ns.InGame(m) and not listed[Counter(m)] then
         local row = Copy(m)
         row.n = state.attempts[Counter(m)] or 0
         data.mounts[#data.mounts+1] = row

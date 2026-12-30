@@ -63,11 +63,13 @@ def dump_catalog(cat, path):
             lines.append("      " + d(r) + ("," if ri + 1 < len(s["rows"]) else ""))
         lines.append("    ]}" + ("," if si + 1 < len(cat["sheets"]) else ""))
     lines.append("  ],")
+    if cat.get("upcoming"):     # mounts of the next patch: their rows wait until the player's game has them
+        lines.append('  "upcoming": %s,' % d(cat["upcoming"]))
     lines.append('  "aliases": {')
     items = list(cat["aliases"].items())
     for i, (k, v) in enumerate(items):
         lines.append("    %s: %s" % (d(k), d(v)) + ("," if i + 1 < len(items) else ""))
     lines.append("  }")
     lines.append("}")
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")

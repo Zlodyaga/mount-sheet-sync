@@ -4,6 +4,7 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.3.0
 - Rares of Arathi Highlands and Darkshore (10 mounts): their loot is once per warfront cycle for each character, not once a day as the addon used to say. It now asks the game whether the character you play has taken it; for the others it goes by what it saw last time, until there is a sign of a new cycle. Loot you had already taken in this cycle is no longer counted as an attempt, the tooltip says who holds the zone, and the two captains of Arathi are listed only for the side that can loot them.
+- Ready for patch 12.2: Soulfire Pegasus (Xal'atath, Mythic, The Worldcore) and Radiant Core Drake (Stenvarg, Thraegar's Stand) are built in and appear in the lists by themselves as soon as your game has them.
 - "All characters": a boss that every character has already killed this week no longer vanishes from the grid until the reset. With "Show rows nobody farms" on it stays there in grey, a dash for everybody, and does not count.
 - "Attempts" with the companion app: the number of characters who can still go no longer counts characters taken off the list and rows switched off in the game.
 - `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Left": no extra attempt.

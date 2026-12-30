@@ -1,6 +1,6 @@
 // Test host: CollectionSync on a MemoryBook. Reads a JSON job from the file in args[0], prints JSON.
 //   job = { catalog: {...} | null (embedded), sheets: [{name, rows, formulas: [[r,c]]}],
-//           game: {ids, names, updated, chars: [{name, realm, statsAt, stats: {"id": n}}]}, mode: "run" | "remove" | "handle", request: {...} }
+//           game: {ids, names, updated, chars: [{name, realm, statsAt, stats: {"id": n}}]}, mode: "run" | "remove" | "handle" | "create" | "upgrade" | "arrive" | "diff", request: {...} }
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -68,6 +68,10 @@ namespace MountSheetSync
             }
             game.CollectedMounts = J.Arr(J.Get(g, "names")).Select(n => SheetLogic.JsString(n)).ToList();
             game.CollectionUpdated = J.Long(g, "updated");
+            foreach (object id in J.Arr(J.Get(g, "journal")))
+            {
+                game.Mounts.Add(new GameDrop { Id = (long)(double)id });
+            }
             foreach (KeyValuePair<string, object> kv in J.Obj(J.Get(g, "dropped")) ?? new Dictionary<string, object>())
             {
                 Dictionary<string, object> d = J.Obj(kv.Value);
@@ -90,6 +94,12 @@ namespace MountSheetSync
 
             Dictionary<string, object> outp = new Dictionary<string, object>();
             string mode = J.Str(job, "mode");
+            if (mode == "create")   // the sheets of a new table of this player, as the "on this computer" mode makes them
+            {
+                string made = Path.Combine(Path.GetTempPath(), "mss-collectionhost", "new-" + Guid.NewGuid().ToString("N") + ".json");
+                book.Entries.AddRange(LocalBook.Create(made, Program.PlanFor(game, "Тест", J.Str(job, "lang").Length > 0 ? J.Str(job, "lang") : "ru")).Entries);
+                File.Delete(made);
+            }
             if (mode == "remove")
             {
                 outp["removed"] = (double)CollectionSync.RemoveCollected(book);
@@ -98,9 +108,12 @@ namespace MountSheetSync
             {
                 outp["reply"] = SheetLogic.Handle(book, J.Obj(J.Get(job, "request")));
             }
-            else if (mode == "upgrade")
+            else if (mode == "create")
             {
-                outp["changed"] = SheetUpgrade.Ensure(book);
+            }
+            else if (mode == "upgrade" || mode == "arrive")
+            {
+                outp["changed"] = mode == "upgrade" ? SheetUpgrade.Ensure(book) : SheetArrivals.Ensure(book, game);
                 outp["applied"] = book.Applied.Select(a => (object)a).ToList();
                 outp["properties"] = book.Properties.ToDictionary(kv => kv.Key, kv => (object)kv.Value);
             }

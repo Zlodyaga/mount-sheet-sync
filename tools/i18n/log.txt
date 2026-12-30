@@ -184,6 +184,12 @@ en: corrected drop chances ({0})
 @ уточнённые советы по фарму ({0})
 en: more exact farming tips ({0})
 
+@ Маунты нового обновления игры добавлены в таблицу: {0}.
+en: Mounts of the new game patch added to the table: {0}.
+
+@ Добавить в таблицу маунты нового обновления не получилось: {0}. Попробую в следующий раз.
+en: Could not add the mounts of the new patch to the table: {0}. Will try again next time.
+
 @ рары фронтов: добыча раз в цикл фронта ({0})
 en: warfront rares: loot once per warfront cycle ({0})
 

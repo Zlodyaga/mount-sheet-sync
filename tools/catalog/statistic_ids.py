@@ -74,6 +74,7 @@ STATS = {
         2817: [61217],                                # Degentrius kills (Mythic Magisters' Terrace)
         2805: [41295],                                # The Restless Heart kills (Mythic Windrunner Spire)
         3058: [62287],                                # Zul'jan kills (Mythic Altar of Fangs)
+        3079: [63259],                                # Stenvarg Kills (Mythic Thraegar's Stand)
     },
     "world": {
         473: [6989],                                  # Sha of Anger kills (Kun-Lai Summit)

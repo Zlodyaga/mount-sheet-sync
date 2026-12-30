@@ -2591,3 +2591,29 @@ de: Rar: Dunkelküste, mehrere Fundorte. Allianz: Moxo der Köpfer, Horde: Athil
 fr: Rare : Sombrivage, plusieurs points d'apparition. Alliance : Moxo le Tranche-Tête, Horde : Athil Brûlerosée. Butin une fois par cycle du front et par personnage.
 es: Raro: Costa Oscura, varios puntos de aparición. Alianza: Moxo el Decapitador, Horda: Athil Condensafuego. Botín una vez por ciclo del frente y personaje.
 pt: Raro: Costa Negra, vários pontos de surgimento. Aliança: Moxo, o Decapitador, Horda: Athil Fogorvalha. Saque uma vez por ciclo da frente e por personagem.
+
+@ Ксал'атат
+en: Xal'atath
+
+@ Стенварг
+en: Stenvarg
+
+@ Несколько за килл (пока Midnight актуален)
+en: Several per kill (while Midnight is current)
+
+@ Про пропуск боссов в этом рейде пока не известно.
+en: Nothing is known yet about skipping bosses in this raid.
+
+@ Рейд обновления 12.2, последний босс; пока дополнение актуально — несколько маунтов за убийство, нужна группа для эпохального режима.
+en: Raid of patch 12.2, the last boss; while the expansion is current, several mounts per kill, needs a Mythic group.
+de: Schlachtzug aus Patch 12.2, der letzte Boss; solange die Erweiterung aktuell ist, mehrere Reittiere pro Kill, braucht eine mythische Gruppe.
+fr: Raid du patch 12.2, le dernier boss ; tant que l'extension est actuelle, plusieurs montures par kill, il faut un groupe mythique.
+es: Banda del parche 12.2, el último jefe; mientras la expansión es actual, varias monturas por muerte, necesita grupo mítico.
+pt: Raide do patch 12.2, o último chefe; enquanto a expansão for atual, várias montarias por morte, precisa de grupo mítico.
+
+@ Маунт обновления 12.2: последний босс в эпохальном режиме или сундук эпохального ключа (M+). Шанс — оценка.
+en: A mount of patch 12.2: the last boss on Mythic or the Mythic+ chest. The chance is an estimate.
+de: Reittier aus Patch 12.2: der letzte Boss auf Mythisch oder die Truhe für Mythisch+. Die Chance ist geschätzt.
+fr: Une monture du patch 12.2 : le dernier boss en mythique ou le coffre de Mythique+. La chance est une estimation.
+es: Una montura del parche 12.2: el último jefe en mítico o el cofre de Mítica+. La probabilidad es una estimación.
+pt: Uma montaria do patch 12.2: o último chefe no mítico ou o baú de Mítica+. A chance é uma estimativa.

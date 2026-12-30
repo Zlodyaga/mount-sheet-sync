@@ -57,6 +57,8 @@ ns.ENTRANCES = {
   [1308] = { map = 2424, x = 0.5261, y = 0.853 },   -- March on Quel'Danas
   [1320] = { map = 2509, x = 0.4723, y = 0.2286 },   -- The Venomous Abyss
   [1322] = { map = 2509, x = 0.4724, y = 0.6813 },   -- Altar of Fangs
+  [1327] = { map = 2587, x = 0.3613, y = 0.148 },   -- The Worldcore
+  [1329] = { map = 2587, x = 0.6756, y = 0.8618 },   -- Thraegar's Stand
 }
 -- Rare monsters: [mountID] = { map, x, y } from the catalog's column «Точка»; no x, y — several spawn points, the zone's map.
 ns.RARE_SPOTS = {

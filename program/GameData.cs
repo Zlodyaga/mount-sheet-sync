@@ -551,6 +551,12 @@ namespace MountSheetSync
         public List<JournalInstance> JournalInstances = new List<JournalInstance>();
         public List<string> Problems = new List<string>();
 
+        /// <summary>mountID всех маунтов, которых знает игра у этого игрока.</summary>
+        public HashSet<long> MountIds()
+        {
+            return new HashSet<long>(Mounts.Select(m => m.Id));
+        }
+
         /// <summary>Сколько персонажей прислали статистику убийств (аддон 2.9+).</summary>
         public int CharactersWithStats
         {

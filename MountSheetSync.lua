@@ -940,7 +940,7 @@ local function AddManual(text)
   if r.state ~= "ok" then   -- персонажа в списке нет (галочка снята): второй отметки за неделю всё равно не надо
     local fits, free
     for _, item in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
-      if item.src ~= "reward" and M.Fits(item, rec, M.RecordName(rec), known) then
+      if item.src ~= "reward" and ns.InGame(item) and M.Fits(item, rec, M.RecordName(rec), known) then
         fits, free = true, free or not Killed(item)
       end
     end
