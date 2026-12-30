@@ -62,6 +62,11 @@ local function Create()
 
   local save = MakeButton(frame, "button_save_attempts", 120, nil, Save)
   save:SetPoint("LEFT", box, "RIGHT", 10, 0)
+  box:SetScript("OnTextChanged", function(self)   -- пустое поле сохранять нечем
+    local on = tonumber(self:GetText()) ~= nil
+    save:SetEnabled(on)
+    save:SetAlpha(on and 1 or 0.4)
+  end)
   frame:Hide()
 end
 

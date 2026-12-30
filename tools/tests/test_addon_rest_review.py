@@ -14,7 +14,7 @@ function row(boss) for _, m in ipairs(MountSheetSyncSheet.mounts) do if m.boss =
 A, B = MountSheetSyncSheet.mounts[1].boss, nil
 for _, m in ipairs(MountSheetSyncSheet.mounts) do if m.boss ~= A and not B then B = m.boss end end
 plan = ns.RarityPlan
-ns.RarityPlan = function() return { { entry = { raw = row(A) }, to = 999 }, { entry = { raw = row(B) }, to = 888 } }, 0 end
+ns.RarityPlan = function() return { { entry = { raw = row(A) }, to = 999 }, { entry = { raw = row(B) }, to = 888 } }, {} end
 ns.RarityImport(true)
 ns.RarityPlan = plan
 """)

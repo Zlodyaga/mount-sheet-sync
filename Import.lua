@@ -64,18 +64,20 @@ function ns.RarityPlan()
       end
     end
   end
-  local plan, shared = {}, 0
+  local plan, shared = {}, {}
   for id, n in pairs(best) do
     local rows = byMount[id]
     if #rows > 1 then
-      shared = shared + 1
+      shared[#shared + 1] = { entry = rows[1], to = n }
     elseif n > (tonumber(rows[1].n) or 0) then
       plan[#plan + 1] = { entry = rows[1], from = tonumber(rows[1].n) or 0, to = n }
     end
   end
-  table.sort(plan, function(a, b)
-    return tostring(a.entry.name) < tostring(b.entry.name)
-  end)
+  for _, list in ipairs({ plan, shared }) do
+    table.sort(list, function(a, b)
+      return tostring(a.entry.name) < tostring(b.entry.name)
+    end)
+  end
   return plan, shared
 end
 
@@ -121,24 +123,33 @@ function ns.RarityHint()
   end
 end
 
---- /mss rarity [ok]
-function ns.RarityImport(apply)
+-- Первые SHOW строк списка в чат.
+local function PrintList(list, line)
+  for i, p in ipairs(list) do
+    if i > SHOW then
+      ns.Print(string.format(L.rarity_more, #list - SHOW))
+      break
+    end
+    ns.Print(line(p))
+  end
+end
+
+--- /mss rarity [ok]. window - спросит окно, команду «ok» не предлагать. Отдаёт, сколько маунтов в списке; nil — Rarity нет.
+function ns.RarityImport(apply, window)
   local plan, shared = ns.RarityPlan()
   if not plan then
     ns.Print(L.rarity_none)
     return
   end
   if #plan == 0 then
-    ns.Print(L.rarity_nothing)
+    if #shared == 0 then
+      ns.Print(L.rarity_nothing)
+    end
   elseif not apply then
     ns.Print(string.format(L.rarity_plan, #plan))
-    for i, p in ipairs(plan) do
-      if i > SHOW then
-        ns.Print(string.format(L.rarity_more, #plan - SHOW))
-        break
-      end
-      ns.Print(string.format("  %s (%s): %d > %d", tostring(p.entry.name), tostring(p.entry.boss or "?"), p.from, p.to))
-    end
+    PrintList(plan, function(p)
+      return string.format("  %s (%s): %d > %d", tostring(p.entry.name), tostring(p.entry.boss or "?"), p.from, p.to)
+    end)
   else
     local done = 0
     for _, p in ipairs(plan) do
@@ -152,10 +163,14 @@ function ns.RarityImport(apply)
     end
     ns.Print(string.format(ns.standalone and L.rarity_done_here or L.rarity_done, done))
   end
-  if shared > 0 then
-    ns.Print(string.format(L.rarity_shared, shared))
+  if #shared > 0 then
+    ns.Print(string.format(L.rarity_shared, #shared))
+    PrintList(shared, function(p)
+      return string.format("  %s: Rarity - %d", tostring(p.entry.name), p.to)
+    end)
   end
-  if #plan > 0 and not apply then
+  if #plan > 0 and not apply and not window then
     ns.Print(L.rarity_confirm)
   end
+  return #plan
 end

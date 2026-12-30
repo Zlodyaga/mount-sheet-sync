@@ -11,19 +11,22 @@ local ADDON_NAME, ICON, L, FillBrokerTooltip = P.ADDON_NAME, P.ICON, P.L, P.Fill
 ---------------------------------------------------------------------------
 -- Иконка для HidingBar и других панелей LibDataBroker
 ---------------------------------------------------------------------------
+-- Щелчок по значку у миникарты, на панели (LDB) и в меню аддонов — один и тот же.
+local function IconClick(_, button)
+  if button == "RightButton" then
+    UI.ToggleSettings()
+  else
+    UI.Toggle()
+  end
+end
+
 local LDB = LibStub and LibStub("LibDataBroker-1.1", true)
 if LDB then
   LDB:NewDataObject(ADDON_NAME, {
     type = "launcher",
     label = "Mount Sheet Sync",
     icon = ICON,
-    OnClick = function(_, button)
-      if button == "RightButton" then
-        UI.ToggleSettings()
-      else
-        UI.Toggle()
-      end
-    end,
+    OnClick = IconClick,
     OnTooltipShow = function(tooltip)
       FillBrokerTooltip(tooltip)
     end,
@@ -33,13 +36,7 @@ end
 ---------------------------------------------------------------------------
 -- Меню аддонов у миникарты (строки AddonCompartmentFunc в .toc)
 ---------------------------------------------------------------------------
-function MountSheetSync_OnAddonCompartmentClick(_, button)
-  if button == "RightButton" then
-    UI.ToggleSettings()
-  else
-    UI.Toggle()
-  end
-end
+MountSheetSync_OnAddonCompartmentClick = IconClick
 
 function MountSheetSync_OnAddonCompartmentEnter(_, button)
   GameTooltip:SetOwner(button, "ANCHOR_LEFT")
@@ -80,9 +77,9 @@ local function PlaceMinimapButton()
   local x, y = math.cos(angle), math.sin(angle)
   local shape = GetMinimapShape and GetMinimapShape() or "ROUND"
   if shape == "SQUARE" then
-    -- на квадратной миникарте — по краю квадрата, а не круга
-    x = math.max(-1, math.min(1, x * 1.4142))
-    y = math.max(-1, math.min(1, y * 1.4142))
+    -- на квадратной миникарте — по краю квадрата, а не круга, на том же луче: иначе кнопка уходит из-под курсора
+    local far = math.max(math.abs(x), math.abs(y))
+    x, y = x / far, y / far
   end
   minimapButton:ClearAllPoints()
   minimapButton:SetPoint("CENTER", Minimap, "CENTER", x * (Minimap:GetWidth() / 2 + 5), y * (Minimap:GetHeight() / 2 + 5))
@@ -126,13 +123,7 @@ local function CreateMinimapButton()
   border:SetTexture(136430)       -- Interface\Minimap\MiniMap-TrackingBorder
   border:SetPoint("TOPLEFT")
   b.border = border
-  b:SetScript("OnClick", function(_, button)
-    if button == "RightButton" then
-      UI.ToggleSettings()
-    else
-      UI.Toggle()
-    end
-  end)
+  b:SetScript("OnClick", IconClick)
   b:SetScript("OnEnter", function(self)
     if dragging then
       return

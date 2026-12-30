@@ -98,7 +98,7 @@ local function Example()
     return {item=m,diff=m.diff,bosses={ns.Shown(m,"boss")},mounts={ns.Shown(m,"mount")},char=char,name=char,colored=P.ClassColored(char,classOf[char]),current=current,
       seconds=secs,runs=runs,none=1-tries[m][2],drops={}}
   end
-  local order,legs={},{420,390,640,560}
+  local order,legs={},{420,390,810,560}
   for i,v in ipairs({{4,1},{5,1},{1,2},{6,2}}) do
     if items[v[1]] then order[#order+1]=stop(items[v[1]],names[v[2]],v[2]==1,({300,330,480,420})[i],i%2==1 and 3 or 0) end
   end
@@ -134,15 +134,20 @@ local function Example()
 
   local chars={}
   for i,name in ipairs(names) do
-    chars[i]={name=name,class=CLASSES[i],kills=61-i*9,runs=24-i*4,secs=(24-i*4)*520,drops=i<4 and 2-i%2 or 0}
+    chars[i]={name=name,class=CLASSES[i],kills=61-i*9,runs=24-i*4,secs=(24-i*4)*520,drops=0}
+    for _,d in ipairs(drops) do if d.char==name then chars[i].drops=chars[i].drops+1 end end
+  end
+  local week,month=0,0   -- the same drops as on "Dropped"
+  for _,d in ipairs(drops) do
+    if d.time>now-30*86400 then month=month+1 end
+    if d.time>now-7*86400 then week=week+1 end
   end
   table.sort(chars,function(x,y) return x.name<y.name end)
-  local function drop(i,n) return items[i] and {n=n,name=ns.Shown(items[i],"mount")} end
 
   local db=setmetatable({kills=kills,chars=people,attemptsView={}},{__index=ns.GetDB()})   -- настройки — игрока, данные — примера
   local function none() end
   return {
-    plan={order=order,legs=legs,seconds=2010,chance=.037,unknownTime={},unknownChance={}},
+    plan={order=order,legs=legs,seconds=2180,chance=.037,unknownTime={},unknownChance={}},
     group={key=card.key,counts=counts},
     ns={
       GetDB=function() return db end,
@@ -170,8 +175,8 @@ local function Example()
     history={
       Last=none,
       Summary=function()
-        return {chars=chars,current=1,recent=4,runs=60,secs=31200,avg=7800,unknown=0,since=now-60*86400,best=2,
-          day=ns.History.Date(now-9*86400),fast=drop(5,9),long=drop(3,118),mounts={}}
+        return {chars=chars,current=week,recent=month,runs=60,secs=31200,avg=7800,unknown=0,since=now-60*86400,best=2,
+          day=ns.History.Date(now-9*86400)}
       end,
     },
   }

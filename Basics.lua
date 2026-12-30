@@ -39,6 +39,12 @@ local function Known(item)
   return known[kind .. tostring(item.id)] or item.je and known[kind .. "j" .. tostring(item.je)] or nil
 end
 
+-- The words of the table; a row of the player's own table without them - those of the catalog.
+local function DiffOf(item)
+  local diff = tostring(item.diff or "")
+  return diff ~= "" and diff or tostring((Known(item) or {}).diff or "")
+end
+
 local function MapOf(item)
   local same = not item.im and (item.kind == "raid" or item.kind == "dungeon") and Known(item)
   return tonumber(item.im or same and same.im)
@@ -173,10 +179,10 @@ local function Cycle(item)
   elseif item.kind == "rare" then
     return item.every == "daily" and "day" or item.every == "weekly" and "week" or nil
   end
-  local diff = tostring(item.diff or "")
   if ns.DungeonCycle(item) == "daily" then
     return "day"
   end
+  local diff = DiffOf(item)
   return diff:find("^Mythic") and not diff:find("+", 1, true) and not diff:find("Challenge", 1, true) and "week" or nil
 end
 
@@ -315,7 +321,7 @@ function ns.LevelNeed(item)
     end
     if level then
       local top = TopLevel()
-      local mythic = item.kind == "dungeon" and tostring(item.diff or ""):find("^Mythic") and not ns.DungeonCycle(item)
+      local mythic = item.kind == "dungeon" and DiffOf(item):find("^Mythic") and not ns.DungeonCycle(item)
       local more = ALONE[mythic and "mythic" or item.kind] or { 0 }
       level = raised and top or level
       if raised or ns.NeedsGroup(item) or level + more[1] > top then

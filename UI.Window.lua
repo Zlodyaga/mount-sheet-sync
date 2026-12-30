@@ -437,8 +437,19 @@ local function CreateGridSlider(parent)
   slider:SetScript("OnMouseWheel", function(self, delta)
     self:SetValue(self:GetValue() - delta)
   end)
+  AttachTooltip(slider, "tip_grid_slider")
   slider:Hide()
   return slider
+end
+
+-- Надпись кнопки по ключу и ширина под неё — сейчас и после смены языка.
+local function ChipLabel(chip, key)
+  local function apply()
+    chip:SetText(L[key])
+    chip:SetWidth(math.max(44, chip.label:GetStringWidth() + 22))
+  end
+  apply()
+  relabel[#relabel + 1] = apply
 end
 
 -- Над списком: у «Попыток» — фильтры, у «Журнала» — ручная отметка и поиск, у остальных — строка итога.
@@ -465,12 +476,7 @@ local function CreateToolbar(inset)
   for i = #ns.HIDE_KINDS, 1, -1 do
     local b = Skin.Chip(S.hideBar, 22)
     b.kind = ns.HIDE_KINDS[i]
-    local function apply()
-      b:SetText(L["hide_" .. b.kind])
-      b:SetWidth(math.max(44, b.label:GetStringWidth() + 22))
-    end
-    apply()
-    relabel[#relabel + 1] = apply
+    ChipLabel(b, "hide_" .. b.kind)
     b:SetScript("OnClick", function(self)
       ns.ToggleHidden(self.kind)
       S.listBox:ScrollToBegin()
@@ -496,12 +502,7 @@ local function CreateToolbar(inset)
   for _, kind in ipairs(FILTER_KINDS) do
     local key = kind == "all" and "attempts_filter_all" or ("kind_" .. kind)
     local b = Skin.Chip(S.attemptsBar, 22)
-    local function apply()
-      b:SetText(L[key])
-      b:SetWidth(math.max(44, b.label:GetStringWidth() + 22))
-    end
-    apply()
-    relabel[#relabel + 1] = apply
+    ChipLabel(b, key)
     b.kind = kind
     b:SetScript("OnClick", function(self)
       UI.FilterAttempts(self.kind)
@@ -526,12 +527,7 @@ local function CreateToolbar(inset)
   S.attemptsCount:SetPoint("RIGHT", -4, 0)
   -- «Из Rarity»: видна, только когда Rarity включён (Import.lua)
   S.rarityButton = Skin.Chip(S.attemptsBar, 22)
-  local function rarityLabel()
-    S.rarityButton:SetText(L.attempts_rarity)
-    S.rarityButton:SetWidth(math.max(44, S.rarityButton.label:GetStringWidth() + 22))
-  end
-  rarityLabel()
-  relabel[#relabel + 1] = rarityLabel
+  ChipLabel(S.rarityButton, "attempts_rarity")
   S.rarityButton:SetPoint("RIGHT", S.attemptsCount, "LEFT", -12, 0)
   S.rarityButton:SetScript("OnClick", UI.ConfirmRarity)
   AttachTooltip(S.rarityButton, "attempts_rarity", "tip_attempts_rarity")
@@ -696,6 +692,14 @@ local function CreateWindow()
 
   S.gridSlider = CreateGridSlider(inset)
   S.frame.gridSlider = S.gridSlider
+  local wheel = S.listBox:GetScript("OnMouseWheel")   -- Shift: по персонажам, как полоса внизу
+  S.listBox:SetScript("OnMouseWheel", function(self, delta, ...)
+    if S.gridSlider:IsShown() and IsShiftKeyDown() then
+      S.gridSlider:SetValue(S.gridSlider:GetValue() - delta)
+    elseif wheel then
+      wheel(self, delta, ...)
+    end
+  end)
 
   S.emptyText = inset:CreateFontString(nil, "OVERLAY", "MSSFontDim")
   S.emptyText:SetPoint("CENTER", 0, 14)

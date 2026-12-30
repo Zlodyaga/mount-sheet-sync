@@ -82,9 +82,10 @@ local function rest(must, from, visited, road)
 end
 
 -- Each character is played once: everything with one, then the next. Returns the stops that still fit; a pinned one always stays.
-local function together(order, road, limit)
+local function together(order, road, limit, tick)
   local chars, by, out, left = {}, {}, {}, limit
-  for _,t in ipairs(playedFirst(order)) do
+  for i,t in ipairs(playedFirst(order)) do
+    if tick and i%40 == 0 then tick() end
     local c = t.char or 0
     if not by[c] then by[c], chars[#chars+1] = {}, c end
     local list = by[c]
@@ -95,7 +96,8 @@ local function together(order, road, limit)
     for _,t in ipairs(by[c]) do if t.pin then must[#must+1] = t end end
   end
   for _,c in ipairs(chars) do
-    for _,t in ipairs(by[c]) do
+    for i,t in ipairs(by[c]) do
+      if tick and i%12 == 0 then tick() end
       local cost = t.seconds + road(out[#out], t)
       if t.pin or cost + (#must > 0 and rest(must, t, gone, road) or 0) <= left then
         out[#out+1], left, gone[t] = t, left-cost, true
@@ -210,7 +212,7 @@ function ns.Plan(targets, road, limit, tick)
         end
       end
     end
-    order = together(order, road, limit)
+    order = together(order, road, limit, tick)
     -- Adjacent exchange changes only the three incident edges.
     for i=1,#order-1 do
       if tick and i%10 == 0 then tick() end
@@ -239,7 +241,7 @@ function ns.Plan(targets, road, limit, tick)
     if single then
       local order = {unpack(must)}
       order[#order+1] = single
-      order = together(order, road, limit)
+      order = together(order, road, limit, tick)
       fill(order, known, road, limit, tick)
       offer(order)
     end

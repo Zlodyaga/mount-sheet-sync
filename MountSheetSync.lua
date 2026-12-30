@@ -267,6 +267,9 @@ local function Describe(rec)
   if rec.kind == "reset" then
     return L.reset_week
   end
+  if rec.kind == "attempts" then   -- /mss list: правка числа, а не убийство
+    return string.format(L.desc_attempts, ns.Shown({ mount = rec.mount, id = rec.mountID }, "mount") or rec.boss or "?", tonumber(rec.n) or 0)
+  end
   if rec.coin then
     return tostring(rec.boss) .. " - " .. L.coin_roll
   end
@@ -325,7 +328,7 @@ end
 -- Убийство в бою (ENCOUNTER_END / BOSS_KILL)
 ---------------------------------------------------------------------------
 -- Мировой босс уже записан этому персонажу на этой неделе: добыча с него — раз в неделю, повторное убийство не попытка.
--- Отметка вручную — та же попытка: имя в ней может быть на другом языке, поэтому сверяем по строке списка (3.3.0).
+-- Отметка вручную — та же попытка. Имя в ней, как и в записи до смены языка игры, может быть на другом языке: сверяем по строке списка (3.3.0).
 local function WorldBossDone(player, rec)
   local M, want = ns.Match, ns.Norm(rec.boss)
   local data = type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {}
@@ -334,7 +337,7 @@ local function WorldBossDone(player, rec)
       if k.kind == "world" and ns.Norm(k.boss) == want then
         return true
       end
-      for _, rows in ipairs(k.kind == "manual" and { ns.CATALOG and ns.CATALOG.items or {}, data.mounts or {} } or {}) do
+      for _, rows in ipairs((k.kind == "manual" or k.kind == "world") and { ns.CATALOG and ns.CATALOG.items or {}, data.mounts or {} } or {}) do
         for _, row in ipairs(rows) do
           if row.kind == "world" and M.Fits(row, k, M.RecordName(k)) and M.Fits(row, rec, M.RecordName(rec)) then
             return true

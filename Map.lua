@@ -332,9 +332,7 @@ local function RareWait(mount)
   return nil
 end
 
-local function DotEnter(self)
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  GameTooltip:SetText(MountName(self.mount), 1, 0.82, 0)
+local function DescribeDot(self)
   local place = PlaceName(self.place)
   if place then
     GameTooltip:AddLine(place, 1, 1, 1, true)
@@ -356,6 +354,22 @@ local function DotEnter(self)
   local how = caught and ns.FarmTip and ns.FarmTip(self.mount)
   if how then
     GameTooltip:AddLine(how, 0.8, 0.8, 0.8, true)
+  end
+end
+
+-- У раров одной зоны точки бывают общие: видна верхняя, рассказать надо обо всех.
+local function DotEnter(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:SetText(MountName(self.mount), 1, 0.82, 0)
+  DescribeDot(self)
+  local told = { [self.mount] = true }
+  for _, dot in ipairs(dots) do
+    if dot:IsShown() and dot.x == self.x and dot.y == self.y and not told[dot.mount] then
+      told[dot.mount] = true
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine(MountName(dot.mount), 1, 0.82, 0)
+      DescribeDot(dot)
+    end
   end
   GameTooltip:Show()
 end
@@ -540,7 +554,7 @@ local function OnClick(self)
   if #pins > 0 then
     -- на карте есть входы из «Осталось»: всегда список — входы отдельной галочкой (общей для всех карт), потом маунты
     MenuUtil.CreateContextMenu(self, function(_, root)
-      root:CreateTitle(L.map_routes_title)
+      root:CreateTitle(#entries > 0 and L.map_routes_title or "Mount Sheet Sync")
       root:CreateCheckbox(L.map_gates, function()
         return ns.EntrancesShown()
       end, function()
@@ -594,8 +608,15 @@ local function Create()
   button:SetScript("OnClick", OnClick)
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText(L.map_routes_title, 1, 0.82, 0)
-    GameTooltip:AddLine(L.map_routes_tip, 1, 1, 1, true)
+    local mapID = MapID()
+    local routes, gates = #ns.RouteEntries(mapID) > 0, #ns.EntrancePins(mapID) > 0
+    GameTooltip:SetText(routes and L.map_routes_title or L.map_gates, 1, 0.82, 0, 1, true)
+    if routes then
+      GameTooltip:AddLine(L.map_routes_tip, 1, 1, 1, true)
+    end
+    if gates then
+      GameTooltip:AddLine(L.map_gates_tip, 1, 1, 1, true)
+    end
     GameTooltip:Show()
   end)
   button:SetScript("OnLeave", function()

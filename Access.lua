@@ -146,6 +146,8 @@ local function NextStep(a)
       mine[#mine + 1] = s
       if QuestDone(s.quest, a.account) then
         last = #mine
+      elseif QuestInLog(s.quest) then   -- раньше него игра могла ничего не отметить: ведём туда, где игрок сейчас
+        last = #mine - 1
       end
     end
   end

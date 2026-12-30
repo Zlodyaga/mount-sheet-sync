@@ -734,11 +734,8 @@ function ns.GetSummary()
       end
     end
   end
-  local open = {}
   for _, row in ipairs(rows) do
-    if #row.names > 0 then
-      open[#open + 1] = row
-    else
+    if #row.names == 0 then
       -- убивать до сброса некому: в сетке — только с настройкой «показывать, что никто не фармит», серой, чтобы правым
       -- щелчком можно было включить «Фармлю» ещё кому-то. Не фармит никто — offOnly; убили все, кто фармит, — idle
       -- (у них черта, у остальных крестик; 3.0.13), и так же, если фармят все (3.3.0: иначе босс как будто пропадал)
@@ -747,10 +744,8 @@ function ns.GetSummary()
       else
         row.idle = true
       end
-      open[#open + 1] = row
     end
   end
-  rows = open
   local order = {}
   for i, kind in ipairs(ns.KIND_ORDER) do
     order[kind] = i
@@ -893,25 +888,19 @@ local function Safe(value)
   return (tostring(value):gsub("|", "||"))
 end
 
-local DONE_ICON = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "
-
+-- Строка того, что ещё осталось (/mss left).
 function ns.FormatRemaining(entry)
   local item = entry.item
   local boss = Safe(ns.Shown(item, "boss")) ~= "" and Safe(ns.Shown(item, "boss")) or "?"
   local diff = Safe(ns.DiffText(item.diff))
-  if entry.killed and not entry.done then
+  if entry.killed then
     local left = {}
     for _, p in ipairs(ns.PARTS) do
       if not entry.killed[p] then
-        left[#left + 1] = p
+        left[#left + 1] = L["dw_" .. p:lower()]
       end
     end
     diff = table.concat(left, ", ")
-  end
-  if entry.done then
-    local tail = ns.DoneText(entry)
-    return DONE_ICON .. "|cff8c8c8c" .. boss .. (diff ~= "" and (" (" .. diff .. ")") or "")
-      .. tail .. "|r"
   end
   local text = boss
   if diff ~= "" then

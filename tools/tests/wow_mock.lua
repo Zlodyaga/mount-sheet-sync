@@ -162,6 +162,7 @@ function Region:SetID(i) self._id = i end
 function Region:GetID() return self._id or 0 end
 function Region:Enable() self._enabled = true end
 function Region:Disable() self._enabled = false end
+function Region:SetEnabled(on) self._enabled = on and true or false end
 function Region:IsEnabled() return self._enabled ~= false end
 function Region:SetChecked(v) self._checked = not not v end
 function Region:GetChecked() return self._checked or false end

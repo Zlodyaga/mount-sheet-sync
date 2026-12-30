@@ -121,7 +121,9 @@ local function OnUpdate(self)
   if t >= STRIKE_AT and not info.striking then
     info.striking = true
     self.line:Show()
-    Play(SOUND_STRIKE)
+    if not info.quiet then
+      Play(SOUND_STRIKE)
+    end
   end
   if info.striking and not info.struck then
     local full = math.min(self.name:GetStringWidth(), WIDTH - 78 - self.tries:GetStringWidth()) + 4
@@ -187,7 +189,7 @@ function ns.ShowDrop(info)
     waiting[#waiting + 1] = info
     return true
   end
-  current = { left = tonumber(info.left), test = info.test }
+  current = { left = tonumber(info.left), test = info.test, quiet = info.quiet }
   shownAt = GetTime()
   frame.name:SetText(tostring(info.name))
   frame.name:SetTextColor(COLOR.gold[1], COLOR.gold[2], COLOR.gold[3])
@@ -223,6 +225,18 @@ local function LastKilled(rows)
   return best
 end
 
+-- Маунтов в списке: у одного бывает две строки (два босса).
+local function Mounts(list)
+  local seen, n = {}, 0
+  for _, e in ipairs(list) do
+    local id = tonumber(e.id) or e.name or e
+    if not seen[id] then
+      seen[id], n = true, n + 1
+    end
+  end
+  return n
+end
+
 --- Что известно о маунте до того, как он станет собранным: строка вкладки «Попытки» и сколько в ней несобранных.
 --- Звать до ns.CollectionAdd: собранные из этого списка пропадают.
 function ns.DropInfo(mountID)
@@ -238,7 +252,7 @@ function ns.DropInfo(mountID)
     end
   end
   local e = #rows > 1 and LastKilled(rows) or rows[1]
-  return e and { name = e.name, n = e.n, p = e.p, left = #list, row = ns.AttemptKey(e.raw or e) } or nil
+  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list), row = ns.AttemptKey(e.raw or e) } or nil
 end
 
 --- /mss drop — оповещение с выдуманным выпадением: посмотреть и послушать, ничего не записывается.
@@ -251,5 +265,5 @@ function ns.TestDrop()
     end
   end
   local list = ns.GetAttemptsList and ns.GetAttemptsList() or {}
-  return ns.ShowDrop({ name = name or L.alert_test_name, icon = icon, n = 147, p = 0.01, left = math.max(#list, 1), test = true })
+  return ns.ShowDrop({ name = name or L.alert_test_name, icon = icon, n = 147, p = 0.01, left = math.max(Mounts(list), 1), test = true })
 end

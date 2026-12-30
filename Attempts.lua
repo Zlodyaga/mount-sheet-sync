@@ -210,11 +210,12 @@ local function CountNow(m, data, kills, known)
   end
   -- правка задаёт число на свой момент: после неё — только записи новее правки (и ещё не учтённые таблицей)
   local list, bySeen = Unseen(data, kills)
+  local kinds = KIND_FITS[m.kind] or {}   -- строк сотня, записей сотни: чужой вид отсеиваем до всякого сравнения (с него начинает и Fits)
   local after = false   -- в секунду самой правки решает порядок в журнале: записи после неё — новые попытки
   for _, rec in ipairs(list) do
     local t = tonumber(rec.time) or 0
     after = after or (edited and edit.id ~= nil and rec.id == edit.id)
-    if ((bySeen and not edited) or t > generated or (after and t == generated)) and IsAttempt(m, rec, RecordName(rec), known) then
+    if kinds[rec.kind] and ((bySeen and not edited) or t > generated or (after and t == generated)) and IsAttempt(m, rec, RecordName(rec), known) then
       n = n + math.max(1, math.floor(tonumber(rec.count) or 1))
     end
   end
@@ -383,10 +384,8 @@ function ns.RareRowForNpc(npc)
   end
   for _, m in ipairs(data.mounts) do
     if type(m) == "table" and m.kind == "rare" and type(m.npcs) == "table" and type(m.boss) == "string" and not Collected(m) then
-      for _, n in ipairs(m.npcs) do
-        if tonumber(n) == npc then
-          return m.boss, m.id
-        end
+      if ns.RowHasNpc(m, npc) then
+        return m.boss, m.id
       end
     end
   end
@@ -544,7 +543,7 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
     elseif e.item.kind == "rare" then
       local now, last = time(), nil
       for _, rec in ipairs(KillsWhere(kills, "rare", e.ch)) do
-        if rec.kind ~= "reset" and rec.kind ~= "mount" and Fits(e.item, rec, RecordName(rec), known) then
+        if Fits(e.item, rec, RecordName(rec), known) then
           last = math.max(last or 0, tonumber(rec.time) or 0)
         end
       end

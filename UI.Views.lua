@@ -132,7 +132,7 @@ end
 
 -- Цвет шанса: от 63 % (ожидаемое выпадение уже прошло) — оранжевый, от 30 % — жёлтый.
 local function ChanceColor(n, p)
-  local v = 1 - (1 - p) ^ n
+  local v = n > 0 and (p > 0 and p < 1 and ns.ChanceValue(n, p) or p) or 0
   if v >= 0.63 then
     return "ff9a3c", { 1, 0.6, 0.24 }, v
   elseif v >= 0.3 then
@@ -611,6 +611,8 @@ local function AchievementsView(rows)
         end
         if a.was and not past then
           tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.ach_saddle_was, a.was) .. "|r"
+        elseif a.fresh and not past then
+          tip[#tip + 1] = "|cff8c8c8c" .. L.ach_saddle_new .. "|r"
         end
         return { cols = cols, icon = ns.MountIcon(item.id), mountID = KnownMount(item.id), achievement = not past and tonumber(item.ach) or nil,
           tip = tip, values = { boss = name, cond = Muted(cond), mount = "|cffc9a0ff" .. mount .. "|r" } }

@@ -173,8 +173,8 @@ local function step()
   if InCombatLockdown and InCombatLockdown() or not S.frame:IsShown() or not j.wanted() or S.demo then
     return stop(false)
   end
-  if ns.GetDB().tab ~= j.saved then   -- игрок открыл другую вкладку: там его и оставить
-    j.tab = S.frame.selectedTab
+  if ns.GetDB().tab ~= j.saved or S.frame.selectedTab ~= groupTab() then   -- игрок открыл другую вкладку: там его и оставить
+    j.tab, j.open = S.frame.selectedTab, true
     return stop(false)
   end
   j.n = j.n + 1

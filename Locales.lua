@@ -150,8 +150,7 @@ function ns.ParseLanguage(text)
       return code
     end
   end
-  local aliases = { english = "enUS", russian = "ruRU", ["русский"] = "ruRU", german = "deDE", french = "frFR",
-                    spanish = "esES", ["español"] = "esES", portuguese = "ptBR", ["português"] = "ptBR" }
+  local aliases = { russian = "ruRU", german = "deDE", french = "frFR", spanish = "esES", portuguese = "ptBR" }   -- свои названия - выше
   return aliases[t]
 end
 

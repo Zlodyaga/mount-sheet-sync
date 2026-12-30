@@ -96,15 +96,20 @@ function ns.ScanFronts()
     if taken or told then   -- the game does not say: what was known stays
       if taken ~= (seen[mount] ~= nil) then
         if not taken then Renew(rare[1], c.faction, tonumber(seen[mount]))
-        elseif asked[c] and now - (looted[mount] or 0) >= JUST then noticed[mount] = now end
+        elseif asked[c] and asked[c][mount] and now - (looted[mount] or 0) >= JUST then noticed[mount] = now end
         changed = true
       end
       seen[mount] = taken and now or nil
+      asked[c] = asked[c] or {}
+      asked[c][mount] = true   -- by the rare: one the game is silent about must not hold back the others
     end
     silent = silent or not (taken or told)
   end
   if not silent then   -- else a kill of the journal still counts: nobody has said that its loot is not taken
-    c.frontAt, asked[c] = now, true
+    local kills = ns.GetDB().kills
+    local last = kills and kills[#kills]
+    changed = changed or last ~= nil and (tonumber(last.time) or 0) > (tonumber(c.frontAt) or 0)   -- the journal no longer decides about it (FrontTaken)
+    c.frontAt = now
   end
   if changed then ns.rev = (ns.rev or 0) + 1 end
   return changed

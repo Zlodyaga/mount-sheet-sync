@@ -43,7 +43,7 @@ plan, shared = ns.RarityPlan()
 check("one mount where Rarity has more; fewer (Galleon 12 < 40) is left", plan is not None and len(plan) == 1, plan and len(plan))
 p = plan[1]
 check("…the Onyx Serpent 3 > 25", p.entry.id == 473 and p["from"] == 3 and p.to == 25, (p.entry.id, p["from"], p.to))
-check("a mount with two rows (two bosses) is skipped and counted", shared == 1, shared)
+check("a mount with two rows (two bosses) is skipped and counted", len(shared) == 1, shared)
 
 n0, e0 = g.Kills(), g.Edits()
 ns.RarityImport(False)
@@ -68,7 +68,7 @@ check("…the chat reports it", "Перенесено из Rarity: 1" in env.cha
 plan, shared = ns.RarityPlan()
 check("a second run: nothing left to copy", len(plan) == 0)
 ns.RarityImport(True)
-check("…says so and writes nothing", "переносить нечего" in env.chat() and g.Kills() == n0 + 1)
+check("…says so and writes nothing", env.chat().count("Пропущено маунтов: 1") >= 2 and g.Kills() == n0 + 1)
 
 # «Выпавшие»: collected before the addon kept track — where the sheet has 0 attempts, the number at the drop from Rarity
 L.execute("""

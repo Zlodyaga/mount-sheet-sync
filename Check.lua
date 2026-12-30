@@ -64,12 +64,13 @@ function ns.LoadText()
   if not (api and api.GetAddOnMetric and metric) or api.IsEnabled and not api.IsEnabled() then
     return nil
   end
-  local function get(key)
+  local function get(key, fmt)
     local value = metric[key] and api.GetAddOnMetric(ADDON_NAME, metric[key])
-    return not Secret(value) and tonumber(value) or 0
+    value = not Secret(value) and tonumber(value)
+    return value and string.format(fmt, value) or "?"   -- the game does not say: not a zero
   end
-  return string.format("since the game was started: %.3f ms a frame on average, the longest %.0f ms; frames over 5 ms: %d, over 10 ms: %d, over 50 ms: %d",
-    get("SessionAverageTime"), get("PeakTime"), get("CountTimeOver5Ms"), get("CountTimeOver10Ms"), get("CountTimeOver50Ms"))
+  return string.format("since the game was started: %s ms a frame on average, the longest %s ms; frames over 5 ms: %s, over 10 ms: %s, over 50 ms: %s",
+    get("SessionAverageTime", "%.3f"), get("PeakTime", "%.0f"), get("CountTimeOver5Ms", "%d"), get("CountTimeOver10Ms", "%d"), get("CountTimeOver50Ms", "%d"))
 end
 
 --- Текст проверки (без окна) — для теста и для окна. load — нагрузка, снятая до /mss test: сам он тоже нагружает.
@@ -257,7 +258,9 @@ function ns.SelfCheck(load)
   end
 
   add(C_LFGList and "OK" or "--", ns.L.gr_open, "%s", C_LFGList and "C_LFGList" or "-")
-  add("OK", ns.L.gr_guild, "%s", ns.Guild and ns.Guild.Current() and "GUILD" or ns.L.gg_off)
+  try(ns.L.gr_guild, function()
+    add("OK", ns.L.gr_guild, "%s", ns.Guild and ns.Guild.Current() and "GUILD" or ns.L.gg_off)
+  end)
   if ns.BugReport then
     out[#out + 1] = ""
     local ok, text = pcall(ns.BugReport)

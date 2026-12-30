@@ -198,16 +198,18 @@ local function FindBossSpot(encounter)
   if bossSpots[encounter] then
     return bossSpots[encounter]
   end
-  local ok = pcall(function()
+  pcall(function()
     for _, map in ipairs(C_Map.GetMapChildrenInfo(WORLD_MAP, Enum.UIMapType.Zone, true) or {}) do
-      for _, e in ipairs(C_EncounterJournal.GetEncountersOnMap(map.mapID) or {}) do
-        if not bossSpots[e.encounterID] then
-          bossSpots[e.encounterID] = { map = map.mapID, x = e.mapX, y = e.mapY }
+      pcall(function()   -- карта, о которой игра ответила ошибкой, не мешает остальным
+        for _, e in ipairs(C_EncounterJournal.GetEncountersOnMap(map.mapID) or {}) do
+          if not bossSpots[e.encounterID] then
+            bossSpots[e.encounterID] = { map = map.mapID, x = e.mapX, y = e.mapY }
+          end
         end
-      end
+      end)
     end
   end)
-  return ok and bossSpots[encounter] or KNOWN_BOSS_SPOTS[encounter]
+  return bossSpots[encounter] or KNOWN_BOSS_SPOTS[encounter]
 end
 
 -- Своя метка на карте, выбранная целью.

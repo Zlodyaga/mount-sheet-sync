@@ -364,6 +364,9 @@ function ns.RunsOnZone()
       and (not run.diff or not diff or run.diff == diff) and (not run.left or now - run.left <= RESUME)
       and (not run.week or run.week == ns.WeekEnd()) then
       run.left = nil   -- тот же заход
+      if diff and not run.diff then
+        SetDiff(db, run, diff)
+      end
       return
     end
     if run then
@@ -406,6 +409,8 @@ function ns.RunsOnKill(encounterID, difficultyID, name)
   local diff = not Secret(difficultyID) and tonumber(difficultyID) or nil
   if not run.diff and diff and diff > 0 then
     SetDiff(db, run, diff)   -- при входе игра сложность не назвала — бой называет
+  elseif diff and diff > 0 and run.diff ~= diff and (run.kills or 0) == 0 then
+    SetDiff(db, run, diff)   -- в старых рейдах сложность меняют и внутри: заход идёт на той, где дрались
   end
   if db.runOpen ~= run or type(run.need) ~= "table" then
     return

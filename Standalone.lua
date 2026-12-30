@@ -188,7 +188,7 @@ local function AddExtras()
     if not ns.Match.FindCharacter(source, c) then
       state.extra = state.extra or {}
       state.extra[key] = source.born or 0
-      if c.listed or c.listed == nil and c.since and source.autoAdd ~= false and not state.skipped[key] then
+      if c.listed or c.listed == nil and c.since and source.autoAdd ~= false and state.skipped[key] ~= true then   -- "auto": left out without the program, not by the player
         if not ns.standalone then AddExtra(key) end
       else
         outside[key] = true
@@ -397,9 +397,10 @@ local function RestorePlans()
 end
 
 -- Our own numbers with the kills of the log they do not have yet: also those made in program mode while its list was not there.
-local function FoldOurs()
+-- outsideOnly - of the mounts the sheet does not have, nobody else counts them.
+local function FoldOurs(outsideOnly)
   local data = {standalone=true, seen=state.seen, mounts={}, known=source.known}
-  for _, m in ipairs(source.mounts or {}) do
+  for _, m in ipairs(not outsideOnly and source.mounts or {}) do
     local n = state.attempts[Counter(m)]
     if n then
       local row = Copy(m)
@@ -418,6 +419,14 @@ local function FoldOurs()
     end
   end
   Fold(data)
+end
+
+-- The program's numbers with the kills it has not counted yet become ours. What the sheet does not have goes on from our own number.
+local function Baseline()
+  FoldOurs(true)   -- the whole log is "seen" after it
+  Each(source, function(m)
+    state.attempts[Counter(m)] = ns.CountNow(m, source, db.kills, ns.Match.KnownIds(source))
+  end)
 end
 
 local function Compare()
@@ -680,14 +689,7 @@ function ns.StartMode()
     end
     if valid and not state.active then
       -- Keep the baseline even when removing the companion also removes SheetData.lua.
-      Each(source, function(m) state.attempts[Counter(m)] = tonumber(m.n) or 0 end)
-      state.seen = {}
-      for _, rec in ipairs(db.kills) do
-        if rec.id and ((source.seen and source.seen[rec.id]) or
-            (not source.seen and (rec.time or 0) <= (source.generated or 0))) then
-          state.seen[rec.id] = true
-        end
-      end
+      Baseline()
     end
     if valid then
       ImportOff(true)
@@ -696,13 +698,7 @@ function ns.StartMode()
     return
   end
   if valid and not state.active then
-    Each(source, function(m)
-      state.attempts[Counter(m)] = ns.CountNow(m, source, db.kills, ns.Match.KnownIds(source))
-    end)
-    state.seen = {}
-    for _, rec in ipairs(db.kills) do
-      if rec.id then state.seen[rec.id] = true end
-    end
+    Baseline()
   end
   local entering = not state.active
   state.importEdits = entering and not valid or nil

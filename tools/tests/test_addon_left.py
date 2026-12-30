@@ -178,7 +178,7 @@ def nine():
 
 
 check("3.0.3: Normal kill on a Normal/Heroic/Mythic row: not ticked, H and M are left", "Девятка" not in done_bosses() and nine().partsLeft == 2 and nine().killed["N"] is True)
-check("…the chat line names what is left", "(H, M)" in str(ns.FormatRemaining(nine())), str(ns.FormatRemaining(nine())))
+check("…the chat line names what is left", "(героическая, эпохальная)" in str(ns.FormatRemaining(nine())), str(ns.FormatRemaining(nine())))
 kill("Фиракк Пылающий", "Амирдрассил, Надежда Сна", "raid", 16)
 check("«Фиракк» in the sheet = «Фиракк Пылающий» in the game", "Фиракк" in done_bosses())
 kill("Король Имирон", "Вершина Утгард", "party", 24)

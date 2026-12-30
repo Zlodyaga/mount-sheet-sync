@@ -190,10 +190,7 @@ function Skin.Tab(parent)
 end
 
 function Skin.TabState(b, on)
-  local line, fill, text = on and COLOR.goldLine or COLOR.line, on and COLOR.activeFill or COLOR.raised, on and COLOR.gold or COLOR.text
-  b.line:SetVertexColor(line[1], line[2], line[3])
-  b.fill:SetVertexColor(fill[1], fill[2], fill[3])
-  b.label:SetTextColor(text[1], text[2], text[3])
+  Skin.ChipState(b, on)
   b:SetHeight(on and 28 or 26)
   if on then
     b:Disable()
@@ -289,7 +286,6 @@ function Skin.Window(name, width, height, strata, parent)
   close:SetScript("OnClick", function()
     f:Hide()
   end)
-  f.closeButton = close
   return f
 end
 

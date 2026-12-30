@@ -341,7 +341,7 @@ local function ShowRowTooltip(button, event)
     local help = {}
     if elem.plan then   -- в «Плане» щелчок по любому месту строки ведёт к входу
       help[#help + 1] = elem.route and (elem.out and L.tip_plan_way or L.tip_plan_route) or nil
-      help[#help + 1] = elem.stop and L.tip_plan_menu or nil
+      help[#help + 1] = elem.stop and (elem.stop.idle and L.tip_plan_unpin or L.tip_plan_menu) or nil
     else
       if elem.instance then
         help[#help + 1] = L.tip_row_guide
@@ -590,7 +590,7 @@ local function InitRow(button, elem)
   end
   button.elem = elem
   button.stripe:SetShown(elem.stripe and true or false)
-  button.hl:SetShown(elem.entry ~= nil or elem.tip ~= nil)
+  button.hl:SetShown(elem.entry ~= nil or elem.tip ~= nil or elem.showHidden == true)
   if elem.cols then
     button.text:SetFontObject(elem.fold and MSSFontBody or MSSFontStrong)   -- заголовок со своими ячейками: персонаж в «Плане» и дорога к нему
     button.text:SetText(elem.head and elem.text or "")
@@ -689,9 +689,7 @@ local function InitCharRow(button, elem)
         if e.r.state == "ok" then
           GameTooltip:AddLine(string.format(L.tip_char, e.r.left, e.r.total), 1, 0.82, 0)
         end
-        if e.can then
-          GameTooltip:AddLine(L.tip_char_menu, 0.6, 0.6, 0.6, true)
-        end
+        GameTooltip:AddLine(e.can and L.tip_char_menu or L.tip_char_remove, 0.6, 0.6, 0.6, true)
         if S.selectedChar == ALL_CHARS then
           FocusColumn(e.index)
         end

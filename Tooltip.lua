@@ -182,7 +182,7 @@ end
 -- Атлас приключений: значок слева от выбора сложности, строки — в его подсказке
 ---------------------------------------------------------------------------
 local journalButton
-local journalLines = {}
+local journalLines, journalMake = {}, nil   -- journalMake() - строки открытой страницы заново
 local journalHooked = false
 local journalInfo
 
@@ -220,6 +220,7 @@ local function JournalButton(info)
   b:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Mount Sheet Sync")
+    journalLines = journalMake and journalMake() or journalLines   -- страница могла стоять открытой долго
     for _, line in ipairs(journalLines) do
       GameTooltip:AddLine(line, 1, 1, 1, true)
     end
@@ -233,13 +234,13 @@ local function JournalButton(info)
 end
 
 -- Новые строки для значка: пустой список прячет значок (другой рейд или босс без маунтов — не старая подсказка).
-local function JournalShow(lines)
+local function JournalShow(make)
   local info = EncounterJournal and EncounterJournal.encounter and EncounterJournal.encounter.info
   if not info then
     return
   end
   journalInfo = info
-  journalLines = lines
+  journalMake, journalLines = make, make()
   if #journalLines == 0 and not journalButton then
     return
   end
@@ -251,12 +252,12 @@ local function OnEncounter(encounterID)
   if not EJ_GetEncounterInfo then
     return
   end
-  JournalShow(ns.BossHintLines(EJ_GetEncounterInfo(encounterID), 6))
+  JournalShow(function() return ns.BossHintLines(EJ_GetEncounterInfo(encounterID), 6) end)
 end
 
 -- Страница рейда / подземелья (ещё до выбора босса): маунты всех его боссов, по боссу заголовком.
 local function OnInstance(instanceID)
-  JournalShow(InstanceLines(instanceID, MAX_INSTANCE_LINES))
+  JournalShow(function() return InstanceLines(instanceID, MAX_INSTANCE_LINES) end)
 end
 
 local function HookJournal()

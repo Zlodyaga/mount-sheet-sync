@@ -190,7 +190,8 @@ local function menu(name)
     local e=row.elem or {}
     local kind=e.stop and "stop" or e.gridItem and "grid" or e.forget and "record" or e.attempt and "attempt" or e.listKey and "character"
       or e.entry and not e.entry.done and "row"
-    if kind and not tried[kind] then
+    local typing=kind=="attempt" and _G.MountSheetSyncAttemptsFrame and _G.MountSheetSyncAttemptsFrame:IsShown()   -- игрок правит число
+    if kind and not tried[kind] and not typing then
       local ok,why=pcall(row:GetScript("OnClick"),row,"RightButton")
       if not ok then wrong=wrong or tostring(why) end
       if manager:GetOpenMenu() then n,tried[kind]=n+1,true manager:CloseMenus() end
@@ -240,14 +241,18 @@ end
 -- open() открывает окно или говорит, почему нечего; закрываем то, что открыли сами.
 local function window(name,global,open)
   local was=_G[global] and _G[global]:IsShown()
+  if was and name=="attempts" then return add("--","window "..name,"open already") end   -- в нём число, которое игрок ещё не сохранил
   local why=open()
   local f=_G[global]
   if not (f and f:IsShown()) then return add(why and "--" or "!!","window "..name,"%s",why or "did not open") end
-  local found,text=count(f)
-  local fits=onScreen(f)
-  add(found.n>0 and fits and "OK" or "!!","window "..name,"%s%s",text,fits and "" or ", off the screen")
-  tips(name,f)
-  if not was then f:Hide() end
+  local ok,err=pcall(function()
+    local found,text=count(f)
+    local fits=onScreen(f)
+    add(found.n>0 and fits and "OK" or "!!","window "..name,"%s%s",text,fits and "" or ", off the screen")
+    tips(name,f)
+  end)
+  if not was then f:Hide() end   -- и после ошибки: своё окно не оставляем
+  if not ok then error(err,0) end
 end
 local WINDOWS={
   {"characters","MountSheetSyncRoster",function() UI.ShowRoster(0) end},

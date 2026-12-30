@@ -23,7 +23,6 @@ local knownIds = {}       -- номера записей журнала: пов�
 local nextPrune = MAX_RECORDS + 50
 local lostWarned = false
 local weekKept = 0        -- убийств этой недели в журнале после чистки: они сверх лимита
-local savedAs              -- журнал, каким он загрузился: это на диске уже есть (Unsent)
 
 -- Что убито на этой неделе: db.week = { finish, ids = { ["персонаж|вид|сложность|босс"] = { id, time } } }. Переживает
 -- чистку и «Очистить журнал»: сохранения игры снова покажут босса, и запись вернётся с прежним номером — его уже
@@ -233,10 +232,8 @@ local function NewId(prefix, key, stamp)
   return id
 end
 
-local function Mark()
-  local last = db.kills[#db.kills]
-  return #db.kills .. "|" .. tostring(last and last.id)
-end
+-- Что лежит в файле сохранений с начала сеанса: { [id] = true }; dropped — из него уже что-то убрали.
+local savedIds, dropped = {}, false
 
 ns.Journal = {
   -- таблица сохранений (Init): пустой журнал заводится, старое чистится
@@ -248,11 +245,15 @@ ns.Journal = {
     ns.History.Init(db)
     Week()
     Prune()
-    savedAs = Mark()
+    savedIds, dropped = {}, false
+    for _, rec in ipairs(db.kills) do
+      savedIds[rec.id or ""] = true
+    end
   end,
   -- Есть ли записи, которых программа увидеть ещё не могла: сохранения игра пишет, только когда интерфейс перезагружается или при выходе.
   Unsent = function()
-    return not ns.standalone and savedAs ~= Mark()
+    local last = db.kills[#db.kills]   -- новое дописывается в конец
+    return not ns.standalone and (dropped or last ~= nil and not savedIds[last.id or ""])
   end,
   Add = function(rec) return Add(rec) end,
   AddSaved = AddSaved,
@@ -269,9 +270,8 @@ ns.Journal = {
         kept[#kept + 1] = rec
       end
     end
-    local removed, unsent = #db.kills - #kept, savedAs ~= Mark()
+    local removed = #db.kills - #kept   -- ушло только то, что программа уже видела: отправлять нечего
     db.kills = kept
-    if not unsent then savedAs = Mark() end   -- ушло только то, что программа уже видела: отправлять нечего
     RebuildIndex()
     return removed
   end,
@@ -284,6 +284,7 @@ ns.Journal = {
       if other == rec then
         if ns.LocalShift then ns.LocalShift(rec) end
         table.remove(db.kills, i)
+        dropped = dropped or savedIds[rec.id or ""] or false
         if ns.FoldLocal then ns.FoldLocal(rec) end   -- числа в открытом вопросе о попытках
         ns.History.Kill(db, rec, -1)
         RebuildIndex()

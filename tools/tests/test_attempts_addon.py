@@ -167,6 +167,7 @@ out = kill(L, g, "Сильвана Ветрокрылая", 15, 2435)
 check("Heroic kill: the Mythic-only mount could not drop — no attempt line", not any("мог выпасть" in c for c in out), out)
 out = kill(L, g, "Галеон", 0, 725, inst=("Долина Четырех Ветров", "none"))
 check("world boss Galleon: attempt 1 · 1% (the 0.01 from the sheet)", any("Сын Галеона" in c and "попытка 1 " in c and "1%" in c for c in out), out)
+L.execute("local k = MountSheetSyncDB.kills k[#k].weekEnd = k[#k].weekEnd - 7 * 86400")   # last week's: loot is once a week
 out = kill(L, g, "Галлеон", 0, 1563, inst=("Долина Четырех Ветров", "none"))
 check("the game spells the boss otherwise («Галлеон»): the encounter ID from the list still finds it (attempt 2)",
       any("Сын Галеона" in c and "попытка 2 " in c for c in out), out)
@@ -515,7 +516,7 @@ out = loot(L6, g6, "Creature-0-3767-1-41-157134-00006A2B3C", "Исхак Пов�
 e, r = entry(ns6)
 check("looted: an attempt (a row of kind «rare» is recognised) and done until the daily reset", any("Дракон Четырех Ветров" in c and "попытка 1 " in c for c in out)
       and e.done is True and ns6.AgainIn(e) == 5 * 3600 and r.left == left0 - 1, (e.done, e.againAt, r.left, left0))
-text = str(ns6.FormatRemaining(e))
+text = str(ns6.DoneText(e))
 check("…the row says when it can be tried again", "снова через 5 ч 0 мин" in text and "ждёт таблицы" not in text, text)
 check("boss hint: 1 character left now", ns6.BossHint(ISHAK_RU)[1].left == 1, ns6.BossHint(ISHAK_RU)[1].left)
 g6.RunTimers()

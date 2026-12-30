@@ -83,9 +83,10 @@ function ns.FarmSources(c, all, forNew)
     local s = list[i]
     local useful = not forNew
     local same, of = 0, 0
-    for k in pairs(s.on) do same, of = same + votes[k][1], of + votes[k][1] + votes[k][2] end
+    -- its own vote (- 1) says nothing about the others
+    for k in pairs(s.on) do same, of = same + votes[k][1] - 1, of + votes[k][1] + votes[k][2] - 1 end
     for k in pairs(s.off) do
-      same, of = same + votes[k][2], of + votes[k][1] + votes[k][2]
+      same, of = same + votes[k][2] - 1, of + votes[k][1] + votes[k][2] - 1
       useful = useful or mine[k] ~= nil
     end
     s.score = of > 0 and same / of or 0

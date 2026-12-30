@@ -41,7 +41,7 @@ L.execute("AFTER = function() FLAG[53504] = true end Loot(142709, 'Укроти�
 kama = g.Of("Эйра", 1180)
 check("the kill is an attempt, the row waits for the next cycle and names no time", len(g.MountSheetSyncDB.kills) == 1 and kama.done and kama.front and kama.againAt is None,
       (len(g.MountSheetSyncDB.kills), kama.done, kama.againAt))
-check("...in words too", "цикл" in ns.DoneText(kama) and "цикл" in ns.FormatRemaining(kama), ns.DoneText(kama))
+check("...in words too", "цикл" in ns.DoneText(kama), ns.DoneText(kama))
 L.execute("Advance(3 * DAY) MSS_NS.ScanFronts()")
 check("three days later it is still taken: the loot is not daily", g.Of("Эйра", 1180).done is True)
 L.execute("Loot(142709, 'Укротитель Кама')")

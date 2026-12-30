@@ -666,6 +666,8 @@ end
 
 ns.ToggleSettings = UI.ToggleSettings
 
+local rosterFrame
+
 -- Смена языка: все надписи заново, окно перерисовать.
 ns.OnLanguageChanged(function()
   for _, fn in ipairs(relabel) do
@@ -675,9 +677,11 @@ ns.OnLanguageChanged(function()
     UI.Refresh()
   end
   RefreshSettings()
+  if rosterFrame and rosterFrame:IsShown() then
+    UI.ShowRoster(rosterFrame.offset)
+  end
 end)
 
-local rosterFrame
 local function CreateRoster()
   local f = Skin.Window("MountSheetSyncRoster", 620, 438, "DIALOG")
   f:SetPoint("CENTER")
@@ -727,6 +731,10 @@ function UI.ShowRoster(offset)
   f.offset = math.max(0, math.min(tonumber(offset) or 0, (pages-1)*size))
   f.page:SetText(string.format("%d / %d", 1 + f.offset/size, pages))
   for _, part in ipairs({ f.page, f.prev, f.next }) do part:SetShown(pages > 1) end
+  for button, on in pairs({ [f.prev] = f.offset > 0, [f.next] = f.offset < (pages-1)*size }) do
+    button:SetEnabled(on)
+    button:SetAlpha(on and 1 or 0.4)
+  end
   f.titleText:SetText(L.roster_title)
   f.heading:SetText(L.roster_listed)
   f.last:SetText(L.roster_seen)

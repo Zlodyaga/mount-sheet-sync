@@ -255,6 +255,10 @@ function ns.ScanCollection(pause)
       end
     end
   end
+  local old = type(db.collection) == "table" and db.collection.mounts
+  if #mounts == 0 and type(old) == "table" and #old > 0 then
+    return nil   -- игра ещё не отдала журнал: прочитанное раньше не стираем (3.3.0)
+  end
   local before = type(db.collection) == "table" and type(db.collection.ids) == "table" and #db.collection.ids or -1
   db.collection = {
     updated = time(),
@@ -481,19 +485,26 @@ end
 ---------------------------------------------------------------------------
 -- Вызывает ядро
 ---------------------------------------------------------------------------
-local function ScanLater()
-  ns.ScanStatistics(ns.RememberCharacter())
+local ReadMounts
+function ReadMounts(tries)
   local job = coroutine.create(ns.ScanCollection)
   local function step()
-    local ok, err = coroutine.resume(job, coroutine.yield)
+    local ok, result = coroutine.resume(job, coroutine.yield)
     if not ok then
-      error(err, 0)
+      error(result, 0)
     end
     if coroutine.status(job) ~= "dead" then
       C_Timer.After(0, step)
+    elseif not result and tries > 1 then   -- журнал ещё пуст
+      C_Timer.After(20, function() ReadMounts(tries - 1) end)
     end
   end
   step()
+end
+
+local function ScanLater()
+  ns.ScanStatistics(ns.RememberCharacter())
+  ReadMounts(3)
 end
 
 local function ScanJournalLater()

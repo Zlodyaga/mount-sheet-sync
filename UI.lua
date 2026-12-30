@@ -221,10 +221,9 @@ end
 
 -- Кнопка «Из Rarity» вкладки «Попытки» (Import.lua): список — в чат, перенос — после подтверждения.
 function UI.ConfirmRarity()
-  local plan = ns.RarityPlan and ns.RarityPlan()
-  ns.RarityImport(false)
-  if plan and #plan > 0 then
-    Confirm(string.format(L.confirm_rarity, #plan), L.confirm_rarity_button,
+  local n = ns.RarityImport(false, true)
+  if n and n > 0 then
+    Confirm(string.format(L.confirm_rarity, n), L.confirm_rarity_button,
       function()
         ns.RarityImport(true)
         UI.Refresh()

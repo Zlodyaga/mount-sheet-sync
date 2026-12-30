@@ -18,7 +18,6 @@ local HOLIDAYS = {
   { lfg = 287, mounts = { 202, 226, 2640 } },   -- Хмельной фестиваль: Корен Худовар
   { lfg = 288, mounts = { 352, 2328 } },        -- Любовная лихорадка: Аптекарь Хаммел
 }
-ns.HOLIDAYS = HOLIDAYS
 
 local function Missing(ids)
   local out = {}
@@ -47,7 +46,7 @@ function ns.HolidayNow()
       if #mounts > 0 then
         local name = GetLFGDungeonInfo and select(1, GetLFGDungeonInfo(h.lfg)) or nil
         local done = GetLFGDungeonRewards and select(1, GetLFGDungeonRewards(h.lfg)) or false
-        out[#out + 1] = { name = tostring(name or "?"), mounts = mounts, done = done and true or false, lfg = h.lfg }
+        out[#out + 1] = { name = tostring(name or "?"), mounts = mounts, done = done and true or false }
       end
     end
   end

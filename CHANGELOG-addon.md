@@ -57,6 +57,17 @@ The addon and the Windows program are released separately; the program's changes
 - A world boss or a rare marked by hand and then found in the game's own list of saves, killed or looted is one attempt, not two - also when you typed only a part of the name.
 - Farming ordinary creatures (4 mounts): every kill is an attempt; until now only one in 15 minutes was. "Log" keeps them in one line, "x12". A rare of Harandar that has only one of the zone's two mounts no longer counts for both.
 - A world boss looted twice in a week is one attempt.
+- A world boss killed before the game's language was changed is not counted a second time.
+- The collection stays when the game has not loaded the mount journal yet at login; it is read again a little later.
+- Run times: a difficulty the game names late, or one switched inside before the first boss, goes with the run.
+- Rares of the warfronts: the first loot counts even when the game says nothing about another rare.
+- "All characters": Shift + mouse wheel over the table moves along the characters.
+- World map: spawn points shared by several rares name all of them; on a map with entrances only, the button says so.
+- On a square minimap the button stays under the cursor while you drag it.
+- "From Rarity" names the mounts it skips (two bosses, one number) with their numbers.
+- "Left to collect" in the drop alert counts mounts, not rows. The preview of "Farm the same as" shows the difficulty and what is switched on.
+- Lighter: the attempts of a long log with many rares are counted about a third faster, a long plan is put together in shorter steps.
+- /mss left names the difficulties in words; /mss list no longer shows a corrected number as a kill.
 - "Attempts" is sorted by the total chance it shows. Rows with many tries at a small chance stood too high.
 - Run times: minutes outside the game are not part of a run at all, and a run left before a `/reload` still ends by itself.
 - "All characters": a rare says "killed today", a warfront rare that its loot of this cycle is taken, instead of "this week" for both. "Total" explains that it counts every difficulty.

@@ -14,7 +14,7 @@ C_DateAndTime.GetSecondsUntilDailyReset = function() return DAILY end
 DAILY = 40000
 MOCK.inst = { name = "Пандария", type = "none", diff = 0, max = 0, id = 870 }
 for i = 1, 5 do RunTimers() end
-function kill(boss) Fire("ENCOUNTER_END", 1564, boss, 0, 40, 1) Fire("BOSS_KILL", 1564, boss) RunTimers() end
+function kill(boss) local id = boss == "Галеон" and 1563 or 1564 Fire("ENCOUNTER_END", id, boss, 0, 40, 1) Fire("BOSS_KILL", id, boss) RunTimers() end
 function count(boss) local n = 0 for _, r in ipairs(db.kills) do if r.boss == boss then n = n + 1 end end return n end
 function wait(sec) Advance(sec) DAILY = DAILY - sec if DAILY <= 0 then DAILY = DAILY + 86400 end end
 kill("Ша Злости")

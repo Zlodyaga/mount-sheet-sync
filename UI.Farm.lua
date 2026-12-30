@@ -45,15 +45,22 @@ local function PreviewTip(self)
   if not shown or shown.mode ~= "ask" then return end
   GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
   GameTooltip:SetText(Counts(shown.rows), 1, 0.82, 0)
-  for i, row in ipairs(shown.rows) do
-    if i > 25 then
-      GameTooltip:AddLine("…", 1, 1, 1)
-      break
+  local ons = 0
+  for _, row in ipairs(shown.rows) do if row.farm then ons = ons + 1 end end
+  local offs = #shown.rows - ons   -- they come first: some room is kept for what is switched on
+  local room = { [true] = math.min(ons, math.max(8, 25 - offs)) }
+  room[false] = math.min(offs, 25 - room[true])
+  local left = #shown.rows - room[true] - room[false]
+  for _, row in ipairs(shown.rows) do
+    local on = row.farm and true or false
+    if room[on] > 0 then
+      room[on] = room[on] - 1
+      local diff = P.ShortDiff(row.item.diff)
+      GameTooltip:AddDoubleLine((ns.Shown(row.item, "boss") or "?") .. (diff ~= "" and " (" .. diff .. ")" or "") .. " - " .. (ns.Shown(row.item, "mount") or "?"),
+        on and L.farm_tip_on or L.farm_tip_off, 1, 1, 1, on and 0.55 or 1, on and 1 or 0.6, on and 0.55 or 0.3)
     end
-    local color = row.farm and 0.55 or 1
-    GameTooltip:AddDoubleLine((ns.Shown(row.item, "boss") or "?") .. " - " .. (ns.Shown(row.item, "mount") or "?"), row.farm and L.farm_tip_on or L.farm_tip_off,
-      1, 1, 1, color, row.farm and 1 or 0.6, row.farm and 0.55 or 0.3)
   end
+  if left > 0 then GameTooltip:AddLine("… +" .. left, 1, 1, 1) end
   GameTooltip:AddLine(L.farm_tip, 0.6, 0.6, 0.6, true)
   GameTooltip:Show()
 end

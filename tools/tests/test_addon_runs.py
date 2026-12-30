@@ -23,7 +23,7 @@ s.mounts = {
 s.generated = time()
 function Enter(map) MOCK.inst = { name = "x", type = "raid", diff = 6, max = 25, id = map }; Fire("PLAYER_ENTERING_WORLD") end
 function Leave() MOCK.inst = { name = "Даларан", type = "none", diff = 0, max = 0, id = 1 }; Fire("ZONE_CHANGED_NEW_AREA") end
-function Kill(id) Fire("ENCOUNTER_END", id, "Босс", 6, 25, 1) end
+function Kill(id) Fire("ENCOUNTER_END", id, "Босс", MOCK.inst.diff > 0 and MOCK.inst.diff or 6, 25, 1) end
 """)
 
 def runs(i):

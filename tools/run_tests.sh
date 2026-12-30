@@ -106,6 +106,7 @@ run test_addon_monkey.py
 run test_addon_guild_pair.py
 run test_addon_review.py
 run test_addon_rest_review.py
+run test_addon_each_file.py
 run test_addon_group_review.py
 run test_entrances.py
 run test_gamedata.py
