@@ -722,6 +722,30 @@ function ns.GetDrops()
   return out
 end
 
+--- Где повезло больше всего и меньше всего ({ d, v } — строка ns.GetDrops и шанс к той попытке) — для «Истории». По шансу за все попытки, а не
+--- по их числу: третья попытка при 1 % удачнее второй при 50 %. Из одного маунта рекорда не выйдет, и везением не назвать то, что к этой
+--- попытке выпадает у большинства.
+function ns.DropLuck(rows)
+  local best, worst, known = nil, nil, 0
+  for _, d in ipairs(rows or {}) do
+    local n, p = tonumber(d.n), tonumber(d.p)
+    if d.sure and n and n > 0 and p and p > 0 and p < 1 then
+      local v = ns.ChanceValue(n, p)
+      known = known + 1
+      if not best or v < best.v then
+        best = { d = d, v = v }
+      end
+      if not worst or v > worst.v then
+        worst = { d = d, v = v }
+      end
+    end
+  end
+  if known < 2 then
+    return nil
+  end
+  return best.v < 0.5 and best or nil, worst.v > 0.5 and worst or nil
+end
+
 -- Строка «Осталось» → её счётчик: n, p, ID маунта (nil — маунта нет среди строк со случайным шансом).
 function ns.ItemAttempts(item)
   local data = AttemptRows()

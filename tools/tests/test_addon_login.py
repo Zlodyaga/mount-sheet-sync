@@ -27,6 +27,6 @@ g.MountSheetSyncDB.quiet = None
 
 w = Window(env)
 w.tab(0)
-head = w.shown_rows()[0]
-check("the head of «Осталось» says how long until the weekly reset", " - до сброса 3 д " in head, head)
+head = str(L.eval("MSS_NS.UI.state.header2._text"))
+check("the head of the window says how long until the weekly reset, the list does not repeat it", "до сброса недели: 3 д " in head and "сброс" not in w.shown_rows()[0], (head, w.shown_rows()[0]))
 env.finish()

@@ -21,9 +21,10 @@ end
 local function matrix()
   local ok, start = pcall(position)
   if not ok then start = nil end
-  return function(a,b)
+  local function road(a,b)
     if a and a.char ~= b.char or not a and not b.current then
-      return SWITCH + ALT_TRAVEL
+      -- back to the character played now: a login, and it still stands where it stood
+      return SWITCH + (b.current and road(nil,b) or ALT_TRAVEL)
     end
     local from = a or start
     if not from or not from.map or not b.map then return UNKNOWN_TRAVEL end
@@ -36,6 +37,7 @@ local function matrix()
     if from.continent and from.continent == b.continent then return 180 end
     return 360
   end
+  return road
 end
 
 local function zone(t)
@@ -179,7 +181,7 @@ local function targets(all, tick)
           end
         end
         if not t then
-          t = {char=char, current=c.current, name=P.Safe(c.name), inst=inst, part=part, item=item,
+          t = {char=char, current=c.current, name=P.Safe(c.name), colored=P.ClassColored(c.name,c.classFile), inst=inst, part=part, item=item,
                drops={}, mounts={}, bosses={}, none=1, index=#out+1, key=stopKey(c,item,inst,part)}
           t.pin, t.skip = pins[t.key] and true or nil, skip[t.key] and true or nil
           zone(t)
@@ -340,12 +342,13 @@ local function offer(r, items, road, budget, tick)
       end
       for _,t in ipairs(r.order) do if not stays[t] then gone[#gone+1] = t end end
       local what = #gone > 0 and string.format(L.plan_instead,names(new),names(gone)) or names(new)
-      local tip = {string.format(L.plan_add,extra)}
+      local text = string.format(L.plan_more,extra,before,after,what)
+      local tip = {string.format(L.plan_add,extra),text}
       for _,t in ipairs(new) do
         tip[#tip+1] = withName(t).." - "..(ns.FormatDropChance(1-t.none) or "?")
       end
       tip[#tip+1] = L.tip_plan_more
-      return {text=GREEN..string.format(L.plan_more,extra,before,after,what).."|r", more=extra, tip=tip}
+      return {band=true, text=GREEN..text.."|r", label=string.format(L.plan_add,extra)..": "..after, more=extra, tip=tip}
     end
   end
 end
@@ -354,17 +357,19 @@ end
 local function outside(r, items, road, cols, skipped, tick)
   local out, count = {}, 0
   local function put(title, list, format, all)
+    local closed = title == L.plan_closed or nil
     if #list == 0 then return end
     all = all or #list
     count = count+all
-    out[#out+1] = P.Line(GOLD..(title:find("%%d") and string.format(title,all) or title).."|r")
+    title = title:find("%%d") and string.format(title,all) or title
+    out[#out+1] = {cols=cols, text=title, values={place="|cffd8c98f"..title.."|r"}}
     for i,t in ipairs(list) do
       local v, tip = format(t)
       for key,text in pairs(v) do v[key] = GREY..text.."|r" end
       v.num = t.pin and PIN or ""
-      out[#out+1] = P.PlanPlace({plan=true,out=true,closed=title == L.plan_closed or nil,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values=v}, t.item)
+      out[#out+1] = P.PlanPlace({plan=true,out=true,closed=closed,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values=v}, t.item)
     end
-    if all > #list then out[#out+1] = P.Line(GREY..string.format(L.plan_out_rest,all-#list).."|r") end
+    if all > #list then out[#out+1] = {cols=cols, values={place=GREY..string.format(L.plan_out_rest,all-#list).."|r"}} end
   end
   local function cells(t)
     local place, boss, mount = stopName(t), P.Safe(table.concat(t.bosses,", ")), P.Safe(table.concat(t.mounts,", "))
@@ -422,8 +427,10 @@ local function compose(v)
   local function put(rows) for _,row in ipairs(rows) do list[#list+1] = row end end
   put(v.top)
   if v.count > 0 then
-    list[#list+1] = {text=icon(open and "ArrowDown" or "ArrowRight","255:210:0").." "..GOLD..string.format(L.plan_out,v.count).."|r",
-      fold=true, tip={string.format(L.plan_out,v.count),L.tip_plan_out}}
+    -- it is about the whole plan, not about the last character: on the level of the names, but quiet
+    local title = string.format(L.plan_out,v.count)
+    list[#list+1] = {head=true, cols=v.cols, fold=function() UI.PlanFold() end, tip={title,L.tip_plan_out}, values={},
+      text=icon(open and "ArrowDown" or "ArrowRight","179:170:149").." |cffb3aa95"..title.."|r"}
     if open then put(v.out) end
   end
   put(v.notes)
@@ -435,8 +442,8 @@ end
 local function view(r, items, road, tick, skipped, budget)
   local cols = P.PlanColumns({
     {key="num",w=36}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss"},
-    {key="mount",flex=1.1,label="col_mount"}, {key="min",w=62,label="col_min",tip="tip_plan_min"},
-    {key="chance",w=112,label="plan_chance",tip="tip_plan_chance"},
+    {key="mount",flex=1.2,label="col_mount"}, {key="min",w=50,right=true,label="col_min",tip="tip_plan_min"},
+    {key="chance",w=106,right=true,bold=true,label="plan_chance",tip="tip_plan_chance"},
   }, S.listWidth)
   local list, tries, chars, last = {}, 0, 0, nil
   for i,t in ipairs(r.order) do
@@ -449,8 +456,8 @@ local function view(r, items, road, tick, skipped, budget)
       if last or not t.current then switch = SWITCH+ALT_TRAVEL end
       last, chars, secs = t.char, chars+1, secs-switch
       if everyone or switch > 0 then
-        list[#list+1] = P.Line(GOLD..t.name.."|r"..(switch > 0 and "  "..GREY..
-          string.format(L.plan_switch,short(switch)).."|r" or ""))
+        list[#list+1] = {head=true, cols=cols, text=t.colored or t.name, values=switch > 0 and
+          {boss=GREY..L.plan_switch.."|r", min=GREY.."~"..short(switch).."|r"} or {}}
       end
     end
     local tip = {place..(diff ~= "" and " - "..diff or ""), boss, mount,
@@ -458,7 +465,7 @@ local function view(r, items, road, tick, skipped, budget)
       t.runs > 0 and string.format(L.plan_runs,t.runs) or L.plan_guess}
     if t.pin then tip[#tip+1] = L.tip_plan_pinned end
     list[#list+1] = P.PlanPlace({plan=true,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values={
-      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss, mount=mount,
+      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss, mount="|cffc9a0ff"..mount.."|r",
       min=t.runs > 0 and "~"..short(secs) or GREY.."~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
   end
   local head, extra
@@ -466,9 +473,9 @@ local function view(r, items, road, tick, skipped, budget)
     -- The pinned stops alone take longer than there is time for.
     head = "|cffff9a4d"..string.format(L.plan_pins_over,math.ceil(r.seconds/60),math.ceil(r.over/60)).."|r"
     local add = math.ceil(r.over/300)*5
-    extra = {text=GREEN..string.format(L.plan_add,add).."|r", more=add, tip={string.format(L.plan_add,add),L.tip_plan_more}}
+    extra = {band=true, text=GREEN..string.format(L.plan_add,add).."|r", label=string.format(L.plan_add,add), more=add, tip={string.format(L.plan_add,add),L.tip_plan_more}}
   elseif #r.order > 0 then
-    head = string.format(L.plan_total,#r.order,tries,math.ceil(r.seconds/60),chars,ns.FormatChance(1,r.chance))
+    head = string.format(L.plan_total,"|cffffd24a"..ns.FormatChance(1,r.chance).."|r",#r.order,tries,math.ceil(r.seconds/60),chars)
   else
     local best, cost
     for _,t in ipairs(items) do
@@ -486,7 +493,7 @@ local function view(r, items, road, tick, skipped, budget)
   end
   extra = extra or offer(r,items,road,budget,tick)
   if extra then table.insert(list,1,extra) end
-  table.insert(list,1,P.Line(head))
+  table.insert(list,1,{band=true,text=head})   -- the result: above the column names, it is no row of the route (UI.PlanBand)
   local notes, out, left = {}, {}, 0
   local function note(text) notes[#notes+1] = P.Line(GREY..text.."|r") end
   if skipped then
@@ -585,11 +592,14 @@ local function daily()
 end
 
 -- A quest handed in or an achievement may have opened a door the story kept shut.
-local story = 0
+S.story = 0
 local watch = CreateFrame("Frame")
 watch:RegisterEvent("QUEST_TURNED_IN")
 watch:RegisterEvent("ACHIEVEMENT_EARNED")
-watch:SetScript("OnEvent",function() story = story+1 end)
+watch:SetScript("OnEvent",function(_,event)
+  S.story = S.story+1
+  if event == "ACHIEVEMENT_EARNED" then UI.RequestRefresh() end   -- "Achievements" is on the screen: the row goes to the earned ones
+end)
 
 -- What the plan was made from: after a kill, a new mount, a new list or a reset it is made again.
 local function stamp()
@@ -598,7 +608,7 @@ local function stamp()
   for _ in pairs(type(db.drops) == "table" and db.drops or {}) do drops = drops+1 end
   local last, at = kills[#kills], finish()
   local _, skipped = skips()
-  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or "-", ns.HiddenText() or "", story, #kills, tostring(last and last.id), tostring(data.generated),
+  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or "-", ns.HiddenText() or "", S.story, #kills, tostring(last and last.id), tostring(data.generated),
     tostring(ns.WeekEnd()), daily(), skipped, #(own.ids or {}), drops}, "|")
 end
 
@@ -621,8 +631,8 @@ function UI.StartPlan(keep)
   local budget = at and at-time() or minutes > 0 and minutes*60 or nil
   local job = coroutine.create(function()
     if at and budget < 60 then
-      return {plan=true, list={P.Line(GOLD..string.format(L.plan_over,date("%H:%M",at)).."|r"),
-        {text=GREEN..string.format(L.plan_add,10).."|r", more=10, tip={string.format(L.plan_add,10),L.tip_plan_more}}}}
+      return {plan=true, list={{band=true, text=GOLD..string.format(L.plan_over,date("%H:%M",at)).."|r"},
+        {band=true, text=GREEN..string.format(L.plan_add,10).."|r", label=string.format(L.plan_add,10), more=10, tip={string.format(L.plan_add,10),L.tip_plan_more}}}}
     end
     local items, skipped = targets(ns.GetAllRemaining(),tick)
     local road = matrix()
@@ -638,6 +648,53 @@ function UI.StartPlan(keep)
     else C_Timer.After(0,step) end
   end
   C_Timer.After(0,step)
+end
+
+-- The line between the buttons and the column names: what the plan gives, and on the right what ten minutes more would give.
+local BAND = 28
+local band
+function UI.PlanBand(view)
+  if not view.plan then
+    if band then band:Hide() end
+    return 0
+  end
+  if not band then
+    band = CreateFrame("Frame",nil,S.groupParent)
+    band:SetPoint("TOPLEFT",6,-P.TOOLBAR_HEIGHT)
+    band:SetPoint("RIGHT",-6,0)
+    band:SetHeight(BAND)
+    band.text = band:CreateFontString(nil,"OVERLAY","MSSFontBody")
+    band.text:SetPoint("LEFT",4,0)
+    band.text:SetJustifyH("LEFT")
+    band.text:SetWordWrap(false)
+    band.more = Skin.Chip(band,22)
+    band.more.label:SetTextColor(0.498,0.863,0.498)   -- green: what it gives, not a filter that is on
+    band.more:SetPoint("RIGHT",-4,0)
+    band.more:SetScript("OnClick",function(self) UI.PlanMore(self.elem.more) end)
+    band.more:SetScript("OnEnter",function(self)
+      GameTooltip:SetOwner(self,"ANCHOR_LEFT")
+      GameTooltip:SetText(self.elem.tip[1],1,0.82,0)
+      for i=2,#self.elem.tip do GameTooltip:AddLine(self.elem.tip[i],1,1,1,true) end
+      GameTooltip:Show()
+    end)
+    band.more:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    S.planBand = band
+  end
+  local head, extra
+  for _,row in ipairs(view.list) do
+    if row.band and row.more then extra = row elseif row.band then head = row end
+  end
+  clock.update()
+  band.text:SetText(head and head.text or "")
+  band.more.elem = extra
+  band.more:SetShown(extra ~= nil)
+  if extra then
+    band.more:SetText(extra.label)
+    band.more:SetWidth(band.more.label:GetStringWidth()+24)
+  end
+  band.text:SetPoint("RIGHT",extra and band.more or band,extra and "LEFT" or "RIGHT",-12,0)
+  band:Show()
+  return BAND
 end
 
 function UI.PlanButtons()
@@ -676,7 +733,7 @@ function UI.PlanButtons()
       UI.Refresh()
     end)
   end
-  local go = Skin.Chip(S.planBar,22)
+  local go = Skin.Button(S.planBar,90,24)   -- the main thing to do here, not one more filter
   go:SetPoint("RIGHT",-4,0)
   local label = S.planBar:CreateFontString(nil,"OVERLAY","MSSFontGold")
   label:SetPoint("RIGHT",go,"LEFT",-8,0)
@@ -685,8 +742,12 @@ function UI.PlanButtons()
     local at = finish()
     go:SetShown(minutes > 0)
     go:SetText(at and L.plan_stop or L.plan_start)
-    go:SetWidth(go.label:GetStringWidth()+20)
-    Skin.ChipState(go,at ~= nil)
+    -- red while there is a route to start on; a plan still being made keeps the look it had
+    local v = S.planView and S.planView.parts
+    if v then clock.empty = v.empty end
+    Skin.Quiet(go,at ~= nil or clock.empty or false)
+    if S.syncButton then UI.SyncLook() end
+    go:SetWidth(math.max(90,go:GetFontString():GetStringWidth()+24))
     label:SetText(at and string.format(L.plan_until,date("%H:%M",at)) or "")
   end
   clock.update()

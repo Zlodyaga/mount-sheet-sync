@@ -118,6 +118,7 @@ function menu(elem)   -- a right click
 end
 function click(elem)
   local b
+  if elem.more then b = S.planBand.more end   -- it stands above the column names
   S.listBox:ForEachFrame(function(f) if f.elem==elem then b=f end end)
   b:GetScript("OnClick")(b,"LeftButton")
   spin()

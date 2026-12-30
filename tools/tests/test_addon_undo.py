@@ -68,7 +68,7 @@ check("…and it says so", "старых записей: 1" in chat())
 ns.UI.SelectTab(1)
 g.RunTimers()
 rows = [plain(r) for r in w.shown_rows()]
-check("without the program: no date of a list nobody sends", re.match(r"Осталось \d+ из \d+ - до сброса", rows[0]), rows[0])
+check("without the program: no date of a list nobody sends", re.fullmatch(r"Осталось \d+ из \d+", rows[0]), rows[0])
 check("…and a killed boss waits for nothing", not any("ждёт" in r for r in rows) and any(r.endswith("| убит") for r in rows))
 g.Advance(8 * 86400)
 g.MOCK.untilReset = 86400

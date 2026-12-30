@@ -23,6 +23,7 @@ local knownIds = {}       -- номера записей журнала: пов�
 local nextPrune = MAX_RECORDS + 50
 local lostWarned = false
 local weekKept = 0        -- убийств этой недели в журнале после чистки: они сверх лимита
+local savedAs              -- журнал, каким он загрузился: это на диске уже есть (Unsent)
 
 -- Что убито на этой неделе: db.week = { finish, ids = { ["персонаж|вид|сложность|босс"] = { id, time } } }. Переживает
 -- чистку и «Очистить журнал»: сохранения игры снова покажут босса, и запись вернётся с прежним номером — его уже
@@ -232,6 +233,11 @@ local function NewId(prefix, key, stamp)
   return id
 end
 
+local function Mark()
+  local last = db.kills[#db.kills]
+  return #db.kills .. "|" .. tostring(last and last.id)
+end
+
 ns.Journal = {
   -- таблица сохранений (Init): пустой журнал заводится, старое чистится
   Attach = function(saved)
@@ -242,6 +248,11 @@ ns.Journal = {
     ns.History.Init(db)
     Week()
     Prune()
+    savedAs = Mark()
+  end,
+  -- Есть ли записи, которых программа увидеть ещё не могла: сохранения игра пишет, только когда интерфейс перезагружается или при выходе.
+  Unsent = function()
+    return not ns.standalone and savedAs ~= Mark()
   end,
   Add = function(rec) return Add(rec) end,
   AddSaved = AddSaved,

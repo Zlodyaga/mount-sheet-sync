@@ -99,12 +99,15 @@ local function step(n)
   if not ns.UI.state.frame:IsShown() and math.random(4) == 1 then try("open", ns.UI.Toggle) end
 end
 for n = 1, STEPS do step(n) end
-half = #ALL_REGIONS
-for n = 1, STEPS do step(n) end
+function more() half = #ALL_REGIONS for n = 1, STEPS do step(n) end end
+more()
 """)
     errors = L.globals().errors
     found = ["%s\n        after: %s" % (k, v) for k, v in errors.items()]
     check("%s: %d random steps without an error" % (mode, 2 * steps), not found, "\n     ".join(found[:6]))
     grown, half = L.eval("#ALL_REGIONS"), L.eval("half")
+    if grown >= half * 1.35:     # a list that was first filled in the second half, or a leak? A leak goes on growing
+        L.execute("more()")
+        grown, half = L.eval("#ALL_REGIONS"), L.eval("half")
     check("%s: the window does not keep creating widgets" % mode, grown < half * 1.35, (half, grown))
 env.finish()

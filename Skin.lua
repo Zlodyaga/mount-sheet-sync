@@ -14,7 +14,7 @@ local Skin = {}
 ns.Skin = Skin
 
 Skin.DOT = MEDIA .. "Dot"
-Skin.ARROW = MEDIA .. "ArrowDown"
+Skin.ARROW, Skin.ARROW_RIGHT = MEDIA .. "ArrowDown", MEDIA .. "ArrowRight"
 Skin.GEAR = MEDIA .. "Gear"
 
 local function Hex(text)
@@ -95,7 +95,7 @@ function Skin.Panel(parent)
   return panel
 end
 
--- Кнопка: красная с золотой рамкой.
+-- Тёмная кнопка: всё, что не главное на странице.
 function Skin.Secondary(parent,width,height)
   local b=CreateFrame("Button",nil,parent)
   b:SetSize(width,height)
@@ -108,18 +108,32 @@ function Skin.Secondary(parent,width,height)
   return b
 end
 
+-- Кнопка: красная с золотой рамкой — главное действие страницы, больше одной на странице не бывает.
 function Skin.Button(parent, width, height)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(width, height)
-  Fill(b, "Round3", COLOR.goldLine, 0, 0)
-  local body = Fill(b, "Round3", { 1, 1, 1 }, 1, 1)
-  body:SetGradient("VERTICAL", CreateColor(COLOR.redBottom[1], COLOR.redBottom[2], COLOR.redBottom[3], 1),
-    CreateColor(COLOR.redTop[1], COLOR.redTop[2], COLOR.redTop[3], 1))
+  b.line = Fill(b, "Round3", COLOR.goldLine, 0, 0)
+  b.body = Fill(b, "Round3", { 1, 1, 1 }, 1, 1)
   Hover(b, "Round3")
   local text = b:CreateFontString(nil, "OVERLAY", "MSSFontButton")
   text:SetPoint("CENTER")
   b:SetFontString(text)
+  b.quiet = true
+  Skin.Quiet(b, false)
   return b
+end
+
+-- Та же кнопка спокойной (вид Skin.Secondary): действие есть, но сейчас оно не нужно.
+function Skin.Quiet(b, on)
+  if b.quiet == on then
+    return
+  end
+  b.quiet = on
+  local line = on and COLOR.line or COLOR.goldLine
+  local top, bottom = on and COLOR.raised or COLOR.redTop, on and COLOR.raised or COLOR.redBottom
+  b.line:SetVertexColor(line[1], line[2], line[3], 1)
+  b.body:SetGradient("VERTICAL", CreateColor(bottom[1], bottom[2], bottom[3], 1), CreateColor(top[1], top[2], top[3], 1))
+  b:GetFontString():SetFontObject(on and MSSFontStrong or MSSFontButton)
 end
 
 -- Фильтр-«таблетка»; Skin.ChipState — выбран ли.

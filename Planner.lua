@@ -28,6 +28,17 @@ local function evaluate(order, road, tick)
   return {order=order, legs=legs, travel=travel, seconds=seconds, expected=expected, chance=1-none, tries=tries, pins=pins}
 end
 
+-- The character played now goes first: any other place in the evening costs one more login, and the order of the others costs nothing.
+local function playedFirst(order)
+  local out, rest = {}, {}
+  for _,t in ipairs(order) do
+    local list = t.current and out or rest
+    list[#list+1] = t
+  end
+  for _,t in ipairs(rest) do out[#out+1] = t end
+  return out
+end
+
 -- The pinned stops alone, each character once, on the shortest road: exact up to six, the nearest next beyond that.
 local function pinned(stops, road, tick)
   local best, least
@@ -58,7 +69,7 @@ local function pinned(stops, road, tick)
     end
   end
   visit({}, {}, 0)
-  return best
+  return playedFirst(best)
 end
 
 -- What the pinned stops not visited yet still take after this one.
@@ -73,7 +84,7 @@ end
 -- Each character is played once: everything with one, then the next. Returns the stops that still fit; a pinned one always stays.
 local function together(order, road, limit)
   local chars, by, out, left = {}, {}, {}, limit
-  for _,t in ipairs(order) do
+  for _,t in ipairs(playedFirst(order)) do
     local c = t.char or 0
     if not by[c] then by[c], chars[#chars+1] = {}, c end
     local list = by[c]

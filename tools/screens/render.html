@@ -183,7 +183,10 @@ function rowLabel(x) {
 }
 function standIn(el, x) {
   const label = rowLabel(x);
-  const icon = (window.ICONS || {})[label];   // the real icon, when render.py found one (icons.py)
+  const known = window.ICONS || {};
+  const plain = t => t.replace(/\|c[0-9a-fA-F]{8}|\|r/g, "");
+  const other = L.find(y => y.parent === x.parent && y.type === "FontString" && y.shown && y.text && known[plain(y.text)]);   // a grey row: the name has no colour of its own
+  const icon = known[label] || (other && known[plain(other.text)]);   // the real icon, when render.py found one (icons.py)
   if (icon) {
     el.style.background = "center / cover no-repeat url(" + icon + ")";
     el.textContent = "";
@@ -202,9 +205,19 @@ function iconFrame(x) {
     !L.some(y => y.parent === x.parent && y.shown && /ReadyCheck/.test(y.texture || ""));
 }
 
+function faded(el, x) {
+  if (x.alpha !== null && x.alpha !== undefined && x.alpha < 1) el.style.opacity = x.alpha;
+  if (x.gray) el.style.filter = "grayscale(1)";
+}
+
 function paintTexture(el, x) {
   const media = mediaName(x);
-  if (iconFrame(x)) { standIn(el, x); return true; }
+  if (iconFrame(x)) {
+    standIn(el, x);
+    const own = L.find(y => y.parent === x.parent && y.type === "Texture" && y.layer === "ARTWORK" && y.w === 18 && y.h === 18);
+    if (own) faded(el, own);
+    return true;
+  }
   const tint = css(x.vertex, "#fff");
   if (x.gradient) el.style.background = "linear-gradient(to top, " + css(x.gradient[0]) + ", " + css(x.gradient[1]) + ")";
   else if (x.color && x.color[0] !== null) el.style.background = css(x.color);
@@ -236,6 +249,7 @@ function build(i) {
   const o = pk === null ? { l: 0, t: 0 } : rect(pk) || { l: 0, t: 0 };
   el.style.left = (re.l - o.l) + "px"; el.style.top = (re.t - o.t) + "px";
   el.style.width = (re.r - re.l) + "px"; el.style.height = (re.b - re.t) + "px";
+  faded(el, x);
   if (x.type === "Texture") {
     el.style.zIndex = (LAYERS[x.layer || (x.checkedMark ? "OVERLAY" : "ARTWORK")] || 0) * 100 + (x.sublevel || 0) + 8;
     if (!paintTexture(el, x)) { nodes[i] = null; return null; }

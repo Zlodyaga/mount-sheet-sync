@@ -279,7 +279,7 @@ check("3.0.3: row in columns: boss, short difficulty, mount, place, attempts, ch
 first_row = [f for f in pool(ROW) if f.elem.cols is not None][0]
 check("…a mount icon slot and the columns stay inside the list",
       first_row.iconBack._shown and all(c.x + c.w <= 842 for c in [first_row.elem.cols[i] for i in range(1, len(first_row.elem.cols) + 1)]))
-check("…the header names the columns", [str(c.text._text) for c in head_cells()] == ["Босс", "Слож.", "Маунт", "Где", "Попыток", "Шанс"], [str(c.text._text) for c in head_cells()])
+check("…the header names the columns", [str(c.text._text) for c in head_cells()] == ["Босс", "Слож.", "Маунт", "Где", "Попыток", "Шанс за все"], [str(c.text._text) for c in head_cells()])
 raid = rows[rows.index("|cffffd200Рейды|r") + 1: rows.index("|cffffd200Подземелья|r")]
 check("killed rows go to the bottom of their group with a check mark", raid[0].startswith("Сильвана") and "убит, ждёт таблицы" in raid[-1]
       and [f for f in pool(ROW) if row_text(f) == raid[-1]][0].icon._texture == "Interface\\RaidFrame\\ReadyCheck-Ready", raid)
@@ -756,7 +756,7 @@ check("3.0.3: «Попытки» in columns: mount, boss, difficulty, attempts, 
       plain(rows[0]).startswith("Пламенное Крыло Алисразор | Алисразор | N/H | ") and "%" in rows[0] and "/" in plain(rows[0]).split(" | ")[-2]
       and plain(rows[0]).split(" | ")[-1] == "~15", rows[0])
 check("…a chance bar next to the number", pool(ROW)[0].barFill._shown)
-check("…the header", [str(c.text._text) for c in head_cells()] == ["Маунт", "Босс", "Слож.", "Попыток", "Шанс", "Осталось", "Мин."], [str(c.text._text) for c in head_cells()])
+check("…the header", [str(c.text._text) for c in head_cells()] == ["Маунт", "Босс", "Слож.", "Попыток", "Шанс за все", "Осталось", "Мин."], [str(c.text._text) for c in head_cells()])
 if not SCREEN_LANG:   # sorting and filters: the buttons are found by their Russian labels
     sort_by = {str(c.text._text): c for c in head_cells()}
     for title, down in (("short runs first", False), ("again: long ones first", True)):
@@ -1044,6 +1044,7 @@ AchievementFrame:Hide()
 AchievementFrame_ToggleAchievementFrame = function() AchievementFrame:Show() end
 AchievementFrame_SelectAchievement = function(id) assert(AchievementFrame:IsShown(), "select before the window is shown"); MOCK_ACH = id end
 ''')
+g.MSS_NS.UI.state.folds = L.eval("{ ach_raid = true, ach_dungeon = true, ach_mplus = true, ach_other = true }")   # «Получено: N» — раскрыто
 tabs[1].MockClick(tabs[1]); g.RunTimers()
 ach_rows = [f for f in pool(ROW) if f._shown and f.elem and f.elem.achievement is not None]
 ach_text = [plain(row_text(f)) for f in ach_rows]

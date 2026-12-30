@@ -3,27 +3,31 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.3.0
-- "Plan": right-click a row to pin it - that run stays in the plan and the rest fits around it - or to skip it until the daily reset. "Remaining" and the spreadsheet stay as they are. A green line on top says what 10 minutes more would give and adds them with a click. "Not in the plan" at the bottom opens to show what was left out and why. A mount that has just dropped no longer keeps your other characters in the plan.
+- "Plan": right-click a row to pin it - that run stays in the plan and the rest fits around it - or to skip it until the daily reset. "Remaining" and the spreadsheet stay as they are. A green button on top says what 10 minutes more would give and adds them with a click. "Not in the plan" at the bottom opens to show what was left out and why. A mount that has just dropped no longer keeps your other characters in the plan.
 - The window opens faster the first time and after each kill: the lists of all characters are made ready beforehand, one character a frame, out of combat - and in half the time.
-- "Dropped": two lines on top name your best and your worst luck, compared by the chance over all attempts, not by their number.
+- "History": your best and your worst luck, compared by the chance over all attempts, not by their number.
 - Rares of Arathi Highlands and Darkshore (10 mounts): their loot is once per warfront cycle for each character, not once a day as the addon used to say. It now asks the game whether the character you play has taken it; for the others it goes by what it saw last time, until there is a sign of a new cycle. Loot you had already taken in this cycle is no longer counted as an attempt, the tooltip says who holds the zone, and the two captains of Arathi are listed only for the side that can loot them.
 - Joining a group whose raid or dungeon is half done: the bosses it had already killed are closed for the week, as before, but no longer counted as your attempts.
 - A raid switched to another difficulty halfway, for example Dragon Soul to Heroic for the last boss: the bosses killed before the switch are not counted as attempts a second time. Nor are last week's saves that the game still shows in the second of the reset.
 - Ready for patch 12.2: Soulfire Pegasus (Xal'atath, Mythic, The Worldcore) and Radiant Core Drake (Stenvarg, Thraegar's Stand) are built in and appear in the lists by themselves as soon as your game has them.
 - "All characters": a boss that every character has already killed this week no longer vanishes from the grid until the reset. With "Show rows nobody farms" on it stays there in grey, a dash for everybody, and does not count.
-- "Not farming" can be taken back where you set it: "Not farming: N" at the end of your "Remaining" list opens the rows, a right click brings one back. Until now that was possible only in "All characters", which a player with one character does not have.
+- "Not farming" can be taken back where you set it: "Not farming: N", a quiet grey line at the end of the raids or the dungeons on "Remaining", opens the rows, a right click brings one back. Until now that was possible only in "All characters", which a player with one character does not have.
 - A new week does not wait for the companion app: a list made before the weekly reset no longer shows last week's kills as done.
 - A mount you have just learned leaves the lists of all your characters at once, also with the companion app.
 - An old raid cleared on normal closes the row of its heroic-only mount until the reset (Invincible, Life-Binder's Handmaiden): both difficulties share one save.
 - Entering a raid whose boss this character has already killed this week no longer announces its mount in chat.
 - With a kind hidden on "Remaining", the login line and the minimap tooltip said that a character called "Raids" was not in the list. Now they say what is hidden.
-- "Plan": while the evening's clock runs, the plan and the green "Add 10 min" line follow the time that is left. "Guild" shows the goals of the character you play, never another one's. "History" starts a new week at the reset while it is open.
+- "Plan": while the evening's clock runs, the plan and the green "Add 10 min" button follow the time that is left. "Guild" shows the goals of the character you play, never another one's. "History" starts a new week at the reset while it is open.
+- "Plan" of several characters begins with the one you are playing. It could come last, with one more login than needed.
 - The header says how many bosses you have killed this week, not how many log records there are.
+- One look for the whole window. What a section also has but does not need now is a grey line with an arrow at its end: "Not farming", "Earned" on "Achievements", "Collected earlier" on "Dropped". "Log" is a table. In "Plan" the result stands above the columns, characters have their class colour and mounts are purple as everywhere.
+- A button is red only when there is something to do: at the bottom when there are new marks for the companion app, "Mark" when a name is typed in, "Start" in the plan. Without the app the button at the bottom is always quiet: the game saves everything by itself when you leave.
+- "Total chance" and "Per try": the two chances no longer have the same name.
 - Blue Drake drops from Malygos and in the Oculus: "Dropped" and the alert now take the attempts of the boss you have just killed, not of the other one.
 - `/mss clear?` or `/mss clear help` shows the help instead of clearing the log. `/mss minimap on` and `off` do what they say.
 - Rarity: the attempts at the Alliance's Grand Black War Mammoth are imported too.
 - "Attempts" with the companion app: the number of characters who can still go no longer counts characters taken off the list and rows switched off in the game.
-- `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Left": no extra attempt.
+- `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Remaining": no extra attempt.
 - Without the companion app: an attempt number you have corrected stays when an earlier mark by hand is taken back.
 - Two mounts of one boss no longer swap places in the "All characters" grid.
 - Timewalking kills count as attempts for the mounts that drop there: Deathcharger's Reins, Swift White Hawkstrider, Blue Proto-Drake, Vitreous Stone Drake, Drake of the North Wind, Pureblood Fire Hawk, Flametalon of Alysrazor. Mekkatorque's G.M.O.D. also counts in Raid Finder. The weekly or daily row stays as it was: those saves are separate.

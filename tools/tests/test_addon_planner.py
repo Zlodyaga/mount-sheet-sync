@@ -180,9 +180,30 @@ function toggleEveryone()
 end
 """)
 both = env.g.toggleEveryone()
-heads = [t.text for t in both.values() if t.text] if both else []
-check("characters are headings with the switch time; the row keeps only its run and road", any("5,5" in t for t in heads)
+heads = [(t.text, t["values"].min) for t in both.values() if t.head and not t.fold] if both else []
+check("characters are headings with the switch time in its column; the row keeps only its run and road", len(heads) == 2 and not heads[0][1] and "5,5" in heads[1][1]
       and all(t["values"].min in ("~5,5","~5,0") for t in both.values() if t.plan), (heads, [t["values"].min for t in both.values() if t.plan]))
+L.execute("""
+-- the character played now stands far from everything, the alts are said to be nearer: it still goes first - coming back costs one more login
+function evening(limit, pins)
+  local list = {}
+  for c = 1, 3 do for i = 1, 3 do
+    list[#list + 1] = { char = c, current = c == 3, seconds = 300, drops = { [c * 10 + i] = .05 - i * .001 + (c == 3 and 0 or .01) }, pin = pins and true or nil }
+  end end
+  local function road(a, b)
+    if a and a.char ~= b.char or not a and not b.current then return 90 + (b.current and 360 or 240) end
+    return a and 60 or 360
+  end
+  local order, back, mine = MSS_NS.Plan(list, road, limit).order, false, 0
+  for i, t in ipairs(order) do
+    back = back or i > 1 and t.current and not order[i - 1].current
+    mine = mine + (t.current and 1 or 0)
+  end
+  return #order > 0 and not back, #order .. ", mine " .. mine
+end
+""")
+plans = [L.eval("(function(l, p) local ok, n = evening(l, p) return tostring(ok) .. n end)")(*x) for x in ((None, False), (7200, False), (3900, False), (3000, False), (None, True), (7200, True))]
+check("the evening begins with the character played now and does not come back to it", all(p.startswith("true") for p in plans) and sum("mine 0" not in p for p in plans) >= 4, plans)
 check("the choice is remembered", ns.GetDB().plan.all is True and ns.GetDB().plan.min==30)
 for code in ["deDE","enUS","esES","frFR","ptBR","ruRU"]:
     ns.SetLanguage(code)

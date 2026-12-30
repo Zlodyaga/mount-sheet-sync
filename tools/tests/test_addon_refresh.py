@@ -177,10 +177,10 @@ PROVIDERS = 0
 local real = S.listBox.SetDataProvider
 S.listBox.SetDataProvider = function(...) PROVIDERS = PROVIDERS + 1 return real(...) end
 local tick = S.frame:GetScript("OnUpdate")
-ONE, HEAD1 = Status(), S.summaryText:GetText()
+ONE, HEAD1 = Status(), S.header2:GetText()
 MOCK.now = MOCK.now + 7200
 tick(S.frame, 31)
-TWO, HEAD2, SET = Status(), S.summaryText:GetText(), PROVIDERS
+TWO, HEAD2, SET = Status(), S.header2:GetText(), PROVIDERS
 MOCK.now = MOCK.now + 23 * 3600
 tick(S.frame, 31)
 THREE = Status()

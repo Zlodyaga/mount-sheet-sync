@@ -7,7 +7,7 @@ local _, ns = ...
 local UI = ns.UI
 local S, P = UI.state, UI.private
 local COLUMN_GAP, CHANCE_BAR_WIDTH, GRID_SCROLL, GRID_ALL, MIN_TEXT_WIDTH, L = P.COLUMN_GAP, P.CHANCE_BAR_WIDTH, P.GRID_SCROLL, P.GRID_ALL, P.MIN_TEXT_WIDTH, P.L
-local grid, FormatRow, Safe, ShortDiff, ShortBoss, BossAndDiff = P.grid, P.FormatRow, P.Safe, P.ShortDiff, P.ShortBoss, P.BossAndDiff
+local grid, Safe, ShortDiff, ShortBoss, BossAndDiff = P.grid, P.Safe, P.ShortDiff, P.ShortBoss, P.BossAndDiff
 local PartsText, DONE_TEXTURE, ClassColored, Line, GroupLine = P.PartsText, P.DONE_TEXTURE, P.ClassColored, P.Line, P.GroupLine
 
 ---------------------------------------------------------------------------
@@ -66,7 +66,7 @@ local function LeftColumns()
       { key = "mount", flex = 1.25, label = "col_mount" },
       { key = "place", flex = 0.9, label = "col_where" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts" },
-      { key = "chance", w = 50, right = true, bold = true, label = "col_chance", tip = "tip_col_chance" },
+      { key = "chance", w = 76, right = true, bold = true, label = "col_chance", tip = "tip_col_chance" },
     }, S.listWidth)
     -- убитая строка: те же босс и маунт, дальше одна ячейка «убит, ждёт таблицы» (место — в подсказке)
     local place, last = leftCols[5], leftCols[7]
@@ -110,10 +110,53 @@ local function ChanceColor(n, p)
 end
 
 ---------------------------------------------------------------------------
+-- Свёрнутое внутри раздела
+---------------------------------------------------------------------------
+-- Последняя строка раздела — что в нём ещё есть, но не главное: «Не фармлю: 12», «Получено: 23», «Собраны раньше: 40». Это часть
+-- раздела, а не новый раздел: стрелка — в столбце значков, серая подпись — там же, где имена.
+local function FoldLine(cols, title, open, tip, onClick)
+  return { cols = cols, fold = onClick, icon = open and P.Skin.ARROW or P.Skin.ARROW_RIGHT, text = title, tip = { title, tip },
+    values = { [cols[2].key] = "|cffb3aa95" .. title .. "|r" } }
+end
+
+-- items — строки раздела, make(item) — строка таблицы из неё; раскрытые — бледные, под подписью. Что раскрыто, помним до /reload (S.folds).
+local function AddFold(list, key, cols, title, tip, items, make, open)
+  S.folds = S.folds or {}
+  if S.folds[key] ~= nil then
+    open = S.folds[key]
+  end
+  list[#list + 1] = FoldLine(cols, title, open, tip, function()
+    S.folds[key], S.foldRev = not open, (S.foldRev or 0) + 1
+    UI.Refresh()
+  end)
+  for i, item in ipairs(open and items or {}) do
+    local elem = make(item)
+    elem.dim, elem.stripe = true, i % 2 == 0
+    for column, text in pairs(elem.values) do
+      elem.values[column] = "|cff8c8c8c" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r"
+    end
+    list[#list + 1] = elem
+  end
+end
+
+---------------------------------------------------------------------------
 -- Содержимое вкладок: { list, empty, url, summary, cols, attempts, grid }
 ---------------------------------------------------------------------------
--- Вкладка «Журнал»: записи аддона, новые сверху.
+-- Вкладка «Журнал»: записи аддона, новые сверху: когда, кто, что и где. Много отметок за раз («Фармить так же, как») — одной строкой.
+local logCols
 local function JournalView(db)
+  logCols = logCols or Columns({
+    { key = "when", w = 74, label = "col_when" },
+    { key = "who", flex = 0.7, label = "col_who" },
+    { key = "what", flex = 2, label = "col_log" },
+    { key = "where", flex = 1.6, label = "col_where" },
+  }, S.listWidth)
+  local classes = {}
+  for key, c in pairs(type(db.chars) == "table" and db.chars or {}) do
+    if type(c) == "table" then
+      classes[key], classes[c.guid or key] = c.classFile, c.classFile
+    end
+  end
   local list, batches = {}, {}
   for _, rec in ipairs(db.kills) do
     if rec.batch then batches[rec.batch] = (batches[rec.batch] or 0) + 1 end
@@ -121,20 +164,23 @@ local function JournalView(db)
   for i = #db.kills, 1, -1 do
     local rec = db.kills[i]
     local n = rec.batch and batches[rec.batch]
-    if n == false then   -- «Фармить так же, как»: все строки — одной
-      rec = nil
-    elseif n then
-      batches[rec.batch] = false
-    end
-    local line = rec and Line(FormatRow(rec, n))
-    if line then
-    if ns.Journal.CanForget(rec) then
-      line.forget, line.tip = rec, { Safe(rec.boss), L.log_forget_tip }
-    end
-    list[#list + 1] = line
+    if n ~= false then   -- «Фармить так же, как»: все строки — одной
+      if n then
+        batches[rec.batch] = false
+      end
+      local line = { cols = logCols, stripe = #list % 2 == 1, values = {
+        when = "|cff8c8c8c" .. date("%d.%m %H:%M", rec.time or 0) .. "|r",
+        who = ClassColored(rec.char or "?", classes[rec.charKey]),
+        what = P.LogText(rec, n),
+        where = "|cff8c8c8c" .. Safe(rec.kind ~= "plan" and rec.kind ~= "mount" and rec.instance or "") .. "|r",
+      } }
+      if ns.Journal.CanForget(rec) then
+        line.forget, line.tip = rec, { Safe(rec.boss), L.log_forget_tip }
+      end
+      list[#list + 1] = line
     end
   end
-  return { list = list, empty = L.journal_empty, log = true }
+  return { list = list, cols = #list > 0 and logCols or nil, empty = L.journal_empty, log = true }
 end
 
 local NO_DATA = {
@@ -215,48 +261,6 @@ local function RemainingRow(entry, menu, stripe)
   } }, item)
 end
 
--- « - до сброса 2 д 5 ч» для шапки «Осталось»: когда список снова станет полным.
-local function ResetIn()
-  local weekEnd = ns.WeekEnd and ns.WeekEnd()
-  if not weekEnd or not ns.FormatDuration then
-    return ""
-  end
-  local left = weekEnd - time()
-  if left <= 0 then
-    return ""
-  end
-  return " - " .. string.format(L.reset_in, ns.FormatDuration(left))
-end
-
--- «Не фармлю: N» в конце своего «Осталось»: снятое возвращают там же, где сняли, — и когда персонаж один и «Все персонажи» не открыть.
-local function ToggleOff()
-  S.offOpen = not S.offOpen or nil
-  UI.Refresh()
-end
-
-local function AddOffRows(list, off)
-  local skip, rows = ns.HiddenKinds(), {}
-  for _, item in ipairs(off) do
-    if item.src ~= "reward" and (item.kind == "raid" or item.kind == "dungeon") and not skip[item.kind] then
-      rows[#rows + 1] = item
-    end
-  end
-  if #rows == 0 then
-    return
-  end
-  local title = string.format(L.left_off, #rows)
-  list[#list + 1] = { text = P.MediaIcon(S.offOpen and "ArrowDown" or "ArrowRight", "255:210:0") .. " |cffffd200" .. title .. "|r",
-    fold = ToggleOff, tip = { title, L.tip_left_off } }
-  for i, item in ipairs(S.offOpen and rows or {}) do
-    local elem = RemainingRow({ item = item }, false, i % 2 == 0)
-    elem.again = item
-    for key, text in pairs(elem.values) do
-      elem.values[key] = "|cff8c8c8c" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r"
-    end
-    list[#list + 1] = elem
-  end
-end
-
 -- Вкладка «Осталось» у персонажа: строки «Нет» из таблицы, убитые после обновления списка — с галочкой внизу группы.
 -- own — список текущего персонажа: только у него правый щелчок «Не фармлю».
 local function RemainingView(r, own)
@@ -266,7 +270,21 @@ local function RemainingView(r, own)
   if r.state == "nochar" then
     return { list = {}, empty = string.format(L.left_hidden, r.name or "?") }
   end
-  local list = {}
+  local list, shown = {}, 0
+  -- что этот персонаж не фармит — в том же разделе, свёрнуто: снятое возвращают там же, где сняли
+  local off, skip = {}, ns.HiddenKinds()
+  for _, item in ipairs(own and r.off or {}) do
+    if item.src ~= "reward" and (item.kind == "raid" or item.kind == "dungeon") and not skip[item.kind] then
+      local kind = ns.GroupOf(item)
+      off[kind] = off[kind] or {}
+      table.insert(off[kind], item)
+    end
+  end
+  local function OffRow(item)
+    local elem = RemainingRow({ item = item }, false)
+    elem.again = item
+    return elem
+  end
   local note = ns.RemainingNote(r)
   if note then
     list[#list + 1] = Line((r.afterReset and "|cff8cff8c" or "|cffff9a4d") .. note .. "|r")
@@ -278,8 +296,9 @@ local function RemainingView(r, own)
         group[#group + 1] = entry
       end
     end
-    if #group > 0 then
+    if #group > 0 or off[kind] then
       list[#list + 1] = GroupLine(kind)
+      shown = shown + #group
       local stripe = false
       for pass = 1, 2 do   -- сначала то, что осталось, потом убитые
         for _, entry in ipairs(group) do
@@ -290,21 +309,25 @@ local function RemainingView(r, own)
           end
         end
       end
+      if off[kind] then
+        AddFold(list, "off_" .. kind, (LeftColumns()), string.format(L.left_off, #off[kind]), L.tip_left_off, off[kind], OffRow)
+      end
     end
   end
   local hiddenText = ns.HiddenText()
-  P.AddHiddenLine(list)
-  if r.total == 0 and #list > (note and 1 or 0) + (hiddenText and 1 or 0) then
+  if r.total == 0 and shown > 0 then
     -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
+  elseif r.total == 0 and next(off) then
+    table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. L.left_alloff .. "|r"))
   elseif r.total == 0 and not hiddenText then
-    list[#list + 1] = Line("|cff8c8c8c" .. (own and #(r.off or {}) > 0 and L.left_alloff or L.left_norows) .. "|r")
+    list[#list + 1] = Line("|cff8c8c8c" .. L.left_norows .. "|r")
   elseif r.total > 0 and r.left == 0 then
     list[#list + 1] = Line("|cff8cff8c" .. (hiddenText and L.left_shown_done or L.left_alldone) .. "|r")
   end
-  AddOffRows(list, own and r.off or {})
+  P.AddHiddenLine(list)
   local function Summary()
     return "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
-      .. ResetIn() .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r"
+      .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r"
   end
   -- Прошла минута, а список прежний: переписать только время — в шапке и у строк с откатом (3.2.3).
   local function Tick()
@@ -323,7 +346,7 @@ local function RemainingView(r, own)
   return { list = list, cols = LeftColumns(), remaining = true, summary = Summary(), tick = Tick }
 end
 
--- Вкладка «Достижения»: достижение (щелчок — открыть его), условие, маунт. Полученное — серое и внизу. Попыток у них нет.
+-- Вкладка «Достижения»: достижение (щелчок — открыть его), условие, маунт. Полученное — свёрнуто внизу раздела. Попыток у них нет.
 local achCols
 local function AchievementColumns()
   if not achCols then
@@ -410,14 +433,11 @@ local function AchievementsView(rows)
         return Safe(ns.Shown(a.item, "mount")) < Safe(ns.Shown(b.item, "mount"))
       end)
       list[#list + 1] = { text = "|cffffd200" .. AchievementGroupTitle(group) .. "|r", group = true }
-      for i, a in ipairs(items) do
+      local done, open = {}, 0
+      local function Row(a)
         local item = a.item
         local cond = ns.ConditionText(tonumber(item.ach), a.info and a.info.description ~= "" and a.info.description or nil) or Safe(item.diff)
         local mount = Safe(ns.Shown(item, "mount"))
-        total = total + 1
-        if a.done then
-          earned = earned + 1
-        end
         local tip = { mount, a.name, Safe(cond) }
         if a.done then
           tip[#tip + 1] = "|cff8cff8c" .. L.ach_done .. "|r"
@@ -425,12 +445,30 @@ local function AchievementsView(rows)
         if a.was then
           tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.ach_saddle_was, a.was) .. "|r"
         end
-        list[#list + 1] = { cols = cols, icon = ns.MountIcon(item.id), mountID = KnownMount(item.id), achievement = tonumber(item.ach),
-          stripe = i % 2 == 0, tip = tip, values = {
-            boss = a.done and ("|cff8c8c8c" .. a.name .. "|r") or a.name,
-            cond = "|cff" .. (a.done and "8c8c8c" or "b7ae9a") .. Safe(cond) .. "|r",
-            mount = "|cff" .. (a.done and "8c8c8c" or "c9a0ff") .. mount .. "|r",
-          } }
+        return { cols = cols, icon = ns.MountIcon(item.id), mountID = KnownMount(item.id), achievement = tonumber(item.ach),
+          tip = tip, values = { boss = a.name, cond = "|cffb7ae9a" .. Safe(cond) .. "|r", mount = "|cffc9a0ff" .. mount .. "|r" } }
+      end
+      local name, cond   -- маунты за одно и то же («Затерянное во времени седло» — десять подряд): общее написано один раз, у первого
+      for _, a in ipairs(items) do
+        total = total + 1
+        if a.done then
+          earned = earned + 1
+          done[#done + 1] = a
+        else
+          local elem = Row(a)
+          local v = elem.values
+          if v.boss == name and v.cond == cond then
+            v.boss, v.cond = "", ""
+          else
+            name, cond = v.boss, v.cond
+          end
+          elem.stripe = open % 2 == 1
+          open = open + 1
+          list[#list + 1] = elem
+        end
+      end
+      if #done > 0 then
+        AddFold(list, "ach_" .. group, cols, string.format(L.ach_got, #done), L.tip_fold, done, Row)
       end
     end
   end
@@ -440,43 +478,6 @@ end
 -- Вкладка «Выпавшие» (ns.GetDrops): маунт, босс, с какой попытки, когда и кому. С 3.0.8 — по группам, как «Осталось»
 -- (рейды, подземелья, мировые боссы, рары; d.group), внутри группы — как пришло: новые сверху, собранное раньше — внизу.
 local dropCols
-
--- Две строки над списком: где повезло больше всего и меньше всего. По шансу за все попытки (до округления), а не по их числу:
--- третья попытка при 1 % удачнее второй при 50 %. Из одного маунта рекорда не выйдет, и везением не назвать то, что выпадает
--- к этой попытке у большинства.
-local function LuckLines(list, rows)
-  local best, worst, known = nil, nil, 0
-  for _, d in ipairs(rows) do
-    local n, p = tonumber(d.n), tonumber(d.p)
-    if d.sure and n and n > 0 and p and p > 0 and p < 1 then
-      local v = ns.ChanceValue(n, p)
-      known = known + 1
-      if not best or v < best.v then
-        best = { d = d, v = v }
-      end
-      if not worst or v > worst.v then
-        worst = { d = d, v = v }
-      end
-    end
-  end
-  if known < 2 then
-    return
-  end
-  local function Put(text, d)
-    local tip = { Safe(d.name), Safe(d.boss) }
-    if d.char then
-      tip[#tip + 1] = string.format(L.drops_who, Safe(d.char))
-    end
-    tip[#tip + 1] = L.tip_drops_luck
-    list[#list + 1] = { text = string.format(text, "|cffc9a0ff" .. Safe(d.name) .. "|r", d.n, ns.FormatChance(d.n, d.p)), tip = tip, mountID = KnownMount(d.id) }
-  end
-  if best.v < 0.5 then
-    Put(L.drops_luck, best.d)
-  end
-  if worst.v > 0.5 then
-    Put(L.drops_bad, worst.d)
-  end
-end
 
 function UI.DropsView(rows)
   if not rows then
@@ -490,8 +491,8 @@ function UI.DropsView(rows)
     { key = "mount", flex = 1.3, label = "col_mount" },
     { key = "boss", flex = 1.3, label = "col_boss" },
     { key = "n", w = 64, right = true, bold = true, label = "col_attempts" },
-    { key = "chance", w = 50, right = true, label = "col_drop_chance" },
-    { key = "total", w = 80, right = true, bold = true, label = "col_drop_total", tip = "tip_col_drop_total" },
+    { key = "chance", w = 80, right = true, label = "col_drop_chance" },
+    { key = "total", w = 84, right = true, bold = true, label = "col_drop_total", tip = "tip_col_drop_total" },
     { key = "when", w = 84, right = true, label = "col_when" },
   }, S.listWidth)
   local cols, list, stripe = dropCols, {}, false
@@ -508,17 +509,7 @@ function UI.DropsView(rows)
     end
     return a.i < b.i
   end)
-  LuckLines(list, rows)
-  local group
-  for _, s in ipairs(sorted) do
-    local d = s.d
-    if d.group ~= group then
-      group = d.group
-      stripe = false
-      if rank[group] then
-        list[#list + 1] = GroupLine(group)
-      end
-    end
+  local function Row(d)
     -- без дыр в списке: подсказка идёт до первого nil
     local tip = { Safe(d.name), Safe(d.boss) }
     if d.char then
@@ -527,7 +518,7 @@ function UI.DropsView(rows)
     if d.rarity then
       tip[#tip + 1] = "|cff8c8c8c" .. L.drops_rarity .. "|r"
     end
-    list[#list + 1] = { cols = cols, icon = ns.MountIcon(d.id), mountID = KnownMount(d.id), stripe = stripe,
+    return { cols = cols, icon = ns.MountIcon(d.id), mountID = KnownMount(d.id),
       tip = tip, values = {
         mount = "|cffc9a0ff" .. Safe(d.name) .. "|r",
         boss = Safe(d.boss),
@@ -537,8 +528,39 @@ function UI.DropsView(rows)
         -- шанс за все попытки к выпадению (как «Шанс за все попытки» на листе «Выпавшие маунты»): 1 - (1 - p)^n
         total = d.n and d.n > 0 and tonumber(d.p) and "|cff" .. ChanceColor(d.n, d.p) .. ns.FormatChance(d.n, d.p) .. "|r" or "-",
       } }
-    stripe = not stripe
   end
+  -- собранное до аддона, о чём известно только имя, — свёрнуто внизу раздела; нет ничего другого — раскрыто
+  local before, known, group = {}, false, nil
+  local function Before()
+    if #before > 0 then
+      AddFold(list, "before_" .. tostring(group), cols, string.format(L.drops_before, #before), L.tip_drops_before, before, Row, not known)
+      before = {}
+    end
+  end
+  for _, s in ipairs(sorted) do
+    s.before = s.d.old and not (tonumber(s.d.n) and s.d.n > 0) or false
+    known = known or not s.before
+  end
+  for _, s in ipairs(sorted) do
+    local d = s.d
+    if d.group ~= group then
+      Before()
+      group = d.group
+      stripe = false
+      if rank[group] then
+        list[#list + 1] = GroupLine(group)
+      end
+    end
+    if s.before then
+      before[#before + 1] = d
+    else
+      local elem = Row(d)
+      elem.stripe = stripe
+      stripe = not stripe
+      list[#list + 1] = elem
+    end
+  end
+  Before()
   return { list = list, cols = cols, summary = "|cff8c8c8c" .. string.format(L.drops_head, #rows) .. "|r" }
 end
 

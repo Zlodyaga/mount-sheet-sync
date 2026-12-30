@@ -80,6 +80,7 @@ def for_layouts(texts, extra=None):
     for text in texts:
         # purple by a code inside the text, or the whole text is purple
         labels = set(re.findall(r"\|cffc9(?:a0|9c)ff(.*?)\|r", text))
+        labels |= {name for name in re.findall(r"\|cff8c8c8c(.*?)\|r", text) if name in ids}   # a grey row (not farmed, earned): the icon is there, only pale
         labels |= {x["text"] for x in json.loads(text) if x.get("text") and (x.get("textColor") or [0])[0] == .79}
         for label in labels:
             label = re.sub(r"\|T.*?\|t", "", label)

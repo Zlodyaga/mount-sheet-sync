@@ -40,20 +40,38 @@ L.execute("item = nil for _, e in ipairs(n.GetRemaining().items) do if e.item.ki
 chat()
 L.execute("n.AddPlan(item, 'row') settle()")
 said = chat()
-check("«not farming»: the chat says where to take it back, no word of a program", "открой «Не фармлю»" in said and "программ" not in said, said)
+check("«not farming»: the chat says where to take it back, no word of a program", "«Не фармлю» > правый щелчок" in said and "программ" not in said, said)
 view = L.eval("function() return P.RemainingView(n.GetRemaining(), true) end")
-last = list(view()["list"].values())
-check("the list ends with «Не фармлю: 1», folded", plain(last[-1].text).strip().endswith("Не фармлю: 1") and last[-1].fold and not any(e.again for e in last), plain(last[-1].text))
-g.click(last[-1], "LeftButton")
-last = list(view()["list"].values())
-check("a click opens it: the row is there, grey", last[-1].again and plain(last[-1]["values"].mount) == str(L.eval("n.Shown(item, 'mount')"))
-      and str(last[-1]["values"].mount).startswith("|cff8c8c8c"), last[-1]["values"].mount)
-menu = g.click(last[-1], "RightButton")
+
+
+def section(kind):      # the rows under the heading of the section
+    rows, out = list(view()["list"].values()), None
+    for r in rows:
+        if r.group:
+            out = [] if plain(r.text) == kind else out if out is None else out + [None]
+        elif out is not None and None not in out:
+            out.append(r)
+    return [r for r in out or [] if r is not None]
+
+
+raids = section("Рейды")
+check("it is the last, quiet row INSIDE the raids: an arrow in the icon column, folded", raids[-1].fold and raids[-1].text == "Не фармлю: 1" and "ArrowRight" in raids[-1].icon
+      and not raids[-1].group and plain(raids[-1]["values"].boss) == "Не фармлю: 1" and not any(e.again for e in raids), raids[-1].text)
+check("...the dungeons have none of their own", not any(e.fold for e in section("Подземелья")))
+g.click(raids[-1], "LeftButton")
+raids = section("Рейды")
+check("a click opens it: the row is there, grey, with a pale icon", raids[-1].again and raids[-1].dim and "ArrowDown" in raids[-2].icon
+      and raids[-1]["values"].mount == "|cff8c8c8c" + str(L.eval("n.Shown(item, 'mount')")) + "|r", raids[-1]["values"].mount)
+menu = g.click(raids[-1], "RightButton")
 items = [str(i.text) for i in menu["items"].values()]
 check("its menu has one thing: farm it again", items[1:] == ["Снова фармлю на этом персонаже"], items)
 menu["items"][2].cb()
 L.execute("settle()")
 check("...and it is back, nothing left to fold", L.eval("n.GetRemaining().left == left") and not any(e.fold for e in view()["list"].values()))
+L.execute("for _, e in ipairs(n.GetRemaining().items) do if e.item.kind == 'raid' or e.item.kind == 'dungeon' then n.AddPlan(e.item, 'row', false, nil, true) end end hid = n.GetDB().hideKinds n.GetDB().hideKinds = { world = true, rare = true } settle()")
+rows = [plain(r.text) for r in view()["list"].values() if r.text]
+check("everything is off: said on top, each section keeps its own fold", "Всё выключено" in rows[1] and rows.count("Рейды") == 1 and sum(r.startswith("Не фармлю: ") for r in rows) >= 2, rows)
+L.execute("n.GetDB().hideKinds = hid for _, i in ipairs(n.GetRemaining().off) do n.AddPlan(i, 'row', true, nil, true) end settle()")
 chat()
 
 # hidden kinds are not a hidden character

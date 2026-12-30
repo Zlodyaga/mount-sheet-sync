@@ -196,8 +196,7 @@ MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
 order = g.GROUPS.split(";")
 heads = [p[2:] for p in order if p.startswith("# ")]
 mounts = [p for p in order if not p.startswith(("# ", "= "))]
-check("3.3.0: above the groups - the best luck; nobody was unlucky here (42 attempts at 1 %: 34 %)",
-      [p for p in order if p.startswith("= ")] == ["= Больше всего повезло: Рарный - попытка 3. К ней он выпадает только у 3% игроков."] and order[0].startswith("= "), order[:2])
+check("3.3.0: only rows and headings in the table, the records of luck are on «История»", not [p for p in order if p.startswith("= ")], order[:2])
 check("3.0.8: «Выпавшие» is split into groups like «Осталось»: raids, dungeons, world bosses, rares, each under its header",
       len(heads) == 4 and heads[:3] == ["Рейды", "Подземелья", "Мировые боссы"], order)
 check("…each mount under its own group, the raid one collected earlier after the dated raid one",
@@ -213,34 +212,28 @@ MountSheetSyncSheet.mounts = {
 }
 MountSheetSyncDB.drops = { ["999031"] = { n = 2, time = 1700000300, char = "Эйра" }, ["999032"] = { n = 3, time = 1700000000, char = "Торвин" },
   ["999033"] = { n = 400, time = 1700000200, char = "Эйра" }, ["999034"] = { n = 100, time = 1700000100, char = "Эйра" }, ["999035"] = { time = 1700000400, char = "Эйра" } }
-function luck()
+function luck()   -- the best and the worst, as «История» shows them
   MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
-  local out = {}
-  for _, r in ipairs(ns.UI.DropsView(ns.GetDrops()).list) do
-    if not r.values and not r.group then out[#out + 1] = r end
-  end
-  return out
+  local best, worst = ns.DropLuck(ns.GetDrops())
+  return { best = best and best.d, worst = worst and worst.d }
 end
 LUCK = luck()
 HISTORY = ns.History.Summary()
 local all = MountSheetSyncDB.drops
 MountSheetSyncDB.drops = { ["999032"] = all["999032"], ["999035"] = all["999035"] }
-LUCK_ONE = #luck()
+LUCK_ONE = next(luck()) == nil
 MountSheetSyncDB.drops = { ["999034"] = all["999034"], ["999031"] = all["999031"] }
 LUCK_NONE = luck()
 MountSheetSyncDB.drops = nil
 MountSheetSyncSheet.mounts = DROPS.oldMounts
 MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
 """)
-lines = [str(r.text).replace("|cffc9a0ff", "").replace("|r", "") for r in g.LUCK.values()]
-check("3.3.0: the luckiest and the unluckiest by the chance over all attempts", lines == [
-      "Больше всего повезло: Удачный - попытка 3. К ней он выпадает только у 3% игроков.",
-      "Больше всего не везло: Упрямый - попытка 100. К ней он уже выпадает у 86,7% игроков."], lines)
-check("…the tooltip: whose it is and how it is compared", "Выпал у: Торвин" in str(g.LUCK[1].tip[3]) and "а не их число" in str(g.LUCK[1].tip[4]))
-check("…«История» goes by the number of attempts and says so", g.HISTORY.fast.name == "Щедрый" and g.HISTORY.long.name == "Долгий"
+check("3.3.0: the luckiest and the unluckiest by the chance over all attempts", (g.LUCK.best.name, g.LUCK.best.n, g.LUCK.worst.name, g.LUCK.worst.n)
+      == ("Удачный", 3, "Упрямый", 100), (g.LUCK.best.name, g.LUCK.worst.name))
+check("…the weekly report goes by the number of attempts and says so", g.HISTORY.fast.name == "Щедрый" and g.HISTORY.long.name == "Долгий"
       and ns.L.hist_fast == "Меньше всего попыток", (g.HISTORY.fast.name, g.HISTORY.long.name))
-check("…one noted mount is no record; what most players have by then is not called luck", g.LUCK_ONE == 0 and len(list(g.LUCK_NONE.values())) == 1
-      and "не везло" in str(g.LUCK_NONE[1].text), (g.LUCK_ONE, [r.text for r in g.LUCK_NONE.values()]))
+check("…one noted mount is no record; what most players have by then is not called luck", g.LUCK_ONE is True and g.LUCK_NONE.best is None and g.LUCK_NONE.worst is not None,
+      (g.LUCK_ONE, g.LUCK_NONE.best, g.LUCK_NONE.worst))
 
 # 3.0.11: a real drop. When NEW_MOUNT_ADDED comes, the game already reports the mount as collected (the mock says
 # isCollected = true for every mount it knows); 3.0.7-3.0.10 then did not find it in the «Попытки» list — no chat line

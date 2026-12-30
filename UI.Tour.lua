@@ -62,7 +62,7 @@ local function Example()
     all[i]={name=name,listKey="demo"..i,classFile=CLASSES[i],current=i==1,who={key="demo"..i,name=name},r=r}
   end
 
-  local attempts,drops,kills={},{},{}
+  local attempts,drops,kills,earlier={},{},{}
   for i,m in ipairs(items) do
     local n,p=tries[m][1],tries[m][2]
     attempts[i]={name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=n,p=p,left=i%#names,diff=m.diff,kind=m.kind,
@@ -70,12 +70,20 @@ local function Example()
     if i%3==1 then
       drops[#drops+1]={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=math.ceil(n/2),p=p,sure=true,
         time=now-i*9*86400,char=names[i%#names+1],group=ns.GroupOf(m)}
+    elseif i==2 then   -- collected before the addon: behind the grey line
+      earlier={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=0,p=p,old=true,time=0,group=ns.GroupOf(m)}
     end
-    kills[i]={id="demo"..i,kind=m.kind,boss=ns.Shown(m,"boss"),char=names[i%#names+1],time=now-(#items-i)*2700}
+    kills[i]={id="demo"..i,kind=m.kind,boss=ns.Shown(m,"boss"),char=names[i%#names+1],charKey="demo"..(i%#names+1),time=now-(#items-i)*2700}
   end
+  drops[#drops+1]=earlier
 
+  local classOf,people={},{}
+  for i,name in ipairs(names) do
+    classOf[name]=CLASSES[i]
+    people["demo"..i]={name=name,guid="demo"..i,classFile=CLASSES[i]}
+  end
   local function stop(m,char,current,secs,runs)
-    return {item=m,diff=m.diff,bosses={ns.Shown(m,"boss")},mounts={ns.Shown(m,"mount")},char=char,name=char,current=current,
+    return {item=m,diff=m.diff,bosses={ns.Shown(m,"boss")},mounts={ns.Shown(m,"mount")},char=char,name=char,colored=P.ClassColored(char,classOf[char]),current=current,
       seconds=secs,runs=runs,none=1-tries[m][2],drops={}}
   end
   local order,legs={},{420,390,640,560}
@@ -119,7 +127,7 @@ local function Example()
   table.sort(chars,function(x,y) return x.name<y.name end)
   local function drop(i,n) return items[i] and {n=n,name=ns.Shown(items[i],"mount")} end
 
-  local db=setmetatable({kills=kills,attemptsView={}},{__index=ns.GetDB()})   -- настройки — игрока, данные — примера
+  local db=setmetatable({kills=kills,chars=people,attemptsView={}},{__index=ns.GetDB()})   -- настройки — игрока, данные — примера
   local function none() end
   return {
     plan={order=order,legs=legs,seconds=2010,chance=.037,unknownTime={},unknownChance={}},
@@ -284,6 +292,7 @@ local STEPS={
     box("tour_time","below",S.planChips[1],S.planChips[5]),
     box("tour_everyone","below",S.planChips[6],S.planChips[7]),
     S.planGo:IsShown() and box("tour_clock","under",S.planGo) or false,   -- «Без лимита»: считать нечего
+    box("tour_band","below",S.planBand),
     box("tour_plan","in",S.listBox),
     column("tour_road","left","col_min"),
   } end,

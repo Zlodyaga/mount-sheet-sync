@@ -481,15 +481,21 @@ local function DrawCells(button, elem)
     button.cells[i]:Hide()
   end
   button.laidOut = cols
-  button.iconBack:SetShown(not elem.plan)
+  button.iconBack:SetShown(cols[1].key == "icon" and not elem.fold)
   button.icon:SetShown(elem.icon ~= nil)   -- ID маунта неизвестен — пустая рамка
   if elem.icon then
     button.icon:SetTexture(elem.icon)
-    if elem.done then
+    if elem.done or elem.fold then
       button.icon:SetTexCoord(0, 1, 0, 1)
     else
       button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
+    -- стрелка свёрнутого — маленькая и серая; у выключенной строки значок без цвета, как и её текст
+    local size, tone = elem.fold and 12 or 18, elem.fold and 0.66 or 1
+    button.icon:SetSize(size, size)
+    button.icon:SetVertexColor(tone, tone, tone)
+    button.icon:SetDesaturated(elem.dim and true or false)
+    button.icon:SetAlpha(elem.dim and 0.5 or 1)
   end
   local hasBar = elem.bar ~= nil
   button.barBack:SetShown(hasBar)
@@ -537,8 +543,9 @@ local function InitRow(button, elem)
   button.stripe:SetShown(elem.stripe and true or false)
   button.hl:SetShown(elem.entry ~= nil or elem.tip ~= nil)
   if elem.cols then
-    button.text:SetText("")
-    button.text:Hide()
+    button.text:SetFontObject(elem.fold and MSSFontBody or MSSFontStrong)   -- заголовок со своими ячейками: персонаж в «Плане» и дорога к нему
+    button.text:SetText(elem.head and elem.text or "")
+    button.text:SetShown(elem.head or false)
     DrawCells(button, elem)
     if elem.names then
       DrawGrid(button, elem)
@@ -674,6 +681,14 @@ function UI.RefreshHeader()
   S.header1:SetText(string.format(L.header_playing, string.format("%s — %s", player.name or "?", player.realm or "?")))
   local untilReset = ns.SecondsUntilReset()
   S.header2:SetText(string.format(L.header_week, ns.CountThisWeek(), untilReset and FormatDuration(untilReset) or "?"))
+  UI.SyncLook()
+end
+
+-- Нижняя кнопка красная, когда есть что отправить — и на странице нет своей красной: двух сразу не бывает, действие страницы важнее.
+function UI.SyncLook()
+  local key = P.TAB_KEYS[S.frame.selectedTab]
+  local own = key == "group" or key == "plan" and S.planGo:IsShown() and not S.planGo.quiet or key == "log" and not S.addButton.quiet
+  Skin.Quiet(S.syncButton, own or not ns.Journal.Unsent())
 end
 
 local function Line(text, entry, tip)

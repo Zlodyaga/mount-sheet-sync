@@ -42,7 +42,7 @@ end
 local function record(m)
   return m and string.format(L.hist_try,m.n,m.name) or "—"
 end
-local card={.14,.12,.19,.7}
+local card=P.Skin.COLOR.raised
 function UI.History()
   local f=panel("history",458)
   local tabs=UI.DropTabs()
@@ -66,10 +66,17 @@ function UI.History()
   if s.runs>0 then D.text(f,421,126,199,measured(s),"Small",nil,"CENTER") end
   if s.nodrops then D.text(f,627,126,199,L.hist_avgnone,"Small",nil,"CENTER") end
   D.fill(f,324,158,1,286)
-  for i,k in ipairs({"best","fast","long"}) do
-    local y=163+(i-1)*90
-    D.text(f,16,y,296,L["hist_"..k],"Title")
-    D.para(f,16,y+28,296,40,k=="best" and (s.day and s.day.." — "..H.Mounts(s.best,L) or "—") or record(s[k]),"Strong")
+  -- Luck is the chance over all attempts, not their number: nine attempts at 20% are bad luck.
+  local lucky,unlucky=ns.DropLuck(ns.GetDrops())
+  local function luck(v,note)
+    local d=v and v.d
+    return d and "|cffc9a0ff"..P.Safe(d.name).."|r - "..string.format(L.hist_attempt,d.n).."\n|cff8c8c8c"..string.format(L[note],ns.FormatChance(d.n,d.p)).."|r" or "—"
+  end
+  for i,v in ipairs({{"hist_best",s.day and s.day.." — "..H.Mounts(s.best,L) or "—"},
+      {"hist_luck",luck(lucky,"hist_luck_note")},{"hist_bad",luck(unlucky,"hist_bad_note")}}) do
+    local y=163+(i-1)*92
+    D.text(f,16,y,296,L[v[1]],"Title")
+    D.para(f,16,y+26,296,60,v[2],"Name")
   end
   local function line(parent,y,r)
     local cols=r and {P.ClassColored(r.name,r.class),r.kills,r.runs>0 and duration(r.secs) or "—",r.drops}

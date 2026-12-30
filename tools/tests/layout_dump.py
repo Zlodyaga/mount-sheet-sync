@@ -30,9 +30,16 @@ def dump(L, g, root, path):
     def rgba(c):
         return [c.r, c.g, c.b, c.a]
 
+    def font(x):
+        """The font a text is drawn with: the one set last (SetFontObject), not only the one it was created with."""
+        if x._type != "FontString":
+            return None
+        f = x._fontObject if x._fontObject is not None else x._font
+        return g[f] if isinstance(f, str) else f
+
     layout = []
     for i, x in enumerate([root] + export):
-        pts = []
+        pts, look = [], font(x)
         for j in range(1, len(x._points) + 1):
             p = x._points[j]
             pts.append({"point": p.point, "rel": ref(p.rel), "relPoint": p.relPoint, "x": p.x, "y": p.y})
@@ -50,9 +57,10 @@ def dump(L, g, root, path):
                        "checkedMark": x._parent is not None and x._parent._checkedTexture is not None and x._parent._checkedTexture._uid == x._uid,
                        "hasFontString": x._fs is not None, "extent": x._parent._view._extent if x._parent is not None and x._parent._view is not None else None,
                        "justify": x._justify, "wrap": x._wrap, "textColor": numbers(x._color) if x._type == "FontString" else None,
-                       "fontFile": str(g[x._font]._file) if x._font is not None and g[x._font] is not None else None,
-                       "fontSize": g[x._font]._size if x._font is not None and g[x._font] is not None else None,
-                       "fontColor": numbers(g[x._font]._color) if x._font is not None and g[x._font] is not None else None,
+                       "fontFile": str(look._file) if look is not None else None,
+                       "fontSize": look._size if look is not None else None,
+                       "fontColor": numbers(look._color) if look is not None else None,
+                       "alpha": x._alpha, "gray": bool(x._desaturated),
                        "parent": ref(x._parent) if i else "UIParent", "points": pts, "scrollChildOf": None})
     for i, x in enumerate(export):
         if x._type == "ScrollFrame" and x._scrollChild is not None:

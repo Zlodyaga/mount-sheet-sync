@@ -129,7 +129,8 @@ end
 
 -- Части окна вокруг списка: что нужно этому виду.
 local function ApplyChrome(view)
-  local card = UI.FarmCard(view.farm, view.all)   -- «Фармить так же, как» над списком персонажа (UI.Farm.lua)
+  -- над столбцами: «Фармить так же, как» у персонажа (UI.Farm.lua), итог у «Плана» (UI.Plan.lua)
+  local card = UI.FarmCard(view.farm, view.all) + UI.PlanBand(view)
   local top = TOOLBAR_HEIGHT + card + (view.cols and HEAD_HEIGHT or 0)
   S.headRow:SetPoint("TOPLEFT", 6, -TOOLBAR_HEIGHT - card)
   local useSlider = view.grid and grid.overflow and true or false
@@ -268,7 +269,7 @@ function UI.Refresh()
     build = function() return GridView(rows, all) end
   elseif tab == TAB_LEFT then
     local r = sel and sel.r or own
-    key = "left|" .. tostring(r) .. "|" .. tostring(all) .. "|" .. tostring(S.offOpen)   -- all: на кого быть похожим, решает и чужой список
+    key = "left|" .. tostring(r) .. "|" .. tostring(all) .. "|" .. tostring(S.foldRev)   -- all: на кого быть похожим, решает и чужой список
     build = function()
       local view = RemainingView(r, not sel)
       view.farm, view.all = sel, all
@@ -279,7 +280,7 @@ function UI.Refresh()
     end
   elseif tab == TAB_ACH then
     local rows = ns.GetAchievementRows()
-    key = "ach|" .. tostring(rows)
+    key = table.concat({ "ach", tostring(rows), tostring(S.foldRev), tostring(S.story), ns.rev }, "|")   -- story: получено достижение, rev: и маунт
     build = function() return AchievementsView(rows) end
   elseif tab == TAB_ATTEMPTS then
     local rows = ns.GetAttemptsList()
@@ -294,7 +295,7 @@ function UI.Refresh()
     UI.DropTabs()
     local rows = ns.GetDrops()
     local newest = rows and rows[1]
-    key = "drops|" .. tostring(rows and #rows) .. "|" .. tostring(newest and newest.id) .. "|" .. ns.CurrentLanguage()
+    key = "drops|" .. tostring(rows and #rows) .. "|" .. tostring(newest and newest.id) .. "|" .. ns.CurrentLanguage() .. "|" .. tostring(S.foldRev) .. "|" .. ns.rev .. "|" .. tostring(MountSheetSyncSheet) .. "|" .. tostring(MountSheetSyncSheet and MountSheetSyncSheet.generated)
     build = function() return UI.DropsView(rows) end
   else
     local last = db.kills[#db.kills]
@@ -313,7 +314,16 @@ function UI.Refresh()
   local view = build()
   S.shownTick, S.shownMinute = view.tick, minute
   ApplyChrome(view)
-  S.listBox:SetDataProvider(CreateDataProvider(view.list), ScrollBoxConstants.RetainScrollPosition)
+  local rows = view.list
+  if view.plan then
+    rows = {}
+    for _, row in ipairs(view.list) do
+      if not row.band then
+        rows[#rows + 1] = row
+      end
+    end
+  end
+  S.listBox:SetDataProvider(CreateDataProvider(rows), ScrollBoxConstants.RetainScrollPosition)
   S.emptyText:SetText(view.empty or "")
   S.emptyText:SetShown(#view.list == 0)
   S.urlBox:SetShown(#view.list == 0 and view.url and true or false)
@@ -528,7 +538,7 @@ local function CreateToolbar(inset)
 
   S.logBar = CreateFrame("Frame", nil, S.toolbar)
   S.logBar:SetAllPoints()
-  local manualLabel = S.logBar:CreateFontString(nil, "OVERLAY", "MSSFontTitle")
+  local manualLabel = S.logBar:CreateFontString(nil, "OVERLAY", "MSSFontBody")
   manualLabel:SetPoint("LEFT", 4, 0)
   Label(manualLabel, "manual_label")
 
@@ -541,8 +551,17 @@ local function CreateToolbar(inset)
   local addButton = MakeButton(S.logBar, "button_mark", 100, "tip_mark", SubmitManual)
   addButton:SetPoint("LEFT", S.editBox, "RIGHT", 8, 0)
   S.addButton = addButton
+  -- красная, когда есть что отметить: пустую строку «Отметить» всё равно не возьмёт
+  local function Typed(self)
+    Skin.Quiet(addButton, not (self:GetText() or ""):find("%S"))
+    if S.syncButton then   -- окно уже собрано
+      UI.SyncLook()
+    end
+  end
+  S.editBox:SetScript("OnTextChanged", Typed)
+  Typed(S.editBox)
 
-  local scanButton = MakeButton(S.logBar, "button_scan", 156, "tip_scan", function() ns.RequestScan() end)
+  local scanButton = MakeButton(S.logBar, "button_scan", 156, "tip_scan", function() ns.RequestScan() end, true)
   scanButton:SetPoint("LEFT", addButton, "RIGHT", 6, 0)
   S.scanButton = scanButton
 
@@ -699,7 +718,7 @@ local function CreateWindow()
   S.urlBox:Hide()
 
   -- Внизу: отправка в таблицу, подсказка, настройки; редкое (чат, очистка журнала, отчёт об ошибке) — в настройках
-  local syncButton = MakeButton(S.frame, "button_sync", 156, "tip_sync", function() ns.SyncNow() end)
+  local syncButton = MakeButton(S.frame, "button_sync", 156, "tip_sync", function() ns.SyncNow() end, true)   -- красная, когда есть что отправить (UI.RefreshHeader)
   syncButton:SetPoint("BOTTOMLEFT", 12, 10)
   S.syncButton = syncButton
 

@@ -321,7 +321,7 @@ end
 
 -- Кнопка и под ней - что она сделает.
 local function Action(parent, y, key, tip, onClick)
-  local b = MakeButton(parent, key, 200, nil, onClick)
+  local b = MakeButton(parent, key, 200, nil, onClick, true)
   b:SetPoint("TOPLEFT", 6, y)
   Note(parent, 6, y - 32, tip)
 end
@@ -450,7 +450,7 @@ local function LoadPage(page)
       note = not Load.Measuring() and (InCombatLockdown and InCombatLockdown() and "speed_combat" or "speed_stopped") or nil
     end
     RefreshSettings()
-  end)
+  end, true)
   view.measure:SetPoint("TOPLEFT", 0, y - 20)
   view.state = page:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
   view.state:SetPoint("LEFT", view.measure, "RIGHT", 10, 0)
@@ -549,7 +549,7 @@ local function CreateSettings()
       end
     end)
   end
-  local roster = MakeButton(page, "roster_title", 200, not ns.standalone and "roster_program" or nil, function() UI.ShowRoster() end)
+  local roster = MakeButton(page, "roster_title", 200, not ns.standalone and "roster_program" or nil, function() UI.ShowRoster() end, true)
   roster:SetPoint("TOPLEFT", 6, -168)
 
   Head(-212, "settings_other")
@@ -616,7 +616,7 @@ local function CreateSettings()
   tellGuildCheck = OffCheck(page, 6, -120, "settings_tell_guild", "tellGuild", "tip_settings_tell")
   local testButton = MakeButton(page, "button_alert_test", 200, "tip_alert_test", function()
     ns.SafeCall(ns.TestDrop)
-  end)
+  end, true)
   testButton:SetPoint("TOPLEFT", 6, -150)
 
   Head(-194, "settings_notes_chat")

@@ -119,9 +119,10 @@ local function Label(widget, key)
   relabel[#relabel + 1] = apply
 end
 
--- Кнопка шире, если длинная надпись на другом языке в ней не помещается.
-local function MakeButton(parent, key, width, tipKey, onClick)
+-- Кнопка шире, если длинная надпись на другом языке в ней не помещается. quiet — не главная на странице.
+local function MakeButton(parent, key, width, tipKey, onClick, quiet)
   local button = Skin.Button(parent, width, 26)
+  Skin.Quiet(button, quiet or false)
   button:SetScript("OnClick", onClick)
   local function apply()
     button:SetText(L[key])
@@ -162,15 +163,11 @@ local function Confirm(text, acceptText, onAccept)
   end
 end
 
--- n — сколько строк в пачке отметок «Фармить так же, как» (UI.Views.lua показывает её одной строкой).
-local function FormatRow(rec, n)
-  local when = date("%d.%m %H:%M", rec.time or 0)
-  local color = KIND_COLOR[rec.kind] or KIND_COLOR.raid
-  if rec.kind == "reset" then
-    return string.format("|cff8c8c8c%s|r  |c%s%s|r  |cff8c8c8c(%s)|r", when, color, L.reset_row, rec.char or "?")
-  end
-  local text = n and (rec.like and string.format(L.log_like, rec.like, n) or string.format(L.log_like_undo, n)) or ns.Describe(rec)
-  return string.format("|cff8c8c8c%s|r  %s  |c%s%s|r", when, rec.char or "?", color, text)
+-- Что записано, для «Журнала»: n — сколько строк в пачке отметок «Фармить так же, как» (UI.Views.lua показывает её одной строкой).
+local function LogText(rec, n)
+  local text = rec.kind == "reset" and L.reset_row
+    or n and (rec.like and string.format(L.log_like, rec.like, n) or string.format(L.log_like_undo, n)) or ns.Describe(rec)
+  return "|c" .. (KIND_COLOR[rec.kind] or KIND_COLOR.raid) .. tostring(text) .. "|r"
 end
 
 -- Значок из Media в строке текста: name — файл, color — "r:g:b".
@@ -399,6 +396,6 @@ P.CHANCE_BAR_WIDTH, P.GRID_SCROLL, P.GRID_ALL, P.MIN_TEXT_WIDTH, P.TAB_LEFT, P.T
 P.TAB_DROPS, P.TAB_ATTEMPTS, P.TAB_KEYS, P.TAB_LABELS, P.ALL_CHARS, P.FILTER_KINDS, P.L = TAB_DROPS, TAB_ATTEMPTS, TAB_KEYS, TAB_LABELS, ALL_CHARS, FILTER_KINDS, L
 P.MediaIcon = MediaIcon
 P.Skin, P.relabel, P.tabs, P.filterButtons, P.headCells, P.grid = Skin, relabel, tabs, filterButtons, headCells, grid
-P.FormatDuration, P.AttachTooltip, P.Label, P.MakeButton, P.FormatRow, P.FillBrokerTooltip = FormatDuration, AttachTooltip, Label, MakeButton, FormatRow, FillBrokerTooltip
+P.FormatDuration, P.AttachTooltip, P.Label, P.MakeButton, P.LogText, P.FillBrokerTooltip = FormatDuration, AttachTooltip, Label, MakeButton, LogText, FillBrokerTooltip
 P.ConfirmClear, P.SubmitManual, P.Safe, P.FirstLetters, P.ShortDiff, P.ShortBoss = ConfirmClear, SubmitManual, Safe, FirstLetters, ShortDiff, ShortBoss
 P.BossAndDiff, P.StepAside, P.ShowAchievement, P.ShowMountInJournal, P.ShowInGuide = BossAndDiff, StepAside, ShowAchievement, ShowMountInJournal, ShowInGuide

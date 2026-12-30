@@ -222,7 +222,11 @@ def button(text):
 def list_rows():
     """Texts of the main list (ScrollBox with 22 px rows), top to bottom."""
     box = [r for r in regions("Frame") if r._template == "WowScrollBoxList" and under_window(r) and r._view._extent == 22][0]
-    return [str(box._pool[i].text._text) for i in range(1, len(box._pool) + 1) if box._pool[i]._shown]
+    out = []
+    for f in (box._pool[i] for i in range(1, len(box._pool) + 1) if box._pool[i]._shown):
+        cells = [str(f.cells[k]._text) for k in range(1, len(f.cells) + 1) if f.cells[k]._shown] if f.elem.cols is not None else [str(f.text._text)]
+        out.append(" ".join(cells))
+    return out
 
 
 def settings_part(kind, text):
