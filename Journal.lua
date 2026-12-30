@@ -269,8 +269,9 @@ ns.Journal = {
         kept[#kept + 1] = rec
       end
     end
-    local removed = #db.kills - #kept
+    local removed, unsent = #db.kills - #kept, savedAs ~= Mark()
     db.kills = kept
+    if not unsent then savedAs = Mark() end   -- ушло только то, что программа уже видела: отправлять нечего
     RebuildIndex()
     return removed
   end,
@@ -281,8 +282,9 @@ ns.Journal = {
   Forget = function(rec)
     for i, other in ipairs(db.kills) do
       if other == rec then
-        if ns.LocalForget then ns.LocalForget(rec) end
+        if ns.LocalShift then ns.LocalShift(rec) end
         table.remove(db.kills, i)
+        if ns.FoldLocal then ns.FoldLocal(rec) end   -- числа в открытом вопросе о попытках
         ns.History.Kill(db, rec, -1)
         RebuildIndex()
         ns.Changed()

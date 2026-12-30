@@ -196,16 +196,23 @@ function ns.NextTry(item)
 end
 
 --- The same right after a kill, for a row of the counter; nil also where each difficulty has a save of its own (row.sep is only in the lists of
---- the characters): another one is open at once.
-function ns.NextTryAfter(row)
-  local key, r = ns.AttemptKey(row), ns.GetRemaining()
+--- the characters): another one is open at once; and where this kill leaves the row open (timewalking has a save of its own).
+function ns.NextTryAfter(row, rec)
+  local M, key, r = ns.Match, ns.AttemptKey(row), ns.GetRemaining()
+  local found, closed
   for _, list in ipairs({ r.items or {}, r.skipped or {}, r.early or {}, r.marked or {}, r.off or {} }) do   -- also what is hidden or not farmed
     for _, e in ipairs(list) do
       local item = e.item or e
-      if item.sep and ns.AttemptKey(item) == key then
-        return nil
+      if ns.AttemptKey(item) == key then
+        if item.sep then
+          return nil
+        end
+        found, closed = true, closed or not rec or M.Closes(item, rec, M.RecordName(rec), M.KnownIds(MountSheetSyncSheet))
       end
     end
+  end
+  if found and not closed then
+    return nil
   end
   return ns.NextTry(row)
 end

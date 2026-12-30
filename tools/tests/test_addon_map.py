@@ -238,6 +238,19 @@ boxes[0]["cb"]()
 check("ticked off: no entrances", not gates_shown() and g.MountSheetSyncDB.mapEntrances is None)
 L.execute("MSS_NS.ItemInstance = SAVED_ITEM_INSTANCE")
 
+# "Show all" draws the map once, not once for every mount
+L.execute("""
+local entries, pins = MSS_NS.RouteEntries, MSS_NS.EntrancePins
+MSS_NS.RouteEntries = function() return { { mount = 1 }, { mount = 2 }, { mount = 3 } } end
+DRAWN = 0
+MSS_NS.EntrancePins = function(...) DRAWN = DRAWN + 1 return pins(...) end
+for i = 1, 3 do MSS_NS.SetRouteShown(120, i, true, i < 3) end
+SHOWN = MSS_NS.RouteShown(120, 1) and MSS_NS.RouteShown(120, 2) and MSS_NS.RouteShown(120, 3)
+for i = 1, 3 do MSS_NS.SetRouteShown(120, i, false, i < 3) end
+MSS_NS.RouteEntries, MSS_NS.EntrancePins = entries, pins
+""")
+check("three routes switched on together: the map is drawn once", g.DRAWN == 2 and g.SHOWN is True, (g.DRAWN, g.SHOWN))
+
 # a collected mount has no route and no icon
 L.execute('MOCK.mounts[265] = { "Затерянный во времени протодракон", 60002, "" }')
 g.GoTo(120)

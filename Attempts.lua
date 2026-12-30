@@ -27,6 +27,11 @@ local function IsAttempt(m, rec, recName, known)
   if rec.again or rec.kind == "manual" and m.kind ~= "world" and m.kind ~= "rare" then
     return false
   end
+  -- добыча с рара: у двух строк одной зоны название одно, а существа не все общие (Харандар)
+  local npc = m.npcs and rec.kind == "world" and tonumber(tostring(rec.id):match("^D%-.*%-(%d+)%-%d+$"))
+  if npc and ns.RowHasNpc(m, npc) == false then
+    return false
+  end
   return Fits(m, rec, recName, known)
 end
 
@@ -210,7 +215,7 @@ local function CountNow(m, data, kills, known)
     local t = tonumber(rec.time) or 0
     after = after or (edited and edit.id ~= nil and rec.id == edit.id)
     if ((bySeen and not edited) or t > generated or (after and t == generated)) and IsAttempt(m, rec, RecordName(rec), known) then
-      n = n + 1
+      n = n + math.max(1, math.floor(tonumber(rec.count) or 1))
     end
   end
   return n
@@ -302,6 +307,40 @@ end
 
 -- У строки свой список номеров существ (`npcs`): true — этот номер в нём, false — нет, nil — списка нет.
 -- false значит «другой НИП с тем же именем»: у трёх завоевателей Зандалари имя одно, а ящер у каждого свой.
+--- Сколько разных существ у строки рара с этим маунтом («любой редкий монстр зоны» - десятки).
+function ns.RareNpcs(mount)
+  for _, m in ipairs(ns.CATALOG and ns.CATALOG.mounts or {}) do
+    if m.id == mount and type(m.npcs) == "table" then
+      return #m.npcs
+    end
+  end
+  return 0
+end
+
+--- Маунт с обычных мобов (группа «Фарм мобов»)?
+function ns.IsMobs(mount)
+  for _, item in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
+    if item.id == tonumber(mount) and item.group == "mobs" then
+      return true
+    end
+  end
+  return false
+end
+
+--- Ещё один моб того же фарма: запись одна на 15 минут, в ней rec.count (3.3.0; программа 2.11.0 его читает) - сотня записей за
+-- вечер вытеснила бы из журнала убийства боссов. Только запись этого сеанса и только последняя: дальше её могла забрать программа.
+function ns.AnotherMob(key, boss, stamp)
+  local db = ns.GetDB()
+  local rec = ns.mobs
+  if not rec or db.kills[#db.kills] ~= rec or rec.charKey ~= key or rec.boss ~= boss or stamp - rec.time >= 900 or rec.weekEnd ~= ns.WeekEnd() then
+    return false
+  end
+  rec.count = (rec.count or 1) + 1
+  if ns.LocalShift then ns.LocalShift(rec, 1) end
+  ns.Changed()
+  return true
+end
+
 function ns.RowHasNpc(m, npc)
   if type(m) ~= "table" or type(m.npcs) ~= "table" or #m.npcs == 0 or not npc or npc <= 0 then
     return nil
@@ -354,8 +393,30 @@ function ns.RareRowForNpc(npc)
   return nil
 end
 
+--- По чему сравнивать «Шанс за все»: растёт вместе с 1 - (1 - p)^n, но и там, где тот уже неотличим от 100 %. n * p врёт: 31 попытка
+-- по 1 % - это 26,8 %, а 3 по 10 % - 27,1 %.
+function ns.ChanceRank(m)
+  return -m.n * math.log(1 - m.p)
+end
+
 -- Персонаж из списка — тот, кто сделал запись (имена записи нормализуются один раз на запись).
 local whoCache = setmetatable({}, { __mode = "k" })
+
+local function NowNamed(data, rec)
+  local byGuid = data._byGuid
+  if not byGuid then
+    byGuid = {}
+    local db = ns.GetDB()
+    for _, c in pairs(db and type(db.chars) == "table" and db.chars or {}) do
+      if type(c) == "table" and c.guid and c.name then
+        byGuid[c.guid] = c
+      end
+    end
+    data._byGuid = byGuid
+  end
+  local c = byGuid[rec.charKey or ""]
+  return c and (c.name ~= rec.char or c.realm ~= rec.realm) and c or nil
+end
 
 local function RecordBy(ch, rec)
   local keys = type(ch.keys) == "table" and ch.keys or {}
@@ -378,15 +439,23 @@ local function RecordBy(ch, rec)
         end
         data._charKeys = all
       end
-      local prefix = tostring(rec.char) .. "-"
-      local realm = tostring(rec.realm)
-      local full = Norm(prefix .. realm)
-      local compact = Norm(prefix .. realm:gsub(" ", ""))
-      if all[full] then
-        who.names[full] = true
+      local function named(name, realm)
+        for _, key in ipairs({ Norm(name .. "-" .. realm), Norm(name .. "-" .. realm:gsub(" ", "")) }) do
+          if all[key] then
+            who.names[key] = true
+          end
+        end
       end
-      if all[compact] then
-        who.names[compact] = true
+      -- персонажа с тех пор переименовали: номер тот же, в списке он уже под новым именем (3.3.0)
+      local now = NowNamed(data, rec)
+      if now then
+        named(now.name, tostring(now.realm))
+        if not next(who.names) and all[Norm(now.name)] then
+          who.names[Norm(now.name)] = true
+        end
+      end
+      if not next(who.names) then
+        named(tostring(rec.char), tostring(rec.realm))
       end
     end
     if not next(who.names) then
@@ -417,7 +486,7 @@ local function MountIndex(data)
     for _, e in ipairs(data.standalone and list or #list > 0 and ns.ListedRows(data) or {}) do
       local ch, seen = e.ch or e, {}
       for _, item in ipairs(type(e) == "table" and type(e.items) == "table" and e.items or {}) do
-        if type(item) == "table" then
+        if type(item) == "table" and not (data.standalone and ns.OtherSide(item, ch.listKey)) then   -- рар фронта другой фракции
           local k = indexKey[item]
           if not k then
             k = tostring(item.kind) .. "|" .. Norm(item.mount)
@@ -639,13 +708,11 @@ function ns.GetAttemptsList(keep)
     end
   end
   table.sort(out, function(a, b)
-    if a.n * a.p > b.n * b.p then
-      return true
-    elseif a.n * a.p < b.n * b.p then
-      return false
-    else
-      return a.name < b.name
+    local x, y = ns.ChanceRank(a), ns.ChanceRank(b)
+    if x ~= y then
+      return x > y
     end
+    return a.name < b.name
   end)
   attemptsStamp, attemptsResult, attemptsAt, attemptsTill = stamp, out, time(), till
   return out

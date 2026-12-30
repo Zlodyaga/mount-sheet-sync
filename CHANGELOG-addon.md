@@ -53,6 +53,22 @@ The addon and the Windows program are released separately; the program's changes
 - "Dropped" with the companion app: a mount that dropped before 3.2.3 keeps its day, character and attempt. As soon as the app had taken it off the list it went to "Collected earlier". The tab also says how many mounts have dropped.
 - The drop notice: a long name no longer runs into the attempts, and the second of two mounts waits for the first. A mount without a single attempt taken out of the bank or the mail shortly after a kill is no longer called a drop.
 
+- Attempts from Rarity without the companion app: all the numbers are taken over. Only the last one of them stayed.
+- A world boss or a rare marked by hand and then found in the game's own list of saves, killed or looted is one attempt, not two - also when you typed only a part of the name.
+- Farming ordinary creatures (4 mounts): every kill is an attempt; until now only one in 15 minutes was. "Log" keeps them in one line, "x12". A rare of Harandar that has only one of the zone's two mounts no longer counts for both.
+- A world boss looted twice in a week is one attempt.
+- "Attempts" is sorted by the total chance it shows. Rows with many tries at a small chance stood too high.
+- Run times: minutes outside the game are not part of a run at all, and a run left before a `/reload` still ends by itself.
+- "All characters": a rare says "killed today", a warfront rare that its loot of this cycle is taken, instead of "this week" for both. "Total" explains that it counts every difficulty.
+- The attempts of the warfront rares: characters of the other faction are no longer among those who "still can". After a timewalking kill the chat no longer says that the raid is closed until the reset.
+- Back with the companion app after a time without its list: a kill marked meanwhile is in the addon's number too. A number corrected in 3.2.4 or earlier stays when an older mark by hand is taken back.
+- A renamed character keeps this week's kills on "Attempts" too.
+- Rares of the warfronts: loot taken while the addon was off is no longer counted as an attempt when you loot the same rare again after logging in.
+- "And N more" in `/mss left` is the number of rows left out. The line about the mounts of the raid you enter is also said to the second character that goes there within ten minutes.
+- Way through a raid's entrance: a map pin you have set yourself meanwhile is not replaced by the addon's. A window you closed while the map was open stays closed.
+- The guide said that "Min." sorts by the chance per minute; it sorts by the length of a run. Russian and Spanish texts address you the same way everywhere.
+- "Log": after clearing marks the companion app has already seen, the button at the bottom no longer calls you to send them.
+
 ## 3.2.4
 - A character that logged in for the first time while the companion app was off is shown at once. Until now the lists had only the characters the app knew, and the new one was missing even while you played it.
 - "Characters in the list" (`/mss chars`) shows everyone the addon remembers, also those the app does not have, and a tick brings them back.

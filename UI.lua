@@ -325,6 +325,10 @@ local function StepAside(panel)
   if not (panel and panel:IsShown() and S.frame:IsShown()) then
     return
   end
+  if not stepAsideHooked[S.frame] then   -- окно открыли, не дожидаясь: возвращать больше нечего
+    stepAsideHooked[S.frame] = true
+    S.frame:HookScript("OnShow", function() stepAsideFor = nil end)
+  end
   if not stepAsideHooked[panel] then
     stepAsideHooked[panel] = true
     panel:HookScript("OnHide", function(self)

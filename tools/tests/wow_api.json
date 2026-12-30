@@ -35,6 +35,7 @@
 "C_Map.GetMapLinksForMap": {"args": [["uiMapID", "number"]], "returns": [["mapLinks", "table"]]},
 "C_Map.GetMapRectOnMap": {"args": [["uiMapID", "number"], ["topUiMapID", "number"]], "returns": [["minX", "number"], ["maxX", "number"], ["minY", "number"], ["maxY", "number"]], "nothing": 1},
 "C_Map.GetPlayerMapPosition": {"args": [["uiMapID", "number"], ["unitToken", "string"]], "returns": [["position", "any", 1]]},
+"C_Map.GetUserWaypoint": {"args": [], "returns": [["point", "any"]], "nothing": 1},
 "C_Map.SetUserWaypoint": {"args": [["point", "any"]], "returns": [["wasSet", "boolean"]]},
 "C_MapExplorationInfo.GetExploredMapTextures": {"args": [["uiMapID", "number"]], "returns": [["overlayInfo", "table"]], "nothing": 1},
 "C_MountJournal.GetMountFromItem": {"args": [["itemID", "number"]], "returns": [["mountID", "number", 1]]},

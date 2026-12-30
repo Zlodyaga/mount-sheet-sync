@@ -118,6 +118,15 @@ C_QuestLog.IsQuestFlaggedCompleted = real
 """)
 check("the game does not answer for a moment: what was known stays", g.CHANGED is False and g.TAKEN is True and g.Of("Элтара", 1180).done == g.HELD, (g.CHANGED, g.TAKEN))
 
+L.execute("""
+local c, real = MountSheetSyncDB.chars["Эйра-Ревущий фьорд"], C_QuestLog.IsQuestFlaggedCompleted
+local at = c.frontAt
+Advance(60) C_QuestLog.IsQuestFlaggedCompleted = function() error("not now") end
+MSS_NS.ScanFronts() SILENT = c.frontAt == at
+C_QuestLog.IsQuestFlaggedCompleted = real MSS_NS.ScanFronts() ASKED = c.frontAt == MOCK.now
+""")
+check("...and it does not count as asked: a kill the game has said nothing of is still a kill", g.SILENT is True and g.ASKED is True, (g.SILENT, g.ASKED))
+
 note, right = ns.ZoneNote(1173)
 check("who holds the zone: the Horde, the rare is there", "Орда" in note and right is True, note)
 L.execute("SIDE = 1")
@@ -128,4 +137,14 @@ check("a rare that is always there: only whose zone it is", "Альянс" in no
 check("N'Zoth's assaults are asked as before, other rares have no note", ns.ZoneNote(1311) is None and ns.ZoneNote(5) is None)
 L.execute("C_ContributionCollector = nil C_QuestLog = nil")
 check("a game without these answers: no note and no error", ns.ZoneNote(1173) is None and ns.ScanFronts() is False)
+
+# the loot was taken with the addon off, then the login: what the game says first is the past, not a kill of this evening
+second = start(before="""
+FLAG = { [53504] = true }
+C_QuestLog = { IsQuestFlaggedCompleted = function(id) return FLAG[id] == true end }
+C_ContributionCollector = { GetState = function() return 2, 0, nil, 0 end }
+MountSheetSyncDB = { chars = { ["Эйра-Ревущий фьорд"] = { name = "Эйра", realm = "Ревущий фьорд", guid = MOCK.guid, faction = "Horde", front = {}, frontAt = MOCK.now - 86400 } } }
+""")
+second.L.execute("MSS_NS.ScanFronts() SPENT = MSS_NS.FrontLoot(1180)")
+check("taken with the addon off, looted again after the login: no attempt", second.g.SPENT is True, second.g.SPENT)
 env.finish()

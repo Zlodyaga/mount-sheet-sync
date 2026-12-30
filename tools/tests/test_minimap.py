@@ -82,7 +82,7 @@ check("right click again closes the settings", not g.MountSheetSyncSettingsFrame
 
 b._scripts.OnEnter(b)
 lines = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
-check("tooltip: title, week summary and the drag hint", lines[0] == "Mount Sheet Sync" and any("Перетащите" in t for t in lines)
+check("tooltip: title, week summary and the drag hint", lines[0] == "Mount Sheet Sync" and any("Перетащи" in t for t in lines)
       and g.GameTooltip.owner._uid == b._uid, lines)
 b._scripts.OnLeave(b)
 

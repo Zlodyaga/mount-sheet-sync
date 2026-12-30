@@ -59,7 +59,7 @@ function ns.RarityPlan()
     if n and n > 0 then
       local ok, id = pcall(MountOf, item)
       id = ok and id and not byMount[id] and ns.SIDE_TWINS[id] or id   -- мамонт Альянса — та же строка, что у Орды
-      if ok and id and byMount[id] and math.floor(n) > (best[id] or 0) then
+      if ok and id and byMount[id] and n <= 100000 and math.floor(n) > (best[id] or 0) then   -- больше ns.SetAttempts не примет
         best[id] = math.floor(n)
       end
     end
@@ -94,7 +94,7 @@ function ns.RarityFinds()
     if n and n > 0 then
       local ok, id = pcall(MountOf, item)
       if ok and id then
-        out[id] = math.floor(n)
+        out[id] = math.max(out[id] or 0, math.floor(n))   -- записей на маунт бывает две: большее число, как в ns.RarityPlan
         if ns.SIDE_TWINS[id] then
           out[ns.SIDE_TWINS[id]] = out[id]
         end

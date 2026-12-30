@@ -271,6 +271,9 @@ local function Describe(rec)
     return tostring(rec.boss) .. " - " .. L.coin_roll
   end
   local boss = rec.difficulty and string.format("%s (%s)", rec.boss, rec.difficulty) or rec.boss
+  if (tonumber(rec.count) or 1) > 1 then
+    boss = tostring(boss) .. " x" .. rec.count
+  end
   return rec.again and tostring(boss) .. " - " .. L.log_again or boss
 end
 ns.Describe = Describe
@@ -287,7 +290,7 @@ local function AnnounceAttempts(rec)
     Print(string.format(L.announce_attempt, "|cffc9a0ff" .. tostring(a.name):gsub("|", "||") .. "|r", a.n, ns.FormatChance(a.n, a.p)))
   end
   -- первые убийства: когда можно снова, новичок ещё не знает (3.3.0)
-  local wait = #db.kills <= NEW_KILLS and tries[1] and ns.NextTryAfter(tries[1].row)
+  local wait = #db.kills <= NEW_KILLS and tries[1] and ns.NextTryAfter(tries[1].row, rec)
   if wait and wait > 0 then
     Print("|cff8c8c8c" .. string.format(L.again_note, ns.FormatDuration(wait)) .. "|r")
   end
@@ -322,11 +325,22 @@ end
 -- Убийство в бою (ENCOUNTER_END / BOSS_KILL)
 ---------------------------------------------------------------------------
 -- Мировой босс уже записан этому персонажу на этой неделе: добыча с него — раз в неделю, повторное убийство не попытка.
-local function WorldBossDone(player, boss, weekEnd)
-  local want = ns.Norm(boss)
-  for _, rec in ipairs(db.kills) do
-    if rec.kind == "world" and rec.weekEnd == weekEnd and rec.charKey == player.key and ns.Norm(rec.boss) == want then
-      return true
+-- Отметка вручную — та же попытка: имя в ней может быть на другом языке, поэтому сверяем по строке списка (3.3.0).
+local function WorldBossDone(player, rec)
+  local M, want = ns.Match, ns.Norm(rec.boss)
+  local data = type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {}
+  for _, k in ipairs(db.kills) do
+    if k.weekEnd == rec.weekEnd and k.charKey == player.key then
+      if k.kind == "world" and ns.Norm(k.boss) == want then
+        return true
+      end
+      for _, rows in ipairs(k.kind == "manual" and { ns.CATALOG and ns.CATALOG.items or {}, data.mounts or {} } or {}) do
+        for _, row in ipairs(rows) do
+          if row.kind == "world" and M.Fits(row, k, M.RecordName(k)) and M.Fits(row, rec, M.RecordName(rec)) then
+            return true
+          end
+        end
+      end
     end
   end
   return false
@@ -382,7 +396,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   rec.difficultyID = difficultyID
   rec.difficulty = DifficultyName(difficultyID)
   rec.weekEnd = WeekEnd()
-  if instanceType == "none" and rec.weekEnd and WorldBossDone(player, boss, rec.weekEnd) then
+  if instanceType == "none" and rec.weekEnd and WorldBossDone(player, rec) then
     return
   end
 
@@ -442,17 +456,38 @@ end
 
 -- npc — строка узнана по номеру существа: у неё одно название на много раров («любой редкий монстр зоны»), поэтому повтором
 -- считается только тот же номер.
-local function RecentlyRecorded(player, boss, stamp, npc)
+local function RecentlyRecorded(player, boss, stamp, npc, mount, real)
   local want = ns.Norm and ns.Norm(boss) or boss
   for i = #db.kills, 1, -1 do
     local rec = db.kills[i]
     if (tonumber(rec.time) or 0) < stamp - LOOT_REPEAT then
       break
     end
-    if rec.charKey == player.key and rec.kind == "world" and (ns.Norm and ns.Norm(rec.boss) or rec.boss) == want
+    if rec.charKey == player.key and (rec.kind == "world" or rec.kind == "manual") and (ns.Norm and ns.Norm(rec.boss) or rec.boss) == want
         and ns.Match.RareWait(tonumber(rec.time) or 0, "daily", stamp) > 0
-        and (not npc or tostring(rec.id or ""):find("-" .. npc .. "-", 1, true)) then
+        and (not npc or rec.kind == "manual" or tostring(rec.id or ""):find("-" .. npc .. "-", 1, true)) then
       return true
+    end
+  end
+  -- Этот же рар или мировой босс (mount - его маунт) уже отмечен рукой, и новой добычи с него с тех пор быть не могло. Рукой
+  -- пишут коротко («Исхак») и на своём языке, поэтому сверяем по строке каталога, с её откатом, а не по имени и 15 минутам (3.3.0).
+  -- Мировой босс даёт добычу раз в неделю: ему хватает и записи о прежнем убийстве.
+  local M, weekEnd = ns.Match, WeekEnd()
+  local npcs = mount and ns.RareNpcs(mount) or 0
+  local called = npcs > 1 and real and M.Prepare(M.Norm(real))   -- «любой рар зоны», «Пузцилла / Вракс'тул»: у каждого свой откат
+  for _, row in ipairs(mount and ns.CATALOG and ns.CATALOG.items or {}) do
+    if row.id == mount and (row.kind == "rare" or row.kind == "world") then
+      for _, k in ipairs(db.kills) do
+        local t = tonumber(k.time) or 0
+        if (k.kind == "manual" or row.kind == "world" and k.kind == "world") and k.charKey == player.key and M.Fits(row, k, M.RecordName(k))
+            and (not called or M.MatchPrepared(M.Prepare(M.Norm(k.boss)), called, true)) then
+          local wait = row.kind == "rare" and (npcs < 2 or called) and ns.RareFreeIn(row, player.key, t, stamp, weekEnd) or 0
+          if row.kind == "world" and weekEnd and k.weekEnd == weekEnd or wait == math.huge and ns.FrontSame(mount, player.key, t)
+              or wait > 0 and wait < math.huge or t >= stamp - LOOT_REPEAT and M.RareWait(t, "daily", stamp) > 0 then
+            return true
+          end
+        end
+      end
     end
   end
   return false
@@ -486,7 +521,9 @@ local function OnLootReady()
     end
     local stamp = time()
     local spent = ours and ns.FrontLoot(mount)   -- добыча рара фронта в этом цикле уже взята: маунт выпасть не мог, это не попытка
-    if ours and not spent and player.name and not RecentlyRecorded(player, name, stamp, byNpc and npc) then
+    local mob = ours and ns.IsMobs(mount)   -- фарм обычных мобов: отката нет, каждый труп - попытка
+    if ours and not spent and player.name and not (mob and ns.AnotherMob(player.key, name, stamp))
+        and (mob or not RecentlyRecorded(player, name, stamp, byNpc and npc, tonumber(mount), byNpc and Clean(NameOfGuid(guid)))) then
       local rec = BaseRecord(player, stamp)
       rec.id = string.format("D-%s-%s-%d", player.key, npc, stamp)
       rec.boss = name
@@ -494,6 +531,7 @@ local function OnLootReady()
       rec.difficultyID = 0
       rec.weekEnd = WeekEnd()
       if AddRecord(rec) then
+        ns.mobs = mob and rec or nil
         Announce(rec)
       end
     end
@@ -748,7 +786,10 @@ local function ScanLockouts()
       rec.kind = "world"
       rec.difficultyID = 0
       rec.weekEnd = weekEnd or lockEnd
-      local new, again = ns.Journal.AddSaved(rec)
+      local new, again
+      if not WorldBossDone(player, rec) then
+        new, again = ns.Journal.AddSaved(rec)
+      end
       if new then
         added = added + 1
         found[#found + 1] = not again and rec or nil
@@ -1016,7 +1057,7 @@ local function AddManual(text)
   -- есть ли такой босс в списке (хоть скрытый, хоть «не фармлю») и не убит ли он уже: вторая отметка — лишняя попытка
   local r, M = ns.GetRemaining(), ns.Match
   local found, open = r.state ~= "ok", r.state ~= "ok"
-  local known = M.KnownIds(MountSheetSyncSheet)
+  local known = M.KnownIds(type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {})   -- списка программы может и не быть
   -- строки «не фармлю» в списке не разобраны: убит ли босс — по отметке таблицы и журналу, с тем же откатом, что в списке
   local function Killed(item)
     local cycle = ns.DungeonCycle(item)

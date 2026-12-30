@@ -9,7 +9,7 @@ Mount Sheet Sync — сколько длится заход в подземел�
 db.runOpen — идущий заход; db.runs[<номер подземелья в путеводителе>] — последние 20: { start, secs, char, diff,
 kills, long, off, on }. long — дольше 2 ч: в среднее не идёт, пока игрок не вернёт (on); off — игрок сам убрал.
 Строка при входе (3.0.8, ns.EnterNote): «Здесь маунт: Непобедимый (Король-лич, 1%) - попытка 87» — маунты этого подземелья
-на текущей сложности, один раз на вход (db.enterSeen: та же карта и сложность за 10 мин — молчим); следом — особое условие
+на текущей сложности, один раз на вход (db.enterSeen: тот же персонаж, карта и сложность за 10 мин — молчим); следом — особое условие
 (ns.EnterRules) и не та сложность (ns.WrongDiffText), 3.3.0; выкл. — «Не писать в чат» или
 галочка «При входе в подземелье - его маунты» (db.enterNote = false).
 
@@ -247,12 +247,12 @@ local function EnterNote(db, inst, map, diff, now)
   if db.quiet or db.enterNote == false then
     return
   end
-  local last = type(db.enterSeen) == "table" and db.enterSeen or nil
-  if last and last.map == map and (not diff or last.diff == diff) and now - (tonumber(last.t) or 0) <= RESUME then
+  local last, who = type(db.enterSeen) == "table" and db.enterSeen or nil, ns.GetPlayer().key
+  if last and last.who == who and last.map == map and (not diff or last.diff == diff) and now - (tonumber(last.t) or 0) <= RESUME then
     last.t = now   -- /reload, вылет, вышел и зашёл — уже сказано
     return
   end
-  db.enterSeen = { map = map, t = now, diff = diff }   -- сменил сложность и вернулся — это другой заход, скажем снова
+  db.enterSeen = { who = who, map = map, t = now, diff = diff }   -- другая сложность или другой персонаж — другой заход, скажем снова
   local rows = Wanted(inst, diff)
   local text = ns.EnterNoteText(inst, diff, rows)
   if text then
@@ -273,7 +273,7 @@ local function Close(db)
   if type(run) ~= "table" or not run.last or not run.inst then
     return
   end
-  local secs = run.last - run.start
+  local secs = run.last - run.start - (tonumber(run.lastAway) or 0)
   if secs <= 0 then
     return
   end
@@ -311,7 +311,7 @@ local function Begin(db, inst, map, diff, start)
   local need, n = MountBosses(inst, diff)
   if n > 0 then
     db.runOpen = { owner = player.key, inst = inst, map = map, diff = diff, start = start, char = player.name,
-                   kills = 0, need = need, got = {} }
+                   kills = 0, need = need, got = {}, week = ns.WeekEnd() }
   end
 end
 
@@ -339,6 +339,8 @@ local function LaterDiff(db, inst, map, tries, since)
   end)
 end
 
+local awaited   -- run.left, на который в этом сеансе уже стоит таймер
+
 --- Вход в зону / подземелье (PLAYER_ENTERING_WORLD, ZONE_CHANGED_NEW_AREA).
 function ns.RunsOnZone()
   local db = DB()
@@ -347,6 +349,9 @@ function ns.RunsOnZone()
   end
   local now = time()
   local run = type(db.runOpen) == "table" and db.runOpen or nil
+  if run and run.gone then   -- время вне игры, где бы игрок из неё ни вышел
+    run.away, run.gone = (tonumber(run.away) or 0) + now - run.gone, nil
+  end
   local inst, map, diff = Where()
   if inst then
     if diff or not C_Timer then
@@ -356,7 +361,8 @@ function ns.RunsOnZone()
     end
     local player = ns.GetPlayer()
     if run and run.map == map and (not run.owner or run.owner == player.key)
-      and (not run.diff or not diff or run.diff == diff) and (not run.left or now - run.left <= RESUME) then
+      and (not run.diff or not diff or run.diff == diff) and (not run.left or now - run.left <= RESUME)
+      and (not run.week or run.week == ns.WeekEnd()) then
       run.left = nil   -- тот же заход
       return
     end
@@ -365,17 +371,17 @@ function ns.RunsOnZone()
     end
     Begin(db, inst, map, diff, now)
   elseif run then
-    if not run.left then
-      run.left = now
-      if C_Timer then   -- остался в городе: другой смены зоны может долго не быть, а заход закончен
-        C_Timer.After(RESUME + 1, function()
-          if db.runOpen == run and run.left == now then
-            Close(db)
-          end
-        end)
-      end
-    elseif now - run.left > RESUME then
+    run.left = run.left or now
+    if now - run.left > RESUME then
       Close(db)
+    elseif C_Timer and awaited ~= run.left then   -- остался в городе: другой смены зоны может долго не быть, а заход закончен
+      local left = run.left
+      awaited = left   -- после /reload таймера нет: ставим его снова, на остаток
+      C_Timer.After(left + RESUME + 1 - now, function()
+        if db.runOpen == run and run.left == left then
+          Close(db)
+        end
+      end)
     end
   end
 end
@@ -384,8 +390,9 @@ end
 function ns.RunsOnLogout()
   local db = DB()
   local run = db and type(db.runOpen) == "table" and db.runOpen or nil
-  if run and not run.left then
-    run.left = time()
+  if run then
+    run.gone = time()
+    run.left = run.left or run.gone
   end
 end
 
@@ -412,7 +419,7 @@ function ns.RunsOnKill(encounterID, difficultyID, name)
   if not new then
     return
   end
-  run.last = time()
+  run.last, run.lastAway = time(), run.away   -- away - сколько до этого времени прошло вне игры
   run.kills = (run.kills or 0) + 1
   for j in pairs(run.need) do
     if not run.got[j] then

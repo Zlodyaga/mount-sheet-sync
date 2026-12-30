@@ -489,7 +489,8 @@ local function Refresh()
   button.icon:SetAlpha(any and 1 or 0.75)
 end
 
-function ns.SetRouteShown(mapID, mount, on)
+-- more: сразу за этой меняют и другие, карту перерисует последняя.
+function ns.SetRouteShown(mapID, mount, on, more)
   local state = State(mapID, true)
   if state then
     state[mount] = on and true or nil
@@ -497,7 +498,7 @@ function ns.SetRouteShown(mapID, mount, on)
       ns.GetDB().routes[mapID] = nil
     end
   end
-  Refresh()
+  if not more then Refresh() end
 end
 
 -- Галочки маунтов карты; их больше одного - последней «Показать всех».
@@ -523,8 +524,8 @@ local function AddMounts(root, mapID, entries)
   end
   root:CreateCheckbox(L.map_routes_all, All, function()
     local on = not All()
-    for _, e in ipairs(entries) do
-      ns.SetRouteShown(mapID, e.mount, on)
+    for i, e in ipairs(entries) do
+      ns.SetRouteShown(mapID, e.mount, on, i < #entries)
     end
   end)
 end

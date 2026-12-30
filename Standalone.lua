@@ -305,6 +305,9 @@ function ns.LocalEdit(m, n, batch)
   state.edited = state.edited or {}
   state.edited[Counter(m)] = time()   -- до 3.3.0 — просто true
   state.attempts[Counter(m)] = n
+  for _, row in ipairs(MountSheetSyncSheet.mounts) do   -- a batch folds before every edit: from the old number it would take this one back
+    if Counter(row) == Counter(m) then row.n = n end
+  end
   if not batch then
     ns.BuildStandalone()
     ns.Changed()
@@ -312,25 +315,36 @@ function ns.LocalEdit(m, n, batch)
   return true
 end
 
--- A manual mark taken back (Journal.Forget): the attempts it added go with it, unless the number was corrected later.
-function ns.LocalForget(rec)
-  if not ns.standalone then return end
-  local alone = {seen={}, standalone=true}
+-- Our own count of a record that is already folded: by = 1 - one more mob in it (ns.AnotherMob), nil - the record is taken back, a manual
+-- mark (Journal.Forget): the attempts it added go with it, unless the number was corrected later. In program mode our count lives on
+-- while the question about the two numbers is open (Compare).
+local updateComparison, onEdit, resolving
+function ns.LocalShift(rec, by)
+  if not ns.standalone and not (state and state.active and updateComparison and state.seen[rec.id]) then return end
+  local alone, done = {seen={}, standalone=true}, {}
+  local one = Copy(rec)
+  if by then one.count = nil end
   local known = ns.Match.KnownIds(MountSheetSyncSheet)
-  for _, m in ipairs(MountSheetSyncSheet.mounts) do
-    local edit = db.attemptEdits and db.attemptEdits[ns.AttemptKey(m)]
-    local own = state.edited and tonumber(state.edited[Counter(m)])
-    if math.max(edit and tonumber(edit.time) or 0, own or 0) < rec.time then
-      local own = ns.CountNow(setmetatable({n=0}, {__index=m}), alone, {rec}, known)
-      if own > 0 then
-        m.n = math.max(0, (m.n or 0) - own)
-        state.attempts[Counter(m)] = m.n
+  for _, list in ipairs({ MountSheetSyncSheet.mounts or {}, not ns.standalone and catalog.mounts or nil }) do
+    for _, m in ipairs(list) do
+      local key = Counter(m)
+      if not done[key] and state.attempts[key] then
+        done[key] = true
+        local edit = db.attemptEdits and db.attemptEdits[ns.AttemptKey(m)]
+        local own = state.edited and tonumber(state.edited[key])
+        if by or math.max(edit and tonumber(edit.time) or 0, own or 0) < rec.time then
+          local n = ns.CountNow(setmetatable({n=0}, {__index=m}), alone, {one}, known)
+          if n > 0 then
+            state.attempts[key] = math.max(0, state.attempts[key] + (by and n or -n))
+            if ns.standalone then m.n = state.attempts[key] end
+          end
+        end
       end
     end
   end
+  if by and not ns.standalone then updateComparison() end   -- the numbers of the open question
 end
 
-local updateComparison, onEdit, resolving
 function ns.CountSet(m, n)
   if resolving or not (state and state.active) or not m.id then return end
   state.attempts[Counter(m)] = n
@@ -382,7 +396,32 @@ local function RestorePlans()
   end
 end
 
+-- Our own numbers with the kills of the log they do not have yet: also those made in program mode while its list was not there.
+local function FoldOurs()
+  local data = {standalone=true, seen=state.seen, mounts={}, known=source.known}
+  for _, m in ipairs(source.mounts or {}) do
+    local n = state.attempts[Counter(m)]
+    if n then
+      local row = Copy(m)
+      row.n = n
+      data.mounts[#data.mounts+1] = row
+    end
+  end
+  -- A mount the sheet does not have: its kill becomes "seen" here too, so it has to be counted here.
+  local listed = {}
+  Each(source, function(m) listed[Counter(m)] = true end)
+  for _, m in ipairs(catalog.mounts) do
+    if m.id and ns.InGame(m) and not listed[Counter(m)] then
+      local row = Copy(m)
+      row.n = state.attempts[Counter(m)] or 0
+      data.mounts[#data.mounts+1] = row
+    end
+  end
+  Fold(data)
+end
+
 local function Compare()
+  FoldOurs()
   local diff = {}
   Each(source, function(m)
     local ours = state.attempts[Counter(m)]
@@ -428,26 +467,7 @@ local function Compare()
   end
   -- Keep both counts current if the player postpones the decision and keeps playing.
   updateComparison = function()
-    local data = {standalone=true, seen=state.seen, mounts={}, known=source.known}
-    for _, m in ipairs(source.mounts or {}) do
-      local n = state.attempts[Counter(m)]
-      if n then
-        local row = Copy(m)
-        row.n = n
-        data.mounts[#data.mounts+1] = row
-      end
-    end
-    -- A mount the sheet does not have: its kill becomes "seen" here too, so it has to be counted here.
-    local listed = {}
-    Each(source, function(m) listed[Counter(m)] = true end)
-    for _, m in ipairs(catalog.mounts) do
-      if m.id and ns.InGame(m) and not listed[Counter(m)] then
-        local row = Copy(m)
-        row.n = state.attempts[Counter(m)] or 0
-        data.mounts[#data.mounts+1] = row
-      end
-    end
-    Fold(data)
+    FoldOurs()
     for _, d in ipairs(diff) do
       d.ours = state.attempts[Counter(d.row)]
       d.theirs = ns.CountNow(d.row, source, db.kills, ns.Match.KnownIds(source))
@@ -633,6 +653,9 @@ function ns.StartMode()
   state = db.standalone or {attempts={}, off={}, seen={}}
   db.standalone = state
   state.skipped = state.skipped or {}
+  for key, at in pairs(state.edited or {}) do
+    if at == true then state.edited[key] = time() end   -- up to 3.2.4 without the time: corrected after all that is in the log
+  end
   local valid = type(source) == "table" and type(source.chars) == "table"
   pool, outside = nil, {}
   if valid then

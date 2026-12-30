@@ -424,7 +424,7 @@ function ns.LockoutDay(kind, difficultyID, stamp)
   if kind ~= "party" or tonumber(difficultyID) ~= 2 then
     return ""
   end
-  local untilReset = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and tonumber(C_DateAndTime.GetSecondsUntilDailyReset())
+  local untilReset = ns.UntilDaily()
   if not untilReset then
     return ""
   end

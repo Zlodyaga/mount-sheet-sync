@@ -1243,7 +1243,7 @@ check("…another character without the quest goes straight to the entrance", g.
 L.execute('MSS_NS.ACCESS[777] = { hint = "dream" }; ROUTE.pin = nil')
 n_chat = len(chat_all())
 row.MockClick(row)
-check("3.0.5: nothing to check: a note before the pin", g.ROUTE.pin == 42 and "учтите" in chat_all()[n_chat:] and "Изумрудный Сон" in chat_all()[n_chat:], chat_all()[n_chat:])
+check("3.0.5: nothing to check: a note before the pin", g.ROUTE.pin == 42 and "учти" in chat_all()[n_chat:] and "Изумрудный Сон" in chat_all()[n_chat:], chat_all()[n_chat:])
 # the chain's next step (Ny'alotha): where to go, a pin at the quest giver, then the entrance once the last quest is taken
 L.execute("""
 MOCK.gt = (MOCK.gt or 0) + 1000

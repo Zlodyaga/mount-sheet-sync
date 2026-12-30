@@ -660,7 +660,7 @@ function ns.GetSummary()
         end
         if not row then   -- luacheck: ignore (награда)
         elseif entry.done then
-          row.done[c.name] = true   -- убит на этой неделе; у кого строки нет совсем, тот её не фармит
+          row.done[c.name] = entry.front and "front" or true   -- убит на этой неделе (рар фронта - в этом цикле); у кого строки нет, тот её не фармит
         else
           row.names[#row.names + 1] = c.name
           row.total = row.total + (entry.partsLeft or 1)
@@ -898,7 +898,7 @@ local DONE_ICON = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t "
 function ns.FormatRemaining(entry)
   local item = entry.item
   local boss = Safe(ns.Shown(item, "boss")) ~= "" and Safe(ns.Shown(item, "boss")) or "?"
-  local diff = Safe(item.diff)
+  local diff = Safe(ns.DiffText(item.diff))
   if entry.killed and not entry.done then
     local left = {}
     for _, p in ipairs(ns.PARTS) do
@@ -971,11 +971,12 @@ function ns.PrintRemaining()
   for _, entry in ipairs(r.items) do
     if not entry.done and not entry.repeatable then
       shown = shown + 1
-      if shown > 25 then
-        DEFAULT_CHAT_FRAME:AddMessage("   " .. string.format(L.print_more, r.left - 25))
-        break
+      if shown <= 25 then
+        DEFAULT_CHAT_FRAME:AddMessage("   " .. ns.FormatRemaining(entry))
       end
-      DEFAULT_CHAT_FRAME:AddMessage("   " .. ns.FormatRemaining(entry))
     end
+  end
+  if shown > 25 then   -- строк, а не r.left: в счёт недели идут не все, а у раздельных сохранений строка — до трёх
+    DEFAULT_CHAT_FRAME:AddMessage("   " .. string.format(L.print_more, shown - 25))
   end
 end

@@ -182,6 +182,28 @@ namespace MountSheetSync
             { 1217, new[] { 17 } },      // ГМЖС
         };
 
+        /// <summary>Сколько убийств в записи: у фарма обычных мобов аддон 3.3.0 пишет одну запись на 15 минут (count).</summary>
+        static double KillCount(Dictionary<string, object> kill)
+        {
+            double n = Number(J.Get(kill, "count"));
+            return n > 1 && n < 100000 ? Math.Floor(n) : 1;
+        }
+
+        /// <summary>
+        /// Добыча с рара («D-персонаж-существо-время»): у двух строк одной зоны название одно, а существа не все общие (Харандар).
+        /// Номера нет в записи или в каталоге — судим по названию, как раньше. То же — IsAttempt в Attempts.lua.
+        /// </summary>
+        static bool SameCreature(Dictionary<string, object> kill, long mount)
+        {
+            Match m = Regex.Match(JsString(J.Get(kill, "id")), @"^D-.*-(\d+)-\d+$");
+            List<object> npcs;
+            if (!m.Success || mount <= 0 || !RareNpcs().TryGetValue(mount, out npcs))
+            {
+                return true;
+            }
+            return npcs.Any(n => Number(n) == Number(m.Groups[1].Value));
+        }
+
         static bool AlsoDropsOn(long id, object difficulty)
         {
             int[] list;
@@ -227,6 +249,10 @@ namespace MountSheetSync
                 {
                     string text = JsString(At(row, cBoss));
                     hit = text.Trim().Length > 0 && text.Split('/').Any(alt => names.Any(nm => NameMatches(nm, alt, loose)));
+                    if (hit && masterName == RareSheet && cId >= 0)
+                    {
+                        hit = SameCreature(kill, MountIndex.IdOf(At(row, cId)));
+                    }
                 }
                 else
                 {
@@ -246,7 +272,7 @@ namespace MountSheetSync
                 {
                     continue;
                 }
-                n = Math.Max(0, Math.Floor(n)) + 1;
+                n = Math.Max(0, Math.Floor(n)) + KillCount(kill);
                 book.Set(entry, r, cAttempts, n);
                 Dictionary<string, object> a = new Dictionary<string, object>();
                 a["mount"] = CellText(At(row, cMount));

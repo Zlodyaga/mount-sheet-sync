@@ -811,9 +811,11 @@ local function GridView(rows, all)
       whoShort = string.format(L.grid_tip_more, Safe(row.names[1]), Safe(row.names[2]), #shownNames - 2)
     end
     local tip = { Safe(ns.Shown(item, "mount")), BossAndDiff(ns.Shown(item, "boss"), item.diff), whoShort ~= "" and whoShort or nil }
-    local killedThisWeek, notFarming, tooEarly = {}, {}, {}
+    local killedThisWeek, notFarming, tooEarly, taken = {}, {}, {}, {}
     for _, c in ipairs(all) do
-      if row.done and row.done[c.name] then
+      if row.done and row.done[c.name] == "front" then
+        taken[#taken + 1] = Safe(c.name)
+      elseif row.done and row.done[c.name] then
         killedThisWeek[#killedThisWeek + 1] = Safe(c.name)
       elseif row.off and row.off[c.name] then
         notFarming[#notFarming + 1] = Safe(c.name)
@@ -825,7 +827,10 @@ local function GridView(rows, all)
     local grey = row.offOnly or row.idle
     local mountColor, totalColor = grey and "|cff8c8c8c" or "|cffc9a0ff", grey and "|cff8c8c8c" or "|cffd8c98f"
     if #killedThisWeek > 0 then
-      tip[#tip + 1] = "|cff8c8c8c" .. string.format(ns.DungeonCycle(item) == "daily" and not row.week and L.grid_tip_today or L.grid_tip_done, table.concat(killedThisWeek, ", ")) .. "|r"
+      tip[#tip + 1] = "|cff8c8c8c" .. string.format((item.kind == "rare" and item.every ~= "weekly" or ns.DungeonCycle(item) == "daily" and not row.week) and L.grid_tip_today or L.grid_tip_done, table.concat(killedThisWeek, ", ")) .. "|r"
+    end
+    if #taken > 0 then   -- рар фронта: добычу дают раз в цикл, а он длиннее недели
+      tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_front, table.concat(taken, ", ")) .. "|r"
     end
     if #notFarming > 0 then
       tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_none, table.concat(notFarming, ", ")) .. "|r"
@@ -890,7 +895,7 @@ local function AttemptsSorted(rows, st)
     elseif st.sort == "name" or st.sort == "boss" then
       return tostring(m[st.sort] or "")
     elseif st.sort == "p" then
-      return m.n * m.p
+      return ns.ChanceRank(m)
     end
     return m[st.sort] or 0
   end

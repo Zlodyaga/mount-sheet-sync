@@ -223,6 +223,26 @@ rr = {s["name"]: s["rows"] for s in h["sheets"]}["Редкие монстры"]
 res = h["reply"]["results"][0]
 check("…a kill from the game (kind world): marked on the rare sheet — when and who, attempt +1", res["status"] == "marked"
       and rr[1][rh.index("Попыток")] == 5 and "Эйра" in str(rr[1][rh.index("Последнее убийство")]), (res, rr[1]))
+# 2.11.0: one record of the addon for many mobs (count); two mounts from the rares of one zone, told apart by the creature
+zone_sheets = json.loads(json.dumps(rare_sheets))
+zone = [s for s in zone_sheets if s["name"] == "Редкие монстры"][0]["rows"]
+del zone[2:]
+for boss, mount_id in (("Обычные мобы: Друствар", 1018), ("Любой редкий монстр: Харандар", 2708), ("Любой редкий монстр: Харандар", 2615)):
+    row = list(zone[1])
+    row[[i for i, h0 in enumerate(rh) if "Босс" in h0 or "НИП" in h0 or "Рар" in h0][0]] = boss
+    row[rh.index("ID в игре")], row[rh.index("Попыток")], row[rh.index("Маунт")] = mount_id, 0, "Маунт %d" % mount_id
+    zone.append(row)
+def zone_kill(kid, boss, **more):
+    got0 = run({"catalog": None, "sheets": zone_sheets, "mode": "handle", "properties": {"layout": "6"}, "request": {"action": "kills", "client": "exe-test", "kills": [
+        dict({"id": kid, "time": 1793457054, "char": "Эйра", "realm": "Ревущий фьорд", "charKey": "Player-1-A", "boss": boss, "kind": "world"}, **more)]}})
+    return [r[rh.index("Попыток")] for r in {s["name"]: s["rows"] for s in got0["sheets"]}["Редкие монстры"][2:]]
+got = zone_kill("D-Player-1-A-133889-1793457054", "Обычные мобы: Друствар", count=12)
+check("2.11.0: twelve mobs in one record: twelve attempts", got == [12, 0, 0], got)
+check("…two mounts of one zone: only the one this rare has; a rare of both, or a record without its number - both",
+      zone_kill("D-Player-1-A-246735-1793457054", "Любой редкий монстр: Харандар") == [0, 1, 0]
+      and zone_kill("D-Player-1-A-248741-1793457054", "Любой редкий монстр: Харандар") == [0, 1, 1]
+      and zone_kill("K-1", "Любой редкий монстр: Харандар") == [0, 1, 1],
+      [zone_kill("D-Player-1-A-%d-1793457054" % n0, "Любой редкий монстр: Харандар") for n0 in (246735, 248741)])
 cEvery = rh.index("Сброс / частота")
 for text, want in [("Ежедневно", "daily"), ("Daily", "daily"), ("Täglich", "daily"), ("Quotidien", "daily"), ("", "daily"), ("что-то своё", "daily"),
                    ("Еженедельно", "weekly"), ("Раз в неделю", "weekly"), ("Weekly", "weekly"), ("Wöchentlich", "weekly"), ("Hebdomadaire", "weekly"), ("Semanal", "weekly"),

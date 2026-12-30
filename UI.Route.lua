@@ -323,6 +323,13 @@ end
 -- Второй шаг: игрок внутри зоны со входом — путь ко входу.
 local function StepInside()
   local route = pendingRoute
+  -- игрок поставил свою метку в другом месте: его цель важнее (саму метку у входа игра снимает, когда до неё дошли)
+  local ok, pin = pcall(function() return route and not routeOwn and C_Map.GetUserWaypoint() end)
+  if ok and type(pin) == "table" and type(pin.position) == "table" and (pin.uiMapID ~= route.pin.map
+      or math.abs(pin.position.x - route.pin.x) > 0.01 or math.abs(pin.position.y - route.pin.y) > 0.01) then
+    pendingRoute = nil
+    return
+  end
   if route and not routeOwn and PlayerInside(route.entrance.map) then
     pendingRoute = nil
     routeOwn = true
@@ -489,7 +496,7 @@ local function ShowRoute(elem)
     ns.Print(string.format(L.route_none, Safe(outer.name)))
     return
   end
-  pendingRoute = { entrance = e, name = name, inner = Safe(outer.name) }
+  pendingRoute = { entrance = e, name = name, inner = Safe(outer.name), pin = outer }
   WatchRoute()
   ns.Print(string.format(L.route_first, Safe(outer.name), Safe(outer.zone), name))
 end

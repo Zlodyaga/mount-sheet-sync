@@ -264,7 +264,7 @@ check("«Отметить» adds a manual record and clears the field", len(kill
 check("list refreshed after adding", "Налак" in list_rows()[0])
 edit._text = ""
 click(button("Отметить"))
-check("empty manual name -> hint, nothing added", len(kills()) == cnt + 1 and "Укажите имя босса" in chat()[0])
+check("empty manual name -> hint, nothing added", len(kills()) == cnt + 1 and "Укажи имя босса" in chat()[0])
 edit._text = "Ундаста"
 edit._scripts.OnEnterPressed(edit)
 g.RunTimers()

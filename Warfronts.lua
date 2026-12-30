@@ -29,6 +29,7 @@ ns.FRONT_RARES = RARES
 ns.FRONT_KEEP = 14 * 86400
 local JUST = 600   -- a kill whose quest was noticed before the corpse was opened is still an attempt
 local noticed = {}   -- [mount] = when the quest was seen to become done in this session, no loot yet
+local asked = {}     -- [character] = true: the game has answered in this session, what is new now is new
 local looted = {}    -- [mount] = when its corpse was opened: the quest done right after is this loot, not a kill still to be counted
 
 local function Read(f, ...)
@@ -77,8 +78,8 @@ function ns.ScanFronts()
   local c = quest and Character(ns.GetPlayer().key)
   if not c then return false end
   local now, first = time(), type(c.front) ~= "table"
-  local changed, seen = first, first and {} or c.front
-  c.front, c.frontAt = seen, now
+  local changed, seen, silent = first, first and {} or c.front, false
+  c.front = seen
   for map in pairs(ZONES) do
     local side, z = ns.FrontSide(map), Zone(map)
     if side then
@@ -95,11 +96,15 @@ function ns.ScanFronts()
     if taken or told then   -- the game does not say: what was known stays
       if taken ~= (seen[mount] ~= nil) then
         if not taken then Renew(rare[1], c.faction, tonumber(seen[mount]))
-        elseif not first and now - (looted[mount] or 0) >= JUST then noticed[mount] = now end
+        elseif asked[c] and now - (looted[mount] or 0) >= JUST then noticed[mount] = now end
         changed = true
       end
       seen[mount] = taken and now or nil
     end
+    silent = silent or not (taken or told)
+  end
+  if not silent then   -- else a kill of the journal still counts: nobody has said that its loot is not taken
+    c.frontAt, asked[c] = now, true
   end
   if changed then ns.rev = (ns.rev or 0) + 1 end
   return changed

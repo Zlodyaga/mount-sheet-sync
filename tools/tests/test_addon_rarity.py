@@ -85,6 +85,11 @@ check("earlier drop with 0 in the sheet: attempts from Rarity's find, marked", 9
       900 in rows and (rows[900].n, rows[900].rarity))
 check("…where the sheet has a number, it stays", 901 in rows and rows[901].n == 5 and not rows[901].rarity, 901 in rows and rows[901].n)
 check("RarityFinds: lastAttempts when there is no finds list", ns.RarityFinds()[901] == 9)
+L.execute("""
+Rarity.db.profile.groups.mounts["Found one, the new name"] = { spellId = 555, attempts = 60, found = true, finds = { { num = 1, totalAttempts = 7, attempts = 7 } } }
+MANY = MSS_NS.RarityFinds()
+""")
+check("two records of one mount in Rarity: the larger number, whatever the order", 48 in [v for _, v in g.MANY.items()] and 7 not in [v for _, v in g.MANY.items()], dict(g.MANY.items()))
 L.execute("MountSheetSyncSheet.had = nil")
 L.execute("Rarity = { db = {} }")
 check("Rarity without its profile (not loaded yet): nil, no button", ns.RarityPlan() is None and ns.RarityAvailable() is False)

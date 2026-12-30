@@ -214,7 +214,7 @@ local function RefreshChars(all, sel)
   if key == S.shownChars then
     return
   end
-  S.shownChars = key
+  S.shownChars, S.keepChars = key, { all, sel }   -- пока на экране, список жив: иначе новый мог бы занять его адрес и сойти за прежний
   local elems = {}
   if #all > 1 then   -- один персонаж: сравнивать не с кем, сразу его «Осталось»
     elems[1] = { all = true, total = TotalLeft(all), selected = showAll }
@@ -300,7 +300,7 @@ function UI.Refresh()
     build = function() return UI.DropsView(rows) end
   else
     local last = db.kills[#db.kills]
-    key = "log|" .. #db.kills .. "|" .. tostring(last and last.id)
+    key = "log|" .. #db.kills .. "|" .. tostring(last and last.id) .. "|" .. tostring(last and last.count)   -- count: ещё один моб в той же записи
     build = function() return JournalView(db) end
   end
   local minute = math.floor(time() / 60)
@@ -311,7 +311,7 @@ function UI.Refresh()
     end
     return
   end
-  S.shownList = key
+  S.shownList, S.keepList = key, build   -- вместе с build живы и строки, по адресу которых собран key
   local view = build()
   S.shownTick, S.shownMinute = view.tick, minute
   ApplyChrome(view)

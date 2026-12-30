@@ -163,7 +163,7 @@ Advance(50*86400)
 s.Journal.Attach(db)
 """)
 check("returning program backlog bounded", L.eval("#db.kills==2000 and not db.journalLost"))
-L.execute("table.insert(db.kills, kill(2002)); s.Journal.Attach(db)")
+L.execute("table.insert(db.kills, kill(2002)); s.FoldLocal(); s.Journal.Attach(db)")
 check("overflow counted", L.eval("#db.kills==2000 and db.journalLost.n==1"))
 L.execute("""
 sheet.generated=time()

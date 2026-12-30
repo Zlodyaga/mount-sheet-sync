@@ -332,16 +332,19 @@ function ns.ScanStatistics(key)
     return nil
   end
   local stats, count = {}, 0
+  local c = db.chars[key]
+  local before = type(c.stats) == "table" and c.stats or {}
   for _, id in ipairs(ids) do
     local n = StatValue(id)
     if n and n > 0 then
-      stats[id] = n
       count = count + 1
     end
+    -- счётчик игры не убывает: меньше прежнего или пусто — ещё не загрузился (бывает и часть), прежнее число остаётся
+    n = math.max(n or 0, tonumber(before[id]) or 0)
+    stats[id] = n > 0 and n or nil
   end
-  local c = db.chars[key]
-  if count == 0 and type(c.stats) == "table" and next(c.stats) ~= nil then
-    return 0   -- статистика ещё не загрузилась: прежние числа не затираем
+  if count == 0 and next(before) ~= nil then
+    return 0
   end
   c.stats = stats
   c.statsAt = time()
