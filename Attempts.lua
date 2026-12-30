@@ -5,7 +5,7 @@ Mount Sheet Sync — попытки, подсказки, выпавшие мау
 отметки «Фармлю / Не фармлю». Вынесено из Remaining.lua в 3.0.13 без изменений; общее — Match.lua.
 ]]
 
-local ADDON_NAME, ns = ...
+local _, ns = ...
 
 local M = ns.Match   -- общее с другими файлами списка (Match.lua)
 local Norm, Prepare, MatchPrepared, KIND_FITS, AddKilledParts = M.Norm, M.Prepare, M.MatchPrepared, M.KIND_FITS, M.AddKilledParts
@@ -808,9 +808,9 @@ end
 -- «Не фармлю», которое таблица ещё не видела
 ---------------------------------------------------------------------------
 -- Отметки этого персонажа новее списка из таблицы (старые таблица уже учла — их убираем).
-function ns.NotFarmed(charKey, generated)
+local function Fresh(field, charKey, generated)
   local db = ns.GetDB()
-  local all = db and type(db.notFarmed) == "table" and db.notFarmed or nil
+  local all = db and type(db[field]) == "table" and db[field] or nil
   local mine = all and charKey and all[charKey]
   if type(mine) ~= "table" then
     return {}
@@ -827,24 +827,13 @@ function ns.NotFarmed(charKey, generated)
   return keep
 end
 
--- «Снова фармлю», которое таблица ещё не видела (устроено как ns.NotFarmed).
+function ns.NotFarmed(charKey, generated)
+  return Fresh("notFarmed", charKey, generated)
+end
+
+-- «Снова фармлю», которое таблица ещё не видела.
 function ns.FarmAgain(charKey, generated)
-  local db = ns.GetDB()
-  local all = db and type(db.farmAgain) == "table" and db.farmAgain or nil
-  local mine = all and charKey and all[charKey]
-  if type(mine) ~= "table" then
-    return {}
-  end
-  local keep = {}
-  for _, e in ipairs(mine) do
-    if type(e) == "table" and (not generated or (tonumber(e.time) or 0) >= generated) then
-      keep[#keep + 1] = e
-    end
-  end
-  if #keep ~= #mine then
-    all[charKey] = #keep > 0 and keep or nil
-  end
-  return keep
+  return Fresh("farmAgain", charKey, generated)
 end
 
 -- Строка отметки: место, выключенное целиком, помнит строки, которые потом включили по одной (e.except).

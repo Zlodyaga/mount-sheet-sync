@@ -498,7 +498,7 @@ local function LoadPage(page)
     view.verdict:SetText(not measured and L.speed_wait or sum > Load.LIMIT
       and L.speed_over .. (helps and " " .. string.format(L.speed_over_help, L.speed_light) or "") or sum > Load.LIMIT * 0.8 and L.speed_near or L.speed_fine)
     view.state:SetText(Load.Measuring() and L.speed_measuring or note and L[note]
-      or at and string.format(L.speed_measured, date("%d.%m.%Y %H:%M", at)) or "")
+      or at and string.format(L.speed_measured, ns.FullDate(at, true)) or "")
   end
 end
 
@@ -594,7 +594,8 @@ local function CreateSettings()
   local tipsCheck = DefaultOnCheck(page, 6, -170, "settings_tips", "tips", "tip_settings_tips")
   tipsCheck:HookScript("OnClick", function()
     if S.frame and S.frame:IsShown() then
-      UI.Refresh(true)
+      S.shownList = nil   -- совет лежит в самих строках
+      UI.Refresh()
     end
   end)
 
@@ -743,7 +744,7 @@ function UI.ShowRoster(offset)
       row:SetChecked(ns.IsListed(c.key))
       row.Text:SetText(P.ClassColored(c.name, (ns.GetDB().chars[c.key] or {}).classFile)
         .. (c.realm and " - " .. c.realm or "") .. (c.level and " (" .. c.level .. ")" or ""))
-      row.last:SetText(c.seen and date("%d.%m.%Y %H:%M", c.seen) or "-")
+      row.last:SetText(c.seen and ns.FullDate(c.seen, true) or "-")
     end
   end
   f:Show()

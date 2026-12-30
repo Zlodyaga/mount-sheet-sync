@@ -139,7 +139,6 @@ T.esES = {
   map_gates_left = "Queda aquí esta semana:",
   login_left = "%s: quedan %d de %d esta semana - por ejemplo, %s. Lista: /mss",
   login_done = "%s: esta semana está todo muerto",
-  reset_in = "hasta el reinicio %s",
   settings_login = "Al entrar al juego: lo que queda",
   tip_settings_login = "Al entrar, una línea en el chat: cuánto le queda a este personaje esta semana y por dónde empezar.",
   settings_enter = "Al entrar en una estancia: sus monturas",

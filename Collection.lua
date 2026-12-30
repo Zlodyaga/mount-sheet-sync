@@ -28,7 +28,7 @@ Mount Sheet Sync — персонажи и коллекция маунтов
 Команды: /mss chars — список, /mss forget <имя> — убрать персонажа.
 ]]
 
-local ADDON_NAME, ns = ...
+local _, ns = ...
 
 local issecretvalue = issecretvalue or function() return false end
 

@@ -37,6 +37,12 @@ The addon and the Windows program are released separately; the program's changes
 - `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Remaining": no extra attempt.
 - Without the companion app: an attempt number you have corrected stays when an earlier mark by hand is taken back.
 - Two mounts of one boss no longer swap places in the "All characters" grid.
+- A mount taken from the bank or the mail within ten minutes after switching "Not farming" or correcting an attempt number is no longer announced as a drop.
+- A boss whose name the game hides in the first of its two messages and tells in the second is no longer lost.
+- Run times: hours outside the game are no longer part of a run left inside a raid, and a run broken off halfway is counted ten minutes after leaving, not at the next change of zone. A run you delete leaves "Min." at once.
+- Dates are written in the order of your language: 12/28 in American English, 28/12 in European English, French, Spanish and Portuguese, 28.12 in German and Russian.
+- "Guild": sharing switched off for all characters also takes back their searches for a group; in a big guild the messages of others cost far less. "Group" notices a raid that opens in the group finder while the tab is closed.
+- "Farming tips" in the settings works in the open window at once.
 - Timewalking kills count as attempts for the mounts that drop there: Deathcharger's Reins, Swift White Hawkstrider, Blue Proto-Drake, Vitreous Stone Drake, Drake of the North Wind, Pureblood Fire Hawk, Flametalon of Alysrazor. Mekkatorque's G.M.O.D. also counts in Raid Finder. The weekly or daily row stays as it was: those saves are separate.
 - `/mss test` also tries the tooltips and the right-click menus of every tab, "Pin" and "Skip" of the plan (on a copy of your marks), the settings and the smaller windows, the pictures and the maps. `/mss check` says how much time the addon takes, as the game itself counts it.
 

@@ -286,6 +286,7 @@ local function Close(db)
     table.remove(list, 1)
   end
   db.runs[key] = list
+  ns.runsRev = (ns.runsRev or 0) + 1   -- столбец «Мин.» открытого окна считается заново
   ns.History.Run(db, list[#list], 1)
 end
 
@@ -366,9 +367,25 @@ function ns.RunsOnZone()
   elseif run then
     if not run.left then
       run.left = now
+      if C_Timer then   -- остался в городе: другой смены зоны может долго не быть, а заход закончен
+        C_Timer.After(RESUME + 1, function()
+          if db.runOpen == run and run.left == now then
+            Close(db)
+          end
+        end)
+      end
     elseif now - run.left > RESUME then
       Close(db)
     end
+  end
+end
+
+--- Выход из игры или /reload внутри: время вне игры — не время захода. Вернулся вовремя — RunsOnZone продолжит тот же.
+function ns.RunsOnLogout()
+  local db = DB()
+  local run = db and type(db.runOpen) == "table" and db.runOpen or nil
+  if run and not run.left then
+    run.left = time()
   end
 end
 
@@ -470,6 +487,7 @@ function ns.SetRunCounted(inst, i, yes)
     return
   end
   ns.History.Run(DB(), r, -1)
+  ns.runsRev = (ns.runsRev or 0) + 1
   r.off = not yes or nil
   if r.long then
     r.on = yes or nil
@@ -482,6 +500,7 @@ function ns.DeleteRun(inst, i)
   if list and list[i] then
     ns.History.Run(DB(), list[i], -1)
     table.remove(list, i)
+    ns.runsRev = (ns.runsRev or 0) + 1
   end
 end
 
@@ -489,6 +508,7 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 frame:RegisterEvent("ENCOUNTER_END")
+frame:RegisterEvent("PLAYER_LOGOUT")
 frame:SetScript("OnEvent", function(_, event, ...)
   local call = ns.SafeCall or pcall
   if event == "ENCOUNTER_END" then
@@ -496,6 +516,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
     if not Secret(success) and (success == 1 or success == true) then
       call(ns.RunsOnKill, encounterID, difficultyID, name)
     end
+  elseif event == "PLAYER_LOGOUT" then
+    call(ns.RunsOnLogout)
   else
     call(ns.RunsOnZone)
   end

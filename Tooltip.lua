@@ -12,7 +12,7 @@ Mount Sheet Sync — подсказки о маунтах
 маунт именно этого существа уже собран — строка «уже в коллекции».
 ]]
 
-local ADDON_NAME, ns = ...
+local _, ns = ...
 local L = ns.L
 
 local ICON = "|TInterface\\AddOns\\MountSheetSync\\Media\\Icon:0|t "

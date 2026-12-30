@@ -6,7 +6,8 @@ local SWITCH, ALT_TRAVEL, UNKNOWN_TRAVEL = 90, 240, 300
 local minutes, everyone, generation = 30, false, 0
 
 local function public(value)
-  if not (issecretvalue and issecretvalue(value)) then return value end
+  if issecretvalue and issecretvalue(value) then return nil end
+  return value
 end
 
 local function position()

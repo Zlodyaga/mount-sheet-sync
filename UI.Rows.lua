@@ -25,11 +25,10 @@ local function OverColumn(button, key)
   return false
 end
 
--- Меню по правому щелчку на строке «Осталось» (только у текущего персонажа): не фармить строку или весь рейд / подземелье.
 -- Правый щелчок по строке «Попыток», когда у её подземелья есть замеренные заходы: поправить число или заходы
 -- (учитывать в среднем / удалить). Без заходов — сразу окно правки числа, как раньше.
 local function RunLabel(r)
-  local when = (date or os.date)("%d.%m", tonumber(r.start) or 0)
+  local when = ns.ShortDate(tonumber(r.start) or 0)
   local diff = r.diff and GetDifficultyInfo and GetDifficultyInfo(r.diff) or nil
   local text = string.format(L.runs_row, when, tostring(r.char or "?"), ns.RunMinutes(r.secs or 0)) .. (diff and (", " .. diff) or "")
   if r.long then
@@ -96,6 +95,7 @@ local function ShowPlanMenu(button)
   end)
 end
 
+-- Правый щелчок на строке «Осталось» (только у текущего персонажа): не фармить строку или весь рейд / подземелье.
 local function ShowRowMenu(button)
   local rec = button.elem and button.elem.forget
   if rec and MenuUtil and MenuUtil.CreateContextMenu then
@@ -269,7 +269,6 @@ local function DetailsNow()
   return IsAltKeyDown and IsAltKeyDown() or false, "Alt"   -- по умолчанию Alt: Shift + Ctrl переключает раскладку Windows
 end
 
--- Подсказка строки: elem.tip = { заголовок, строка, … }; у строк с меню — ещё «ПКМ — не фармлю».
 -- Под мышью место светится: щелчок по нему показывает путь (в «Плане» — вся строка).
 local function LightPlace(button, on)
   local elem, used = button.elem, 0
@@ -430,13 +429,19 @@ local function DrawGrid(button, elem)
       mark:SetText("")
     end
     local killed = c and elem.killed and elem.killed[c.name]
-    if killed then
+    local early = c and not killed and not elem.names[c.name] and elem.early and elem.early[c.name]
+    if killed or early then   -- буквы частей или уровень вместо кружка
       if not mark then
         mark = button:CreateFontString(nil, "OVERLAY", "MSSFontHead")
         button.marks[slot] = mark
       end
       mark:ClearAllPoints()
       mark:SetPoint("CENTER", button, "LEFT", grid.x + (slot - 0.5) * grid.cell, 0)
+      dot:SetSize(1, 1)
+      dot:SetColorTexture(0, 0, 0, 0)
+      dot:SetVertexColor(1, 1, 1)
+    end
+    if killed then
       if grid.cell >= GRID_SCROLL.cell then
         mark:SetText(PartsText(killed, c.hex))
       else
@@ -446,25 +451,12 @@ local function DrawGrid(button, elem)
         end
         mark:SetText("|c" .. c.hex .. left .. "|r")
       end
-      dot:SetSize(1, 1)
-      dot:SetColorTexture(0, 0, 0, 0)
-      dot:SetVertexColor(1, 1, 1)
     elseif c and elem.names[c.name] then
       dot:SetSize(10, 10)
       dot:SetTexture(DOT_TEXTURE)
       dot:SetVertexColor(c.r, c.g, c.b)
-    elseif c and elem.early and elem.early[c.name] then
-      -- рано по уровню: вместо крестика — с какого уровня
-      if not mark then
-        mark = button:CreateFontString(nil, "OVERLAY", "MSSFontHead")
-        button.marks[slot] = mark
-      end
-      mark:ClearAllPoints()
-      mark:SetPoint("CENTER", button, "LEFT", grid.x + (slot - 0.5) * grid.cell, 0)
-      mark:SetText("|cff8c8c8c" .. elem.early[c.name] .. "|r")
-      dot:SetSize(1, 1)
-      dot:SetColorTexture(0, 0, 0, 0)
-      dot:SetVertexColor(1, 1, 1)
+    elseif early then   -- рано по уровню: вместо крестика — с какого уровня
+      mark:SetText("|cff8c8c8c" .. early .. "|r")
     elseif c and not (elem.done and elem.done[c.name]) then
       dot:SetSize(8, 8)
       dot:SetTexture(NONE_TEXTURE)

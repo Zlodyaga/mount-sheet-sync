@@ -6,7 +6,7 @@ Code.gs, подходит ли запись журнала строке (Fits), 
 Вынесено из Remaining.lua в 3.0.13 без изменений; другим файлам — через ns.Match.
 ]]
 
-local ADDON_NAME, ns = ...
+local _, ns = ...
 
 local WEEK = 7 * 24 * 60 * 60
 local L = ns.L

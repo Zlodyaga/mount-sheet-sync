@@ -7,7 +7,7 @@ tools/skin/make_media.py. Шрифт — PT Sans (SIL OFL, файлы без и�
 на китайском и корейском клиентах в них нет букв, там остаётся шрифт игры.
 ]]
 
-local ADDON_NAME, ns = ...
+local _, ns = ...
 
 local MEDIA = "Interface\\AddOns\\MountSheetSync\\Media\\"
 local Skin = {}

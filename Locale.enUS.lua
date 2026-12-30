@@ -142,7 +142,6 @@ T.enUS = {
   map_gates_left = "Left here this week:",
   login_left = "%s: %d of %d left this week - for example, %s. /mss for the list",
   login_done = "%s: everything is killed this week",
-  reset_in = "until the reset %s",
   settings_login = "Login: what is left",
   tip_settings_login = "On login, a chat line: how much this character has left this week and where to start.",
   settings_enter = "Entering an instance: its mounts",

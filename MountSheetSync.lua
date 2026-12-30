@@ -337,6 +337,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   local boss = Clean(encounterName)
 
   -- ENCOUNTER_END и BOSS_KILL приходят об одном и том же бое.
+  -- Имя скрыто — записать нечего: и повтором такое событие не считаем, второе может назвать босса.
   local dedupeKey = (encounterID and encounterID > 0) and ("id" .. encounterID)
     or ("name" .. (boss or "?"))
   local now = GetTime()
@@ -348,7 +349,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
       lastKillAt[key] = nil
     end
   end
-  lastKillAt[dedupeKey] = now
+  lastKillAt[dedupeKey] = boss and now or nil
 
   -- Через несколько секунд перечитаем сохранения подземелий: так босс
   -- попадёт в журнал, даже если имя в событии оказалось скрытым.
@@ -921,14 +922,16 @@ local function BagMountItems()
   return found
 end
 
--- Этот персонаж недавно убивал босса или рара или открывал добычу (любая запись журнала, кроме маунта и сброса).
+-- Этот персонаж недавно убивал босса или рара или открывал добычу. Маунт, сброс, отметка «Не фармлю» и правка числа попыток —
+-- не убийства: после них маунт из банка или почты оповещали бы как выпавший.
 local function RecentlyKilled(player, stamp)
+  local notKill = { mount = true, reset = true, plan = true, attempts = true }
   for i = #db.kills, 1, -1 do
     local rec = db.kills[i]
     if (tonumber(rec.time) or 0) < stamp - BAG_RECENT then
       return false
     end
-    if rec.charKey == player.key and rec.kind ~= "mount" and rec.kind ~= "reset" then
+    if rec.charKey == player.key and not notKill[rec.kind] then
       return true
     end
   end
@@ -1335,7 +1338,7 @@ local function ListRecent(limit)
   for i = total, math.max(1, total - limit + 1), -1 do
     local rec = db.kills[i]
     DEFAULT_CHAT_FRAME:AddMessage(string.format("   %s  %s — %s",
-      date("%d.%m %H:%M", rec.time or 0), rec.char or "?", Describe(rec)))
+      ns.ShortDate(rec.time or 0, true), rec.char or "?", Describe(rec)))
   end
 end
 

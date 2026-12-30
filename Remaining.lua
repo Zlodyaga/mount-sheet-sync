@@ -10,7 +10,7 @@ Mount Sheet Sync — «Осталось на этой неделе»
 не дожидаясь, пока программа принесёт новый список.
 ]]
 
-local ADDON_NAME, ns = ...
+local _, ns = ...
 
 local M = ns.Match   -- общее с другими файлами списка (Match.lua)
 local WEEK, Norm, AddKilledParts, AddRecordPart, CountPartsLeft = M.WEEK, M.Norm, M.AddKilledParts, M.AddRecordPart, M.CountPartsLeft
@@ -626,7 +626,17 @@ end
 -- Сводка «кому что осталось»: { { kind, item, names = { имя, … }, done = { [имя] = true } }, … } — строки, которые хоть у кого-то ещё
 -- не убиты; одна на босса + сложность + маунт. Порядок: ns.KIND_ORDER, потом у кого больше персонажей, потом босс.
 local summaryFor, summaryResult
-local summaryKey = setmetatable({}, { __mode = "k" })   -- строка таблицы → её ключ (строки живут до /reload)
+local rowKeys = setmetatable({}, { __mode = "k" })   -- строка таблицы → её ключ (строки живут до /reload)
+
+--- Ключ строки: одна и та же у всех персонажей — вид, босс, сложность, маунт.
+function ns.RowKey(item)
+  local k = rowKeys[item]
+  if not k then
+    k = table.concat({ tostring(item.kind), Norm(item.boss), Norm(item.diff), Norm(item.mount) }, "|")
+    rowKeys[item] = k
+  end
+  return k
+end
 
 function ns.GetSummary()
   local all = ns.GetAllRemaining()
@@ -638,11 +648,7 @@ function ns.GetSummary()
     if c.r.state == "ok" then
       for _, entry in ipairs(c.r.items) do
         local it = entry.item
-        local k = summaryKey[it]
-        if not k then
-          k = table.concat({ tostring(it.kind), Norm(it.boss), Norm(it.diff), Norm(it.mount) }, "|")
-          summaryKey[it] = k
-        end
+        local k = ns.RowKey(it)
         local row = byKey[k]
         local group = not row and ns.GroupOf(it)
         if not row and (group == "reward" or group == "guaranteed" or group == "mobs") then
@@ -673,11 +679,7 @@ function ns.GetSummary()
   for _, c in ipairs(all) do
     if c.r.state == "ok" then
       for _, it in ipairs(c.r.marked or {}) do
-        local k = summaryKey[it]
-        if not k then
-          k = table.concat({ tostring(it.kind), Norm(it.boss), Norm(it.diff), Norm(it.mount) }, "|")
-          summaryKey[it] = k
-        end
+        local k = ns.RowKey(it)
         local row = byKey[k]
         local group = row == nil and ns.GroupOf(it)
         if group == "reward" or group == "guaranteed" or group == "mobs" then
@@ -700,11 +702,7 @@ function ns.GetSummary()
   for _, c in ipairs(all) do
     if c.r.state == "ok" then
       for _, it in ipairs(c.r.off or {}) do
-        local k = not (skip[it.kind] and it.src ~= "reward") and (summaryKey[it] or "") or nil   -- nil: вид скрыт
-        if k == "" then
-          k = table.concat({ tostring(it.kind), Norm(it.boss), Norm(it.diff), Norm(it.mount) }, "|")
-          summaryKey[it] = k
-        end
+        local k = not (skip[it.kind] and it.src ~= "reward") and ns.RowKey(it) or nil   -- nil: вид скрыт
         local row = k and byKey[k]
         if k and row == nil then
           row = { kind = ns.GroupOf(it), item = it, names = {}, total = 0, done = {} }
@@ -722,11 +720,7 @@ function ns.GetSummary()
   for _, c in ipairs(all) do
     for _, e in ipairs(c.r.state == "ok" and c.r.early or {}) do
       local it = e.item
-      local k = summaryKey[it]
-      if not k then
-        k = table.concat({ tostring(it.kind), Norm(it.boss), Norm(it.diff), Norm(it.mount) }, "|")
-        summaryKey[it] = k
-      end
+      local k = ns.RowKey(it)
       local row = byKey[k]
       local group = row == nil and ns.GroupOf(it)
       if group and group ~= "guaranteed" and group ~= "mobs" then
@@ -944,7 +938,7 @@ function ns.FormatWhen(stamp)
   elseif day == date("%Y%m%d", time() - 86400) then
     return string.format(L.when_yesterday, clock)
   end
-  return string.format(L.when_date, date("%d.%m", stamp), clock)
+  return string.format(L.when_date, ns.ShortDate(stamp), clock)
 end
 
 -- Пояснение под заголовком списка: неделя сброшена после списка или ещё не сброшена.

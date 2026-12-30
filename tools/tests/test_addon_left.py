@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import time
+import zlib
 from lupa import lua51
 import layout_dump
 import paths
@@ -142,13 +143,17 @@ check("list for Эйра: 31 rows left (Девятка N/H/M counts as 3 attempt
       r.state == "ok" and r.name == "Эйра" and r.total == 35 and r.left == 30 and len(r["items"]) == 31, (r.state, r.total, r.left))
 
 
+def fight(boss):   # a number of its own for each name, the same in every run and never one the list knows
+    return 900000 + zlib.crc32(boss.encode("utf-8")) % 90000
+
+
 def kill(boss, inst_name, inst_type, diff, event="ENCOUNTER_END", eid=None):
     L.execute("Advance(200)")
     g.MOCK.inst = L.table_from({"name": inst_name, "type": inst_type, "diff": diff, "max": 20, "id": 1})
     if event == "ENCOUNTER_END":
-        g.Fire("ENCOUNTER_END", eid or (abs(hash(boss)) % 100000), boss, diff, 20, 1)
+        g.Fire("ENCOUNTER_END", eid or fight(boss), boss, diff, 20, 1)
     else:
-        g.Fire("BOSS_KILL", eid or (abs(hash(boss)) % 100000), boss)
+        g.Fire("BOSS_KILL", eid or fight(boss), boss)
     g.RunTimers()
 
 

@@ -139,7 +139,6 @@ T.frFR = {
   map_gates_left = "Restant ici cette semaine :",
   login_left = "%s : il reste %d sur %d cette semaine - par exemple %s. Liste : /mss",
   login_done = "%s : tout est tué cette semaine",
-  reset_in = "avant la réinitialisation %s",
   settings_login = "À la connexion : ce qu'il reste",
   tip_settings_login = "À la connexion, une ligne dans le chat : ce qu'il reste à ce personnage cette semaine et par où commencer.",
   settings_enter = "À l'entrée d'une instance : ses montures",

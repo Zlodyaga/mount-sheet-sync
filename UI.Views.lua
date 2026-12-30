@@ -239,7 +239,7 @@ local function JournalView(db)
         batches[rec.batch] = false
       end
       local line = { cols = logCols, stripe = #list % 2 == 1, values = {
-        when = "|cff8c8c8c" .. date("%d.%m %H:%M", rec.time or 0) .. "|r",
+        when = "|cff8c8c8c" .. ns.ShortDate(rec.time or 0, true) .. "|r",
         who = ClassColored(rec.char or "?", classes[rec.charKey]),
         what = P.LogText(rec, n),
         where = Grey(Safe(Where(rec))),
@@ -704,7 +704,7 @@ function UI.DropsView(rows)
         boss = Safe(d.boss),
         n = d.n and d.n > 0 and tostring(d.n) or "-",
         chance = ns.FormatDropChance(d.p) or "",
-        when = d.time and d.time > 0 and (date or os.date)("%d.%m.%Y", d.time) or (d.old and "|cff8c8c8c" .. L.drops_earlier .. "|r" or "-"),
+        when = d.time and d.time > 0 and ns.FullDate(d.time) or (d.old and "|cff8c8c8c" .. L.drops_earlier .. "|r" or "-"),
         -- шанс за все попытки к выпадению (как «Шанс за все попытки» на листе «Выпавшие маунты»): 1 - (1 - p)^n
         total = d.n and d.n > 0 and tonumber(d.p) and "|cff" .. ChanceColor(d.n, d.p) .. ns.FormatChance(d.n, d.p) .. "|r" or "-",
       } }

@@ -52,7 +52,7 @@ local KIND_COLOR = {
 }
 
 -- Вкладки по порядку; в db.tab хранится ключ.
-local TAB_LEFT, TAB_ACH, TAB_ATTEMPTS, TAB_LOG, TAB_DROPS = 1, 2, 3, 4, 5
+local TAB_LEFT, TAB_ACH, TAB_ATTEMPTS, TAB_DROPS = 1, 2, 3, 5
 local TAB_KEYS = { "left", "ach", "attempts", "log", "drops", "plan", "group" }
 local TAB_LABELS = { "tab_left", "tab_ach", "tab_attempts", "tab_log", "tab_drops", "tab_plan", "tab_group" }
 local ALL_CHARS = {}      -- selectedChar: первая строка слева, «Все персонажи»
@@ -338,7 +338,6 @@ local function StepAside(panel)
   S.frame:Hide()
 end
 
--- Журнал маунтов игры на этом маунте.
 -- Окно достижений игры на этом достижении.
 local function ShowAchievement(id)
   -- OpenAchievementFrameToAchievement есть только в классической игре; в Retail — открыть окно и выбрать достижение
@@ -358,6 +357,7 @@ local function ShowAchievement(id)
   StepAside(AchievementFrame)
 end
 
+-- Журнал маунтов игры на этом маунте.
 local function ShowMountInJournal(id)
   local ok = pcall(function()
     if not MountJournal then

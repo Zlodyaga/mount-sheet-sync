@@ -14,7 +14,8 @@ local pending,last,delay,rates=nil,0,1,{}
 local HEARD=60
 local heard,met,listAt={},{},0
 local function safe(v)
-  if not (issecretvalue and issecretvalue(v)) then return v end
+  if issecretvalue and issecretvalue(v) then return nil end
+  return v
 end
 local function full(name)
   if safe(name) then
@@ -42,13 +43,23 @@ local function identity()
   end
   if realm or own then return name.."-"..(realm or own),realm~=nil end
 end
-local function roster()
-  local members,classes={},{}
-  for i=1,safe(GetNumGuildMembers()) or 0 do
+-- The game's list is read again only when it says so (or after 5 seconds): in a big guild every message would go through all
+-- of it. Whom we have heard is laid over a copy.
+local list
+local function game()
+  local n=safe(GetNumGuildMembers()) or 0
+  if list and list.me==me and list.n==n and GetTime()-list.at<5 then return list end
+  list={me=me,n=n,at=GetTime(),online={},classes={}}
+  for i=1,n do
     local name,_,_,_,_,_,_,_,online,_,class=GetGuildRosterInfo(i)
     name=full(name)
-    if name and name~=me then classes[name]=safe(class) members[name]=safe(online) or false end
+    if name and name~=me then list.classes[name]=safe(class) list.online[name]=safe(online) or false end
   end
+  return list
+end
+local function roster()
+  local members,classes={},game().classes
+  for name,on in pairs(list.online) do members[name]=on end
   for name,at in pairs(heard) do
     if time()-at<HEARD or at>=listAt then members[name]=true else heard[name]=nil end
   end
@@ -313,7 +324,7 @@ function G.Save(options)
   -- The tick "for all" taken off: whoever joined only by it leaves too, and asks to delete the data at the next login.
   if options and options.all==false and old and old.all then
     for guid,s in pairs(db.guild) do
-      if guid~=owner and s.tag==tag and s.on and s.auto then s.on,s.pendingDelete,s.auto=false,true,nil end
+      if guid~=owner and s.tag==tag and s.on and s.auto then s.on,s.pendingDelete,s.auto,s.search,s.ends=false,true,nil,nil,nil end
     end
   end
   if options then
@@ -325,7 +336,7 @@ function G.Save(options)
   elseif old and old.all then   -- off for all of them; the others ask to delete their data when they log in
     old.all=nil
     for guid,s in pairs(db.guild) do
-      if guid~=owner and s.tag==tag and s.on then s.on,s.pendingDelete=false,true end
+      if guid~=owner and s.tag==tag and s.on then s.on,s.pendingDelete,s.search,s.ends=false,true,nil,nil end
     end
   end
   state=state or {tag=tag,peers={},goals={},reset=ns.WeekEnd() or time()}
@@ -465,6 +476,7 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PLAYER_GUILD_UPDATE")
 frame:RegisterEvent("GROUP_ROSTER_UPDATE")   -- "Invite" turns into "In group"
 frame:SetScript("OnEvent",function(_,event,...)
+  if event=="GUILD_ROSTER_UPDATE" or event=="PLAYER_GUILD_UPDATE" then list=nil end
   if event=="CHAT_MSG_ADDON" then
     receive(...)
   elseif event=="GROUP_ROSTER_UPDATE" then

@@ -139,7 +139,6 @@ T.deDE = {
   map_gates_left = "Hier diese Woche noch offen:",
   login_left = "%s: diese Woche noch %d von %d - zum Beispiel %s. Liste: /mss",
   login_done = "%s: diese Woche ist alles getötet",
-  reset_in = "bis zum Reset %s",
   settings_login = "Beim Einloggen: was fehlt",
   tip_settings_login = "Beim Einloggen eine Chatzeile: wie viel diesem Charakter diese Woche fehlt und wo man anfängt.",
   settings_enter = "Beim Betreten einer Instanz: ihre Reittiere",

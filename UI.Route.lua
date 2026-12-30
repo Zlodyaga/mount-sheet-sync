@@ -5,7 +5,7 @@ Ctrl + щелчок по строке: вход в подземелье на к�
 
 local _, ns = ...
 local UI = ns.UI
-local S, P = UI.state, UI.private
+local P = UI.private
 local L, Safe, StepAside = P.L, P.Safe, P.StepAside
 
 -- Вход в рейд или подземелье: игра отдаёт входы по картам. 946 — карта всего мира: обходим все карты в ней, не только

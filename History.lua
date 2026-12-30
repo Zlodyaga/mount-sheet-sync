@@ -184,10 +184,7 @@ function H.Init(db)
   adopt(db)   -- old kills may carry only a name too
 end
 
-function H.Date(t)
-  local l=ns.CurrentLanguage()
-  return date(l=="enUS" and "%m/%d/%Y" or (l=="ruRU" or l=="deDE") and "%d.%m.%Y" or "%d/%m/%Y",t)
-end
+function H.Date(t) return ns.FullDate(t) end
 
 function H.Summary(week)
   local db=ns.GetDB()
@@ -214,7 +211,7 @@ function H.Summary(week)
     end
   end
   table.sort(s.chars,function(a,b) return a.name<b.name end)
-  local days,names={},{}
+  local days,last,names={},{},{}
   for _,m in ipairs(ns.GetDrops() or {}) do
     names[m.id]=m.name
     if m.time<=0 then s.unknown=s.unknown+1 end
@@ -227,17 +224,19 @@ function H.Summary(week)
         s.untilTime=math.min(s.untilTime,t+30*86400)
       end
       local day=H.Date(t)
-      days[day]=(days[day] or 0)+1
-      if days[day]>s.best then s.best,s.day=days[day],day end
+      days[day],last[day]=(days[day] or 0)+1,math.max(last[day] or 0,t)
       local name=names[tonumber(id)] or ("#"..id)
       if week then s.mounts[#s.mounts+1]=name end
       local n=tonumber(d.n)
       if n and n>0 then
         local m={n=n,name=name}
-        if not s.fast or n<s.fast.n then s.fast=m end
-        if not s.long or n>s.long.n then s.long=m end
+        if not s.fast or n<s.fast.n or n==s.fast.n and name<s.fast.name then s.fast=m end
+        if not s.long or n>s.long.n or n==s.long.n and name<s.long.name then s.long=m end
       end
     end
+  end
+  for day,n in pairs(days) do   -- the same number twice: the later day
+    if n>s.best or n==s.best and last[day]>last[s.day] then s.best,s.day=n,day end
   end
   table.sort(s.mounts)
   cache=s

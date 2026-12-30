@@ -5,7 +5,7 @@ Mount Sheet Sync — кнопка у миникарты
 
 local _, ns = ...
 local UI = ns.UI
-local S, P = UI.state, UI.private
+local P = UI.private
 local ADDON_NAME, ICON, L, FillBrokerTooltip = P.ADDON_NAME, P.ICON, P.L, P.FillBrokerTooltip
 
 ---------------------------------------------------------------------------

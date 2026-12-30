@@ -12,7 +12,7 @@ Note: names from the Google sheet (bosses, mounts, places) are shown as they are
 in the sheet — the addon translates only its own texts.
 ]]
 
-local ADDON_NAME, ns = ...
+local _, ns = ...
 
 ns.LANGUAGES = { "enUS", "ruRU", "deDE", "frFR", "esES", "ptBR" }
 ns.LANGUAGE_NAMES = {
@@ -74,6 +74,26 @@ end
 --- The language now in use ("enUS", "ruRU", …).
 function ns.CurrentLanguage()
   return currentCode
+end
+
+-- The order of day and month: the American client writes 12/28, the same English client in Europe 28/12.
+local function dayFormat(year)
+  if currentCode == "ruRU" or currentCode == "deDE" then
+    return year and "%d.%m.%Y" or "%d.%m"
+  elseif currentCode == "enUS" and not LOCALE_enGB then
+    return year and "%m/%d/%Y" or "%m/%d"
+  end
+  return year and "%d/%m/%Y" or "%d/%m"
+end
+
+--- "28.12" or "28.12 21:14"; utc - the day is counted from the epoch, without the time zone.
+function ns.ShortDate(stamp, clock, utc)
+  return date((utc and "!" or "") .. dayFormat(false) .. (clock and " %H:%M" or ""), stamp)
+end
+
+--- "28.12.2026" or "28.12.2026 21:14".
+function ns.FullDate(stamp, clock)
+  return date(dayFormat(true) .. (clock and " %H:%M" or ""), stamp)
 end
 
 --- Saved choice: "auto" (game language) or a language code.

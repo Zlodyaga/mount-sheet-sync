@@ -23,7 +23,7 @@ local EVENTS={"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","LFG_LIST_SEARCH_R
 local run,watch
 
 local function public(v)
-  if issecretvalue and issecretvalue(v) then return end
+  if issecretvalue and issecretvalue(v) then return nil end
   return v
 end
 local function add(mark,name,text,...)
@@ -41,6 +41,7 @@ local function onEvent(_,e,who,what)
   if not run then return end
   if e=="PLAYER_LOGOUT" then   -- /reload посреди проверки: сохраняются отметки игрока, а не копия
     if run.marks then ns.GetDB().plan=run.marks.was end
+    ns.GetDB().tab=run.tab
   elseif e:find("^ADDON_") then
     if public(who)==addon then run.blocked[#run.blocked+1]=tostring(public(what)) end
   elseif run.asked and not run.answer then

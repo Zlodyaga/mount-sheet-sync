@@ -112,9 +112,10 @@ local function overview(f,D,s,names,peers,online,classes,open,known)
   local mine=s[2] and s.search
   if mine then collect(s) end
   for _,name in ipairs(names) do collect(peers[name]) end
+  local many={}
+  for _,id in ipairs(ids) do many[id]=G.Count(id,peers,true) end
   table.sort(ids,function(a,b)
-    local x,y=G.Count(a,peers,true),G.Count(b,peers,true)
-    if x~=y then return x>y end
+    if many[a]~=many[b] then return many[a]>many[b] end
     return a<b
   end)
   for _,id in ipairs(ids) do
@@ -350,7 +351,7 @@ function UI.Guild(t,D,peers,online,classes,whole,open,known)
         D.text(row,0,5,82,L.gg_drop..":","Strong",D.gold)
         D.text(row,83,5,111,short(name))
         D.text(row,197,5,154+D.B,P.Safe(label),"Name",D.purple)
-        D.text(row,353+D.B,5,163,date("!%d.%m",d.day*86400)..(d.n and ", "..string.format(L.gg_try,d.n) or ""),"Small",nil,"RIGHT")
+        D.text(row,353+D.B,5,163,ns.ShortDate(d.day*86400,false,true)..(d.n and ", "..string.format(L.gg_try,d.n) or ""),"Small",nil,"RIGHT")
       end
     end
   end

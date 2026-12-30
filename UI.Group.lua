@@ -4,7 +4,8 @@ local S,P=UI.state,UI.private
 local L=P.L
 local selected,guild,results,query,blocked,wait=nil,false,{}
 local function public(v)
-  if not (issecretvalue and issecretvalue(v)) then return v end
+  if issecretvalue and issecretvalue(v) then return nil end   -- nil, not nothing: type(public(x)) needs a value
+  return v
 end
 local function contains(list,id)
   for _,v in ipairs(public(list) or {}) do if public(v)==id then return true end end
@@ -972,8 +973,8 @@ function UI.Group(sel,chars)
     end)
     f:SetScript("OnHide",function()
       for _,e in ipairs(events) do
-        -- an answer on its way is still taken
-        if not (searching and (e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" or e=="LFG_LIST_SEARCH_FAILED")) then f:UnregisterEvent(e) end
+        -- an answer on its way is still taken; the list of activities may change while the tab is closed
+        if e~="LFG_LIST_AVAILABILITY_UPDATE" and not (searching and (e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" or e=="LFG_LIST_SEARCH_FAILED")) then f:UnregisterEvent(e) end
       end
       wait,blocked=nil,false
       if S.groupSearch then S.groupSearch.empty() end   -- next time the whole list

@@ -286,7 +286,7 @@ function UI.Refresh()
   elseif tab == TAB_ATTEMPTS then
     local rows = ns.GetAttemptsList()
     local st = AttemptsState()
-    key = table.concat({ "attempts", tostring(rows), st.sort, tostring(st.desc), st.kind, tostring(st.hideZero) }, "|")
+    key = table.concat({ "attempts", tostring(rows), st.sort, tostring(st.desc), st.kind, tostring(st.hideZero), tostring(ns.runsRev) }, "|")
     build = function() return AttemptsView(rows, #all) end
   elseif TAB_KEYS[tab] == "plan" then
     UI.PlanCheck()

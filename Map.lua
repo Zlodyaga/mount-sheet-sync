@@ -12,7 +12,7 @@ Mount Sheet Sync — маршруты и места появления редк�
 уровнем кадра; линия ниже них видна только на неизученном). В поля WorldMapFrame ничего не пишем.
 ]]
 
-local ADDON_NAME, ns = ...
+local _, ns = ...
 local L = ns.L
 
 local COLORS = {
@@ -405,14 +405,14 @@ local function Refresh()
   local pins = ns.EntrancePins(mapID)
   local state = mapID and State(mapID)
   local any = false
+  local canvas = overlay:GetParent()
+  local width, height = canvas:GetWidth(), canvas:GetHeight()
+  local scale = canvas:GetScale()
+  if not scale or scale <= 0 then
+    scale = 1
+  end
   if #pins > 0 and ns.EntrancesShown() then
     any = true
-    local canvas = overlay:GetParent()
-    local width, height = canvas:GetWidth(), canvas:GetHeight()
-    local scale = canvas:GetScale()
-    if not scale or scale <= 0 then
-      scale = 1
-    end
     for i, pin in ipairs(pins) do
       local gate = Gate(i)
       gate.pin = pin
@@ -425,12 +425,6 @@ local function Refresh()
     shownMap = mapID
   end
   if #entries > 0 then
-    local canvas = overlay:GetParent()
-    local width, height = canvas:GetWidth(), canvas:GetHeight()
-    local scale = canvas:GetScale()
-    if not scale or scale <= 0 then
-      scale = 1
-    end
     local nLine, nDot, nSeen, color = 0, 0, 0, 0
     for _, e in ipairs(entries) do
       if state and state[e.mount] == true then
@@ -642,8 +636,6 @@ function ns.InitMapRoutes()
   end
   return true
 end
-
-ns.RefreshMapRoutes = Refresh
 
 -- Для проверок: что сейчас нарисовано.
 function ns.MapRoutesDrawn()

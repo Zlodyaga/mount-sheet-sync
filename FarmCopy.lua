@@ -7,18 +7,6 @@ Who has not answered yet is c.askFarm in db.chars (Collection.lua sets it at the
 
 local _, ns = ...
 
-local Norm = ns.Norm
-local rowKeys = setmetatable({}, { __mode = "k" })
-
-local function Key(item)
-  local k = rowKeys[item]
-  if not k then
-    k = table.concat({ tostring(item.kind), Norm(item.boss), Norm(item.diff), Norm(item.mount) }, "|")
-    rowKeys[item] = k
-  end
-  return k
-end
-
 -- What the character farms and what not: { [row] = item }, { [row] = item }. Killed and hidden rows are here too; world bosses
 -- and rares have no mark of their own, achievements are not a matter of a character.
 function ns.FarmRows(c)
@@ -26,7 +14,7 @@ function ns.FarmRows(c)
   local on, no = {}, {}
   local function put(into, item)
     if type(item) == "table" and (item.kind == "raid" or item.kind == "dungeon") and item.src ~= "reward" then
-      into[Key(item)] = item
+      into[ns.RowKey(item)] = item
     end
   end
   for _, item in ipairs(source) do
@@ -56,7 +44,7 @@ local function Diff(on, off, theirsOn, theirsOff)
   end
   table.sort(rows, function(a, b)
     if a.farm ~= b.farm then return b.farm end
-    return Key(a.item) < Key(b.item)
+    return ns.RowKey(a.item) < ns.RowKey(b.item)
   end)
   return rows
 end
@@ -69,7 +57,7 @@ end
 function ns.SameFarmDiff(a, b)
   if #a ~= #b then return false end
   for i, row in ipairs(a) do
-    if row.farm ~= b[i].farm or Key(row.item) ~= Key(b[i].item) then return false end
+    if row.farm ~= b[i].farm or ns.RowKey(row.item) ~= ns.RowKey(b[i].item) then return false end
   end
   return true
 end
@@ -122,7 +110,7 @@ function ns.FarmLike(c, source)
   local rows = ns.FarmDiff(c, source)
   local last = { key = c.who.key, like = source.name, rows = {}, asked = known and known.askFarm, n = 0 }
   for _, row in ipairs(ns.AddPlans(rows, c.who, source.name)) do
-    last.rows[Key(row.item)], last.n = row, last.n + 1
+    last.rows[ns.RowKey(row.item)], last.n = row, last.n + 1
   end
   if last.n > 0 then undo[c.listKey] = last end   -- the same already: the way back from the change before stays
   if known then known.askFarm = nil end

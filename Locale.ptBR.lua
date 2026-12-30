@@ -139,7 +139,6 @@ T.ptBR = {
   map_gates_left = "Falta aqui nesta semana:",
   login_left = "%s: faltam %d de %d nesta semana - por exemplo, %s. Lista: /mss",
   login_done = "%s: tudo foi morto nesta semana",
-  reset_in = "até o reinício %s",
   settings_login = "Ao entrar no jogo: o que falta",
   tip_settings_login = "Ao entrar, uma linha no chat: quanto falta para este personagem nesta semana e por onde começar.",
   settings_enter = "Ao entrar em uma instância: suas montarias",
