@@ -319,12 +319,17 @@ try:
     check("…the list is still written, from the table as it is after the kills", "MountSheetSyncSheet" in sheetdata)
 
     # ---------------------------------------------------------------- a new game week: the program resets by itself
+    # last week is really over: a week that still runs (another region) keeps its marks, 2.11.0
+    week_over = int(time.time()) - 1
+    for k in kills:
+        if k.get("weekEnd") == WEEK_END:
+            k["weekEnd"] = week_over
     next_week = WEEK_END + 7 * 86400
     book = state()["spreadsheets"][book["id"]]
     mim = sheet_cells(book, "Рейды Мирна")
     meta_before = [m for m in book["devmeta"] if m["metadataKey"] == "mountSheetSync.lastWeekReset"][0]["metadataValue"]
     check("before the new week: last week's mark on Мирна", mim[find_row(mim, 3, "Отмщение")][0] == "Да")
-    kills.append({"id": "K-week", "time": NOW, "char": "Эйра", "realm": "Ревущий фьорд", "charKey": "Player-1-A", "source": "encounter",
+    kills.append({"id": "K-week", "time": int(time.time()), "char": "Эйра", "realm": "Ревущий фьорд", "charKey": "Player-1-A", "source": "encounter",
                   "boss": "Сильвана Ветрокрылая", "kind": "raid", "difficultyID": 16, "weekEnd": next_week, "instance": "Святилище Господства"})
     write_sv([EIRA, MIRNA], ["Пепел Ал'ара", "Синий протодракон"], kills)
     time.sleep(1.1)

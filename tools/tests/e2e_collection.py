@@ -48,7 +48,7 @@ farm = [r for r in farm if ids_seen[int(r[RC.index(ID)])] == 1]   # one row per 
 # names in the 2.0 catalog (same row order): a «renamed» row had another name in this very sheet
 old_cat = json.load(open(os.path.join(paths.FIXTURES, "catalog-2.0.json"), encoding="utf-8-sig"))
 old_raids = [s for s in old_cat["sheets"] if s["key"] == "raids"][0]["rows"]
-old_name = {id(r): old_raids[i][old_raids and 2] for i, r in enumerate(raids["rows"])}
+old_name = {id(r): old_raids[i][2] if i < len(old_raids) else r[RC.index("Маунт")] for i, r in enumerate(raids["rows"])}   # rows added later had no other name
 renamed = [r for r in farm if old_name[id(r)].lower() != r[RC.index("Маунт")].lower()]
 case_only = [r for r in farm if old_name[id(r)] != r[RC.index("Маунт")] and old_name[id(r)].lower() == r[RC.index("Маунт")].lower()]
 plain = [r for r in farm if int(r[RC.index(ID)]) not in aliases]

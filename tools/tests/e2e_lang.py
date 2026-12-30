@@ -236,7 +236,6 @@ try:
     kills.append(kill("K-1", "Eira", "Blackhand", "Sylvanas Windläufer", 2435, "Sanktum der Herrschaft"))
     # the same boss reported by a Russian client: only the encounter ID matches
     kills.append(kill("K-2", "Mirna", "Blackhand", "Рагнарос", 1203, "Огненные Просторы", diff=14))
-    kills[-1]["weekEnd"] = WEEK_END - 60   # not this reset's week: not marked again after the reset below
     # this test presses the reset itself below: the program's automatic one for this week counts as done
     open(os.path.join(de.data, "sent-ids-google-%s.txt" % book["id"]), "a", newline="").write("R-auto-%d\t%d\r\n" % (WEEK_END, NOW))
     kills.append({"id": "C-1", "time": NOW - 20, "char": "Eira", "realm": "Blackhand", "charKey": "Player-Eira", "source": "mount",
@@ -258,6 +257,9 @@ try:
           "Mirna" in sd and "рагнарос" in sd and "Рейды" not in sd, sd[:600])
 
     # ---------------------------------------------------------------- week reset → «Nein»
+    for k in kills:
+        if k["id"] == "K-2":
+            k["weekEnd"] = NOW - 60   # its week is over: not marked again after the reset
     kills.append({"id": "R-1", "time": NOW - 5, "char": "Eira", "realm": "Blackhand", "charKey": "Player-Eira", "kind": "reset",
                   "boss": "Wochenreset", "weekEnd": WEEK_END})
     de.write_sv(db)

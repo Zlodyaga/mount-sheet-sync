@@ -186,7 +186,7 @@ try:
           and open(os.path.join(app3, "MountSheetSync.exe"), "rb").read() == old_bytes, out[-400:])
 
     # ---------------------------------------------------------------- test versions (alpha, beta)
-    STATE["list"] = [release("v2.11.0-alpha1", True), release("v2.11.0-alpha2", True), release("v1.0.0", False)]
+    STATE["list"] = [release("v9.8.0-alpha1", True), release("v9.8.0-alpha2", True), release("v1.0.0", False)]   # newer than this exe whatever its version is (bump.py)
     app4, data4, addon4 = setup("tests", True)
     code, out = run(app4, data4, "--check-update")
     check("pre-releases are not offered by default (the latest stable is older)", code == 0 and "No updates" in out, out[-400:])
@@ -194,9 +194,9 @@ try:
     settings4["testVersions"] = True
     json.dump(settings4, open(os.path.join(data4, "settings.json"), "w"))
     code, out = run(app4, data4, "--check-update")
-    check("with «test versions» on: the newest pre-release (2.11.0-alpha2 > alpha1)", code == 0 and "A new version is available: 2.11.0-alpha2" in out, out[-400:])
+    check("with «test versions» on: the newest pre-release (9.8.0-alpha2 > alpha1)", code == 0 and "A new version is available: 9.8.0-alpha2" in out, out[-400:])
     code, out = run(app4, data4, "--update")
-    check("…and it installs like a release", code == 0 and "Program updated to 2.11.0-alpha2" in out
+    check("…and it installs like a release", code == 0 and "Program updated to 9.8.0-alpha2" in out
           and open(os.path.join(app4, "MountSheetSync.exe"), "rb").read() == new_bytes, out[-600:])
     STATE["list"] = [release("v2.11.0-alpha1", True), release("v2.11.0-beta3", True), release("v1.0.0", False)]
     app5, data5, addon5 = setup("tests-older", True)
