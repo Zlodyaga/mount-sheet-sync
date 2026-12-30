@@ -411,6 +411,43 @@ end
 -- (рейды, подземелья, мировые боссы, рары; d.group), внутри группы — как пришло: новые сверху, собранное раньше — внизу.
 local dropCols
 
+-- Две строки над списком: где повезло больше всего и меньше всего. По шансу за все попытки (до округления), а не по их числу:
+-- третья попытка при 1 % удачнее второй при 50 %. Из одного маунта рекорда не выйдет, и везением не назвать то, что выпадает
+-- к этой попытке у большинства.
+local function LuckLines(list, rows)
+  local best, worst, known = nil, nil, 0
+  for _, d in ipairs(rows) do
+    local n, p = tonumber(d.n), tonumber(d.p)
+    if d.sure and n and n > 0 and p and p > 0 and p < 1 then
+      local v = ns.ChanceValue(n, p)
+      known = known + 1
+      if not best or v < best.v then
+        best = { d = d, v = v }
+      end
+      if not worst or v > worst.v then
+        worst = { d = d, v = v }
+      end
+    end
+  end
+  if known < 2 then
+    return
+  end
+  local function Put(text, d)
+    local tip = { Safe(d.name), Safe(d.boss) }
+    if d.char then
+      tip[#tip + 1] = string.format(L.drops_who, Safe(d.char))
+    end
+    tip[#tip + 1] = L.tip_drops_luck
+    list[#list + 1] = { text = string.format(text, "|cffc9a0ff" .. Safe(d.name) .. "|r", d.n, ns.FormatChance(d.n, d.p)), tip = tip, mountID = KnownMount(d.id) }
+  end
+  if best.v < 0.5 then
+    Put(L.drops_luck, best.d)
+  end
+  if worst.v > 0.5 then
+    Put(L.drops_bad, worst.d)
+  end
+end
+
 function UI.DropsView(rows)
   if not rows then
     return NoDataView()
@@ -441,6 +478,7 @@ function UI.DropsView(rows)
     end
     return a.i < b.i
   end)
+  LuckLines(list, rows)
   local group
   for _, s in ipairs(sorted) do
     local d = s.d

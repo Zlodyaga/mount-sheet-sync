@@ -184,7 +184,7 @@ MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
 local view = MSS_NS.UI.DropsView(MSS_NS.GetDrops())
 local out = {}
 for _, r in ipairs(view.list) do
-  local text = r.group and ("# " .. r.text) or r.values.mount
+  local text = r.group and ("# " .. r.text) or r.values and r.values.mount or ("= " .. r.text)
   out[#out + 1] = (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 end
 GROUPS = table.concat(out, ";")
@@ -195,11 +195,52 @@ MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
 """)
 order = g.GROUPS.split(";")
 heads = [p[2:] for p in order if p.startswith("# ")]
-mounts = [p for p in order if not p.startswith("# ")]
+mounts = [p for p in order if not p.startswith(("# ", "= "))]
+check("3.3.0: above the groups - the best luck; nobody was unlucky here (42 attempts at 1 %: 34 %)",
+      [p for p in order if p.startswith("= ")] == ["= Больше всего повезло: Рарный - попытка 3. К ней он выпадает только у 3% игроков."] and order[0].startswith("= "), order[:2])
 check("3.0.8: «Выпавшие» is split into groups like «Осталось»: raids, dungeons, world bosses, rares, each under its header",
       len(heads) == 4 and heads[:3] == ["Рейды", "Подземелья", "Мировые боссы"], order)
 check("…each mount under its own group, the raid one collected earlier after the dated raid one",
       mounts == ["Непобедимый", "Старый рейдовый", "Подземельный", "Мировой", "Рарный"], mounts)
+
+# 3.3.0: records of luck - by the chance over all attempts, not by their number, and only where the attempt was noted
+L.execute("""
+local ns = MSS_NS
+MountSheetSyncSheet.mounts = {
+  { id = 999031, mount = "Щедрый", boss = "Б1", p = 0.5, kind = "raid" }, { id = 999032, mount = "Удачный", boss = "Б2", p = 0.01, kind = "raid" },
+  { id = 999033, mount = "Долгий", boss = "Б3", p = 0.001, kind = "raid" }, { id = 999034, mount = "Упрямый", boss = "Б4", p = 0.02, kind = "raid" },
+  { id = 999035, mount = "Посчитанный", boss = "Б5", p = 0.01, n = 900, kind = "raid" },
+}
+MountSheetSyncDB.drops = { ["999031"] = { n = 2, time = 1700000300, char = "Эйра" }, ["999032"] = { n = 3, time = 1700000000, char = "Торвин" },
+  ["999033"] = { n = 400, time = 1700000200, char = "Эйра" }, ["999034"] = { n = 100, time = 1700000100, char = "Эйра" }, ["999035"] = { time = 1700000400, char = "Эйра" } }
+function luck()
+  MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+  local out = {}
+  for _, r in ipairs(ns.UI.DropsView(ns.GetDrops()).list) do
+    if not r.values and not r.group then out[#out + 1] = r end
+  end
+  return out
+end
+LUCK = luck()
+HISTORY = ns.History.Summary()
+local all = MountSheetSyncDB.drops
+MountSheetSyncDB.drops = { ["999032"] = all["999032"], ["999035"] = all["999035"] }
+LUCK_ONE = #luck()
+MountSheetSyncDB.drops = { ["999034"] = all["999034"], ["999031"] = all["999031"] }
+LUCK_NONE = luck()
+MountSheetSyncDB.drops = nil
+MountSheetSyncSheet.mounts = DROPS.oldMounts
+MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+""")
+lines = [str(r.text).replace("|cffc9a0ff", "").replace("|r", "") for r in g.LUCK.values()]
+check("3.3.0: the luckiest and the unluckiest by the chance over all attempts", lines == [
+      "Больше всего повезло: Удачный - попытка 3. К ней он выпадает только у 3% игроков.",
+      "Больше всего не везло: Упрямый - попытка 100. К ней он уже выпадает у 86,7% игроков."], lines)
+check("…the tooltip: whose it is and how it is compared", "Выпал у: Торвин" in str(g.LUCK[1].tip[3]) and "а не их число" in str(g.LUCK[1].tip[4]))
+check("…«История» goes by the number of attempts and says so", g.HISTORY.fast.name == "Щедрый" and g.HISTORY.long.name == "Долгий"
+      and ns.L.hist_fast == "Меньше всего попыток", (g.HISTORY.fast.name, g.HISTORY.long.name))
+check("…one noted mount is no record; what most players have by then is not called luck", g.LUCK_ONE == 0 and len(list(g.LUCK_NONE.values())) == 1
+      and "не везло" in str(g.LUCK_NONE[1].text), (g.LUCK_ONE, [r.text for r in g.LUCK_NONE.values()]))
 
 # 3.0.11: a real drop. When NEW_MOUNT_ADDED comes, the game already reports the mount as collected (the mock says
 # isCollected = true for every mount it knows); 3.0.7-3.0.10 then did not find it in the «Попытки» list — no chat line

@@ -68,7 +68,7 @@ local function Example()
     attempts[i]={name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=n,p=p,left=i%#names,diff=m.diff,kind=m.kind,
       id=m.id,je=m.je,im=m.im,raw=m,coins=0}
     if i%3==1 then
-      drops[#drops+1]={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=math.ceil(n/2),p=p,
+      drops[#drops+1]={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=math.ceil(n/2),p=p,sure=true,
         time=now-i*9*86400,char=names[i%#names+1],group=ns.GroupOf(m)}
     end
     kills[i]={id="demo"..i,kind=m.kind,boss=ns.Shown(m,"boss"),char=names[i%#names+1],time=now-(#items-i)*2700}
