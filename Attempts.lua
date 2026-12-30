@@ -21,9 +21,10 @@ local L = ns.L
 -- списка, p — шанс за попытку. Убийства после списка аддон досчитывает сам — так в чате и в подсказке
 -- уже есть попытка, которую программа ещё не отправила.
 
--- Попытка ли эта запись для строки: ручная отметка (без сложности) — только для мировых боссов, как в программе.
+-- Попытка ли эта запись для строки: ручная отметка (без сложности) — только для мировых боссов, как в программе; again — босса
+-- убили без игрока (чужое сохранение, ScanLockouts).
 local function IsAttempt(m, rec, recName, known)
-  if rec.kind == "manual" and m.kind ~= "world" and m.kind ~= "rare" then
+  if rec.again or rec.kind == "manual" and m.kind ~= "world" and m.kind ~= "rare" then
     return false
   end
   return Fits(m, rec, recName, known)

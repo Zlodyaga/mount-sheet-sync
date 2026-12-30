@@ -55,7 +55,7 @@
 ## События и записи журнала
 
 Регистрируются в `MountSheetSync.lua` после `ADDON_LOADED`: `PLAYER_LOGIN`, `ENCOUNTER_END`, `BOSS_KILL`,
-`UPDATE_INSTANCE_INFO`, `NEW_MOUNT_ADDED`, `LOOT_READY`, `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `NAME_PLATE_UNIT_ADDED` (рары), `BAG_UPDATE_DELAYED` (предмет маунта в сумке, 3.0.13). `Tooltip.lua` ждёт `ADDON_LOADED` для `Blizzard_EncounterJournal`.
+`UPDATE_INSTANCE_INFO`, `INSTANCE_LOCK_START` / `_WARNING` / `_STOP` (вопрос о чужом сохранении, 3.3.0), `NEW_MOUNT_ADDED`, `LOOT_READY`, `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `NAME_PLATE_UNIT_ADDED` (рары), `BAG_UPDATE_DELAYED` (предмет маунта в сумке, 3.0.13). `Tooltip.lua` ждёт `ADDON_LOADED` для `Blizzard_EncounterJournal`.
 
 `MountSheetSyncDB.kills` — журнал (код — `Journal.lua`). С 3.0.14 (MSS-02) `Prune` (вход в игру и `AddRecord`, когда записей стало больше
 `nextPrune` = после прошлой чистки + 50) делит записи на обработанные программой и нет (`HandledTest`): номер есть в
@@ -599,6 +599,11 @@ data provider (`RefreshAllData`, `OnMapChanged`, `OnCanvasScaleChanged`) и со
 ## 3.1.0. Автономный режим
 
 Catalog.lua и Standalone.lua загружаются после Match.lua. Пока окно расхождений не закрыто решением, убийства считаются и у маунтов, которых нет в таблице, а число, поставленное в игре (`ns.CountSet`), снимает вопрос о своём маунте (3.2.3). При входе выбирается источник данных. В авто достаточно активной программы с таблицей или снимка текущей недели. Команда /mss mode auto|local|program сохраняет выбор и перезагружает интерфейс. Коллекция и смена недели обновляют список, открытие окна использует готовые данные. Подсказка режима и /mss check показывают число учтённых записей текущего журнала и причину автоматического перехода. В окне расхождений можно выбрать значения по одной строке или для всех сразу. «Решить потом» оставляет state.active до следующего сравнения.
+
+Чужое сохранение (3.3.0): игра спрашивает, привязать ли персонажа к начатому группой подземелью (`INSTANCE_LOCK_START`, `_WARNING`), и
+`OnLockPrompt` запоминает, какие боссы мертвы до ответа (`GetInstanceLockTimeRemainingEncounter`). Скан сохранений пишет их с `again = true`:
+«Осталось» считает убитыми, `IsAttempt`, история (`History.Kill`) и число убийств за неделю — нет; в чате `L.scan_again`, в журнале «убит группой
+до входа». Память сбрасывает скан, сделанный вне этого подземелья (отказ — игра выводит наружу); 10 обычный и героический — одно сохранение.
 
 Маунты следующего обновления игры (3.3.0): строки `Catalog.lua` с `soon = true` (список `upcoming` в catalog.json) аддон везёт заранее и нигде не
 показывает, пока `C_MountJournal.GetMountInfoByID` не знает маунта: `ns.InGame(row)` проверяют `BuildStandalone`, `Pool` (персонажи, которых нет в

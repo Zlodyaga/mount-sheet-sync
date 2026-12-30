@@ -41,7 +41,7 @@ end
 local function Remember(week, rec)
   local key = WeekKey(rec)
   if rec.id and not week.ids[key] then
-    week.ids[key] = { id = rec.id, time = rec.time }
+    week.ids[key] = { id = rec.id, time = rec.time, again = rec.again }
   end
 end
 
@@ -210,7 +210,7 @@ local function AddSaved(rec)
   local week = Week()
   local old = week and IsWeekKill(rec, week.finish) and week.ids[WeekKey(rec)]
   if old then
-    rec.id, rec.time = old.id, old.time
+    rec.id, rec.time, rec.again = old.id, old.time, old.again
   end
   return Add(rec, old ~= nil and old ~= false), old and true or false
 end

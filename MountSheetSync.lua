@@ -267,10 +267,8 @@ local function Describe(rec)
   if rec.coin then
     return tostring(rec.boss) .. " - " .. L.coin_roll
   end
-  if rec.difficulty then
-    return string.format("%s (%s)", rec.boss, rec.difficulty)
-  end
-  return rec.boss
+  local boss = rec.difficulty and string.format("%s (%s)", rec.boss, rec.difficulty) or rec.boss
+  return rec.again and tostring(boss) .. " - " .. L.log_again or boss
 end
 ns.Describe = Describe
 
@@ -593,6 +591,34 @@ local function WeekIndex(player, weekEnd)
   return index
 end
 
+-- Группа уже убила часть боссов, и игра спрашивает, привязать ли персонажа к её сохранению: кто мёртв до ответа, того убили без
+-- него. Скан запишет таких с again: на этой неделе закрыты, но не попытка (программа понимает эту пометку с 2.8). Помнится, пока
+-- персонаж в этом подземелье: отказался - вышел, и сохранения нет.
+local before   -- { map, size, boss = { [Norm(имя)] = true } }
+
+local function LockSize(difficultyID)   -- в старых рейдах обычный и героический одного размера - одно сохранение
+  difficultyID = ToNumber(difficultyID)
+  return difficultyID == 5 and 3 or difficultyID == 6 and 4 or difficultyID
+end
+
+local function OnLockPrompt()
+  local _, _, total, dead = GetInstanceLockTimeRemaining()
+  before = nil
+  if (ToNumber(dead) or 0) == 0 then
+    return
+  end
+  local _, _, difficultyID, _, _, _, _, map = GetInstanceInfo()
+  local boss = {}
+  for i = 1, ToNumber(total) or 0 do
+    local name, _, isKilled = GetInstanceLockTimeRemainingEncounter(i)
+    name = Clean(name)
+    if name and not issecretvalue(isKilled) and isKilled then
+      boss[ns.Norm(name)] = true
+    end
+  end
+  before = { map = ToNumber(map), size = LockSize(difficultyID), boss = boss }
+end
+
 local function ScanLockouts()
   local player = GetPlayer()
   if not player.name then
@@ -603,6 +629,10 @@ local function ScanLockouts()
   local added = 0
   local found = {}
   local seen = WeekIndex(player, weekEnd)
+  local theirs = 0
+  if before and ToNumber((select(8, GetInstanceInfo()))) ~= before.map then
+    before = nil
+  end
 
   local count = ToNumber(GetNumSavedInstances and GetNumSavedInstances()) or 0
   for i = 1, count do
@@ -630,8 +660,12 @@ local function ScanLockouts()
           rec.difficultyID = difficultyID
           rec.difficulty = Clean(difficultyName) or DifficultyName(difficultyID)
           rec.weekEnd = weekEnd or lockEnd
+          rec.again = before and before.map == ToNumber(instanceID) and before.size == LockSize(difficultyID)
+            and before.boss[ns.Norm(boss)] or nil
           local new, again = ns.Journal.AddSaved(rec)
-          if new then
+          if new and rec.again then
+            theirs = theirs + 1
+          elseif new then
             added = added + 1
             found[#found + 1] = not again and rec or nil
           end
@@ -663,11 +697,11 @@ local function ScanLockouts()
     end
   end
 
-  return added, found
+  return added, found, theirs
 end
 
 local function RunScan()
-  local added, found = ScanLockouts()
+  local added, found, theirs = ScanLockouts()
   if not ns.scanned then
     -- первый скан за сеанс: убийства до входа записаны — теперь можно сверять попытки со статистикой игры (Standalone.lua)
     ns.scanned = true
@@ -681,6 +715,9 @@ local function RunScan()
     for _, rec in ipairs(found) do
       AnnounceAttempts(rec)
     end
+  end
+  if (theirs or 0) > 0 and not db.quiet then
+    Print(string.format(L.scan_again, theirs))
   end
   if manualScanPending then
     manualScanPending = false
@@ -1218,7 +1255,7 @@ function ns.CountThisWeek()
   local count = 0
   if weekEnd and db then
     for _, rec in ipairs(db.kills) do
-      if rec.weekEnd == weekEnd and rec.kind ~= "reset" and rec.kind ~= "mount" and not rec.coin then
+      if rec.weekEnd == weekEnd and rec.kind ~= "reset" and rec.kind ~= "mount" and not rec.coin and not rec.again then
         count = count + 1
       end
     end
@@ -1412,6 +1449,9 @@ frame:SetScript("OnEvent", function(self, event, ...)
       self:RegisterEvent("ENCOUNTER_END")
       self:RegisterEvent("BOSS_KILL")
       self:RegisterEvent("UPDATE_INSTANCE_INFO")
+      self:RegisterEvent("INSTANCE_LOCK_START")
+      self:RegisterEvent("INSTANCE_LOCK_WARNING")
+      self:RegisterEvent("INSTANCE_LOCK_STOP")
       self:RegisterEvent("NEW_MOUNT_ADDED")
       self:RegisterEvent("LOOT_READY")
       self:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
@@ -1451,6 +1491,11 @@ frame:SetScript("OnEvent", function(self, event, ...)
       ns.BuildStandalone()
     end
     QueueScan()
+  elseif event == "INSTANCE_LOCK_START" or event == "INSTANCE_LOCK_WARNING" then
+    SafeCall(OnLockPrompt)
+  elseif event == "INSTANCE_LOCK_STOP" then   -- ответ дан: согласие видно в сохранениях сразу, отказ - после выхода
+    C_Timer.After(2, RequestLockouts)
+    C_Timer.After(15, RequestLockouts)
   elseif event == "CURRENCY_DISPLAY_UPDATE" then
     SafeCall(OnCurrency, ...)
   elseif event == "LOOT_READY" then
