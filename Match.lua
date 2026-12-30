@@ -302,12 +302,26 @@ end
 -- Закрывает ли убийство строку до сброса. Кроме своей сложности — та, с которой сохранение общее: в старых рейдах это обычная и героическая
 -- одного размера. Король-лич, убитый на обычной, героического Непобедимого на этой неделе уже не даст; попыткой это не становится.
 local SAME_LOCK = { [3] = 5, [4] = 6, [5] = 3, [6] = 4 }
+local function HasDiff(d, id)
+  for i = 1, #d do
+    if tonumber(d[i]) == id then
+      return true
+    end
+  end
+  return false
+end
+
 local function Closes(item, rec, recName, known)
   if Fits(item, rec, recName, known) then
     return true
   end
-  local twin = item.kind == "raid" and not item.sep and SAME_LOCK[tonumber(rec.difficultyID) or 0]
-  return twin and Fits(item, setmetatable({ difficultyID = twin }, { __index = rec }), recName, known) or false
+  local diff = tonumber(rec.difficultyID) or 0
+  local twin = item.kind == "raid" and not item.sep and type(item.d) == "table" and SAME_LOCK[diff]
+  -- таких строк в каталоге две: на остальных вторую сверку не делаем
+  if not twin or HasDiff(item.d, diff) or not HasDiff(item.d, twin) then
+    return false
+  end
+  return Fits(item, setmetatable({ difficultyID = twin }, { __index = rec }), recName, known)
 end
 
 ---------------------------------------------------------------------------
