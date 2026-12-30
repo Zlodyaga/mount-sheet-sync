@@ -10,7 +10,7 @@ Mount Sheet Sync — самопроверка в игре: /mss check (3.0.8)
 [!!] нет того, без чего часть аддона не работает. «Секретные» значения не печатаются — вместо них «secret».
 ]]
 
-local _, ns = ...
+local ADDON_NAME, ns = ...
 
 local seen = {}   -- [событие] = { n = сколько раз, t = когда последний, info = подробности боя }
 
@@ -58,8 +58,22 @@ local EVENTS = { "ENCOUNTER_END", "BOSS_KILL", "LOOT_READY", "CURRENCY_DISPLAY_U
                  "UPDATE_INSTANCE_INFO", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED",
                  "BAG_UPDATE_DELAYED" }
 
---- Текст проверки (без окна) — для теста и для окна.
-function ns.SelfCheck()
+-- Сколько времени аддон занимает у игры, по её собственному счётчику за сеанс (он включён у всех): так рывок виден без догадок.
+function ns.LoadText()
+  local api, metric = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
+  if not (api and api.GetAddOnMetric and metric) or api.IsEnabled and not api.IsEnabled() then
+    return nil
+  end
+  local function get(key)
+    local value = metric[key] and api.GetAddOnMetric(ADDON_NAME, metric[key])
+    return not Secret(value) and tonumber(value) or 0
+  end
+  return string.format("since the game was started: %.3f ms a frame on average, the longest %.0f ms; frames over 5 ms: %d, over 10 ms: %d, over 50 ms: %d",
+    get("SessionAverageTime"), get("PeakTime"), get("CountTimeOver5Ms"), get("CountTimeOver10Ms"), get("CountTimeOver50Ms"))
+end
+
+--- Текст проверки (без окна) — для теста и для окна. load — нагрузка, снятая до /mss test: сам он тоже нагружает.
+function ns.SelfCheck(load)
   local out = {}
   local function add(mark, name, fmt, ...)
     out[#out + 1] = string.format("[%s] %s: " .. fmt, mark, name, ...)
@@ -76,6 +90,11 @@ function ns.SelfCheck()
 
   try("secret values", function()
     add(issecretvalue and "OK" or "--", "secret values", issecretvalue and "issecretvalue present" or "no issecretvalue (older client)")
+  end)
+
+  try("load", function()
+    local text = load or ns.LoadText()
+    add(text and "OK" or "--", "load", "%s", text or "the game does not say")
   end)
 
   try("mount journal", function()

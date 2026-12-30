@@ -786,8 +786,10 @@ local function CreateWindow()
     end
     UI.StartPlan()
     UI.Refresh()
-    UI.Weekly(true)
-    UI.Welcome()
+    if not S.testing then   -- /mss test открывает окно сам: итоги недели и приветствие — для игрока
+      UI.Weekly(true)
+      UI.Welcome()
+    end
   end)
   local elapsedTotal = 0
   S.frame:SetScript("OnUpdate", function(_, elapsed)

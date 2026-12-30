@@ -130,7 +130,7 @@ local function OnUpdate(self)
   end
 end
 
---- Показать оповещение. info = { name, icon, n (попыток), p (шанс 0..1), left (сколько было в списке несобранных) }.
+--- Показать оповещение. info = { name, icon, n (попыток), p (шанс 0..1), left (сколько было в списке несобранных), quiet (без звука) }.
 -- Сообщение о выпавшем маунте в группу и в гильдию (3.0.7): каждое — своей галочкой (db.tellGroup, db.tellGuild),
 -- по умолчанию выключены. Только при настоящем выпадении (не /mss drop). Текст — на языке аддона, без цветов.
 -- Возвращает, в сколько каналов ушло.
@@ -185,7 +185,9 @@ function ns.ShowDrop(info)
   frame:SetAlpha(0)
   frame:SetScript("OnUpdate", OnUpdate)
   frame:Show()
-  Play(SOUND_DROP)
+  if not info.quiet then
+    Play(SOUND_DROP)
+  end
   return true
 end
 

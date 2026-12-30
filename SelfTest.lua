@@ -3,6 +3,8 @@ Mount Sheet Sync — проверка в игре: /mss test (3.2.0)
 =====================================================
 /mss check смотрит, есть ли в игре всё нужное; /mss test ещё и нажимает: открывает форму группы и поиск по названию,
 проходит все вкладки и всю инструкцию «?», меряет окошки и обрезанные тексты настоящими шрифтами игры.
+С 3.3.0 ещё: подсказки всего, на что можно навести, и меню строк на каждой вкладке, «Закрепить» и «Не сегодня» в «Плане»
+(на копии отметок), страницы настроек и прочие окна, картинки, карты, время расчёта списков.
 Группу не создаёт, заявок, писем и отметок не отправляет; поиск групп — один, такой же, как по кнопке.
 Поиск групп идёт первым и сразу: игра разрешает его только в ответ на действие игрока (Enter в чате).
 Итог — окно отчёта: сначала эта проверка, под ней /mss check. Строки — по-английски, метки как в Check.lua.
@@ -16,7 +18,8 @@ local FUNCTIONS={"PVEFrame_ShowFrame","LFGListCategorySelection_SelectCategory",
   "LFGListEntryCreation_Show","LFGListEntryCreation_Select","LFGListFrame_SetActivePanel","IsActivityLockedForCustomText"}
 -- вид окна: вкладка, что ещё выбрать на ней
 local VIEWS={{"left"},{"all","left"},{"ach"},{"attempts"},{"log"},{"drops"},{"history","drops"},{"plan"},{"group"},{"guild","group"},{"help","group"}}
-local EVENTS={"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","LFG_LIST_SEARCH_RESULTS_RECEIVED","LFG_LIST_SEARCH_FAILED"}
+local MEDIA={"ArrowDown","ArrowRight","CheckMark","Close","Dot","Gear","Icon","Pill","Pin","RadioMark","Round3","Round6"}
+local EVENTS={"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","LFG_LIST_SEARCH_RESULTS_RECEIVED","LFG_LIST_SEARCH_FAILED","PLAYER_LOGOUT"}
 local run,watch
 
 local function public(v)
@@ -36,7 +39,9 @@ end
 
 local function onEvent(_,e,who,what)
   if not run then return end
-  if e:find("^ADDON_") then
+  if e=="PLAYER_LOGOUT" then   -- /reload посреди проверки: сохраняются отметки игрока, а не копия
+    if run.marks then ns.GetDB().plan=run.marks.was end
+  elseif e:find("^ADDON_") then
     if public(who)==addon then run.blocked[#run.blocked+1]=tostring(public(what)) end
   elseif run.asked and not run.answer then
     run.answer=e=="LFG_LIST_SEARCH_FAILED" and "failed: "..tostring(public(who)) or "ok"
@@ -130,6 +135,71 @@ local function texts(frame,found)
   for _,c in ipairs({frame:GetChildren()}) do if c:IsVisible() then texts(c,found) end end
   return found
 end
+local function count(frame)
+  local found=texts(frame,{n=0,cut=0})
+  return found,string.format("%d texts, %d cut%s",found.n,found.cut,#found>0 and ": "..table.concat(found," | ") or "")
+end
+local function onScreen(f)
+  local scale=f:GetEffectiveScale()/UIParent:GetEffectiveScale()
+  local left,right,top,bottom=f:GetLeft(),f:GetRight(),f:GetTop(),f:GetBottom()
+  if not (left and top) then return nil end
+  return left*scale>=-1 and right*scale<=UIParent:GetWidth()+1 and bottom*scale>=-1 and top*scale<=UIParent:GetHeight()+1
+end
+-- Навести на всё, у чего есть подсказка, и убрать курсор.
+local function hover(frame,found)
+  for _,c in ipairs({frame:GetChildren()}) do
+    if c:IsVisible() then
+      local enter,leave=c:GetScript("OnEnter"),c:GetScript("OnLeave")
+      if enter then
+        GameTooltip:Hide()
+        local ok,why=pcall(enter,c)
+        if not ok then found.wrong=found.wrong or tostring(why)
+        elseif GameTooltip:IsShown() then
+          found.n=found.n+1
+          local h=public(GameTooltip:GetHeight())
+          if h and h*GameTooltip:GetEffectiveScale()>UIParent:GetHeight()*UIParent:GetEffectiveScale() then
+            found.wrong=found.wrong or string.format("one is higher than the screen (%.0f)",h)
+          end
+        end
+        if leave then
+          ok,why=pcall(leave,c)
+          if not ok then found.wrong=found.wrong or tostring(why) end
+        end
+        GameTooltip:Hide()
+      end
+      hover(c,found)
+    end
+  end
+  return found
+end
+local function tips(name,frame)
+  local found=hover(frame,{n=0})
+  add(found.wrong and "!!" or "OK","tooltips "..name,"%d%s",found.n,found.wrong and "; "..found.wrong or "")
+end
+-- Меню правого щелчка: открыть у первых строк, где оно есть, и закрыть; пункты не нажимаются.
+local function menu(name)
+  local manager=Menu and Menu.GetManager and Menu.GetManager()
+  if not manager or not manager.GetOpenMenu then return end
+  local rows,tried={},{}
+  for _,box in ipairs({S.listBox,name=="left" and S.charBox or nil}) do
+    if box:IsVisible() then box:ForEachFrame(function(row) rows[#rows+1]=row end) end
+  end
+  local n,wrong=0,nil
+  for _,row in ipairs(rows) do
+    local e=row.elem or {}
+    local kind=e.stop and "stop" or e.gridItem and "grid" or e.forget and "record" or e.attempt and "attempt" or e.listKey and "character"
+      or e.entry and not e.entry.done and "row"
+    if kind and not tried[kind] then
+      local ok,why=pcall(row:GetScript("OnClick"),row,"RightButton")
+      if not ok then wrong=wrong or tostring(why) end
+      if manager:GetOpenMenu() then n,tried[kind]=n+1,true manager:CloseMenus() end
+      local edit=_G.MountSheetSyncAttemptsFrame   -- без замеров заходов вместо меню — сразу окошко числа
+      if edit and edit:IsShown() then n,tried[kind]=n+1,true edit:Hide() end
+      if not ok then tried[kind]=true end
+    end
+  end
+  if n>0 or wrong then add(wrong and "!!" or "OK","menus "..name,"%d opened%s",n,wrong and "; "..wrong or "") end
+end
 local function show(v)
   local tab
   for i,key in ipairs(P.TAB_KEYS) do if key==(v[2] or v[1]) then tab=i end end
@@ -142,14 +212,11 @@ local function guide(name)
   UI.Tour()
   if not S.demo then return add("!!","guide "..name,"did not open") end
   local tour,wrong=S.tour,{}
-  local scale=tour.f:GetEffectiveScale()/UIParent:GetEffectiveScale()
-  local w,h=UIParent:GetWidth(),UIParent:GetHeight()
   local n=#tour.steps
   for i=1,n do
     local f=tour.f
-    local left,right,top,bottom=f:GetLeft(),f:GetRight(),f:GetTop(),f:GetBottom()
-    if not (left and top) then wrong[#wrong+1]=i.." not placed"
-    elseif left*scale<-1 or right*scale>w+1 or bottom*scale<-1 or top*scale>h+1 then wrong[#wrong+1]=i.." off the screen" end
+    local fits=onScreen(f)
+    if fits==nil then wrong[#wrong+1]=i.." not placed" elseif not fits then wrong[#wrong+1]=i.." off the screen" end
     if (f.body:GetBottom() or 0)<(f.next:GetTop() or 0) then wrong[#wrong+1]=i.." text over the buttons" end
     if i<n then UI.TourStep(1) end
   end
@@ -160,8 +227,124 @@ local function view(v)
   local t=debugprofilestop and debugprofilestop()
   if v[1]=="plan" then UI.Refresh() else show(v) end   -- the plan is open already and ready, opening it again would start it anew
   local spent=t and debugprofilestop()-t or 0
-  local found=texts(S.frame,{n=0,cut=0})
-  add(found.n>0 and "OK" or "!!","view "..v[1],"%.0f ms, %d texts, %d cut%s",spent,found.n,found.cut,#found>0 and ": "..table.concat(found," | ") or "")
+  local found,text=count(S.frame)
+  add(found.n>0 and "OK" or "!!","view "..v[1],"%.0f ms, %s",spent,text)
+  tips(v[1],S.frame)
+  menu(v[1])
+end
+
+---------------------------------------------------------------------------
+-- Остальные окна, картинки, карты и время
+---------------------------------------------------------------------------
+-- open() открывает окно или говорит, почему нечего; закрываем то, что открыли сами.
+local function window(name,global,open)
+  local was=_G[global] and _G[global]:IsShown()
+  local why=open()
+  local f=_G[global]
+  if not (f and f:IsShown()) then return add(why and "--" or "!!","window "..name,"%s",why or "did not open") end
+  local found,text=count(f)
+  local fits=onScreen(f)
+  add(found.n>0 and fits and "OK" or "!!","window "..name,"%s%s",text,fits and "" or ", off the screen")
+  tips(name,f)
+  if not was then f:Hide() end
+end
+local WINDOWS={
+  {"characters","MountSheetSyncRoster",function() UI.ShowRoster(0) end},
+  {"attempts","MountSheetSyncAttemptsFrame",function()
+    local m=ns.GetAttemptsList()[1]
+    if not m then return "no mount left to edit" end
+    UI.EditAttempts(m)
+  end},
+  {"last week","MountSheetSyncWeekly",function()
+    local h=ns.GetDB().history
+    local shown=h and h.shown
+    UI.Weekly()
+    if h then h.shown=shown end   -- сами итоги игрок ещё не видел
+    return "no week behind yet"
+  end},
+  {"drop","MountSheetSyncAlertFrame",function()
+    if _G.MountSheetSyncAlertFrame and _G.MountSheetSyncAlertFrame:IsShown() then return "a real one is on the screen" end
+    local long=""
+    for _,m in ipairs(ns.GetAttemptsList()) do if #m.name>#long then long=m.name end end
+    ns.ShowDrop({name=long~="" and long or L.alert_test_name,n=1234,p=.0125,left=123,test=true,quiet=true})
+  end},
+}
+local function settingsBack(st)
+  st.f.ShowPage(st.page or 1)
+  if not st.open then st.f:Hide() end
+end
+local function settings()   -- страница за вызов; true — ещё не все
+  local st=run.settings
+  if not st then
+    local name="MountSheetSyncSettingsFrame"
+    st={n=0,page=S.settingsPage,open=_G[name] and _G[name]:IsShown()}
+    if not st.open then UI.ToggleSettings() end
+    st.f=_G[name]
+    if not (st.f and st.f:IsShown()) then return add("!!","settings","did not open") end
+    run.settings=st
+  end
+  st.n=st.n+1
+  st.f.ShowPage(st.n)
+  local found,text=count(st.f)
+  add(found.n>0 and onScreen(st.f) and "OK" or "!!","settings "..st.n,"%s",text)
+  tips("settings "..st.n,st.f)
+  if st.n<#st.f.pages then return true end
+  run.settings=nil
+  settingsBack(st)
+end
+local probe
+local function data()
+  probe=probe or S.frame:CreateTexture()
+  probe:Hide()
+  local lost={}
+  for _,name in ipairs(MEDIA) do
+    if probe:SetTexture("Interface\\AddOns\\"..addon.."\\Media\\"..name..".tga")==false then lost[#lost+1]=name end
+  end
+  add(#lost==0 and "OK" or "!!","pictures",#lost==0 and "all "..#MEDIA or "%s missing: close the game and start it again",table.concat(lost,", "))
+  if C_Map and C_Map.GetMapInfo then
+    local met,n,bad={},0,{}
+    local function one(id)
+      if not id or met[id] then return end
+      met[id],n=true,n+1
+      if not C_Map.GetMapInfo(id) then bad[#bad+1]=tostring(id) end
+    end
+    for _,places in ipairs({ns.ENTRANCES,ns.RARE_SPOTS}) do for _,p in pairs(places) do one(p.map) end end
+    for id in pairs(ns.RARE_ROUTES) do one(id) end
+    add(#bad==0 and "OK" or "!!","maps","%d, unknown to the game: %s",n,#bad>0 and table.concat(bad,", ") or "none")
+  end
+  local n,unknown=0,{}
+  for _,m in ipairs(ns.CATALOG.mounts) do
+    if m.id then
+      n=n+1
+      if not public(C_MountJournal.GetMountInfoByID(m.id)) then unknown[#unknown+1]=(m.soon and "" or "!")..m.id end
+    end
+  end
+  local text=table.concat(unknown,", ")
+  add(text:find("!") and "!!" or "OK","catalog","%d mounts, not in the game: %s",n,text~="" and text or "none")
+end
+-- Всё посчитать заново: столько стоит убийство, когда окно открыто; пока оно закрыто, списки считает фон, по персонажу за кадр.
+local function speed()
+  local now=debugprofilestop
+  if not now then return end
+  local worst,n,build=0,0,ns.BuildRemaining
+  ns.BuildRemaining=function(...)
+    local from=now()
+    local r=build(...)
+    worst,n=math.max(worst,now()-from),n+1
+    return r
+  end
+  ns.rev=ns.rev+1
+  local out={}
+  local ok,why=pcall(function()
+    for _,v in ipairs({{"lists","GetAllRemaining"},{"grid","GetSummary"},{"attempts","GetAttemptsList"},{"drops","GetDrops"}}) do
+      local from=now()
+      ns[v[2]]()
+      out[#out+1]=string.format("%s %.1f ms",v[1],now()-from)
+    end
+  end)
+  ns.BuildRemaining=build
+  if not ok then error(why,0) end
+  add("OK","speed","%s; %d characters, the longest %.1f ms; %d kill records",table.concat(out,", "),n,worst,#ns.GetDB().kills)
 end
 
 ---------------------------------------------------------------------------
@@ -170,6 +353,8 @@ end
 local function finish()
   local r=run
   step("finder end",finderEnd)
+  if r.marks then ns.GetDB().plan=r.marks.was end
+  if r.settings then settingsBack(r.settings) end
   for _,e in ipairs(EVENTS) do watch:UnregisterEvent(e) end
   ns.Count=r.count
   if S.demo then UI.TourStop() end
@@ -190,21 +375,62 @@ local function finish()
   table.insert(r.out,1,"Mount Sheet Sync live test (/mss test)")
   table.insert(r.out,2,string.format("Problems: %d; screen %dx%d, scale %.2f",r.bad,UIParent:GetWidth(),UIParent:GetHeight(),S.frame:GetEffectiveScale()))
   run,S.testing=nil,nil
-  ns.ShowCheck(table.concat(r.out,"\n").."\n\n"..ns.SelfCheck())
+  ns.ShowCheck(table.concat(r.out,"\n").."\n\n"..ns.SelfCheck(r.load))
 end
--- The plan is made in slices after the tab opens: wait for it, then measure the tab with its rows.
+-- The plan is made in slices after the tab opens: wait for it, then measure the tab with its rows. true - not yet.
 local function planReady()
+  if not run.planAt then run.planAt=GetTime() show({"plan"}) end
   if S.planView then
     local stops,text=0,nil
     for _,e in ipairs(S.planView.list or {}) do
       if e.plan then stops=stops+1 elseif not text then text=e.text end
     end
     add("OK","plan","%d stops in %.1f s; %s",stops,GetTime()-run.planAt,tostring(text and text:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","") or "no summary"))
-    return true
   elseif GetTime()-run.planAt>10 then
     add("!!","plan","not ready in 10 seconds")
+  else
     return true
   end
+end
+local function copy(t)
+  local out={}
+  for k,v in pairs(t or {}) do out[k]=type(v)=="table" and copy(v) or v end
+  return out
+end
+-- "Pin" and "Skip today" of the last stop, on a copy of the player's marks: pinned it stays in the new plan, skipped it is gone.
+local function planMarks()
+  local db,m=ns.GetDB(),run.marks
+  local function stop(key)
+    for _,e in ipairs(S.planView and S.planView.list or {}) do
+      if e.stop and not e.out and (not key or e.stop.key==key) then return e.stop end
+    end
+  end
+  if not m then
+    local t=stop()
+    if not t then return add("--","plan marks","no stop to try them on") end
+    m={key=t.key,at=GetTime(),was=db.plan,view=S.planView}
+    run.marks=m
+    db.plan=copy(m.was)
+    UI.PlanMark("pin",m.key,not t.pin)
+    m.want=not t.pin
+    return true
+  end
+  if not S.planView or S.planView==m.view then
+    if GetTime()-m.at<=10 then return true end
+    add("!!","plan marks","not ready in 10 seconds")
+  elseif m.pinned==nil then
+    local t=stop(m.key)
+    m.pinned=(t and t.pin and true or false)==m.want and (t~=nil or not m.want)
+    m.view=S.planView
+    UI.PlanMark("skip",m.key,true)
+    return true
+  else
+    local gone=not stop(m.key)
+    add(m.pinned and gone and "OK" or "!!","plan marks","pin %s, skip %s",m.pinned and "works" or "is lost",gone and "works" or "is lost")
+  end
+  db.plan=m.was
+  run.marks=nil
+  UI.StartPlan()
 end
 local function next_()
   if not run then return end
@@ -212,32 +438,40 @@ local function next_()
     add("--","stopped","the window was closed")
     return finish()
   end
-  local v=VIEWS[run.i+1]
-  if v and v[1]=="plan" then
-    if not run.planAt then run.planAt=GetTime() step("view plan",function() show(v) end) end
-    local ready=true   -- an error is reported once and does not hold the rest
-    step("plan",function() ready=planReady() end)
-    if not ready and GetTime()-run.planAt<=10 then return C_Timer.After(.1,function() next_() end) end
+  local q=run.queue[run.i+1]
+  if not q and (not run.asked or run.answer or GetTime()-run.at>5) then return finish() end
+  local again   -- an error is reported once and does not hold the rest
+  if q then step(q[1],function() again=q[2]() end) end
+  if not again then run.i=run.i+1 end
+  C_Timer.After(q and .1 or .5,function() next_() end)
+end
+local function queue()
+  local q={}
+  local function todo(name,fn) q[#q+1]={name,fn} end
+  for _,v in ipairs(VIEWS) do
+    if v[1]=="plan" then todo("plan",planReady) end
+    todo("view "..v[1],function() view(v) end)
+    if v[1]=="plan" then todo("plan marks",planMarks) end
+    todo("guide "..v[1],function() guide(v[1]) end)
   end
-  run.i=run.i+1
-  if v then
-    step("view "..v[1],function() view(v) end)
-    step("guide "..v[1],function() guide(v[1]) end)
-  elseif not run.asked or run.answer or GetTime()-run.at>5 then return finish() end
-  C_Timer.After(v and .1 or .5,function() next_() end)
+  todo("settings",settings)
+  for _,w in ipairs(WINDOWS) do todo("window "..w[1],function() window(w[1],w[2],w[3]) end) end
+  todo("data",data)
+  todo("speed",speed)
+  return q
 end
 
 function ns.SelfTest()
   if run then return end
   if InCombatLockdown and InCombatLockdown() then return ns.Print(L.gr_combat) end
   local open=S.frame and S.frame:IsShown()
+  S.testing=true   -- окно откроется без итогов недели и приветствия, страница гильдии не шлёт запрос
   if not open then ns.ToggleWindow() end
-  if not (S.frame and S.frame:IsShown()) then return end
+  if not (S.frame and S.frame:IsShown()) then S.testing=nil return end
   if S.demo then UI.TourStop() end
   local guild,every,help=UI.GroupProbe.state()
   run={out={},bad=0,blocked={},i=0,at=GetTime(),open=open,tab=ns.GetDB().tab,char=S.selectedChar,history=S.showHistory,
-    guild=guild,every=every,help=help,count=ns.Count,finderWas=PVEFrame and PVEFrame:IsShown()}
-  S.testing=true   -- страница гильдии не шлёт запрос
+    guild=guild,every=every,help=help,count=ns.Count,finderWas=PVEFrame and PVEFrame:IsShown(),load=ns.LoadText(),queue=queue()}
   ns.Count=function() end   -- проверка — не использование вкладок
   watch=watch or CreateFrame("Frame")
   watch:SetScript("OnEvent",onEvent)

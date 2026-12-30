@@ -92,6 +92,7 @@ run test_collection.py
 run test_locale.py
 run test_addon_api.py
 run test_addon_finder.py
+run test_addon_selftest.py
 run test_addon_monkey.py
 run test_addon_guild_pair.py
 run test_entrances.py
