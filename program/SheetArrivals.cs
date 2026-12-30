@@ -122,7 +122,7 @@ namespace MountSheetSync
                 for (int c = 0; c < h.Length; c++)
                 {
                     int i = Array.FindIndex(header, x => SheetLogic.Norm(x) == SheetLogic.Norm(h[c]));
-                    cells[c] = i >= 0 ? row[i] : "";
+                    cells[c] = i >= 0 ? row[i] ?? "" : null;   // null - колонка игрока: её не пишем
                 }
                 if (cDrop >= 0 && cAttempts >= 0 && cChance >= 0)
                 {

@@ -137,7 +137,7 @@ function ns.BugReport()
       rows = rows + (type(ch) == "table" and type(ch.items) == "table" and #ch.items or 0)
     end
     -- without the program the addon makes the list itself, for the week: there is no date of the sheet to show
-    add("List %s, characters %d, rows %d, attempt rows %s", ns.standalone and "made by the addon" or "from the sheet: "..Ago(data.generated).." by program "..tostring(data.version),
+    add("List %s, characters %d, rows %d, attempt rows %s", ns.standalone and "made by the addon" or "from the sheet: "..Ago(data.generated).." by program "..tostring(data.version or "?"),
       type(data.chars) == "table" and #data.chars or 0, rows, type(data.mounts) == "table" and tostring(#data.mounts) or "none")
   else
     add("List from the sheet: none")

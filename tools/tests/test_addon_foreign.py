@@ -5,7 +5,7 @@ the week, but they are not attempts: the player has not killed them.
 """
 from addon_env import start
 
-env = start(with_sheet=False)
+env = start(with_sheet=False, before="function RespondInstanceLock() end")
 L, check = env.L, env.check
 L.execute("""
 s, db = MSS_NS, MountSheetSyncDB
@@ -25,7 +25,9 @@ function GetInstanceLockTimeRemaining()
   return 60, false, #(PROMPT or {}), dead
 end
 function GetInstanceLockTimeRemainingEncounter(i) return PROMPT[i][1], "", PROMPT[i][2], false end
-function inside(map, diff) MOCK.inst = { name = "Огненные Просторы", type = "raid", diff = diff, max = 10, id = map } end
+function inside(map, diff, kind) MOCK.inst = { name = "Огненные Просторы", type = kind or "raid", diff = diff, max = 10, id = map } end
+function ask(map, diff, event) fresh() inside(map, diff) PROMPT = { { bird.boss, true }, { lord.boss, false } } Fire(event or "INSTANCE_LOCK_START") end
+function own(diff) SAVED = { { name = "Огненные Просторы", diff = diff or 5, map = 720, bosses = { { bird.boss, true }, { lord.boss, false } } } } end
 function outside() MOCK.inst = { name = "Восточные королевства", type = "none", diff = 0, max = 0, id = 0 } end
 function scan() Fire("UPDATE_INSTANCE_INFO") Advance(2) RunTimers() end
 function tries(m) for _, r in ipairs(s.GetAttemptsList()) do if r.id == m.id then return r.n end end end
@@ -101,4 +103,32 @@ SAVED = { { name = "Огненные Просторы", diff = 5, map = 720, bos
 scan()
 """)
 check("a kill the addon has missed (no question asked) is an attempt as before", L.eval("tries(bird)") == 1)
+# the answer is told apart from leaving
+L.execute("ask(720, 5) RespondInstanceLock(true) PROMPT = nil Fire('INSTANCE_LOCK_STOP') outside() own() scan()")
+check("accepted and left before the scan: still not an attempt", L.eval("tries(bird)") == 0 and L.eval("row(bird).done == true"), L.eval("tries(bird)"))
+check("...it is kept in the saved file: a reload before the scan changes nothing", L.eval("MountSheetSyncDB.lock.yes == true and MountSheetSyncDB.lock.key == s.GetPlayer().key"))
+L.execute("ask(720, 5) RespondInstanceLock(false) PROMPT = nil Fire('INSTANCE_LOCK_STOP') own() scan()")
+check("declined, the own raid found at once: an attempt", L.eval("tries(bird)") == 1 and L.eval("db.lock == nil"), L.eval("tries(bird)"))
+L.execute("ask(720, 5) Advance(60) PROMPT = nil Fire('INSTANCE_LOCK_STOP') outside() own() scan()")
+check("no answer until the time is up: the game saves the character itself", L.eval("tries(bird)") == 0, L.eval("tries(bird)"))
+L.execute("ask(720, 5) Advance(20) PROMPT = nil Fire('INSTANCE_LOCK_STOP') outside() scan() own() scan()")
+check("gone without an answer: nothing was accepted", L.eval("tries(bird)") == 1, L.eval("tries(bird)"))
+L.execute("ask(720, 5, 'INSTANCE_LOCK_WARNING') RespondInstanceLock(true) PROMPT = nil Fire('INSTANCE_LOCK_STOP') outside() scan() own() scan()")
+check("a mere warning confirmed is not a lockout yet", L.eval("tries(bird)") == 1, L.eval("tries(bird)"))
+L.execute("ask(720, 5) RespondInstanceLock(true) PROMPT = nil Fire('INSTANCE_LOCK_STOP') outside() own() scan() Advance(MOCK.untilReset + 60) MOCK.untilReset = 604800 - 60 s.BuildStandalone() s.Changed() scan()")
+check("a week later the same bosses are his own", L.eval("tries(bird)") == 1 and L.eval("db.lock == nil"), L.eval("tries(bird)"))
+L.execute("""
+ask(720, 5) RespondInstanceLock(true) PROMPT = nil Fire('INSTANCE_LOCK_STOP') outside()
+local name, guid = MOCK.name, MOCK.guid
+MOCK.name, MOCK.guid = "Элтара", "Player-1602-0ABCDEF0" s.RememberCharacter() s.BuildStandalone() s.Changed() own() scan()
+OTHER, KEPT = tries(bird), db.lock ~= nil
+MOCK.name, MOCK.guid = name, guid s.BuildStandalone() s.Changed() scan()
+""")
+check("another character's raid meanwhile is not touched, the answer waits for its own character",
+      L.eval("OTHER") == 1 and L.eval("KEPT") is True and L.eval("tries(bird)") == 1, (L.eval("OTHER"), L.eval("KEPT"), L.eval("tries(bird)")))
+L.execute("""
+fresh() inside(720, 2, "party") PROMPT = { { bird.boss, true } } Fire("INSTANCE_LOCK_START") RespondInstanceLock(true)
+DAY = db.lock.till - time()
+""")
+check("a heroic dungeon's answer lasts until the daily reset", 0 < L.eval("DAY") <= 86400, L.eval("DAY"))
 env.finish()

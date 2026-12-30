@@ -303,7 +303,7 @@ function ns.LocalEdit(m, n)
   if not m.id then return false end
   Fold(MountSheetSyncSheet)
   state.edited = state.edited or {}
-  state.edited[Counter(m)] = time()   -- до 3.2.5 — просто true
+  state.edited[Counter(m)] = time()   -- до 3.3.0 — просто true
   state.attempts[Counter(m)] = n
   ns.BuildStandalone()
   ns.Changed()

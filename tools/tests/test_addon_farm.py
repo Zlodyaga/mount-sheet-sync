@@ -439,9 +439,9 @@ if item then
 end
 """)
 E = g.EVERY
-check("3.2.5: killed by everybody, and everybody farms it: a row of the grid until the reset, not in the counts, before the rows nobody farms",
+check("3.3.0: killed by everybody, and everybody farms it: a row of the grid until the reset, not in the counts, before the rows nobody farms",
       E.found and E.idle is True and E.counts is True and E.order is True, (E.found, E.idle, E.counts, E.order))
-check("3.2.5: …hidden by default; with the setting grey, a dash for everybody, no empty line in the tip", E.hidden is True and E.grey is True and E.dash is True and E.tip is True, (E.hidden, E.grey, E.dash, E.tip))
-check("3.2.5: …not when its kind is hidden, and never a reward", E.kind is True and E.reward is True, (E.kind, E.reward))
+check("3.3.0: …hidden by default; with the setting grey, a dash for everybody, no empty line in the tip", E.hidden is True and E.grey is True and E.dash is True and E.tip is True, (E.hidden, E.grey, E.dash, E.tip))
+check("3.3.0: …not when its kind is hidden, and never a reward", E.kind is True and E.reward is True, (E.kind, E.reward))
 
 env.finish()

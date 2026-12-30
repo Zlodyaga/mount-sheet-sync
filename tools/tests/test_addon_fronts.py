@@ -93,6 +93,31 @@ before = len(g.MountSheetSyncDB.kills)
 check("taken while the addon was off: the kill can be marked by hand, once",
       ns.AddManual("Укротитель Кама") is True and ns.AddManual("Укротитель Кама") is False and len(g.MountSheetSyncDB.kills) == before + 1, len(g.MountSheetSyncDB.kills) - before)
 
+# a second corpse of the rare minutes after the first, with the daily reset in between
+L.execute("""
+FLAG[53504] = nil Advance(DAY) MSS_NS.ScanFronts()
+Advance(DAY - MOCK.now % DAY - 50)
+WAS = #MountSheetSyncDB.kills
+AFTER = function() FLAG[53504] = true end Loot(142709, 'Укротитель Кама') AFTER = nil
+ONE = #MountSheetSyncDB.kills - WAS
+Advance(100) Loot(142709, 'Укротитель Кама')
+""")
+check("killed again minutes later, after the daily reset: one attempt in a cycle", g.ONE == 1 and L.eval("#MountSheetSyncDB.kills - WAS") == 1,
+      (g.ONE, L.eval("#MountSheetSyncDB.kills - WAS")))
+# the next cycle comes sooner than in two weeks; its loot is taken with the addon off
+L.execute("Advance(7 * DAY) FLAG[53504] = nil MSS_NS.ScanFronts() Advance(60) FLAG[53504] = true MSS_NS.ScanFronts() WAS = #MountSheetSyncDB.kills")
+check("a new cycle has begun: the kill missed by the addon can be marked, once",
+      ns.AddManual("Укротитель Кама") is True and ns.AddManual("Укротитель Кама") is False and L.eval("#MountSheetSyncDB.kills - WAS") == 1, L.eval("#MountSheetSyncDB.kills - WAS"))
+L.execute("""
+HELD = Of("Элтара", 1180).done
+local real = C_QuestLog.IsQuestFlaggedCompleted
+C_QuestLog.IsQuestFlaggedCompleted = function() error("not now") end
+CHANGED = MSS_NS.ScanFronts()
+TAKEN = Of("Эйра", 1180).done
+C_QuestLog.IsQuestFlaggedCompleted = real
+""")
+check("the game does not answer for a moment: what was known stays", g.CHANGED is False and g.TAKEN is True and g.Of("Элтара", 1180).done == g.HELD, (g.CHANGED, g.TAKEN))
+
 note, right = ns.ZoneNote(1173)
 check("who holds the zone: the Horde, the rare is there", "Орда" in note and right is True, note)
 L.execute("SIDE = 1")

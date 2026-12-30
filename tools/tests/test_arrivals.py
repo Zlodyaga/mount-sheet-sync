@@ -112,6 +112,15 @@ check("columns moved: every value under its header", {k: v for k, v in rows(move
 spill = run("arrive", edit(plain["sheets"], "Рейды", lambda r: r + [["" for _ in r[0]]] * 7), UPCOMING)
 check("blank rows under the table (the column of attempts left spills there): right after the last filled one",
       len(sheet(spill, "Рейды")["rows"]) == len(sheet(plain, "Рейды")["rows"]) + 1, len(sheet(spill, "Рейды")["rows"]))
+# a column of the player's own in the middle, with a formula drawn down below the table (it shows nothing there)
+own = run("arrive", edit(plain["sheets"], "Рейды", lambda r: [x[:3] + [["Заметка", "моё"][n > 0] if n < len(r) else ""] + x[3:] for n, x in enumerate(r + [["" for _ in r[0]]] * 3)]), UPCOMING)
+at = len(sheet(plain, "Рейды")["rows"])
+cells = [q["updateCells"] for b in own["applied"] for q in b if "updateCells" in q and q["updateCells"].get("start", {}).get("rowIndex") == at]
+sid = [c["start"]["sheetId"] for c in cells if name[RAID] in json.dumps(c, ensure_ascii=False)][0]
+wrote = [(c["start"]["columnIndex"], len(c["rows"][0]["values"])) for c in cells if c["start"]["sheetId"] == sid]
+check("a column of the player's own is not written over, not even with nothing",
+      wrote == [(0, 3), (4, len(sheet(plain, "Рейды")["rows"][0]) - 3)] and mounts(own, "Рейды")[-1] == name[RAID] and rows(own, "Рейды")[-1]["Заметка"] in ("", None),
+      (wrote, rows(own, "Рейды")[-1]))
 gone = [x for x in plain["sheets"] if x["name"] not in ("Подземелья", "Подземелья Мирна")]
 part = run("arrive", gone, UPCOMING)
 check("a deleted sheet is not missed", part["changed"] is True and mounts(part, "Рейды")[-1] == name[RAID] and part["properties"]["arrived"] == "3045/3079")

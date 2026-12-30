@@ -28,7 +28,8 @@ local RARES = {
 ns.FRONT_RARES = RARES
 ns.FRONT_KEEP = 14 * 86400
 local JUST = 600   -- a kill whose quest was noticed before the corpse was opened is still an attempt
-local noticed = {}   -- [mount] = when the quest was seen to become done in this session
+local noticed = {}   -- [mount] = when the quest was seen to become done in this session, no loot yet
+local looted = {}    -- [mount] = when its corpse was opened: the quest done right after is this loot, not a kill still to be counted
 
 local function Read(f, ...)
   if not f then return nil end
@@ -86,17 +87,34 @@ function ns.ScanFronts()
     end
   end
   for mount, rare in pairs(RARES) do
-    local taken = false
-    for _, id in ipairs(rare[2]) do taken = taken or Read(quest, id) == true end
-    if taken ~= (seen[mount] ~= nil) then
-      if not taken then Renew(rare[1], c.faction, tonumber(seen[mount]))
-      elseif not first then noticed[mount] = now end
-      changed = true
+    local taken, told = false, true
+    for _, id in ipairs(rare[2]) do
+      local done = Read(quest, id)
+      taken, told = taken or done == true, told and done ~= nil
     end
-    seen[mount] = taken and now or nil
+    if taken or told then   -- the game does not say: what was known stays
+      if taken ~= (seen[mount] ~= nil) then
+        if not taken then Renew(rare[1], c.faction, tonumber(seen[mount]))
+        elseif not first and now - (looted[mount] or 0) >= JUST then noticed[mount] = now end
+        changed = true
+      end
+      seen[mount] = taken and now or nil
+    end
   end
   if changed then ns.rev = (ns.rev or 0) + 1 end
   return changed
+end
+
+-- A loot at that time belongs to the cycle that is on now: nothing has said since that this side can loot the rare again.
+local function Current(rare, c, at)
+  local free = c and c.faction and tonumber(Zone(rare[1]).free[c.faction]) or 0
+  return at > free and time() < at + ns.FRONT_KEEP
+end
+
+--- The same for a kill of the journal, for the marks made by hand.
+function ns.FrontSame(mount, key, at)
+  local rare = RARES[tonumber(mount) or 0]
+  return rare and at and Current(rare, Character(key), at) or false
 end
 
 --- Has this character already taken the rare's loot of the cycle? nil - not a warfront rare. killed: when the journal saw the last kill, all there
@@ -108,9 +126,7 @@ function ns.FrontTaken(mount, key, killed)
   local at = tonumber(c and type(c.front) == "table" and c.front[tonumber(mount)] or nil)
   if at and key == ns.GetPlayer().key then return true end
   if not at and killed and killed > (tonumber(c and c.frontAt) or 0) then at = killed end
-  if not at then return false end
-  local free = c and c.faction and tonumber(Zone(rare[1]).free[c.faction]) or 0
-  return at > free and time() < at + ns.FRONT_KEEP
+  return at and Current(rare, c, at) or false
 end
 
 --- Seconds until this character can loot the rare again after the kill at t (nil - no kill known): 0 - now, math.huge - in the next cycle.
@@ -123,9 +139,11 @@ end
 --- The corpse of a warfront rare is opened: true - its loot of the cycle had been taken before, there was nothing to win this time. Asks the
 --- game again a little later: the quest is done only after the loot.
 function ns.FrontLoot(mount)
-  if not RARES[tonumber(mount) or 0] then return false end
+  mount = tonumber(mount) or 0
+  if not RARES[mount] then return false end
   for _, seconds in ipairs({ 2, 10 }) do C_Timer.After(seconds, function() pcall(ns.ScanFronts) end) end
-  local just = noticed[tonumber(mount)]
+  local just = noticed[mount]
+  noticed[mount], looted[mount] = nil, time()
   return ns.FrontTaken(mount, ns.GetPlayer().key) == true and not (just and time() - just < JUST)
 end
 
@@ -137,8 +155,7 @@ end
 
 --- Can the kill still be marked by hand: the loot is taken, but the journal knows of no kill in this cycle (the addon was off).
 function ns.FrontUnmarked(entry)
-  local t = entry.front and tonumber(entry.by and entry.by.time)
-  return entry.front and (not t or time() - t > ns.FRONT_KEEP) or false
+  return entry.front and not ns.FrontSame(entry.item.id, ns.GetPlayer().key, tonumber(entry.by and entry.by.time)) or false
 end
 
 --- Who holds the zone, for the tooltips, and is the rare there for the character played now. nil - not a warfront rare or the game is silent.

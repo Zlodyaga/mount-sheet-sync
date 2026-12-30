@@ -1,4 +1,4 @@
-"""3.2.5: marks made by hand together with «not farming», «Hide» and characters taken off the list (a bug hunt with Codex).
+"""3.3.0: marks made by hand together with «not farming», «Hide» and characters taken off the list (a bug hunt with Codex).
 
     python3 test_addon_marks.py
 """

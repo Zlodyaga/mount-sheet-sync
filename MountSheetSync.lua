@@ -595,22 +595,49 @@ local function WeekIndex(player, weekEnd)
 end
 
 -- Группа уже убила часть боссов, и игра спрашивает, привязать ли персонажа к её сохранению: кто мёртв до ответа, того убили без
--- него. Скан запишет таких с again: на этой неделе закрыты, но не попытка (программа понимает эту пометку с 2.8). Помнится, пока
--- персонаж в этом подземелье: отказался - вышел, и сохранения нет.
-local before   -- { map, size, boss = { [Norm(имя)] = true } }
+-- него. Скан запишет таких с again: на этой неделе закрыты, но не попытка (программа понимает эту пометку с 2.8).
+-- db.lock = { key — персонаж, map, size, till — сброс этих боссов, ends — когда игра согласится сама, boss = { [Norm(имя)] = true }, yes }.
+-- Согласился (или вышло время) — помнится до сброса, хоть он сразу вышел или сделал /reload до скана. Отказался или вышел без
+-- ответа — сохранения нет: забыть, иначе за чужих сошли бы его собственные убийства.
 
 local function LockSize(difficultyID)   -- в старых рейдах обычный и героический одного размера - одно сохранение
   difficultyID = ToNumber(difficultyID)
   return difficultyID == 5 and 3 or difficultyID == 6 and 4 or difficultyID
 end
 
-local function OnLockPrompt()
-  local _, _, total, dead = GetInstanceLockTimeRemaining()
-  before = nil
+-- Старый рейд переключили на другую сложность после убийства: сохранение одно, и убитый босс виден в нём уже под новой.
+-- Прежние - те сложности старых рейдов (3-6), сохранения которых в списке нет: 10 и 25 Цитадели Ледяной Короны там порознь.
+local function Others(place, difficultyID)
+  local open, others = {}, {}
+  if difficultyID < 3 or difficultyID > 6 then
+    return nil
+  end
+  for i = 1, ToNumber(GetNumSavedInstances()) or 0 do
+    local instanceName, _, _, difficulty, locked, extended, _, _, _, _, _, _, _, instanceID = GetSavedInstanceInfo(i)
+    if (locked or extended) and place == (ToNumber(instanceID) or Clean(instanceName) or i) then
+      open[ToNumber(difficulty) or 0] = true
+    end
+  end
+  for id = 3, 6 do
+    others[#others + 1] = not open[id] and id or nil
+  end
+  return others
+end
+
+-- Сохранение кончается сейчас, а до сброса ещё далеко: сброс только что прошёл, список - вчерашний (прошлой недели).
+local function Outlived(kind, difficultyID, reset)
+  local left = kind == "party" and difficultyID == 2 and ns.UntilDaily() or SecondsUntilReset()
+  return reset <= 600 and left ~= nil and left > 3600
+end
+
+-- asked — игра ждёт ответа; без этого она только предупреждает, и «Принять» ещё не сохранение.
+local function OnLockPrompt(asked)
+  local left, _, total, dead = GetInstanceLockTimeRemaining()
+  db.lock = nil
   if (ToNumber(dead) or 0) == 0 then
     return
   end
-  local _, _, difficultyID, _, _, _, _, map = GetInstanceInfo()
+  local _, kind, difficultyID, _, _, _, _, map = GetInstanceInfo()
   local boss = {}
   for i = 1, ToNumber(total) or 0 do
     local name, _, isKilled = GetInstanceLockTimeRemainingEncounter(i)
@@ -619,7 +646,29 @@ local function OnLockPrompt()
       boss[ns.Norm(name)] = true
     end
   end
-  before = { map = ToNumber(map), size = LockSize(difficultyID), boss = boss }
+  db.lock = { key = GetPlayer().key, map = ToNumber(map), size = LockSize(difficultyID), boss = boss,
+              till = kind == "raid" and WeekEnd() or time() + (ns.UntilDaily() or 86400),
+              ends = asked and time() + (ToNumber(left) or 0) or nil }
+end
+
+local function OnLockAnswer(yes)
+  local lock = db and db.lock
+  if type(lock) == "table" and lock.ends then
+    if yes then lock.yes = true else db.lock = nil end
+  end
+end
+
+-- Чужое сохранение, которое сейчас в силе у этого персонажа.
+local function MyLock(player)
+  local lock = db.lock
+  if type(lock) ~= "table" or type(lock.boss) ~= "table" or time() >= (tonumber(lock.till) or 0) then
+    db.lock = nil
+  elseif lock.key == player.key then
+    if lock.yes or ToNumber((select(8, GetInstanceInfo()))) == lock.map then
+      return lock
+    end
+    db.lock = nil
+  end
 end
 
 local function ScanLockouts()
@@ -632,22 +681,20 @@ local function ScanLockouts()
   local added = 0
   local found = {}
   local seen = WeekIndex(player, weekEnd)
-  local theirs = 0
-  if before and ToNumber((select(8, GetInstanceInfo()))) ~= before.map then
-    before = nil
-  end
+  local theirs, lock = 0, MyLock(player)
 
   local count = ToNumber(GetNumSavedInstances and GetNumSavedInstances()) or 0
   for i = 1, count do
     local instanceName, _, reset, difficultyID, locked, extended, _, isRaid, _,
       difficultyName, numEncounters, _, _, instanceID = GetSavedInstanceInfo(i)
     reset = ToNumber(reset)
+    local kind = isRaid and "raid" or "party"
+    difficultyID = ToNumber(difficultyID)
     -- продлённые сохранения пропускаем: убийство могло быть на прошлой неделе
-    if locked and not extended and reset and reset > 0 then
+    if locked and not extended and reset and reset > 0 and not Outlived(kind, difficultyID, reset) then
       local lockEnd = RoundTime(stamp + reset)
-      local kind = isRaid and "raid" or "party"
-      difficultyID = ToNumber(difficultyID)
       local place = ToNumber(instanceID) or Clean(instanceName) or i
+      local others = isRaid and Others(place, difficultyID or 0)
       for j = 1, ToNumber(numEncounters) or 0 do
         local bossName, _, isKilled = GetSavedInstanceEncounterInfo(i, j)
         local boss = Clean(bossName)
@@ -663,9 +710,9 @@ local function ScanLockouts()
           rec.difficultyID = difficultyID
           rec.difficulty = Clean(difficultyName) or DifficultyName(difficultyID)
           rec.weekEnd = weekEnd or lockEnd
-          rec.again = before and before.map == ToNumber(instanceID) and before.size == LockSize(difficultyID)
-            and before.boss[ns.Norm(boss)] or nil
-          local new, again = ns.Journal.AddSaved(rec)
+          rec.again = lock and lock.map == ToNumber(instanceID) and lock.size == LockSize(difficultyID)
+            and lock.boss[ns.Norm(boss)] or nil
+          local new, again = ns.Journal.AddSaved(rec, others)
           if new and rec.again then
             theirs = theirs + 1
           elseif new then
@@ -683,7 +730,7 @@ local function ScanLockouts()
     local boss = Clean(name)
     reset = ToNumber(reset)
     local key = boss and WeekKey("world", 0, boss)
-    if boss and reset and reset > 0 and not seen[key] then
+    if boss and reset and reset > 0 and not seen[key] and not Outlived("world", 0, reset) then
       seen[key] = true
       local lockEnd = RoundTime(stamp + reset)
       local rec = BaseRecord(player, stamp)
@@ -970,7 +1017,7 @@ local function AddManual(text)
       if k.charKey == player.key and k.boss and k.kind ~= "plan" and k.kind ~= "attempts" and k.kind ~= "mount" and k.kind ~= "reset"
          and (every or k.weekEnd == rec.weekEnd) and M.Fits(item, k, M.RecordName(k), known) then
         local wait = item.kind == "rare" and ns.RareFreeIn(item, player.key, t, stamp, rec.weekEnd) or every and M.RareWait(t, "daily", stamp, rec.weekEnd)
-        if not wait or wait == math.huge and stamp - t < ns.FRONT_KEEP or wait > 0 and wait < math.huge then
+        if not wait or wait == math.huge and ns.FrontSame(item.id, player.key, t) or wait > 0 and wait < math.huge then
           return true
         end
       end
@@ -1455,6 +1502,9 @@ frame:SetScript("OnEvent", function(self, event, ...)
       self:RegisterEvent("INSTANCE_LOCK_START")
       self:RegisterEvent("INSTANCE_LOCK_WARNING")
       self:RegisterEvent("INSTANCE_LOCK_STOP")
+      if RespondInstanceLock and hooksecurefunc then
+        hooksecurefunc("RespondInstanceLock", function(yes) SafeCall(OnLockAnswer, yes) end)
+      end
       self:RegisterEvent("NEW_MOUNT_ADDED")
       self:RegisterEvent("LOOT_READY")
       self:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
@@ -1497,8 +1547,11 @@ frame:SetScript("OnEvent", function(self, event, ...)
     end
     QueueScan()
   elseif event == "INSTANCE_LOCK_START" or event == "INSTANCE_LOCK_WARNING" then
-    SafeCall(OnLockPrompt)
+    SafeCall(OnLockPrompt, event == "INSTANCE_LOCK_START")
   elseif event == "INSTANCE_LOCK_STOP" then   -- ответ дан: согласие видно в сохранениях сразу, отказ - после выхода
+    if type(db.lock) == "table" and time() >= (tonumber(db.lock.ends) or math.huge) - 1 then
+      OnLockAnswer(true)   -- время вышло, не отвечал: игра сохраняет сама
+    end
     C_Timer.After(2, RequestLockouts)
     C_Timer.After(15, RequestLockouts)
   elseif event == "CURRENCY_DISPLAY_UPDATE" then

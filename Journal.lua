@@ -33,9 +33,10 @@ local function IsWeekKill(rec, finish)
   return finish ~= nil and rec.weekEnd == finish and BOSS_KINDS[rec.kind] and not rec.coin
 end
 
-local function WeekKey(rec)
-  return table.concat({ tostring(rec.charKey), rec.kind, tostring(tonumber(rec.difficultyID) or 0), tostring(rec.boss) }, "|")
-    .. ns.LockoutDay(rec.kind, rec.difficultyID, rec.time)
+local function WeekKey(rec, difficultyID)
+  difficultyID = tonumber(difficultyID or rec.difficultyID) or 0
+  return table.concat({ tostring(rec.charKey), rec.kind, tostring(difficultyID), tostring(rec.boss) }, "|")
+    .. ns.LockoutDay(rec.kind, difficultyID, rec.time)
 end
 
 local function Remember(week, rec)
@@ -206,9 +207,14 @@ local function Add(rec, again)
 end
 
 -- Босс из сохранений игры: был ли он уже записан на этой неделе. Возвращает «записано», «это прежняя запись».
-local function AddSaved(rec)
+-- others - сложности, под которыми это же сохранение могло быть раньше (MountSheetSync.lua, Others).
+local function AddSaved(rec, others)
   local week = Week()
-  local old = week and IsWeekKill(rec, week.finish) and week.ids[WeekKey(rec)]
+  local now = week and IsWeekKill(rec, week.finish)
+  local old = now and week.ids[WeekKey(rec)]
+  for _, difficultyID in ipairs(now and others or {}) do
+    old = old or week.ids[WeekKey(rec, difficultyID)]
+  end
   if old then
     rec.id, rec.time, rec.again = old.id, old.time, old.again
   end

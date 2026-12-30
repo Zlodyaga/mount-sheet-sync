@@ -1094,7 +1094,19 @@ namespace MountSheetSync
         {
             int end = start + data.Count;
             req.Add(O("appendDimension", O("sheetId", sheetId, "dimension", "ROWS", "length", data.Count)));
-            req.Add(UpdateCells(sheetId, start, 0, data));
+            // null во всех строках - своя колонка игрока: в ней может стоять формула, протянутая до низа листа.
+            for (int c = 0; c < columns; c++)
+            {
+                int from = c;
+                while (c < columns && data.Any(r => r[c] != null))
+                {
+                    c++;
+                }
+                if (c > from)
+                {
+                    req.Add(UpdateCells(sheetId, start, from, data.Select(r => r.Skip(from).Take(c - from).ToArray()).ToList()));
+                }
+            }
             req.Add(RepeatFormat(sheetId, start, end, 0, columns,
                 O("textFormat", O("fontFamily", Font, "fontSize", 11), "verticalAlignment", "TOP", "wrapStrategy", "WRAP"),
                 "userEnteredFormat.textFormat,userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy"));

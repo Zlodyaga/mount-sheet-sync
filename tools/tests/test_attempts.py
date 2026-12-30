@@ -290,7 +290,7 @@ dung = next(s for s in s2tw if s["name"] == "Подземелья")["rows"]
 dung[1][next(i for i, h in enumerate(dung[0]) if str(h).lower() == "id в игре")] = 264   # the fixture has another mount's number there
 tw_out, _ = handle(s2tw, [kill(80, "Скади Безжалостный", "party", 24), kill(81, "Скади Безжалостный", "party", 1), kill(82, "Сильвана Ветрокрылая", "raid", 241)])
 tw = tw_out["reply"]["results"]
-check("2.10.8: Skadi in Timewalking: an attempt (the game's own loot table), the Heroic row of the week is not ticked",
+check("2.11.0: Skadi in Timewalking: an attempt (the game's own loot table), the Heroic row of the week is not ticked",
       tw[0].get("attempts", [{}])[0].get("mount") == "Синий протодракон" and tw[0]["status"] != "marked", tw[0])
 check("…on Normal and in Lorewalking (241): neither", "attempts" not in tw[1] and "attempts" not in tw[2] and tw[2]["status"] != "marked", tw[1:])
 check("Galleon (world boss): attempt 1 on «Мировые боссы»", rr[1].get("attempts", [{}])[0].get("n") == 1 and rr[1]["attempts"][0]["sheet"] == "Мировые боссы", rr[1])
@@ -341,7 +341,7 @@ n1off = json.loads(json.dumps(n1))
 sep_row(n1off)[2][next(i for i, h in enumerate(sep_head) if str(h).startswith("Фармлю"))] = False
 st = run({"catalog": None, "sheets": n1off, "mode": "handle", "properties": {"layout": "6"}, "request": {"action": "status"}})["reply"]
 sep_off = next((i for c in st["chars"] for i in c.get("off", []) if i["boss"] == sep_boss and i.get("sep")), {})
-check("2.10.8: …also when «Farmed» is unticked: farmed again in the game, the killed N does not come back", sep_off.get("k") == "N", sep_off)
+check("2.11.0: …also when «Farmed» is unticked: farmed again in the game, the killed N does not come back", sep_off.get("k") == "N", sep_off)
 out, n2 = handle(n1, [kill(91, sep_boss, "raid", 14)])
 check("…the same difficulty again: nothing new", sep_row(n2)[2][-1] == "N" and out["reply"]["results"][0]["status"] != "marked", out["reply"]["results"][0])
 out, n3 = handle(n2, [kill(92, sep_boss, "raid", 16)])
