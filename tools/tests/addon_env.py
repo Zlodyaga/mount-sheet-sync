@@ -80,7 +80,7 @@ def start(status=None, with_sheet=True, before=None, guard=True):
     if status is None:
         status = json.load(open(os.path.join(HERE, "status_left.json"), encoding="utf-8"))
     sheet_src = "MountSheetSyncSheet = " + sheet_lua(status) + "\n"
-    L = Runtime(unpack_returned_tuples=True)
+    L, now = Runtime(unpack_returned_tuples=True), int(time.time())
     L.execute(open(os.path.join(HERE, "wow_mock.lua"), encoding="utf-8").read())
     L.execute(r"""
 MOCK = {
@@ -126,7 +126,7 @@ MountSheetSyncDB = { version = 1, kills = {}, chars = {
   ["Элтара-Ревущий фьорд"] = { name = "Элтара", realm = "Ревущий фьорд", classFile = "MAGE", guid = "Player-1602-0E1715" },
 } }
 RAID_CLASS_COLORS = { HUNTER = { colorStr = "ffaad372" }, MAGE = { colorStr = "ff3fc7eb" } }
-""" % (int(time.time()), 3 * 86400 + 1234))
+""" % (now, 3 * 86400 + 1800 - now % 600))   # the reset is on the ten minutes, as in the game: the addon rounds it so
     toc = open(os.path.join(paths.ADDON_DIR, "MountSheetSync.toc"), encoding="utf-8").read().splitlines()
     files = [ln.strip().replace("\\", "/") for ln in toc if ln.strip() and not ln.startswith("#")]
     ns = L.table()

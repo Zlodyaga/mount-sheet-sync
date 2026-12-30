@@ -71,6 +71,8 @@ run test_addon_friendly.py
 run test_addon_fronts.py
 run test_addon_upcoming.py
 run test_addon_foreign.py
+run test_addon_lockouts.py
+run test_addon_play.py
 run test_addon_hidden.py
 run test_addon_group.py
 run test_addon_guild.py
