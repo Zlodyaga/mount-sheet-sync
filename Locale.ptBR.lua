@@ -682,6 +682,7 @@ T.ptBR = {
   tip_mark = "Registrar o chefe do campo à esquerda para este personagem — por exemplo, um raro que o addon não vê.",
   button_sync = "Enviar à planilha",
   tip_sync = "Salvar o registro agora: a interface recarrega e o programa Mount Sheet Sync envia as marcas para a planilha.",
+  tip_sync_solo = "Salvar o registro agora: a interface recarrega e o jogo grava tudo no disco. Senão, ele faz isso ao sair.",
   button_scan = "Buscar nos bloqueios",
   tip_scan = "Verificar os bloqueios de masmorras e chefes mundiais desta semana e adicionar ao registro os chefes encontrados.",
   button_reset = "Reinício semanal",

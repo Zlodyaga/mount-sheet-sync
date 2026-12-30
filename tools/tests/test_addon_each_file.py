@@ -259,6 +259,17 @@ return table.concat(out, " ")
 """)
 check("the grid: Shift + wheel moves along the characters, the wheel alone does not; the characters window: its arrows and language", got == "4 0 false/true true", got)
 
+# UI.Window.lua: without the program the button's tip does not speak of it
+L = fresh(with_sheet=False)
+got = L.execute("""
+local U = MSS_NS.UI U.CreateOnce() U.state.frame:Show()
+local found for _, r in ipairs(ALL_REGIONS) do if r._type == "Button" and r._text == MSS_NS.L.button_sync then found = r end end
+local said = {} local add = GameTooltip.AddLine GameTooltip.AddLine = function(self, t, ...) said[#said + 1] = t if add then return add(self, t, ...) end end
+found:GetScript("OnEnter")(found) GameTooltip.AddLine = add
+return table.concat(said, "|") .. "#" .. tostring(MSS_NS.L.tip_sync_solo)
+""")
+check("\"Save marks\" without the program: the tip speaks of the game's file, not of the program", got.split("#")[0] == got.split("#")[1] and "рограмм" not in got, got)
+
 # UI.Minimap.lua: a square minimap
 L = fresh()
 got = L.execute("""

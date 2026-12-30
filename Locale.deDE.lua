@@ -682,6 +682,7 @@ T.deDE = {
   tip_mark = "Den Boss aus dem Feld links für diesen Charakter speichern — zum Beispiel einen seltenen Gegner, den das Addon nicht sieht.",
   button_sync = "An Tabelle senden",
   tip_sync = "Das Protokoll jetzt speichern: die Oberfläche wird neu geladen, und das Programm Mount Sheet Sync im Infobereich sendet die Markierungen an die Tabelle.",
+  tip_sync_solo = "Das Protokoll jetzt speichern: die Oberfläche wird neu geladen, und das Spiel schreibt alles auf die Festplatte. Sonst geschieht das beim Ausloggen.",
   button_scan = "In Sperren suchen",
   tip_scan = "Instanz- und Weltboss-Sperren dieser Woche prüfen und gefundene Bosse ins Protokoll aufnehmen.",
   button_reset = "Wochenreset",

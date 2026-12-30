@@ -67,6 +67,7 @@ The addon and the Windows program are released separately; the program's changes
 - "From Rarity" names the mounts it skips (two bosses, one number) with their numbers.
 - "Left to collect" in the drop alert counts mounts, not rows. The preview of "Farm the same as" shows the difficulty and what is switched on.
 - Lighter: the attempts of a long log with many rares are counted about a third faster, a long plan is put together in shorter steps.
+- Without the companion program the tip of "Save marks" no longer speaks of it.
 - /mss left names the difficulties in words; /mss list no longer shows a corrected number as a kill.
 - "Attempts" is sorted by the total chance it shows. Rows with many tries at a small chance stood too high.
 - Run times: minutes outside the game are not part of a run at all, and a run left before a `/reload` still ends by itself.

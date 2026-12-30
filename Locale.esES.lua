@@ -682,6 +682,7 @@ T.esES = {
   tip_mark = "Guardar el jefe del campo de la izquierda para este personaje — por ejemplo, un raro que el addon no ve.",
   button_sync = "Enviar a la tabla",
   tip_sync = "Guardar el registro ahora mismo: la interfaz se recarga y el programa Mount Sheet Sync envía las marcas a la tabla.",
+  tip_sync_solo = "Guardar el registro ahora mismo: la interfaz se recarga y el juego lo escribe todo en el disco. Si no, lo hace al salir.",
   button_scan = "Buscar en bloqueos",
   tip_scan = "Comprobar los bloqueos de mazmorras y jefes del mundo de esta semana y añadir al registro los jefes encontrados.",
   button_reset = "Reinicio semanal",

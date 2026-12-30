@@ -723,7 +723,7 @@ local function CreateWindow()
   S.urlBox:Hide()
 
   -- Внизу: отправка в таблицу, подсказка, настройки; редкое (чат, очистка журнала, отчёт об ошибке) — в настройках
-  local syncButton = MakeButton(S.frame, "button_sync", 156, "tip_sync", function() ns.SyncNow() end, true)   -- красная, когда есть что отправить (UI.RefreshHeader)
+  local syncButton = MakeButton(S.frame, "button_sync", 156, function() return L[ns.standalone and "tip_sync_solo" or "tip_sync"] end, function() ns.SyncNow() end, true)   -- красная, когда есть что отправить (UI.RefreshHeader)
   syncButton:SetPoint("BOTTOMLEFT", 12, 10)
   S.syncButton = syncButton
 

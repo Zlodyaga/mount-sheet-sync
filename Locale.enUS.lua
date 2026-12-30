@@ -685,6 +685,7 @@ T.enUS = {
   tip_mark = "Record the boss from the field on the left for this character — for example, a rare the addon cannot see.",
   button_sync = "Send to sheet",
   tip_sync = "Save the log right now: the interface reloads, and the Mount Sheet Sync program in the tray sends the marks to the sheet.",
+  tip_sync_solo = "Save the log right now: the interface reloads, and the game writes everything to the disk. Otherwise it does so when you log out.",
   button_scan = "Find in lockouts",
   tip_scan = "Check this week's instance and world boss lockouts and add the bosses found to the log.",
   button_reset = "Weekly reset",

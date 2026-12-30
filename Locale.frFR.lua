@@ -682,6 +682,7 @@ T.frFR = {
   tip_mark = "Enregistrer le boss du champ de gauche pour ce personnage — par exemple un rare que l'addon ne voit pas.",
   button_sync = "Envoyer au tableau",
   tip_sync = "Enregistrer le journal maintenant : l'interface se recharge et le programme Mount Sheet Sync envoie les marques au tableau.",
+  tip_sync_solo = "Enregistrer le journal maintenant : l'interface se recharge et le jeu écrit tout sur le disque. Sinon il le fait à la déconnexion.",
   button_scan = "Chercher dans les verrouillages",
   tip_scan = "Vérifier les verrouillages d'instances et de boss mondiaux de la semaine et ajouter les boss trouvés au journal.",
   button_reset = "Nouvelle semaine",
