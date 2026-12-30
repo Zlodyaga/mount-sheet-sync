@@ -78,9 +78,9 @@ local function Example()
       id=m.id,je=m.je,im=m.im,raw=m,coins=0}
     if i%3==1 then
       drops[#drops+1]={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=math.ceil(n/2),p=p,sure=true,
-        time=now-i*9*86400,char=names[i%#names+1],group=ns.GroupOf(m)}
+        time=now-i*9*86400,char=names[i%#names+1],group=ns.DropGroup(m)}
     elseif i==2 then   -- collected before the addon: behind the grey line
-      earlier={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=0,p=p,old=true,time=0,group=ns.GroupOf(m)}
+      earlier={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=0,p=p,old=true,time=0,group=ns.DropGroup(m)}
     end
     kills[i]={id="demo"..i,kind=m.kind,boss=ns.Shown(m,"boss"),instance=ns.Shown(m,"place"),char=names[i%#names+1],charKey="demo"..(i%#names+1),time=now-(#items-i)*2700}
   end
@@ -437,30 +437,67 @@ end
 
 -- The very first opening after the installation: what this is and where to begin. Once.
 local hello
+-- The words of the first window: what this is, where to begin, what is done by itself. The second value - the row to go to.
+local function HelloWords()
+  local rows, low = ns.FirstTarget(), ns.TooLow()
+  local first = rows and rows[1]
+  local step
+  if low then
+    step, first = string.format(L.hello_low,tostring(ns.GetPlayer().name or "?"),low), nil
+  elseif first then
+    local mounts = {}
+    for i,item in ipairs(rows) do
+      local sizes = ns.RaidSize(item) and " ("..ns.DiffOf(item)..")" or ""   -- each size its own mount
+      mounts[i] = "|cffc9a0ff"..P.Safe(ns.Shown(item,"mount")).."|r"..sizes
+    end
+    step = string.format(ns.IsSure(first) and L.hello_sure or L.hello_first,P.Safe(ns.Shown(first,"place")),P.Safe(ns.Shown(first,"boss")),table.concat(mounts,", "))
+  else
+    step = L.hello_plan
+  end
+  return L.hello_intro.."\n\n"..step.."\n\n"..(first and L.hello_next.." " or "")..L.hello_end, first, low ~= nil
+end
+
 function UI.Welcome()
   local db=ns.GetDB()
   if not db.newcomer or S.demo then return end
   if not hello then
-    hello=Skin.Window("MountSheetSyncWelcome",430,250,"DIALOG",S.frame)
+    hello=Skin.Window("MountSheetSyncWelcome",500,250,"DIALOG",S.frame)
     hello:SetFrameLevel(60)
     hello:SetPoint("CENTER",S.frame,"CENTER",0,0)
     hello.body=hello:CreateFontString(nil,"OVERLAY","MSSFontName")
     hello.body:SetPoint("TOPLEFT",20,-46)
-    hello.body:SetWidth(390)
+    hello.body:SetWidth(460)
     hello.body:SetJustifyH("LEFT")
     hello.body:SetWordWrap(true)
     hello.ok=Skin.Secondary(hello,110,26)
     hello.ok:SetPoint("BOTTOMRIGHT",-16,14)
     hello.ok:SetScript("OnClick",function() hello:Hide() end)
-    hello.show=Skin.Button(hello,170,26)
+    hello.show=Skin.Button(hello,166,26)
     hello.show:SetPoint("RIGHT",hello.ok,"LEFT",-8,0)
     hello.show:SetScript("OnClick",function() hello:Hide() UI.Tour() end)
+    hello.go=Skin.Button(hello,166,26)
+    hello.go:SetPoint("RIGHT",hello.show,"LEFT",-8,0)
+    hello.go:SetScript("OnClick",function()
+      local first=hello.first
+      hello:Hide()
+      if first then
+        S.frame:Hide()   -- the way is on the map and in the world, behind the window
+        P.ShowRoute(P.PlanPlace({},first))
+      else
+        for tab,key in pairs(P.TAB_KEYS) do if key=="plan" then UI.SelectTab(tab) end end
+      end
+    end)
     hello:SetScript("OnHide",function() ns.GetDB().newcomer=nil end)
     S.frame:HookScript("OnHide",function() hello:Hide() end)
     S.welcome=hello
   end
+  local text,first,low=HelloWords()
+  hello.first=first or false
   hello.titleText:SetText(L.hello_title)
-  hello.body:SetText(L.hello_text)
+  hello.body:SetText(text)
+  hello.go:SetText(first and L.hello_go or L.hello_go_plan)
+  hello.go:SetShown(not low)
+  Skin.Quiet(hello.show,not low)   -- one red button: the way, and for a low character the guide
   hello:SetHeight(math.max(150,(hello.body:GetStringHeight() or 120)+110))
   hello.show:SetText(L.hello_show)
   hello.ok:SetText(L.tour_done)

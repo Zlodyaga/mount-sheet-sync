@@ -75,6 +75,7 @@ run test_addon_lockouts.py
 run test_addon_play.py
 run test_addon_everyday.py
 run test_addon_look.py
+run test_addon_basics.py
 run test_addon_hidden.py
 run test_addon_group.py
 run test_addon_guild.py

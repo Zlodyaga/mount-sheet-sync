@@ -9,7 +9,8 @@ Mount Sheet Sync — сколько длится заход в подземел�
 db.runOpen — идущий заход; db.runs[<номер подземелья в путеводителе>] — последние 20: { start, secs, char, diff,
 kills, long, off, on }. long — дольше 2 ч: в среднее не идёт, пока игрок не вернёт (on); off — игрок сам убрал.
 Строка при входе (3.0.8, ns.EnterNote): «Здесь маунт: Непобедимый (Король-лич, 1%) - попытка 87» — маунты этого подземелья
-на текущей сложности, один раз на вход (db.enterSeen: та же карта за 10 мин — молчим); выкл. — «Не писать в чат» или
+на текущей сложности, один раз на вход (db.enterSeen: та же карта и сложность за 10 мин — молчим); следом — особое условие
+(ns.EnterRules) и не та сложность (ns.WrongDiffText), 3.3.0; выкл. — «Не писать в чат» или
 галочка «При входе в подземелье - его маунты» (db.enterNote = false).
 
 Среднее — ns.RunAverage(inst, d): d — сложности строки (item.d, номера DifficultyID), заходы на других сложностях в него
@@ -152,16 +153,38 @@ local function DeadRows(diff)
   return dead
 end
 
---- Маунты подземелья inst на сложности diff, которые ещё могут выпасть: строка для чата или nil (нет таких).
-function ns.EnterNoteText(inst, diff)
-  local parts, more, dead = {}, 0, DeadRows(diff)
+-- Строки подземелья inst, которые этому персонажу ещё нужны: из «Попыток» и из «Осталось» — там и те, у кого шанс — «всегда»
+-- (sure, Сартарион) или неизвестен (blind, Мешок Каши). fits — на сложности diff маунт выпасть может.
+local function Wanted(inst, diff)
+  local out, dead, seen = {}, DeadRows(diff), {}
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
-    if ns.ItemInstance(m) == inst and DiffFits({ diff = diff }, (m.raw or m).d) and not dead[ns.AttemptKey(m.raw or m)] then
-      if #parts < NOTE_MAX then
-        parts[#parts + 1] = string.format(L.enter_item, tostring(m.name), tostring(m.boss or "?"),
-          ns.FormatDropChance(m.p) or "?", (tonumber(m.n) or 0) + 1)
-      else
+    local item = m.raw or m
+    seen[ns.AttemptKey(item)] = true
+    if ns.ItemInstance(m) == inst and not dead[ns.AttemptKey(item)] then
+      out[#out + 1] = { item = item, name = tostring(m.name), boss = tostring(m.boss or "?"), p = m.p, n = tonumber(m.n) or 0, fits = DiffFits({ diff = diff }, item.d) }
+    end
+  end
+  for _, e in ipairs(ns.GetRemaining().items or {}) do
+    local item, sure = e.item, ns.IsSure(e.item)
+    -- сложность не известна — «всегда» не обещаем: на 10 и на 25 маунты разные
+    if item.src ~= "reward" and not e.done and not seen[ns.AttemptKey(item)] and (diff or not sure) and ns.ItemInstance(item) == inst then
+      out[#out + 1] = { item = item, name = tostring(ns.Shown(item, "mount")), boss = tostring(ns.Shown(item, "boss")), sure = sure, blind = not sure, n = 0, fits = DiffFits({ diff = diff }, item.d) }
+    end
+  end
+  return out
+end
+
+--- Маунты подземелья inst на сложности diff, которые ещё могут выпасть: строка для чата или nil (нет таких).
+function ns.EnterNoteText(inst, diff, rows)
+  local parts, more = {}, 0
+  for _, w in ipairs(rows or Wanted(inst, diff)) do
+    if w.fits and not w.blind then
+      if #parts >= NOTE_MAX then
         more = more + 1
+      elseif w.sure then
+        parts[#parts + 1] = string.format(L.enter_sure, w.name, w.boss)
+      else
+        parts[#parts + 1] = string.format(L.enter_item, w.name, w.boss, ns.FormatDropChance(w.p) or "?", w.n + 1)
       end
     end
   end
@@ -175,19 +198,69 @@ function ns.EnterNoteText(inst, diff)
   return text
 end
 
+local RULE_TRIES = 5   -- столько попыток об условии напоминаем: потом игрок его знает (в подсказке строки оно всегда)
+
+--- От чего здесь ещё зависит добыча (Basics.lua): «Важно: не принимай помощь хранителей…» — по строке на условие.
+function ns.EnterRules(inst, diff, rows)
+  local out, said = {}, {}
+  for _, w in ipairs(rows or Wanted(inst, diff)) do
+    local rule = w.fits and w.n < RULE_TRIES and ns.DropRule(w.item)
+    if rule and not said[rule] then
+      said[rule] = true
+      out[#out + 1] = string.format(L.enter_rule, rule)
+    end
+  end
+  return out
+end
+
+--- Маунты, которых на этой сложности не бывает. Второе значение — здесь на ней не выпадет вообще ничего.
+-- Только старое, что проходят в одиночку (есть оценка времени): в нынешних рейдах сложность выбирает группа, а в поиске
+-- подземелий её не выбирают.
+function ns.WrongDiffText(inst, diff, rows)
+  local now = ns.DiffNow(diff)
+  if not now or IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+    return nil
+  end
+  local parts, more, some = {}, 0, false
+  for _, w in ipairs(rows or Wanted(inst, diff)) do
+    if w.fits then
+      some = true
+    elseif ns.RunGuess(w.item) and ns.DiffOf(w.item) then
+      if #parts < NOTE_MAX then
+        parts[#parts + 1] = string.format(L.wrong_item, w.name, w.boss, ns.DiffOf(w.item))
+      else
+        more = more + 1
+      end
+    end
+  end
+  if #parts == 0 then
+    return nil
+  end
+  local list = table.concat(parts, "; ") .. (more > 0 and " " .. string.format(L.enter_more, more) or "")
+  return some and string.format(L.wrong_more, list) or string.format(L.wrong_all, now, list), not some
+end
+
 local function EnterNote(db, inst, map, diff, now)
   if db.quiet or db.enterNote == false then
     return
   end
   local last = type(db.enterSeen) == "table" and db.enterSeen or nil
-  if last and last.map == map and now - (tonumber(last.t) or 0) <= RESUME then
+  if last and last.map == map and (not diff or last.diff == diff) and now - (tonumber(last.t) or 0) <= RESUME then
     last.t = now   -- /reload, вылет, вышел и зашёл — уже сказано
     return
   end
-  db.enterSeen = { map = map, t = now }
-  local text = ns.EnterNoteText(inst, diff)
-  if text and ns.Print then
+  db.enterSeen = { map = map, t = now, diff = diff }   -- сменил сложность и вернулся — это другой заход, скажем снова
+  local rows = Wanted(inst, diff)
+  local text = ns.EnterNoteText(inst, diff, rows)
+  if text then
     ns.Print(text)
+  end
+  for _, rule in ipairs(ns.EnterRules(inst, diff, rows)) do
+    ns.Print("|cffff9a4d" .. rule .. "|r")
+  end
+  local wrong, all = ns.WrongDiffText(inst, diff, rows)
+  if wrong then
+    ns.Print((all and "|cffff9a4d" or "|cff8c8c8c") .. wrong .. "|r")
   end
 end
 

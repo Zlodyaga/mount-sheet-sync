@@ -752,7 +752,7 @@ end
 function ns.KindTitle(kind)
   return L["kind_" .. kind]
 end
-ns.KIND_ORDER = { "raid", "dungeon", "world", "rare", "repeat", "guaranteed", "mobs", "reward" }
+ns.KIND_ORDER = { "raid", "party", "dungeon", "world", "rare", "repeat", "guaranteed", "mobs", "reward" }
 
 -- Рейд или подземелье строки в путеводителе: journalInstanceID по боссу (item.je) или месту (item.im), из журнала, который читает аддон.
 local journalFor, instanceByEncounter, instanceByMap, instanceName
@@ -837,6 +837,9 @@ function ns.GroupOf(item)
   end
   if item.kind == "rare" and OWN_GROUPS[item.group] then
     return item.group
+  end
+  if ns.NeedsGroup(item) then
+    return "party"   -- нынешние рейды — отдельно от старых, которые проходят в одиночку (Basics.lua, 3.3.0)
   end
   return ns.DungeonCycle(item) == "repeat" and "repeat" or item.kind
 end

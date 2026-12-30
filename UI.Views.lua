@@ -73,7 +73,7 @@ local function LeftColumns()
       { key = "boss", flex = 1.15, label = "col_boss" },
       { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "mount", flex = 1.25, label = "col_mount" },
-      { key = "place", flex = 0.9, label = "col_where" },
+      { key = "place", flex = 0.9, label = "col_where", tip = "tip_col_where" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts" },
       { key = "chance", w = 76, right = true, bold = true, label = "col_chance", tip = "tip_col_chance" },
     }, S.listWidth)
@@ -253,7 +253,10 @@ end
 
 -- Куда ведут щелчки по строке: путеводитель и путь к входу в рейд или подземелье, а к мировому боссу — метка, где его показывает игра.
 local function WithPlace(elem, item)
-  elem.farmTip = ns.FarmTip(item.id)
+  -- от чего ещё зависит добыча (Basics.lua): важнее совета, а иногда и говорит то же самое
+  local said
+  elem.ruleTip, said = ns.DropRule(item.raw or item)
+  elem.farmTip = not said and ns.FarmTip(item.id) or nil
   elem.zoneFor = (ns.ASSAULT_MOUNTS[tonumber(item.id) or 0] or ns.FRONT_RARES[tonumber(item.id) or 0]) and item.id or nil
   elem.instance = ns.ItemInstance(item)
   elem.anchorTip = ns.AnchorTip(elem.instance)
@@ -308,7 +311,12 @@ local function RemainingRow(entry, menu, stripe)
     tip[#tip + 1] = Safe(ns.Shown(item, "place"))
   end
   local n, p, id = ns.ItemAttempts(item)
+  tip[#tip + 1] = ns.OddsText(item, p)
   if entry.done then
+    local again = not entry.againAt and not entry.front and ns.NextTry(item)
+    if again and again > 0 then
+      tip[#tip + 1] = string.format(L.tip_again, ns.FormatDuration(again))
+    end
     if n and n > 0 then
       tip[#tip + 1] = string.format(L.boss_hint, n, ns.FormatChance(n, p))
     end
@@ -325,7 +333,7 @@ local function RemainingRow(entry, menu, stripe)
   if entry.killed then
     diff = PartsText(entry.killed, "ffd9d3c4")
   end
-  local chance = "|cff8c8c8c-|r"
+  local chance = ns.IsSure(item) and "|cff7fdc7f100%|r" or "|cff8c8c8c-|r"   -- падает всегда: видно и без подсказки
   if n and n > 0 then
     chance = "|cff" .. ChanceColor(n, p) .. ns.FormatChance(n, p) .. "|r"
     tip[#tip + 1] = string.format(L.boss_hint, n, ns.FormatChance(n, p))
@@ -334,7 +342,7 @@ local function RemainingRow(entry, menu, stripe)
     tip[#tip + 1] = L.tip_repeat
   end
   return WithPlace({ cols = LeftColumns(), icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, repeats = entry.repeatable, tip = tip, entry = menu and entry or nil, values = {
-    boss = ShortBoss(ns.Shown(item, "boss")),
+    boss = P.BossCell(item),
     diff = diff,
     mount = "|cffc9a0ff" .. Safe(ns.Shown(item, "mount")) .. "|r",
     place = Grey(Safe(ns.Shown(item, "place"))),
@@ -766,7 +774,7 @@ local function GridView(rows, all)
     list[#list + 1] = WithPlace({ cols = repeats and repeatCols or cols, names = not repeats and names or nil, farm = names, repeats = repeats, killed = row.killed or false, done = row.done or false,
       off = row.off or false, who = row.who, gridItem = item, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
       tip = tip, tipLong = who ~= whoShort and { [3] = who } or nil, values = {
-        boss = ShortBoss(ns.Shown(item, "boss")),
+        boss = P.BossCell(item),
         diff = Muted(ShortDiff(item.diff)),
         mount = mountColor .. Safe(ns.Shown(item, "mount")) .. "|r",
         total = totalColor .. (grey and "-" or row.total) .. "|r",
@@ -866,7 +874,7 @@ local function AttemptsView(rows, chars)
     end
     list[i] = WithPlace({ cols = cols, attempt = m, icon = ns.MountIcon(m.id), mountID = KnownMount(m.id), stripe = i % 2 == 0, tip = tip, bar = v, barColor = bar, values = {
       mount = "|cffc9a0ff" .. Safe(m.name) .. "|r",
-      boss = ShortBoss(m.boss),
+      boss = ShortBoss(m.boss) .. (ns.DropRule(m.raw or m) and P.RULE_MARK or ""),
       diff = Muted(ShortDiff(m.diff)),
       n = hasTries and tostring(m.n) or "|cff8c8c8c-|r",
       chance = "|cff" .. color .. (hasTries and ns.FormatChance(m.n, m.p) or "-") .. "|r",

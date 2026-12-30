@@ -242,6 +242,8 @@ local function ClickRow(button, mouse)
       ShowRoute(elem)
       if elem.plan and not elem.out then UI.PlanGo() end   -- поехали: время вечера пошло
     end
+  elseif elem.route and OverColumn(button, "place") then
+    ShowRoute(elem)
   elseif elem.achievement and OverColumn(button, "boss") then
     ShowAchievement(elem.achievement)
   elseif elem.instance and OverColumn(button, "boss") then
@@ -267,6 +269,33 @@ local function DetailsNow()
 end
 
 -- Подсказка строки: elem.tip = { заголовок, строка, … }; у строк с меню — ещё «ПКМ — не фармлю».
+-- Под мышью место светится: щелчок по нему показывает путь (в «Плане» — вся строка).
+local function LightPlace(button, on)
+  local elem, used = button.elem, 0
+  if not elem or not elem.cols or not elem.route or elem.plan or not elem.values or not elem.values.place then
+    return
+  end
+  for _, col in ipairs(elem.cols) do
+    if col.key ~= "bar" and col.key ~= "grid" and col.key ~= "icon" then
+      used = used + 1
+      if col.key == "place" and button.cells[used] then
+        local text = elem.values.place
+        button.cells[used]:SetText(on and "|cffffd24a" .. text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. "|r" or text)
+        return
+      end
+    end
+  end
+end
+
+local function HasColumn(elem, key)
+  for _, col in ipairs(elem.cols or {}) do
+    if col.key == key then
+      return true
+    end
+  end
+  return false
+end
+
 local function ShowRowTooltip(button, event)
   if event == "MODIFIER_STATE_CHANGED" and not button:IsMouseOver() then
     button:UnregisterEvent(event)   -- строку переиспользовали, а мышь уже не на ней
@@ -276,6 +305,7 @@ local function ShowRowTooltip(button, event)
   if not elem or not (elem.tip or elem.entry) then
     return
   end
+  LightPlace(button, true)
   local shift, keyName = DetailsNow()
   -- слева от таблицы: так подсказка не закрывает строки
   GameTooltip:SetOwner(button, "ANCHOR_NONE")
@@ -284,6 +314,9 @@ local function ShowRowTooltip(button, event)
     GameTooltip:SetText(elem.tip[1], 1, 0.82, 0)
     for i = 2, #elem.tip do
       GameTooltip:AddLine(shift and elem.tipLong and elem.tipLong[i] or elem.tip[i], 1, 1, 1, true)
+    end
+    if elem.ruleTip then
+      GameTooltip:AddLine(elem.ruleTip, 1, 0.6, 0.3, true)   -- без этого маунт не выпадет (Basics.lua)
     end
     if elem.farmTip then
       GameTooltip:AddLine(elem.farmTip, 0.72, 0.85, 0.72, true)   -- совет по фарму из каталога (Tips.lua)
@@ -317,7 +350,7 @@ local function ShowRowTooltip(button, event)
         help[#help + 1] = L.tip_row_open
       end
       if elem.route then
-        help[#help + 1] = L.tip_row_route
+        help[#help + 1] = HasColumn(elem, "place") and L.tip_row_where or L.tip_row_route
       end
     end
     if elem.entry then
@@ -356,6 +389,7 @@ end
 local function LeaveRow(button)
   button:SetScript("OnUpdate", nil)
   button:UnregisterEvent("MODIFIER_STATE_CHANGED")
+  LightPlace(button, false)
   HideTooltip()
   if button.elem and button.elem.names then
     FocusColumn(nil)

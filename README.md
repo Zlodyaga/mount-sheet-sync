@@ -9,7 +9,7 @@ It works in the game on its own: install it, log in, type `/mss`.
 - **Plan:** which old raids and dungeons to run in 15, 30, 60 or 120 minutes, travel included. Until you have your own runs the time is an estimate.
 - **Group:** achievement mounts, current mythic raids, world bosses and some rares. Search the game's premade groups or, if you turn sharing on, find guildmates.
 - **Attempts, and Dropped > History:** which attempt this is, the chance to have seen the mount by now, drops and farming time. Attempts from before the addon come from the game's own kill statistics.
-- **The way there:** Ctrl + click a row to mark the entrance, the rare or the world boss.
+- **The way there:** click the place in a row (or Ctrl + click anywhere in it) to mark the entrance, the rare or the world boss.
 
 Useful commands: `/mss help` lists them all, `/mss chars` chooses the characters, `/mss check` and `/mss test` make a report to copy when something is wrong. The “?” in the window explains the open tab.
 

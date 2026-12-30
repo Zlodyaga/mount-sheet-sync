@@ -299,6 +299,13 @@ local function ShortBoss(boss)
   return (Safe(boss):gsub("%s+[/>]%s+.*$", ""))
 end
 
+-- Босс строки для ячейки; оранжевый «!» — у добычи есть условие, оно в подсказке строки (Basics.lua).
+local RULE_MARK = " |cffff9a4d!|r"
+local function BossCell(item)
+  return ShortBoss(ns.Shown(item, "boss")) .. (ns.DropRule(item.raw or item) and RULE_MARK or "")
+end
+P.BossCell, P.RULE_MARK = BossCell, RULE_MARK
+
 local function BossAndDiff(boss, diff)
   local text = Safe(boss)
   local word = DIFF_WORDS[Safe(diff)]
@@ -306,7 +313,7 @@ local function BossAndDiff(boss, diff)
     return text   -- «любая сложность» ничего не сообщает
   end
   if Safe(diff) ~= "" then
-    text = text .. " (" .. (word and L[word] or Safe(diff)) .. ")"
+    text = text .. " (" .. (word and L[word] or Safe(ns.DiffText(diff))) .. ")"
   end
   return text
 end

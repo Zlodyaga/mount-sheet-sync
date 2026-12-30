@@ -35,8 +35,8 @@ This part is new in 3.2.0, so please report anything odd.
 
 ## The way there
 
-- Ctrl + click a row: the entrance, the rare or the world boss is pinned. Story-locked entrances lead to the next quest; with [Mapzeroth](https://www.curseforge.com/wow/addons/mapzeroth), through portals and flights.
-- Rare routes on the world map, and a reminder at the door: entering a raid or dungeon, its mounts from your list on this difficulty.
+- Click the place in a row: the entrance, the rare or the world boss is pinned. Story-locked entrances lead to the next quest; with [Mapzeroth](https://www.curseforge.com/wow/addons/mapzeroth), through portals and flights.
+- Rare routes on the world map, and a reminder at the door: entering a raid or dungeon, its mounts from your list on this difficulty - and a warning if you need another one.
 
 ## Getting started
 

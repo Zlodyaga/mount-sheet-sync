@@ -18,6 +18,10 @@ local function position()
   return {map=map,x=public(x),y=public(y),continent=P.Mz.Continent(map)}
 end
 
+local function raid(t)
+  return t.inst or t.item and t.item.im
+end
+
 local function matrix()
   local ok, start = pcall(position)
   if not ok then start = nil end
@@ -26,6 +30,7 @@ local function matrix()
       -- back to the character played now: a login, and it still stands where it stood
       return SWITCH + (b.current and road(nil,b) or ALT_TRAVEL)
     end
+    if a and raid(a) and raid(a) == raid(b) then return 30 end   -- out, the other difficulty or size, in again: also where the map is not known
     local from = a or start
     if not from or not from.map or not b.map then return UNKNOWN_TRAVEL end
     if from.map == b.map then
@@ -88,7 +93,7 @@ local function skips()
   return list, n
 end
 local function stopKey(c, item, inst, part)
-  return c.who.key.."|"..tostring(item.kind).."|"..tostring(inst or item.im or item.boss).."|"..(part or "")
+  return c.who.key.."|"..tostring(item.kind).."|"..tostring(inst or item.im or item.boss).."|"..(part or ns.RaidSize(item) or "")
 end
 local function instanceOf(item)
   return (item.kind == "raid" or item.kind == "dungeon") and ns.ItemInstance(item) or nil
@@ -145,7 +150,7 @@ local function targets(all, tick)
       end
       local hidden, shut = ns.NotFarmed(c.who.key, tonumber(data.generated)), {}
       local function chance(item)
-        local p = tonumber(item.p) or chances[item.id] or chances[item.kind.."|"..ns.Norm(item.mount)]
+        local p = tonumber(item.p) or ns.IsSure(item) and 1 or chances[item.id] or chances[item.kind.."|"..ns.Norm(item.mount)]
         return p and p > 0 and p <= 1 and p or nil
       end
       local function leaveOut(item, inst)
@@ -168,7 +173,9 @@ local function targets(all, tick)
       local function add(item, inst, part, d)
         local id = tonumber(item.id) or ns.Norm(item.mount)
         local p = chance(item)
-        local key = item.kind..":"..tostring(inst or item.im or item.boss)..":"..(part or "")..(p and "" or "?")
+        -- 10 and 25 of an old raid are two visits: each has its own mount (Sartharion)
+        local size = ns.RaidSize(item) or ""
+        local key = item.kind..":"..tostring(inst or item.im or item.boss)..":"..(part or "")..size..(p and "" or "?")
         local t = groups[key]
         local run = inst or (item.kind == "raid" or item.kind == "dungeon") and item.im
         if t and run then
@@ -201,6 +208,8 @@ local function targets(all, tick)
           t.none = t.none*(1-p)
         end
         t.mounts[#t.mounts+1] = ns.Shown(item,"mount")
+        local rule = ns.DropRule(item)
+        if rule then t.rules = (t.rules and t.rules.."\n" or "")..rule end
         local boss, listed = ns.Shown(item,"boss"), nil
         for _,other in ipairs(t.bosses) do listed = listed or other == boss end   -- Malygos drops two mounts
         if not listed then t.bosses[#t.bosses+1] = boss end
@@ -368,6 +377,7 @@ local function outside(r, items, road, cols, skipped, tick)
       for key,text in pairs(v) do v[key] = GREY..text.."|r" end
       v.num = t.pin and PIN or ""
       out[#out+1] = P.PlanPlace({plan=true,out=true,closed=closed,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values=v}, t.item)
+      out[#out].ruleTip = t.rules
     end
     if all > #list then out[#out+1] = {cols=cols, values={place=GREY..string.format(L.plan_out_rest,all-#list).."|r"}} end
   end
@@ -465,8 +475,9 @@ local function view(r, items, road, tick, skipped, budget)
       t.runs > 0 and string.format(L.plan_runs,t.runs) or L.plan_guess}
     if t.pin then tip[#tip+1] = L.tip_plan_pinned end
     list[#list+1] = P.PlanPlace({plan=true,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values={
-      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss, mount="|cffc9a0ff"..mount.."|r",
+      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss..(t.rules and P.RULE_MARK or ""), mount="|cffc9a0ff"..mount.."|r",
       min=t.runs > 0 and "~"..short(secs) or GREY.."~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
+    list[#list].ruleTip = t.rules   -- of every boss of the stop
   end
   local head, extra
   if r.over then
@@ -508,7 +519,7 @@ local function view(r, items, road, tick, skipped, budget)
   local seen, count = {}, {}
   local function leave(item, name)
     local kind = item.kind == "world" and "kind_world" or item.kind == "rare" and "kind_rare"
-      or item.kind == "dungeon" and "kind_dungeon" or "plan_current"
+      or item.kind == "dungeon" and "kind_dungeon" or ns.NeedsGroup(item) and "kind_party" or "kind_raid"
     if not seen[name] then seen[name], count[kind] = true, (count[kind] or 0)+1 end
   end
   for _,part in ipairs({r.unknownTime,r.unknownChance}) do
@@ -518,7 +529,7 @@ local function view(r, items, road, tick, skipped, budget)
   end
   for _,item in ipairs(skipped and skipped.rest or {}) do leave(item,ns.Shown(item,"mount")) end
   local parts = {}
-  for _,kind in ipairs({"plan_current","kind_dungeon","kind_world","kind_rare"}) do
+  for _,kind in ipairs({"kind_party","kind_raid","kind_dungeon","kind_world","kind_rare"}) do
     if count[kind] then parts[#parts+1] = L[kind].." - "..count[kind] end
   end
   if #parts > 0 then note(string.format(L.plan_rest,table.concat(parts,", "))) end
@@ -753,8 +764,18 @@ function UI.PlanButtons()
   clock.update()
   P.relabel[#P.relabel+1] = clock.update
   P.AttachTooltip(go,"plan_clock","tip_plan_clock")
+  -- "Start" also leads: the way to the first place, or whom to log in on.
+  local function lead()
+    for _,e in ipairs(S.planView and S.planView.list or {}) do
+      if e.plan and e.stop and not e.out then
+        if not e.stop.current then ns.Print(string.format(L.plan_first_other,e.stop.name))
+        elseif e.route then P.ShowRoute(e) end
+        return
+      end
+    end
+  end
   go:SetScript("OnClick",function()
-    if finish() then save(nil) else UI.PlanGo() end
+    if finish() then save(nil) else UI.PlanGo() lead() end
     UI.StartPlan()
     UI.Refresh()
   end)

@@ -477,7 +477,7 @@ function RareEntry(ns)
 end
 """)
 entry = L6.eval("RareEntry")
-check("rares have their own group after the world bosses", [str(ns6.KIND_ORDER[i]) for i in range(1, 5)] == ["raid", "dungeon", "world", "rare"])
+check("rares have their own group after the world bosses", [str(ns6.KIND_ORDER[i]) for i in range(1, 6)] == ["raid", "party", "dungeon", "world", "rare"])
 e, r = entry(ns6)
 left0 = r.left
 check("not killed yet: left, the title of the group is translated", e.done is False and str(ns6.KindTitle("rare")) == "Редкие монстры")

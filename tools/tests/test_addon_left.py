@@ -1146,7 +1146,7 @@ g.MOCK_ALT = True
 row._scripts.OnEnter(row)
 g.MOCK_ALT = False
 tt = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
-check("3.0.4: the tooltip names the clicks (3.0.7: with Alt held)", any("по боссу" in t for t in tt) and any("Ctrl" in t for t in tt), tt)
+check("3.0.4: the tooltip names the clicks (3.0.7: with Alt held)", any("по боссу" in t for t in tt) and any("по месту" in t for t in tt), tt)
 check("3.0.4: the tooltip stands beside the table, covering no rows", g.GameTooltip.anchor == "ANCHOR_NONE" and g.GameTooltip.relPoint == "LEFT", g.GameTooltip.anchor)
 row._scripts.OnLeave(row)
 row.MockClick(row)

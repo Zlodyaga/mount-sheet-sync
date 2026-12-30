@@ -276,12 +276,20 @@ end
 ns.Describe = Describe
 
 -- Маунт мог выпасть: какая это попытка и шанс за все попытки (таблица программы 2.8+).
+local NEW_KILLS = 10   -- записей в журнале: столько игрок ещё новичок
+
 local function AnnounceAttempts(rec)
   if db.quiet or not ns.AttemptsFor then
     return
   end
-  for _, a in ipairs(ns.AttemptsFor(rec)) do
+  local tries = ns.AttemptsFor(rec)
+  for _, a in ipairs(tries) do
     Print(string.format(L.announce_attempt, "|cffc9a0ff" .. tostring(a.name):gsub("|", "||") .. "|r", a.n, ns.FormatChance(a.n, a.p)))
+  end
+  -- первые убийства: когда можно снова, новичок ещё не знает (3.3.0)
+  local wait = #db.kills <= NEW_KILLS and tries[1] and ns.NextTryAfter(tries[1].row)
+  if wait and wait > 0 then
+    Print("|cff8c8c8c" .. string.format(L.again_note, ns.FormatDuration(wait)) .. "|r")
   end
 end
 

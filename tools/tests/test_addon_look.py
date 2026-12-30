@@ -43,12 +43,13 @@ L.execute("Fire('BOSS_KILL', 1, 'Новый босс') n.AddManual('Ша Зло�
 check("a new record the program has not read: it is red", L.eval("S.syncButton.quiet == false"), L.eval("#n.GetDB().kills"))
 L.execute("n.Journal.Attach(n.GetDB()) ui.Refresh()")     # /reload: the game has written the file
 check("after /reload - quiet again", L.eval("S.syncButton.quiet == true"))
+L.execute("sure = n.IsSure n.IsSure = function() return false end")      # nothing in the plan
 most = {}
 for tab in range(1, 8):
     L.execute("ui.SelectTab(%d) settle()" % tab)
     most[tab] = [x for x in L.eval("red()").split(", ") if x]
 check("at most one red button on every tab; a plan without a route has nothing to start", all(len(v) <= 1 for v in most.values()) and most[6] == [], most)
-L.execute("n.GetDB().plan.finish = nil ui.SelectTab(4) settle()")
+L.execute("n.IsSure = sure n.GetDB().plan.finish = nil ui.SelectTab(4) settle()")
 quiet = L.eval("S.addButton.quiet and S.scanButton.quiet")
 L.execute("S.editBox:SetText('Ша') S.editBox:GetScript('OnTextChanged')(S.editBox, true)")
 check("«Отметить» is red only when a name is typed in, «Найти в сохранениях» never", quiet and L.eval("S.addButton.quiet == false and S.scanButton.quiet"))

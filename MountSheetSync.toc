@@ -56,6 +56,7 @@ Standalone.lua
 Remaining.lua
 Attempts.lua
 FarmCopy.lua
+Basics.lua
 Skin.lua
 UI.lua
 UI.Route.lua

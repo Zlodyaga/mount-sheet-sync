@@ -294,7 +294,7 @@ function ns.AttemptsFor(rec)
       if type(data.seen) ~= "table" and (tonumber(rec.time) or 0) <= (tonumber(data.generated) or 0) then
         n = n + 1   -- запись старше списка (часы?) — эту попытку таблица ещё не видела
       end
-      out[#out + 1] = { name = MountName(m), n = n, p = p }
+      out[#out + 1] = { name = MountName(m), n = n, p = p, row = m }
     end
   end
   return out
@@ -638,6 +638,12 @@ function ns.GetAttemptsList(keep)
   return out
 end
 
+local function DropGroup(m)   -- раздел «Выпавших»: маунт уже есть, и всё равно, сколько раз туда можно и нужна ли была группа
+  local group = ns.GroupOf(m)
+  return group == "party" and "raid" or group == "repeat" and m.kind == "dungeon" and "dungeon" or group
+end
+ns.DropGroup = DropGroup
+
 -- Вкладка «Выпавшие»: маунты списка, которые выпали, пока стоит аддон, { id, name, boss, n, p, time, char, group, sure }, новые сверху;
 -- sure — с какой попытки выпал, записано при выпадении (или в Rarity), а не посчитано потом: только такие идут в рекорды удачи;
 -- group — группа окна (ns.GroupOf: рейды, подземелья, мировые боссы, рары), по ней вкладка делит список (3.0.8).
@@ -677,7 +683,7 @@ function ns.GetDrops()
     if m and not seen[id] then
       seen[id] = true
       out[#out + 1] = { id = id, name = MountName(m), boss = ns.Shown(m, "boss"), p = tonumber(m.p),
-        n = tonumber(n) or CountNow(m, data, kills, known), sure = tonumber(n) and true or nil, time = tonumber(when) or 0, char = char, group = m.kind == "dungeon" and ns.GroupOf(m) == "repeat" and "dungeon" or ns.GroupOf(m) }
+        n = tonumber(n) or CountNow(m, data, kills, known), sure = tonumber(n) and true or nil, time = tonumber(when) or 0, char = char, group = DropGroup(m) }
     end
   end
   for id, d in pairs(type(db.drops) == "table" and db.drops or {}) do
@@ -710,7 +716,7 @@ function ns.GetDrops()
       local n = tonumber(m.n) or 0
       local rarity = n == 0 and id and finds[id] or nil
       out[#out + 1] = { id = id, name = name, boss = ns.Shown(m, "boss"), p = p, n = rarity or n, sure = rarity and true or nil, time = 0, old = true, rarity = rarity and true or nil,
-        group = m.kind == "dungeon" and ns.GroupOf(m) == "repeat" and "dungeon" or ns.GroupOf(m) }
+        group = DropGroup(m) }
     end
   end
   table.sort(out, function(a, b)

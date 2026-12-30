@@ -78,7 +78,7 @@ stop = rows[2]["values"]
 check("one shared run with the road in one row: place, bosses, time, chance; then what was left out", len(rows)==3 and stop.num=="1"
       and stop.chance=="28%" and stop.min=="~10" and rows[2].route and "2" in rows[1].text and "28%" in rows[1].text, [r.text for r in rows.values()])
 check("bosses with an unknown time are not rows, only counted once", "1" in rows[3].text and not any(r["values"] and r["values"].mount=="rare" for r in rows.values()), rows[3].text)
-check("a closed raid without an estimate is counted with the current ones, not lost", rows[3].text.count("1")==2 and "Текущие рейды" in rows[3].text, rows[3].text)
+check("a closed raid without an estimate is counted with the current ones, not lost", rows[3].text.count("1")==2 and "Рейды - 1" in rows[3].text, rows[3].text)
 # a raid of the plan the story keeps shut: named, clickable (the next step), never a stop
 L.execute("""
 local ns=MSS_NS

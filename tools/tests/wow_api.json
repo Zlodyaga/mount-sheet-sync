@@ -62,6 +62,7 @@
 "GetInstanceLockTimeRemaining": {"args": [], "returns": [["timeLeft", "number"], ["extending", "boolean"], ["encountersTotal", "number"], ["encountersCompleted", "number"]]},
 "GetInstanceLockTimeRemainingEncounter": {"args": [["encounterIndex", "number"]], "returns": [["encounterName", "string"], ["texture", "string"], ["isKilled", "boolean"], ["ineligible", "boolean"]]},
 "GetLocale": {"args": [], "returns": [["localeName", "string"]]},
+"GetMaxLevelForPlayerExpansion": {"args": [], "returns": [["maxLevel", "number"]]},
 "GetNormalizedRealmName": {"args": [], "returns": [["result", "string"]]},
 "GetPhysicalScreenSize": {"args": [], "returns": [["sizeX", "number"], ["sizeY", "number"]]},
 "GetRealmName": {"args": [], "returns": [["realmName", "string"]]},

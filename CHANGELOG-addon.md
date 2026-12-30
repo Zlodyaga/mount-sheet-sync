@@ -3,6 +3,10 @@
 The addon and the Windows program are released separately; the program's changes are in CHANGELOG.md on GitHub.
 
 ## 3.3.0
+- New players: the first window names a first target and shows the way there. It begins with Sartharion, whose mount always drops if you leave the three drakes alone; then come short raids of the old expansions, always one whose mount you do not have.
+- Entering an old raid or dungeon on a difficulty where its mount cannot drop, the addon says which one is needed and how to change it. Special conditions are said too, such as no help from the Keepers for Mimiron's Head; an orange "!" beside the boss marks them in the lists.
+- "Remaining": raids that need a group have a section of their own. A click on the place shows the way, without Ctrl. The tooltip tells the chance of one try, how often you can try and when again, and names difficulties in your language.
+- "Plan": "Start" shows the way to the first place. Mounts that always drop are in the plan now: the drakes of Sartharion, the Bronze Drake, Aerial Unit R-21/X.
 - "Plan": right-click a row to pin it - that run stays in the plan and the rest fits around it - or to skip it until the daily reset. "Remaining" and the spreadsheet stay as they are. A green button on top says what 10 minutes more would give and adds them with a click. "Not in the plan" at the bottom opens to show what was left out and why. A mount that has just dropped no longer keeps your other characters in the plan.
 - The window opens faster the first time and after each kill: the lists of all characters are made ready beforehand, one character a frame, out of combat - and in half the time.
 - "History": your best and your worst luck, compared by the chance over all attempts, not by their number.
