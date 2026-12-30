@@ -241,7 +241,10 @@ local function ClickRow(button, mouse)
   elseif elem.plan or IsControlKeyDown() then
     if elem.route then
       ShowRoute(elem)
-      if elem.plan and not elem.out then UI.PlanGo() end   -- поехали: время вечера пошло
+      if elem.plan and not elem.out then
+        UI.PlanGo()   -- поехали: время вечера пошло
+        if elem.stop and not elem.stop.current then ns.Print(string.format(L.plan_first_other, elem.stop.name)) end   -- путь есть, а ехать не этому
+      end
     end
   elseif elem.route and OverColumn(button, "place") then
     ShowRoute(elem)

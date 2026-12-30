@@ -49,6 +49,8 @@ The addon and the Windows program are released separately; the program's changes
 - Timewalking kills count as attempts for the mounts that drop there: Deathcharger's Reins, Swift White Hawkstrider, Blue Proto-Drake, Vitreous Stone Drake, Drake of the North Wind, Pureblood Fire Hawk, Flametalon of Alysrazor. Mekkatorque's G.M.O.D. also counts in Raid Finder. The weekly or daily row stays as it was: those saves are separate.
 - `/mss test` also tries the tooltips and the right-click menus of every tab, "Pin" and "Skip" of the plan (on a copy of your marks), the settings and the smaller windows, the pictures and the maps. `/mss check` says how much time the addon takes, as the game itself counts it.
 
+- "Plan" uses up the time you give it: about one evening in ten had room for one more run. The raid you are standing in stays in the plan - no road to it, and only what is left of the run counts. A click on a run of another character also says who has to go there, and the list no longer blinks when you choose another time.
+
 ## 3.2.4
 - A character that logged in for the first time while the companion app was off is shown at once. Until now the lists had only the characters the app knew, and the new one was missing even while you played it.
 - "Characters in the list" (`/mss chars`) shows everyone the addon remembers, also those the app does not have, and a tick brings them back.

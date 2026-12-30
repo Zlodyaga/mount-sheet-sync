@@ -105,6 +105,45 @@ local function together(order, road, limit)
   return out
 end
 
+-- Time left between two stops: another one goes where the detour is the shortest, the best chance for its minutes first.
+local function fill(order, known, road, limit, tick)
+  local used, miss, left, scans = {}, {}, limit, 0
+  local function count(t)
+    used[t] = true
+    for id,p in pairs(t.drops) do miss[id] = (miss[id] or 1)*(1-p) end
+  end
+  for i,t in ipairs(order) do left = left-t.seconds-road(order[i-1],t) count(t) end
+  while scans < MAX_SCANS do
+    local first, last = {}, {}
+    for i,t in ipairs(order) do
+      local c = t.char or 0
+      first[c], last[c] = first[c] or i, i
+    end
+    local pick, at, cost, score = nil, nil, nil, 0
+    for _,t in ipairs(known) do
+      scans = scans+1
+      if tick and scans%80 == 0 then tick() end
+      if not used[t] and t.seconds < left then
+        -- within what its character does; a character who is not in the plan yet - after the others, the one played now - before them
+        local c = t.char or 0
+        local new = t.current and 1 or #order+1
+        for i=first[c] or new,last[c] and last[c]+1 or new do
+          local a,b = order[i-1],order[i]
+          local d = t.seconds+road(a,t)+(b and road(t,b)-road(a,b) or 0)
+          if d <= left then
+            local value = gain(t,miss)/math.max(1,d)
+            if value > score then pick,at,cost,score = t,i,d,value end
+          end
+        end
+      end
+    end
+    if not pick then return end
+    table.insert(order,at,pick)
+    left = left-cost
+    count(pick)
+  end
+end
+
 -- t.pin - a stop the player has pinned: a condition, not a wish. Another one is taken only while all the pinned still fit after it;
 -- if they do not fit by themselves, the plan is just them and r.over says by how many seconds.
 function ns.Plan(targets, road, limit, tick)
@@ -181,6 +220,7 @@ function ns.Plan(targets, road, limit, tick)
         order[i],order[i+1] = c,b
       end
     end
+    if limit < math.huge then fill(order, known, road, limit, tick) end
     offer(order)
   end
   -- Compare with the best single visit: a cheap detour can otherwise
@@ -199,7 +239,9 @@ function ns.Plan(targets, road, limit, tick)
     if single then
       local order = {unpack(must)}
       order[#order+1] = single
-      offer(together(order, road, limit))
+      order = together(order, road, limit)
+      fill(order, known, road, limit, tick)
+      offer(order)
     end
   else
     offer(known)

@@ -504,6 +504,7 @@ T.deDE = {
   tip_plan_out = "Was nicht in den Plan kam und warum. Klick zeigt oder verbirgt es.",
   tip_plan_more = "Klick verlängert den Plan.",
   tip_plan_pinned = "Angeheftet: Dieser Lauf bleibt im Plan, auch wenn ein anderer mehr bringt.",
+  tip_plan_here = "Du bist schon hier: Das ist der Rest eines üblichen Durchgangs.",
   tip_plan_skipped = "Ausgelassen bis zum täglichen Reset. In „Übrig“ fehlt nichts.",
   tip_plan_idle = "Hier ist bis zum Reset alles getötet oder schon gesammelt. Die Markierung bleibt.",
   plan_clock = "Zeitlimit",

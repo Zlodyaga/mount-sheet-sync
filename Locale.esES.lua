@@ -504,6 +504,7 @@ T.esES = {
   tip_plan_out = "Qué no entró en el plan y por qué. Clic para mostrar u ocultar.",
   tip_plan_more = "Clic para alargar el plan.",
   tip_plan_pinned = "Fijada: esta visita sigue en el plan aunque otra rinda más.",
+  tip_plan_here = "Ya estás aquí: esto es lo que queda de una visita normal.",
   tip_plan_skipped = "Omitida hasta el reinicio diario. En «Pendiente» no falta nada.",
   tip_plan_idle = "Aquí todo está muerto hasta el reinicio o ya conseguido. Sigue fijada.",
   plan_clock = "Límite de tiempo",

@@ -10,7 +10,16 @@ local function public(value)
   return value
 end
 
+-- The raid or dungeon the player is in. The map there belongs to no zone: outside of it is its entrance.
+local function inside()
+  local inst, _, diff = ns.RunsWhere()
+  local e = inst and ns.ENTRANCES[inst]
+  if e then return {map=e.map,x=e.x,y=e.y,continent=P.Mz.Continent(e.map),inst=inst,diff=diff} end
+end
+
 local function position()
+  local here = inside()
+  if here then return here end
   local map = public(C_Map.GetBestMapForUnit("player"))
   if not map then return end
   local pos = C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
@@ -23,13 +32,33 @@ local function raid(t)
   return t.inst or t.item and t.item.im
 end
 
-local function matrix()
+local function isHere(start, t)
+  if not start or not start.inst or t.inst ~= start.inst or not t.current then return false end
+  local fits = not start.diff or not t.d or #t.d == 0
+  for _,d in ipairs(t.d or {}) do fits = fits or d == start.diff end
+  return true, fits
+end
+
+local function matrix(items)
   local ok, start = pcall(position)
   if not ok then start = nil end
+  -- A run already begun takes what is left of it: the raid the player stands in must not drop out of a short evening.
+  local run = ns.GetDB().runOpen
+  local began = type(run) == "table" and start and run.inst == start.inst and run.owner == ns.GetPlayer().key and tonumber(run.start)
+  for _,t in ipairs(items) do
+    local here, fits = isHere(start,t)
+    if here and fits and began and t.seconds then
+      t.here, t.seconds = true, math.min(t.seconds,math.max(60,t.seconds-(time()-began)))
+    end
+  end
   local function road(a,b)
     if a and a.char ~= b.char or not a and not b.current then
       -- back to the character played now: a login, and it still stands where it stood
       return SWITCH + (b.current and road(nil,b) or ALT_TRAVEL)
+    end
+    if not a then
+      local here, fits = isHere(start,b)
+      if here then return fits and 0 or 30 end
     end
     if a and raid(a) and raid(a) == raid(b) then return 30 end   -- out, the other difficulty or size, in again: also where the map is not known
     local from = a or start
@@ -482,6 +511,7 @@ local function view(r, items, road, tick, skipped, budget)
     local tip = {place..(diff ~= "" and " - "..diff or ""), boss, mount,
       string.format(L.plan_leg, short(t.seconds), short(math.max(0,secs-t.seconds))),
       t.runs > 0 and string.format(L.plan_runs,t.runs) or L.plan_guess}
+    if t.here then tip[#tip+1] = L.tip_plan_here end
     if t.pin then tip[#tip+1] = L.tip_plan_pinned end
     list[#list+1] = P.PlanPlace({plan=true,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values={
       num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss..(t.rules and P.RULE_MARK or ""), mount="|cffc9a0ff"..mount.."|r",
@@ -580,7 +610,7 @@ function UI.PlanMore(extra)
   save(at)
   if clock.chips then clock.chips() end
   S.listBox:ScrollToBegin()
-  UI.StartPlan()
+  UI.StartPlan(true)
   UI.Refresh()
 end
 
@@ -632,7 +662,7 @@ local function stamp()
   for _ in pairs(type(db.drops) == "table" and db.drops or {}) do drops = drops+1 end
   local last, at = kills[#kills], finish()
   local _, skipped = skips()
-  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or "-", ns.HiddenText() or "", S.story, #kills, tostring(last and last.id), tostring(data.generated),
+  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or "-", ns.HiddenText() or "", S.story, ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
     tostring(ns.WeekEnd()), daily(), skipped, #(own.ids or {}), drops}, "|")
 end
 
@@ -640,7 +670,8 @@ function UI.PlanCheck()
   if S.planView and S.planStamp ~= stamp() then UI.StartPlan(true) end
 end
 
--- keep - the old list stays on the screen until the new one is ready: a mark must not throw the player to the top.
+-- keep - the old list stays on the screen until the new one is ready: a mark must not throw the player to the top,
+-- another time must not blink with an empty one (all the characters - a dozen frames).
 function UI.StartPlan(keep)
   if clock.update then clock.update() end
   generation = generation+1
@@ -659,7 +690,7 @@ function UI.StartPlan(keep)
         {band=true, text=GREEN..string.format(L.plan_add,10).."|r", label=string.format(L.plan_add,10), more=10, tip={string.format(L.plan_add,10),L.tip_plan_more}}}}
     end
     local items, skipped = targets(ns.GetAllRemaining(),tick)
-    local road = matrix()
+    local road = matrix(items)
     return view(ns.Plan(items,road,budget,tick),items,road,tick,skipped,budget)
   end)
   local function step()
@@ -753,7 +784,7 @@ function UI.PlanButtons()
       save(at)
       clock.chips()
       S.listBox:ScrollToBegin()
-      UI.StartPlan()
+      UI.StartPlan(true)
       UI.Refresh()
     end)
   end
@@ -789,7 +820,7 @@ function UI.PlanButtons()
   end
   go:SetScript("OnClick",function()
     if finish() then save(nil) else UI.PlanGo() lead() end
-    UI.StartPlan()
+    UI.StartPlan(true)
     UI.Refresh()
   end)
 end

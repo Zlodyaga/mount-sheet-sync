@@ -504,6 +504,7 @@ T.frFR = {
   tip_plan_out = "Ce qui n'est pas dans le plan et pourquoi. Cliquez pour afficher ou masquer.",
   tip_plan_more = "Cliquez pour allonger le plan.",
   tip_plan_pinned = "Épinglé : ce passage reste dans le plan même si un autre rapporte plus.",
+  tip_plan_here = "Vous y êtes déjà : voici ce qu'il reste d'un passage habituel.",
   tip_plan_skipped = "Ignoré jusqu'à la réinitialisation quotidienne. Rien n'a disparu de « Restant ».",
   tip_plan_idle = "Ici, tout est tué jusqu'à la réinitialisation ou déjà collecté. L'épingle reste.",
   plan_clock = "Temps limité",

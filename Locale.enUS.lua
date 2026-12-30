@@ -507,6 +507,7 @@ T.enUS = {
   tip_plan_out = "What was left out and why. Click to show or hide.",
   tip_plan_more = "Click to make the plan longer.",
   tip_plan_pinned = "Pinned: this run stays in the plan even when another one pays off better.",
+  tip_plan_here = "You are here already: this is what is left of a usual run.",
   tip_plan_skipped = "Skipped until the daily reset. Nothing is gone from “Remaining”.",
   tip_plan_idle = "Everything here is killed until the reset or already collected. The pin stays.",
   plan_clock = "Time limit",

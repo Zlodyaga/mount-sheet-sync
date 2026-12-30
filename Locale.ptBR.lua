@@ -504,6 +504,7 @@ T.ptBR = {
   tip_plan_out = "O que ficou fora do plano e por quê. Clique para mostrar ou ocultar.",
   tip_plan_more = "Clique para alongar o plano.",
   tip_plan_pinned = "Fixada: esta visita fica no plano mesmo que outra renda mais.",
+  tip_plan_here = "Você já está aqui: isto é o que resta de uma visita normal.",
   tip_plan_skipped = "Pulada até o reinício diário. Em “Restante” não falta nada.",
   tip_plan_idle = "Aqui tudo está morto até o reinício ou já obtido. Continua fixada.",
   plan_clock = "Limite de tempo",
