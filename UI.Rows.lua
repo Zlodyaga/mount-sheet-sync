@@ -231,9 +231,9 @@ local function ClickRow(button, mouse)
     UI.Refresh()
   elseif elem.more then
     UI.PlanMore(elem.more)   -- «Добавить 10 мин»
-  elseif elem.fold then
+  elseif elem.fold and not (elem.achievement and OverColumn(button, "boss")) then
     if type(elem.fold) == "function" then
-      elem.fold()   -- «Не фармлю» в конце «Осталось»
+      elem.fold()   -- «Не фармлю» в конце «Осталось»; у седла щелчок по названию — достижение, как у соседних строк
     else
       UI.PlanFold()   -- «Вне плана»
     end
@@ -481,6 +481,12 @@ local function DrawCells(button, elem)
     button.cells[i]:Hide()
   end
   button.laidOut = cols
+  local at = 3 + (elem.inner or 0)
+  if button.iconAt ~= at then   -- вложенная строка (маунты за седло) сдвинута вправо вместе со значком
+    button.iconAt = at
+    button.iconBack:ClearAllPoints()
+    button.iconBack:SetPoint("LEFT", at, 0)
+  end
   button.iconBack:SetShown(cols[1].key == "icon" and not elem.fold)
   button.icon:SetShown(elem.icon ~= nil)   -- ID маунта неизвестен — пустая рамка
   if elem.icon then
@@ -522,6 +528,7 @@ local function InitRow(button, elem)
     button.iconBack = button:CreateTexture(nil, "BORDER")
     button.iconBack:SetSize(20, 20)
     button.iconBack:SetPoint("LEFT", 3, 0)
+    button.iconAt = 3
     button.iconBack:SetColorTexture(Skin.COLOR.line[1], Skin.COLOR.line[2], Skin.COLOR.line[3])
     button.icon = button:CreateTexture(nil, "ARTWORK")
     button.icon:SetSize(18, 18)

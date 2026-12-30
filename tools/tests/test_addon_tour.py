@@ -201,6 +201,22 @@ ui.Tour() ui.TourStop()
 check("half-filled guild consent survives the guide", L.eval("box():GetChecked()==ticked and ticked~=nil"), L.eval("tostring(ticked)"))
 # the very first opening after the installation
 check("an existing player sees no welcome", L.eval("S.welcome==nil and ns.GetDB().newcomer==nil"))
+L.execute("""
+local journal,ach=C_MountJournal.GetMountInfoByID,GetAchievementInfo
+function example(have)     -- the rows of the example: open ones, what is earned, the choice of the saddle
+  C_MountJournal.GetMountInfoByID=function(id) return "M"..id,1,1,false,true,1,false,false,nil,false,have,id end
+  GetAchievementInfo=function(id) return id,"A",10,have end
+  open("ach") S.help:GetScript("OnClick")(S.help) RunTimers()
+  local rows,fold,pick=0,0,false
+  S.listBox:ForEachFrame(function(f) local e=f.elem if e.values then
+    if e.fold and not e.achievement then fold=fold+1 elseif not e.fold then rows=rows+1 else pick=true end end end)
+  ui.TourStop()
+  C_MountJournal.GetMountInfoByID,GetAchievementInfo=journal,ach
+  return rows.." "..fold.." "..tostring(pick)
+end
+""")
+check("the example of «Achievements» is the same for who has them all and for who has none", L.eval("example(true)") == L.eval("example(false)") == "8 2 true", (L.eval("example(true)"), L.eval("example(false)")))
+
 new = start(with_sheet=False, before="MountSheetSyncDB=nil")
 N = new.L
 N.execute("ui=MSS_NS.UI S=ui.state ui.Toggle() RunTimers()")

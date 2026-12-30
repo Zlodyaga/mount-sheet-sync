@@ -38,7 +38,16 @@ local function Columns(spec, width)
   return out
 end
 
-local attemptsCols, leftCols, leftDoneCols   -- столбцы вкладок: ширина окна задаётся один раз
+local attemptsCols, leftCols, leftDone   -- столбцы вкладок: ширина окна задаётся один раз
+
+-- Пустых ячеек в таблице нет: нечего показать — серая «-», иначе кажется, что строка не загрузилась.
+local function Muted(text)
+  return text ~= "" and "|cffb7ae9a" .. text .. "|r" or "|cff8c8c8c-|r"
+end
+
+local function Grey(text)
+  return "|cff8c8c8c" .. (text ~= "" and text or "-") .. "|r"
+end
 
 local function AttemptsColumns()
   if not attemptsCols then
@@ -68,12 +77,18 @@ local function LeftColumns()
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts" },
       { key = "chance", w = 76, right = true, bold = true, label = "col_chance", tip = "tip_col_chance" },
     }, S.listWidth)
-    -- убитая строка: те же босс и маунт, дальше одна ячейка «убит, ждёт таблицы» (место — в подсказке)
-    local place, last = leftCols[5], leftCols[7]
-    leftDoneCols = { leftCols[1], leftCols[2], leftCols[3], leftCols[4],
-      { key = "status", x = place.x, w = last.x + last.w - place.x, right = true } }
+    -- убитая строка: вместо шанса — «убит»; длинное «убит, ждёт таблицы» занимает и «Попыток», «снова через …» — и место
+    leftDone = {}
+    for first = 7, 5, -1 do
+      local cols, at, last = {}, leftCols[first], leftCols[7]
+      for i = 1, first - 1 do
+        cols[i] = leftCols[i]
+      end
+      cols[first] = { key = "status", x = at.x, w = last.x + last.w - at.x, right = true }
+      leftDone[#leftDone + 1] = cols
+    end
   end
-  return leftCols, leftDoneCols
+  return leftCols, leftDone
 end
 
 -- Сетка: сколько столбцов показать и где они начинаются; лишние персонажи — за полосой прокрутки.
@@ -120,15 +135,26 @@ local function FoldLine(cols, title, open, tip, onClick)
 end
 
 -- items — строки раздела, make(item) — строка таблицы из неё; раскрытые — бледные, под подписью. Что раскрыто, помним до /reload (S.folds).
-local function AddFold(list, key, cols, title, tip, items, make, open)
+local function Folded(key, open)
   S.folds = S.folds or {}
   if S.folds[key] ~= nil then
-    open = S.folds[key]
+    return S.folds[key]
   end
-  list[#list + 1] = FoldLine(cols, title, open, tip, function()
+  return open
+end
+
+local function Toggle(key, open)
+  return function()
     S.folds[key], S.foldRev = not open, (S.foldRev or 0) + 1
     UI.Refresh()
-  end)
+  end
+end
+
+local INNER = 24   -- на сколько сдвинута вложенная строка: значок — под началом названия
+
+local function AddFold(list, key, cols, title, tip, items, make, open)
+  open = Folded(key, open)
+  list[#list + 1] = FoldLine(cols, title, open, tip, Toggle(key, open))
   for i, item in ipairs(open and items or {}) do
     local elem = make(item)
     elem.dim, elem.stripe = true, i % 2 == 0
@@ -157,9 +183,36 @@ local function JournalView(db)
       classes[key], classes[c.guid or key] = c.classFile, c.classFile
     end
   end
-  local list, batches = {}, {}
+  local list, batches, places = {}, {}, {}
   for _, rec in ipairs(db.kills) do
     if rec.batch then batches[rec.batch] = (batches[rec.batch] or 0) + 1 end
+  end
+  -- мировые боссы, рары и отметки вручную пишутся без места: оно — в строке списка, имена босса там на нескольких языках
+  local function Place(name, m)
+    if places[name] == nil then
+      places[name] = m
+    elseif places[name] and places[name].place ~= m.place then
+      places[name] = false   -- тёзка в другом месте: где именно, запись не говорит
+    end
+  end
+  local sheet = type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {}
+  for _, rows in ipairs({ type(sheet.mounts) == "table" and sheet.mounts or {}, type(sheet.had) == "table" and sheet.had or {} }) do
+    for _, m in ipairs(rows) do
+      if type(m) == "table" and m.boss and m.place then
+        for _, name in ipairs(type(m.names) == "table" and m.names or {}) do
+          Place(name, m)
+        end
+        Place(ns.Norm(m.boss), m)
+        Place(ns.Norm(ns.Shown(m, "boss")), m)
+      end
+    end
+  end
+  local function Where(rec)
+    if rec.instance or rec.place then
+      return rec.instance or ns.Shown(rec, "place")
+    end
+    local m = rec.boss and rec.kind ~= "mount" and rec.kind ~= "reset" and places[ns.Norm(rec.boss)]
+    return m and ns.Shown(m, "place") or ""
   end
   for i = #db.kills, 1, -1 do
     local rec = db.kills[i]
@@ -172,7 +225,7 @@ local function JournalView(db)
         when = "|cff8c8c8c" .. date("%d.%m %H:%M", rec.time or 0) .. "|r",
         who = ClassColored(rec.char or "?", classes[rec.charKey]),
         what = P.LogText(rec, n),
-        where = "|cff8c8c8c" .. Safe(rec.kind ~= "plan" and rec.kind ~= "mount" and rec.instance or "") .. "|r",
+        where = Grey(Safe(Where(rec))),
       } }
       if ns.Journal.CanForget(rec) then
         line.forget, line.tip = rec, { Safe(rec.boss), L.log_forget_tip }
@@ -218,13 +271,37 @@ local function WithPlace(elem, item)
 end
 
 -- Последняя ячейка убитой строки: «убит» или «снова через …» (оставшееся время — на момент показа).
+local function DoneWords(entry)
+  return (ns.DoneText(entry):gsub("^%s*—%s*", ""))
+end
+
 local function DoneStatus(entry)
-  return "|cff8c8c8c" .. ns.DoneText(entry):gsub("^%s*—%s*", "") .. "|r"
+  return Grey(DoneWords(entry))
+end
+
+-- Столбцы убитой строки: сколько места нужно последней ячейке, столько она и займёт. Текстов без времени единицы, меряем раз.
+local ruler, widths = nil, {}
+local function DoneColumns(entry)
+  local _, done = LeftColumns()
+  local text = DoneWords(entry)
+  if entry.againAt then
+    return done[3]   -- «снова через …»: текст меняется каждую минуту
+  end
+  if (widths[text] or 0) == 0 then   -- 0 — шрифт ещё не готов: в следующий раз измерим снова
+    ruler = ruler or S.frame:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+    ruler:SetText(text)
+    ruler:Hide()
+    widths[text] = ruler:GetStringWidth()
+  end
+  for i, cols in ipairs(done) do
+    if i == #done or widths[text] <= cols[#cols].w then
+      return cols
+    end
+  end
 end
 
 -- Строка таблицы у персонажа: осталось — со счётчиком попыток, убита — серая, с галочкой.
 local function RemainingRow(entry, menu, stripe)
-  local cols, doneCols = LeftColumns()
   local item = entry.item
   local tip = { Safe(ns.Shown(item, "mount")), BossAndDiff(ns.Shown(item, "boss"), item.diff) }
   if Safe(ns.Shown(item, "place")) ~= "" then
@@ -232,14 +309,19 @@ local function RemainingRow(entry, menu, stripe)
   end
   local n, p, id = ns.ItemAttempts(item)
   if entry.done then
-    return WithPlace({ waiting = entry.againAt and entry, cols = doneCols, done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
+    if n and n > 0 then
+      tip[#tip + 1] = string.format(L.boss_hint, n, ns.FormatChance(n, p))
+    end
+    return WithPlace({ waiting = entry.againAt and entry, cols = DoneColumns(entry), done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
       boss = "|cff8c8c8c" .. ShortBoss(ns.Shown(item, "boss")) .. "|r",
-      diff = "|cff8c8c8c" .. ShortDiff(item.diff) .. "|r",
+      diff = Grey(ShortDiff(item.diff)),
       mount = "|cff8c8c8c" .. Safe(ns.Shown(item, "mount")) .. "|r",
+      place = Grey(Safe(ns.Shown(item, "place"))),
+      n = Grey(n and n > 0 and tostring(n) or ""),
       status = DoneStatus(entry),
     } }, item)
   end
-  local diff = "|cffb7ae9a" .. ShortDiff(item.diff) .. "|r"
+  local diff = Muted(ShortDiff(item.diff))
   if entry.killed then
     diff = PartsText(entry.killed, "ffd9d3c4")
   end
@@ -251,11 +333,11 @@ local function RemainingRow(entry, menu, stripe)
   if entry.repeatable then
     tip[#tip + 1] = L.tip_repeat
   end
-  return WithPlace({ cols = cols, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, repeats = entry.repeatable, tip = tip, entry = menu and entry or nil, values = {
+  return WithPlace({ cols = LeftColumns(), icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, repeats = entry.repeatable, tip = tip, entry = menu and entry or nil, values = {
     boss = ShortBoss(ns.Shown(item, "boss")),
     diff = diff,
     mount = "|cffc9a0ff" .. Safe(ns.Shown(item, "mount")) .. "|r",
-    place = "|cff8c8c8c" .. Safe(ns.Shown(item, "place")) .. "|r",
+    place = Grey(Safe(ns.Shown(item, "place"))),
     n = n and n > 0 and tostring(n) or "|cff8c8c8c-|r",
     chance = chance,
   } }, item)
@@ -385,6 +467,9 @@ end
 
 -- Достижение получено: оно есть на аккаунте, маунт уже собран («Собрано?») или есть в коллекции.
 local function AchievementDone(item, info)
+  if item.demo ~= nil then   -- пример в «?» (UI.Tour.lua)
+    return item.demo
+  end
   -- у маунта за седло достижение — нынешнее, на седло: получено ли оно, о маунте не говорит
   if (info and info.completed and item.via ~= "saddle") or item.got then
     return true
@@ -395,6 +480,18 @@ local function AchievementDone(item, info)
     return ok and collected == true
   end
   return false
+end
+
+-- Маунты за «Затерянное во времени седло»: одно достижение, один маунт на выбор. Поэтому и строка одна, а маунты — внутри неё:
+-- значок и название под названием достижения, дальше — чьей наградой маунт был (место на оба столбца).
+local pickCols
+local function PickColumns()
+  if not pickCols then
+    local cols = AchievementColumns()
+    local name, cond, mount = cols[2], cols[3], cols[4]
+    pickCols = { cols[1], { key = "mount", x = name.x + INNER + 2, w = name.w - INNER - 2 }, { key = "was", x = cond.x, w = mount.x + mount.w - cond.x } }
+  end
+  return pickCols
 end
 
 local function AchievementsView(rows)
@@ -412,9 +509,12 @@ local function AchievementsView(rows)
     groups[group] = groups[group] or {}
     local saddle = item.via == "saddle"
     -- маунт прошлого сезона: «Затерянное во времени седло», а чьей наградой он был — в подсказке
-    local was = saddle and Safe(ns.Shown(item, "boss")):match("^(.-)%s+/%s+") or nil
-    table.insert(groups[group], { item = item, info = info, saddle = saddle, was = was,
-      name = saddle and L.ach_saddle or Safe(ns.Shown(item, "boss")), done = AchievementDone(item, info) })
+    -- какой он, говорит сама строка списка («Мастер ключей … / седло», «Мифик ключей > седло» — новая расцветка): переводы
+    -- называют только достижение
+    local raw, shown = Safe(item.boss), Safe(ns.Shown(item, "boss"))
+    local was = saddle and raw:find("%s/%s") and (shown:match("^(.-)%s+/%s+") or shown) or nil
+    table.insert(groups[group], { item = item, info = info, saddle = saddle, was = was, fresh = saddle and raw:find(">", 1, true) ~= nil,
+      name = saddle and L.ach_saddle or shown, done = AchievementDone(item, info) })
   end
   local list, earned, total = {}, 0, 0
   for _, group in ipairs(ACH_GROUPS) do
@@ -433,37 +533,54 @@ local function AchievementsView(rows)
         return Safe(ns.Shown(a.item, "mount")) < Safe(ns.Shown(b.item, "mount"))
       end)
       list[#list + 1] = { text = "|cffffd200" .. AchievementGroupTitle(group) .. "|r", group = true }
-      local done, open = {}, 0
+      local done, open, pick = {}, 0, {}
+      local function Condition(a)
+        return Safe(ns.ConditionText(tonumber(a.item.ach), a.info and a.info.description ~= "" and a.info.description or nil) or a.item.diff)
+      end
       local function Row(a)
         local item = a.item
-        local cond = ns.ConditionText(tonumber(item.ach), a.info and a.info.description ~= "" and a.info.description or nil) or Safe(item.diff)
+        local past = a.done and a.was   -- собранный маунт прошлого сезона: за что он был, а не за что его дают теперь
+        local name, cond = past or a.name, past and L.ach_past or Condition(a)
         local mount = Safe(ns.Shown(item, "mount"))
-        local tip = { mount, a.name, Safe(cond) }
+        local tip = { mount, name, cond }
         if a.done then
           tip[#tip + 1] = "|cff8cff8c" .. L.ach_done .. "|r"
         end
-        if a.was then
+        if a.was and not past then
           tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.ach_saddle_was, a.was) .. "|r"
         end
-        return { cols = cols, icon = ns.MountIcon(item.id), mountID = KnownMount(item.id), achievement = tonumber(item.ach),
-          tip = tip, values = { boss = a.name, cond = "|cffb7ae9a" .. Safe(cond) .. "|r", mount = "|cffc9a0ff" .. mount .. "|r" } }
+        return { cols = cols, icon = ns.MountIcon(item.id), mountID = KnownMount(item.id), achievement = not past and tonumber(item.ach) or nil,
+          tip = tip, values = { boss = name, cond = Muted(cond), mount = "|cffc9a0ff" .. mount .. "|r" } }
       end
-      local name, cond   -- маунты за одно и то же («Затерянное во времени седло» — десять подряд): общее написано один раз, у первого
       for _, a in ipairs(items) do
         total = total + 1
         if a.done then
           earned = earned + 1
           done[#done + 1] = a
+        elseif a.saddle then
+          pick[#pick + 1] = a
         else
           local elem = Row(a)
-          local v = elem.values
-          if v.boss == name and v.cond == cond then
-            v.boss, v.cond = "", ""
-          else
-            name, cond = v.boss, v.cond
-          end
           elem.stripe = open % 2 == 1
           open = open + 1
+          list[#list + 1] = elem
+        end
+      end
+      if #pick == 1 then   -- выбирать не из чего: обычная строка
+        list[#list + 1] = Row(pick[1])
+      elseif #pick > 1 then
+        local first = pick[1]
+        local shown = Folded("ach_pick", true)
+        local tip = { first.name, Condition(first), L.tip_saddle, "|cff8c8c8c" .. L.tip_row_fold .. "|r" }
+        if first.info and first.info.completed then
+          table.insert(tip, 3, "|cff8cff8c" .. L.ach_done .. "|r")
+        end
+        list[#list + 1] = { cols = cols, stripe = open % 2 == 1, fold = Toggle("ach_pick", shown), icon = shown and P.Skin.ARROW or P.Skin.ARROW_RIGHT,
+          achievement = tonumber(first.item.ach), tip = tip, values = { boss = first.name, cond = Muted(Condition(first)), mount = string.format(L.ach_pick, #pick) } }
+        for i, a in ipairs(shown and pick or {}) do
+          local elem = Row(a)
+          elem.cols, elem.inner, elem.achievement, elem.stripe = PickColumns(), INNER, nil, (open + i) % 2 == 1
+          elem.values.was = Grey(a.was and string.format(L.ach_saddle_was, a.was) or a.fresh and L.ach_saddle_new or "")
           list[#list + 1] = elem
         end
       end
@@ -650,7 +767,7 @@ local function GridView(rows, all)
       off = row.off or false, who = row.who, gridItem = item, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
       tip = tip, tipLong = who ~= whoShort and { [3] = who } or nil, values = {
         boss = ShortBoss(ns.Shown(item, "boss")),
-        diff = "|cffb7ae9a" .. ShortDiff(item.diff) .. "|r",
+        diff = Muted(ShortDiff(item.diff)),
         mount = mountColor .. Safe(ns.Shown(item, "mount")) .. "|r",
         total = totalColor .. (grey and "-" or row.total) .. "|r",
         status = repeats and (n and n > 0 and string.format(L.boss_hint, n, ns.FormatChance(n, p)) or "|cff8c8c8c" .. L.boss_hint_none .. "|r") or nil,
@@ -750,7 +867,7 @@ local function AttemptsView(rows, chars)
     list[i] = WithPlace({ cols = cols, attempt = m, icon = ns.MountIcon(m.id), mountID = KnownMount(m.id), stripe = i % 2 == 0, tip = tip, bar = v, barColor = bar, values = {
       mount = "|cffc9a0ff" .. Safe(m.name) .. "|r",
       boss = ShortBoss(m.boss),
-      diff = "|cffb7ae9a" .. ShortDiff(m.diff) .. "|r",
+      diff = Muted(ShortDiff(m.diff)),
       n = hasTries and tostring(m.n) or "|cff8c8c8c-|r",
       chance = "|cff" .. color .. (hasTries and ns.FormatChance(m.n, m.p) or "-") .. "|r",
       left = ns.DungeonCycle(m.raw or m) == "repeat" and "|cff8c8c8c-|r"

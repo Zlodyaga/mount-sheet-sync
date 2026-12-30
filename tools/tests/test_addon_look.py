@@ -6,6 +6,21 @@ import re
 from addon_env import start
 from window_helpers import Window, plain
 
+HOLES = """
+function holes(list)     -- empty cells of the rows: they look as if something had not been loaded
+  local out = {}
+  for _, e in ipairs(list) do
+    if e.cols and e.values and not (e.fold or e.head or e.band) then
+      for _, c in ipairs(e.cols) do
+        local v = tostring(e.values[c.key] or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        if v == "" and not ({ icon = 1, grid = 1, bar = 1, num = 1 })[c.key] then out[#out + 1] = c.key .. " of " .. tostring(e.values.boss or e.values.mount or e.values.what) end
+      end
+    end
+  end
+  return table.concat(out, " / ")
+end
+"""
+
 env = start(guard=False)          # the program's list
 L, g, check = env.L, env.g, env.check
 L.execute("""
@@ -58,19 +73,48 @@ one = open_rows() earned = true Fire("ACHIEVEMENT_EARNED", 4321) settle() two = 
 """)
 check("an achievement earned with the tab open leaves the list at once", L.eval("one == 1 and two == 0"), (L.eval("one"), L.eval("two")))
 
-# several mounts for one and the same thing: what they share is written once
+# the Timelost Saddle: one achievement, one mount of your choice - one row, the mounts inside it
 L.execute("""
-function reward(name, mount, diff) return { kind = "raid", boss = name, mount = mount, diff = diff, src = "reward" } end
-rows = { reward("Седло", "Первый", "Рейтинг 3600"), reward("Седло", "Второй", "Рейтинг 3600"), reward("Седло", "Третий", "Рейтинг 3600"), reward("Слава", "Четвёртый", "Все") }
-MountSheetSyncSheet.rewards = rows
-MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
+P = ui.private
+function saddle(name, mount, id) return { kind = "dungeon", group = "mplus", boss = name, mount = mount, diff = "M+", src = "reward", via = "saddle", ach = 63690, id = id } end
+MountSheetSyncSheet.rewards = { saddle("Мастер ключей 1-го сезона Shadowlands / Затерянное во времени седло", "Первый"), saddle("Мифик ключей > Затерянное во времени седло", "Второй"),
+  saddle("Мастер ключей 2-го сезона Shadowlands / Затерянное во времени седло", "Третий"), { kind = "raid", group = "raid", boss = "Слава", mount = "Четвёртый", diff = "Все", src = "reward", ach = 1 } }
+MountSheetSyncSheet.rewards[5] = saddle("Мастер ключей 3-го сезона Shadowlands / Затерянное во времени седло", "Пятый") MountSheetSyncSheet.rewards[5].got = true
+S.folds = { ach_mplus = true } MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
 """)
-shared = [(plain(e["values"].boss), plain(e["values"].cond), plain(e["values"].mount)) for e in L.eval("ui.private.AchievementsView(n.GetAchievementRows()).list").values() if e["values"] and not e.fold]
-check("achievements: the name and the condition of several mounts in a row are written once, every mount has its row",
-      len(shared) == 4 and sorted(x[2] for x in shared) == ["Второй", "Первый", "Третий", "Четвёртый"] and sum(bool(x[0]) for x in shared) == 2 and all(bool(x[0]) == bool(x[1]) for x in shared), shared)
+def ach_rows():
+    return [{k: plain(v) for k, v in e["values"].items()} | {"fold": bool(e.fold), "inner": e.inner} for e in L.eval("P.AchievementsView(n.GetAchievementRows()).list").values() if e["values"]]
+rows = ach_rows()
+pick = next(i for i, r in enumerate(rows) if r.get("mount") == "Один из 3 на выбор")
+inside = [r for r in rows if r["inner"]]
+check("the Timelost Saddle is one row, its mounts are inside: indented, with what each was the reward for", rows[pick]["fold"] and rows[pick]["boss"] == "Затерянное во времени седло"
+      and [r["mount"] for r in inside] == ["Второй", "Первый", "Третий"] and rows[pick + 1:pick + 4] == inside
+      and [r["was"] for r in inside] == ["Новая расцветка — только за седло", "Раньше — награда за: Мастер ключей 1-го сезона Shadowlands", "Раньше — награда за: Мастер ключей 2-го сезона Shadowlands"], rows)
+check("...one collected in its season is under that season's achievement, not under the saddle", rows[-1]["boss"] == "Мастер ключей 3-го сезона Shadowlands" and rows[-1]["cond"] == "Прошлый сезон", rows[-1])
+L.execute("""
+ui.SelectTab(2) settle()
+function row(mount) local r S.listBox:ForEachFrame(function(f) if f.elem.values and tostring(f.elem.values.mount):find(mount, 1, true) then r = f end end) return r end
+head = row("на выбор")
+col = {} for _, c in ipairs(head.elem.cols) do col[c.key] = c end
+""")
+L.execute("""
+left = head:GetLeft() or 0
+cursor = GetCursorPosition
+GetCursorPosition = function() return (left + col.mount.x + 5) * head:GetEffectiveScale(), 0 end
+head:MockClick() settle() closed = row("Первый") == nil and row("на выбор") ~= nil
+row("на выбор"):MockClick() settle() again = row("Первый") ~= nil
+GetCursorPosition = function() return (left + col.boss.x + 5) * head:GetEffectiveScale(), 0 end
+row("на выбор"):MockClick() settle() still = row("Первый") ~= nil      -- the name: the achievement, as in the rows beside it
+GetCursorPosition = cursor
+S.folds = nil
+""")
+check("...a click folds and opens it, a click on the name does not", L.eval("closed and again and still"), (L.eval("closed"), L.eval("again"), L.eval("still")))
+L.execute("MountSheetSyncSheet.rewards = { MountSheetSyncSheet.rewards[1] } MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1")
+one = ach_rows()
+check("...one mount left: nothing to choose, an ordinary row", len(one) == 1 and one[0]["boss"] == "Затерянное во времени седло" and one[0]["mount"] == "Первый" and not one[0]["fold"], one)
 
 # --- colours and rows
-L.execute("""
+L.execute(HOLES + """
 function look(list)     -- what is not a heading, not a row of the table, not a fold; mounts and characters without their colour
   local loose, pale = {}, {}
   for _, e in ipairs(list) do
@@ -96,6 +140,7 @@ views = {"dropped": "ui.DropsView(n.GetDrops()).list", "achievements": "P.Achiev
 for name, code in views.items():
     loose, pale = L.eval("look(%s)" % code)
     check(name + ": rows are there, only headings and rows, mounts purple, characters in their colours", L.eval("#%s > 0" % code) and not loose and not pale, (loose, pale))
+    check(name + ": no empty cells", not L.eval("holes(%s)" % code), L.eval("holes(%s)" % code))
 L.execute("ui.SelectTab(6) settle()")
 loose, pale = L.eval("look(S.planView.list)")
 check("plan: the same; only the notes at the end are lines of text", not pale and all(x.startswith("|cff8c8c8c") for x in loose.split(" / ") if x), (loose, pale))
@@ -141,6 +186,50 @@ save = str(R.eval("S.syncButton:GetText()"))
 check("something to send: the bottom button is red where the page has nothing of its own", R.eval("left") == save and R.eval("log") == save, (R.eval("left"), R.eval("log")))
 check("...in the plan it is «Начать», with the clock running the bottom one again", R.eval("plan") == "Начать" and R.eval("running") == save, (R.eval("plan"), R.eval("running")))
 check("...in the log - «Отметить» while a name is typed in: never two", R.eval("typed") == "Отметить", R.eval("typed"))
+# a killed row: "killed" stands instead of the chance, a longer status takes the columns before it and nothing is left empty
+R.execute(HOLES + """
+ui.SelectTab(1) settle()
+local item for _, e in ipairs(n.GetRemaining().items) do if e.item.kind == "raid" and not e.done and e.item.place then item = item or e.item end end
+n.AddManual(item.boss) settle()
+function killed() for _, e in ipairs(ui.private.RemainingView(n.GetRemaining(), true).list) do if e.done then return e end end end
+function keys(e) local out = {} for _, c in ipairs(e.cols) do out[#out + 1] = c.key end return table.concat(out, " ") end
+local own, wait = n.DoneText, " — убит, ждёт обновления"
+short = keys(killed()) hole = holes(ui.private.RemainingView(n.GetRemaining(), true).list)
+n.DoneText = function() return wait end middle = keys(killed()) middle_hole = holes({ killed() })
+n.DoneText = function() return " — " .. ("очень длинно "):rep(9) end long = keys(killed())
+n.DoneText = own
+""")
+check("a killed row: the place, the attempts and «убит»; a longer status takes the attempts, then the place", R.eval("short") == "icon boss diff mount place n status" and not R.eval("hole")
+      and R.eval("middle") == "icon boss diff mount place status" and R.eval("long") == "icon boss diff mount status" and not R.eval("middle_hole"), [R.eval(x) for x in ("short", "middle", "long", "hole", "middle_hole")])
+
+# «Журнал»: a world boss and a mark by hand have no place in the record - the list knows it, in any language
+R.execute("""
+local db = n.GetDB()
+n.AddManual("Ша Злости") settle()
+local base = db.kills[#db.kills]
+function where(lang, boss, kind)
+  n.SetLanguage(lang) settle()
+  local rec = { id = "W-look", char = "Эйра", charKey = "x", kind = kind, boss = boss, time = time() }
+  db.kills[#db.kills + 1] = rec
+  local text = ui.private.JournalView(db).list[1].values.where
+  db.kills[#db.kills] = nil
+  return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+manual = where("ruRU", base.boss, base.kind)
+""")
+got = [R.eval("where('%s', '%s', '%s')" % x) for x in (("ruRU", "Ша Злости", "world"), ("deDE", "Sha of Anger", "world"), ("deDE", "Ша Злости", "manual"), ("enUS", "Никому не известный", "world"))]
+check("the log knows where a world boss lives, whatever the language, and does not guess", R.eval("manual") == got[0] == "Вершина Кунь-Лай" and got[1] == got[2] == "Kun-Lai-Gipfel" and got[3] == "-", (R.eval("manual"), got))
+R.execute("n.SetLanguage('ruRU') settle()")
+
+# the built-in list in six languages: what a mount of the saddle was the reward for is told by the list, not by the translation
+bad = {}
+for lang in ("ruRU", "enUS", "deDE", "frFR", "esES", "ptBR"):
+    R.execute("n.SetLanguage('%s') settle() S.folds = nil" % lang)
+    new, past = str(R.eval("n.L.ach_saddle_new")), str(R.eval("n.L.ach_saddle_was")).split("%s")[0]
+    got = [plain(e["values"].was) for e in R.eval("ui.private.AchievementsView(n.GetAchievementRows()).list").values() if e["values"] and e.inner]
+    if [sum(x == new for x in got), sum(x.startswith(past) and "/" not in x for x in got), len(got)] != [6, 16, 22]:
+        bad[lang] = got
+check("the saddle in six languages: 16 mounts of past seasons, 6 new colours", not bad, bad)
 env.checks += env2.checks
 error = L.eval("n.lastError and n.lastError.text") or R.eval("n.lastError and n.lastError.text")
 check("no errors on the way", not error, error)

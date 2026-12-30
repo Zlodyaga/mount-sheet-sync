@@ -35,6 +35,15 @@ local function Example()
     if m.id and not m.ach and not byId[m.id] then byId[m.id]=m end
     if m.src=="reward" and m.ach and #ach<9 then ach[#ach+1]=m end
   end
+  -- "Achievements": what is earned here is part of the example, not the player's own collection (demo, read by AchievementDone)
+  local rewards,want={},{raid=3,dungeon=2,mplus=1,saddle=4}
+  for _,m in ipairs(ns.CATALOG.rewards) do
+    local kind=m.via=="saddle" and "saddle" or m.group
+    if m.ach and (want[kind] or 0)>0 then
+      want[kind]=want[kind]-1
+      rewards[#rewards+1]=setmetatable({demo=want[kind]==0 and (kind=="raid" or kind=="dungeon")},{__index=m})
+    end
+  end
   local items,tries={},{}
   for _,v in ipairs(MOUNTS) do
     local m=byId[v[1]]
@@ -73,7 +82,7 @@ local function Example()
     elseif i==2 then   -- collected before the addon: behind the grey line
       earlier={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=0,p=p,old=true,time=0,group=ns.GroupOf(m)}
     end
-    kills[i]={id="demo"..i,kind=m.kind,boss=ns.Shown(m,"boss"),char=names[i%#names+1],charKey="demo"..(i%#names+1),time=now-(#items-i)*2700}
+    kills[i]={id="demo"..i,kind=m.kind,boss=ns.Shown(m,"boss"),instance=ns.Shown(m,"place"),char=names[i%#names+1],charKey="demo"..(i%#names+1),time=now-(#items-i)*2700}
   end
   drops[#drops+1]=earlier
 
@@ -138,7 +147,7 @@ local function Example()
       CountThisWeek=function() return #kills end,
       GetAllRemaining=function() return all end,
       GetRemaining=function() return all[1].r end,
-      GetAchievementRows=function() return ach end,
+      GetAchievementRows=function() return rewards end,
       GetAttemptsList=function() return attempts end,
       GetDrops=function() return drops end,
       ItemAttempts=function(m) local v=tries[m] or {} return v[1],v[2],m.id end,
