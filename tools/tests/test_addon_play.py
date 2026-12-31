@@ -15,7 +15,8 @@ from addon_env import start
 WEEK, DAY, HOUR = 604800, 86400, 3600
 CHARACTERS = [("Аа", "Player-1-00000001", "Horde"), ("Бб", "Player-1-00000002", "Horde"), ("Вв", "Player-1-00000003", "Alliance")]
 RAID = (3, 4, 5, 6, 9, 14, 15, 16)          # difficulties to play; normal and heroic of an old raid of one size are one lockout
-DUNGEON = (1, 2, 23)                        # normal: no lockout, heroic: a day, mythic: a week
+DUNGEON = (1, 2, 23)                        # normal: no lockout, heroic: a day, mythic: a week...
+DAILY = (1762, 2652, 2805, 2811, 2993)      # ...in the dungeons of the seasons with a daily mythic (since patch 12.0) - a day
 SIZE = {5: 3, 6: 4}
 
 GAME = """
@@ -138,7 +139,7 @@ class Play:
         locks, key = self.locks[self.me[1]], (place, SIZE.get(diff, diff))
         if make and key not in locks:
             locks[key] = {"raid": kind == "raid", "dead": {e: False for e in self.places[kind, place]},
-                          "end": self.now + (self.daily if kind == "dungeon" and diff == 2 else self.weekly)}
+                          "end": self.now + (self.daily if kind == "dungeon" and (diff == 2 or place in DAILY) else self.weekly)}
         if make:
             locks[key]["diff"] = diff       # one lockout, the difficulty is the last one played
         return locks.get(key)

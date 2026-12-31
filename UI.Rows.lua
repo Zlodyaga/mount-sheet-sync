@@ -241,14 +241,8 @@ local function ClickRow(button, mouse)
     ns.ShowHidden()
     UI.StartPlan()   -- только если открыт «План»
     UI.Refresh()
-  elseif elem.more then
-    UI.PlanMore(elem.more)   -- «Добавить 10 мин»
   elseif elem.fold and not (elem.achievement and OverColumn(button, "boss")) then
-    if type(elem.fold) == "function" then
-      elem.fold()   -- «Не фармлю» в конце «Осталось»; у седла щелчок по названию — достижение, как у соседних строк
-    else
-      UI.PlanFold()   -- «Вне плана»
-    end
+    elem.fold()   -- «Не фармлю» в конце «Осталось», «Вне плана»; у седла щелчок по названию — достижение, как у соседних строк
   elseif elem.plan or IsControlKeyDown() then
     if elem.route then
       ShowRoute(elem)
@@ -537,6 +531,19 @@ local function DrawCells(button, elem)
     button.cells[i]:Hide()
   end
   button.laidOut = cols
+  -- Условие добычи (elem.ruleTip, текст — в подсказке): «!» перед именем, на своём месте — в конце имени его съедало многоточие.
+  local rule = cols.rule and elem.ruleTip and not elem.fold
+  if rule then
+    if not button.rule then
+      button.rule = button:CreateFontString(nil, "OVERLAY", "MSSFontStrong")
+    end
+    button.rule:ClearAllPoints()
+    button.rule:SetPoint("CENTER", button, "LEFT", cols.rule, 0)
+    button.rule:SetText((elem.dim or elem.quiet) and "|cff8c8c8c!|r" or "|cffff9a4d!|r")
+  end
+  if button.rule then
+    button.rule:SetShown(rule and true or false)
+  end
   local at = 3 + (elem.inner or 0)
   if button.iconAt ~= at then   -- вложенная строка (маунты за седло) сдвинута вправо вместе со значком
     button.iconAt = at
@@ -547,7 +554,7 @@ local function DrawCells(button, elem)
   button.icon:SetShown(elem.icon ~= nil)   -- ID маунта неизвестен — пустая рамка
   if elem.icon then
     button.icon:SetTexture(elem.icon)
-    if elem.done or elem.fold then
+    if elem.done == true or elem.fold then   -- в сетке done — таблица: кто убил
       button.icon:SetTexCoord(0, 1, 0, 1)
     else
       button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -572,7 +579,7 @@ local function InitRow(button, elem)
   if not built[button] then
     built[button] = true
     button:SetHeight(ROW_HEIGHT)
-    button.cells, button.dots, button.marks, button.laidOut = {}, {}, {}, false
+    button.cells, button.dots, button.marks, button.laidOut, button.rule = {}, {}, {}, false, false
     button.stripe = button:CreateTexture(nil, "BACKGROUND")
     button.stripe:SetAllPoints()
     button.stripe:SetColorTexture(1, 1, 1, 0.03)
@@ -623,6 +630,9 @@ local function InitRow(button, elem)
     button.icon:Hide()
     button.barBack:Hide()
     button.barFill:Hide()
+    if button.rule then
+      button.rule:Hide()
+    end
     for _, cell in ipairs(button.cells) do
       cell:Hide()
     end

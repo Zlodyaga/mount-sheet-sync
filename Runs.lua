@@ -133,6 +133,15 @@ local function SetDiff(db, run, diff)
   end
 end
 
+--- Название босса по номеру боя - из строки каталога с этим боем; nil - такой строки нет.
+function ns.BossByFight(id)
+  for _, m in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
+    if type(m.e) == "table" and m.e[1] == id then
+      return tostring(ns.Shown(m, "boss"))
+    end
+  end
+end
+
 local NOTE_MAX = 3   -- маунтов в строке, остальные — «и ещё N»
 
 -- Строки, где персонаж до сброса уже ничего не получит: босс убит (у раздельных сохранений — на этой сложности).
@@ -156,13 +165,17 @@ end
 
 -- Строки подземелья inst, которые этому персонажу ещё нужны: из «Попыток» и из «Осталось» — там и те, у кого шанс — «всегда»
 -- (sure, Сартарион) или неизвестен (blind, Мешок Каши). fits — на сложности diff маунт выпасть может.
+-- closed — ему оно здесь не достанется (ns.IsClosed): не обещаем и другую сложность не советуем, а почему - говорим.
 local function Wanted(inst, diff)
-  local out, dead, seen = {}, DeadRows(diff), {}
+  local out, dead, seen, level = {}, DeadRows(diff), {}, ns.CharLevel(ns.GetPlayer().key)
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
     local item = m.raw or m
     seen[ns.AttemptKey(item)] = true
     if ns.ItemInstance(m) == inst and not dead[ns.AttemptKey(item)] then
-      out[#out + 1] = { item = item, name = tostring(m.name), boss = tostring(m.boss or "?"), p = m.p, n = tonumber(m.n) or 0, fits = DiffFits({ diff = diff }, item.d) }
+      local other = diff == 17 and item.lfr and ns.BossByFight(item.lfr)   -- в поиске рейда его даёт другой босс
+      out[#out + 1] = { item = item, name = tostring(m.name), boss = other or tostring(m.boss or "?"), p = m.p, n = tonumber(m.n) or 0,
+                        fits = other and true or DiffFits({ diff = diff }, item.d),
+                        closed = ns.IsClosed(item, level) }
     end
   end
   local r = ns.GetRemaining()
@@ -182,7 +195,7 @@ end
 function ns.EnterNoteText(inst, diff, rows)
   local parts, more = {}, 0
   for _, w in ipairs(rows or Wanted(inst, diff)) do
-    if w.fits and not w.blind then
+    if w.fits and not w.blind and not w.closed then
       if #parts >= NOTE_MAX then
         more = more + 1
       elseif w.sure then
@@ -227,7 +240,9 @@ function ns.WrongDiffText(inst, diff, rows)
   end
   local parts, more, some = {}, 0, false
   for _, w in ipairs(rows or Wanted(inst, diff)) do
-    if w.fits then
+    if w.closed then
+      -- сменить сложность не поможет
+    elseif w.fits then
       some = true
     elseif ns.RunGuess(w.item) and ns.DiffOf(w.item) then
       if #parts < NOTE_MAX then
@@ -506,7 +521,7 @@ local GUESS = {
   [1576] = 12, [1649] = 25, [1616] = 3, [1617] = 4, [1636] = 25, [198] = 12, [194] = 4, [155] = 4, [331] = 13, [333] = 20,
   [1835] = 3, [2095] = 12, [2172] = 12, [2158] = 12, [2331] = 18, [2355] = 12, [2396] = 12, [2455] = 18, [2561] = 20,
   [2582] = 20, [456] = 6, [542] = 8, [643] = 8, [533] = 6, [115] = 6, [111] = 4, [176] = 4, [181] = 6,
-  map = { [1651] = 15, [2289] = 10, [568] = 10, [595] = 20 },
+  map = { [1651] = 15, [2289] = 15, [568] = 10, [595] = 20 },
 }
 
 --- Оценка захода к боссу строки, секунды; nil — не знаем (нынешние рейды и подземелья).

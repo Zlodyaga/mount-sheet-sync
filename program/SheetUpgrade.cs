@@ -7,6 +7,7 @@
 //   9 — уточнённые шансы выпадения (2.10.5).
 //   10 — маунты, которых ловят и кормят; какое нападение Н'Зота нужно рару (2.10.6).
 //   11 — рары фронтов: добыча раз в цикл фронта, а не в день (2.11.0).
+//   12 — то же с остальной неправдой каталога: откаты, сложность Ульдуара, шанс маунта Мехагона (2.11.0).
 // Колонку «ID в игре» добавляет CollectionSync — ей нужна коллекция из игры.
 
 using System;
@@ -18,7 +19,7 @@ namespace MountSheetSync
 {
     static class SheetUpgrade
     {
-        public const int Current = 11;
+        public const int Current = 12;
         public const string Property = "layout";
 
         /// <summary>Вид 10 (2.10.6): маунты, которых не выбивают, а ловят, кормят или фотографируют (FRIENDLY в rare_rows.py).</summary>
@@ -26,6 +27,42 @@ namespace MountSheetSync
 
         /// <summary>Вид 11: рары Нагорья Арати и Тёмных берегов — добыча раз в цикл фронта (FRONTS в rare_rows.py, Warfronts.lua аддона).</summary>
         static readonly HashSet<long> FrontRares = new HashSet<long> { 1173, 1174, 1180, 1182, 1183, 1185, 1199, 1200, 1203, 1205 };
+
+        sealed class CellFix
+        {
+            public readonly long Id;
+            public readonly string Column, Old, New;
+
+            public CellFix(long id, string column, string old, string fresh)
+            {
+                Id = id;
+                Column = column;
+                Old = old;
+                New = fresh;
+            }
+        }
+
+        const string Every = "сброс|частота";
+        const string KeysWeekly = "Еженедельно / M+ по сезону", KeysDaily = "Ежедневно / M+ по сезону";
+
+        /// <summary>Вид 12 (2.11.0): сверка каталога с таблицами игры. Эпохальные подземелья из набора ключей сбрасываются каждый день,
+        /// героические с Shadowlands — без отката; Ульдуар — одна сложность на 10–30 игроков.</summary>
+        static readonly CellFix[] CellFixes =
+        {
+            new CellFix(1040, Every, "Еженедельно", KeysDaily), // Погребальный ящер
+            new CellFix(3058, Every, KeysWeekly, KeysDaily), // Извивающийся выводок
+            new CellFix(2817, Every, KeysWeekly, KeysDaily), // Светоносный крылобег
+            new CellFix(2805, Every, KeysWeekly, KeysDaily), // Призрачный крылобег
+            new CellFix(2119, Every, KeysWeekly, KeysDaily), // Мехакостюм из Каменного Свода
+            new CellFix(1481, Every, "Еженедельно / daily зависит от режима", "Героический — сколько угодно раз; эпохальный — раз в неделю"), // Техноглайдер главы картеля
+            new CellFix(1304, Every, "Ежедневно", "Еженедельно"), // Верный Утробе ловец душ
+            new CellFix(304, "сложност|режим", "25-player loot table / no Keepers", "Normal"), // Голова Мимирона
+            // Воздушное судно R-21/X. Шанс словами, а не числом впереди: усложнённый бой по событиям игры не отличить от обычного, попыток не считаем
+            new CellFix(1227, SheetLogic.DropPattern, "Гарантированно", "В усложнённом бою: 20% на игрока без маунта (до 100% группой из 5)"),
+            new CellFix(2607, SheetLogic.DropPattern, "3 за килл (пока Midnight актуален)", "3 за убийство (пока Midnight актуален)"),
+            new CellFix(3030, SheetLogic.DropPattern, "3 за килл (пока Midnight актуален)", "3 за убийство (пока Midnight актуален)"),
+            new CellFix(3045, SheetLogic.DropPattern, "Несколько за килл (пока Midnight актуален)", "Несколько за убийство (пока Midnight актуален)"),
+        };
 
         static readonly string[] Masters = { SheetBuilder.RaidsSheet, SheetBuilder.DungeonsSheet, SheetBuilder.WorldSheet };
 
@@ -176,17 +213,17 @@ namespace MountSheetSync
                     done.Add(friendly);
                 }
             }
-            if (layout < 11)
+            if (layout < 12)   // 11 был только в альфе 2.11.0: шаги повторять можно, а советы с тех пор уточнились
             {
                 int texts = layout >= 7 ? RefreshTexts(book) : 0;   // видам до 7 тексты уже обновил шаг вида 7
                 if (texts > 0)
                 {
                     done.Add(Tr.L("уточнённые советы по фарму ({0})", texts));
                 }
-                int fronts = FrontResets(book);
-                if (fronts > 0)
+                int cells = FixCells(book);
+                if (cells > 0)
                 {
-                    done.Add(Tr.L("рары фронтов: добыча раз в цикл фронта ({0})", fronts));
+                    done.Add(Tr.L("уточнённые откаты и сложности ({0})", cells));
                 }
             }
             if ((moved != null || rares != null) && book.GetProperty(CollectionSync.CheckedProperty) != null)
@@ -455,38 +492,55 @@ namespace MountSheetSync
             return changed;
         }
 
-        /// <summary>Вид 11: «Ежедневно» у раров фронтов — «Раз в цикл фронта». Другой текст в ячейке — игрока, его не трогаем.</summary>
-        static int FrontResets(IStructuredBook book)
+        /// <summary>
+        /// Виды 11 и 12: ячейки каталога, где стояла неправда, — номер маунта, колонка, что стояло, что теперь (CellFixes). Меняется только
+        /// то, что стоит в точности: другой текст в ячейке — игрока, его не трогаем. Возвращает, сколько ячеек поправлено.
+        /// </summary>
+        static int FixCells(IStructuredBook book)
         {
-            SheetEntry rare = SheetLogic.ByName(book, SheetBuilder.RareSheet);
-            if (rare == null || rare.Data.Count < 2)
-            {
-                return 0;
-            }
-            object[] header = rare.Data[0];
-            int cEvery = SheetLogic.FindCol(header, "сброс|частота", -1);
-            int cId = SheetLogic.FindCol(header, "^id в игре$", -1);
-            int cMount = SheetLogic.FindCol(header, "маунт", -1);
-            int cBoss = SheetLogic.FindCol(header, "босс", -1);
+            ILookup<long, CellFix> fixes = CellFixes.Concat(FrontRares.Select(i => new CellFix(i, Every, "Ежедневно", "Раз в цикл фронта")))
+                .ToLookup(f => f.Id);
             MountIndex index = MountIndex.For(Catalog.Embedded());
-            string kind = MountIndex.KindOfSheet(rare.Name);
             int changed = 0;
-            for (int r = 1; cEvery >= 0 && r < rare.Data.Count; r++)
+            foreach (string name in Masters.Concat(new[] { SheetBuilder.RareSheet }))
             {
-                object[] row = rare.Data[r];
-                long id = cId >= 0 ? MountIndex.IdOf(SheetLogic.At(row, cId)) : 0;
-                if (id <= 0 && cMount >= 0)
+                SheetEntry e = SheetLogic.ByName(book, name);
+                if (e == null || e.Data.Count < 2)
                 {
-                    id = index.Find(kind, SheetLogic.At(row, cMount), cBoss >= 0 ? SheetLogic.At(row, cBoss) : "");
+                    continue;
                 }
-                if (FrontRares.Contains(id) && SheetLogic.CellText(SheetLogic.At(row, cEvery)) == "Ежедневно"
-                    && !rare.Formulas.Contains(SheetLogic.Key(r, cEvery)))
+                object[] header = e.Data[0];
+                int cId = SheetLogic.FindCol(header, "^id в игре$", -1);
+                int cMount = SheetLogic.FindCol(header, "маунт", -1);
+                int cBoss = SheetLogic.FindCol(header, "босс", -1);
+                string kind = MountIndex.KindOfSheet(e.Name);
+                for (int r = 1; r < e.Data.Count; r++)
                 {
-                    book.Set(rare, r, cEvery, "Раз в цикл фронта");
-                    changed++;
+                    object[] row = e.Data[r];
+                    long id = cId >= 0 ? MountIndex.IdOf(SheetLogic.At(row, cId)) : 0;
+                    if (id <= 0 && cMount >= 0)
+                    {
+                        id = index.Find(kind, SheetLogic.At(row, cMount), cBoss >= 0 ? SheetLogic.At(row, cBoss) : "");
+                    }
+                    foreach (CellFix fix in fixes[id])
+                    {
+                        int c = SheetLogic.FindCol(header, fix.Column, -1);
+                        string text = c >= 0 ? SheetLogic.CellText(SheetLogic.At(row, c)) : "";
+                        if (text.Length > 0 && (text == fix.Old || text == Local(book, fix.Old)) && !e.Formulas.Contains(SheetLogic.Key(r, c)))
+                        {
+                            book.Set(e, r, c, Local(book, fix.New));
+                            changed++;
+                        }
+                    }
                 }
             }
             return changed;
+        }
+
+        /// <summary>Текст каталога на языке таблицы; слова («Ежедневно») переводит сама запись в таблицу.</summary>
+        static string Local(IStructuredBook book, string ru)
+        {
+            return book.Lang != null ? book.Lang.Content(ru) : ru;
         }
 
         /// <summary>

@@ -9,7 +9,7 @@ local _, ns = ...
 
 local M = ns.Match   -- общее с другими файлами списка (Match.lua)
 local Norm, Prepare, MatchPrepared, KIND_FITS, AddKilledParts = M.Norm, M.Prepare, M.MatchPrepared, M.KIND_FITS, M.AddKilledParts
-local AddRecordPart, CountPartsLeft, Fits, Closes, RecordName, KnownIds = M.AddRecordPart, M.CountPartsLeft, M.Fits, M.Closes, M.RecordName, M.KnownIds
+local AddRecordPart, CountPartsLeft, Fits, Gives, Closes, RecordName, KnownIds = M.AddRecordPart, M.CountPartsLeft, M.Fits, M.Gives, M.Closes, M.RecordName, M.KnownIds
 local RareDay, RareWait, KILL_KEEP, KillsWhere, WeekState = M.RareDay, M.RareWait, M.KILL_KEEP, M.KillsWhere, M.WeekState
 local Fresh, Sooner = M.Fresh, M.Sooner
 local L = ns.L
@@ -32,7 +32,7 @@ local function IsAttempt(m, rec, recName, known)
   if npc and ns.RowHasNpc(m, npc) == false then
     return false
   end
-  return Fits(m, rec, recName, known)
+  return Gives(m, rec, recName, known)
 end
 
 -- Маунт уже собран (игра знает его ID) — счётчик ему больше не нужен.
@@ -518,20 +518,23 @@ local function Early(e, kills, known)
 end
 
 -- Сколько персонажей из таблицы ещё не убивали этого босса на этой неделе (строка с этим маунтом у них есть), и когда
--- закончится ближайший откат (nil — ждать нечего): тогда число изменится само.
+-- закончится ближайший откат (nil — ждать нечего): тогда число изменится само. Третье — true: строки нет ни у кого (маунт с обычных
+-- мобов рейда, босс, которого никто не фармит) или его сейчас не добыть (ns.IsClosed).
 local function CharactersLeft(m, data, kills, known, weekEnd)
   local afterReset = WeekState(data, kills, weekEnd)
-  local left, till = 0, nil
+  local left, till, open = 0, nil, false
   for _, e in ipairs(MountIndex(data)[tostring(m.kind) .. "|" .. Norm(m.mount)] or {}) do
-    local done = e.item.y and not afterReset
-    local cycle = ns.DungeonCycle(e.item)
+    local shut = ns.IsClosed(e.item, ns.CharLevel(e.key))
+    open = open or not shut
+    local done = shut or e.item.y and not afterReset
+    local cycle = not shut and ns.DungeonCycle(e.item)
     if cycle == "repeat" then
       return 0   -- недели у них нет: столбец показывает «-»
     elseif cycle == "daily" then
       local last
       for _, rec in ipairs(KillsWhere(kills, "by", e.ch)) do
         if rec.weekEnd == weekEnd and weekEnd and Fits(e.item, rec, RecordName(rec), known) then
-          last = math.max(last or 0, tonumber(rec.time) or 0)
+          last = math.max(last or 0, tonumber(rec.difficultyID) ~= 8 and tonumber(rec.time) or 0)   -- с ключом день не занят
         end
       end
       if last then
@@ -574,7 +577,7 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
       left = left + 1
     end
   end
-  return left, till
+  return left, till, not open
 end
 
 -- Подсказка юнита обновляется много раз, пока на НИП наведена мышь: ответ по имени запоминаем, пока не
@@ -702,9 +705,9 @@ function ns.GetAttemptsList(keep)
           coins = coins + 1
         end
       end
-      local left, soon = CharactersLeft(m, data, kills, known, weekEnd)
+      local left, soon, nobody = CharactersLeft(m, data, kills, known, weekEnd)
       till = Sooner(till, soon)
-      out[#out + 1] = { name = MountName(m), n = n, p = p, left = left, diff = m.diff, kind = m.kind, boss = ns.Shown(m, "boss"), id = m.id, je = m.je, im = m.im, raw = m, coins = math.min(coins, n) }
+      out[#out + 1] = { name = MountName(m), n = n, p = p, left = left, nobody = nobody or nil, diff = m.diff, kind = m.kind, boss = ns.Shown(m, "boss"), id = m.id, je = m.je, im = m.im, raw = m, coins = math.min(coins, n) }
     end
   end
   table.sort(out, function(a, b)

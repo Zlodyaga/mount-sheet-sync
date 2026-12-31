@@ -70,7 +70,7 @@ local cacheKey, cacheResult, cacheAt   -- до 3.2.3 — случайные гл
 -- Когда убитая строка вернётся: « — снова через 5 ч», у рара фронта — « — до нового цикла фронта», иначе — убит на этой неделе.
 function ns.DoneText(entry)
   return entry.againAt and string.format(L.left_again, ns.FormatDuration(ns.AgainIn(entry))) or entry.front and L.left_front
-    or ns.standalone and L.left_killed or L.left_done
+    or (ns.standalone or entry.known) and L.left_killed or L.left_done   -- known: в таблице уже отмечен, ждать нечего
 end
 
 -- Ключ списка: пока он тот же, список верен (до конца ближайшего отката — Fresh).
@@ -254,7 +254,8 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   local till   -- когда закончится ближайший откат: до тех пор список не меняется сам
   -- Рано по уровню (Basics.lua, 3.3.0): туда персонажа не пустят или в одиночку ему там не выжить. Ни в списке, ни в счёте, лежат в
   -- result.early; дорастёт — вернутся сами. Кого он хоть раз уже убивал, тот ему, выходит, по силам.
-  local level, early, own = ns.CharLevel(player.key), {}, nil
+  -- Чего сейчас не добыть вовсе (ns.IsClosed) - так же, в result.closed.
+  local level, early, closed, own = ns.CharLevel(player.key), {}, {}, nil
   local function Did(item)
     if not own then
       own = {}
@@ -332,18 +333,22 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
       end
     elseif type(item) == "table" and ns.DungeonCycle(item) and not ns.IsNotFarmed(hidden, item) then
       local daily = ns.DungeonCycle(item) == "daily"
-      local by, byTime
+      local by, byTime, keys
       for _, rec in ipairs(recs) do
-        local t = tonumber(rec.time) or 0
-        if (not byTime or t > byTime) and Fits(item, rec, RecordName(rec), known) then
-          by, byTime = rec, t
+        local t, key = tonumber(rec.time) or 0, daily and tonumber(rec.difficultyID) == 8
+        if (key or not byTime or t > byTime) and Fits(item, rec, RecordName(rec), known) then
+          if key then
+            keys = true   -- с ключом сохранения нет: день не занят, а «Да» в таблице - от такого же прохождения
+          else
+            by, byTime = rec, t
+          end
         end
       end
       if not daily then
         items[#items + 1] = { item = item, done = false, by = by, repeatable = true }   -- своя группа, в счёт недели не входит
       else
         total = total + 1
-        if item.y and not afterReset and not by then
+        if item.y and not afterReset and not by and not keys then
           marked[#marked + 1] = item   -- отмечено в таблице, а когда убит, аддон не знает: верим на неделю
         else
           local wait = by and RareWait(byTime, "daily", now, weekEnd) or 0
@@ -387,13 +392,16 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
       left, total = left0, total0
     end
     local entry = #items > items0 and items[#items]
-    if entry and not entry.done and ns.TooEarly(item, level) and not Did(item) then
+    if entry and not entry.done and ns.IsClosed(item, level) then
+      closed[#closed + 1], items[#items] = entry, nil
+      left, total = left0, total0
+    elseif entry and not entry.done and ns.TooEarly(item, level) and not Did(item) then
       early[#early + 1], items[#items] = entry, nil
       left, total = left0, total0
     end
   end
   result.skipped = skipped
-  result.early, result.level = early, level
+  result.early, result.closed, result.level = early, closed, level
   result.till = till
   -- в списке программы уже «Да» (убит на этой неделе): в «Осталось» персонажа таких строк нет, но сетке «Все персонажи»
   -- они нужны — иначе убитый босс выглядит как «не фармит»
@@ -704,7 +712,7 @@ function ns.GetSummary()
       for _, it in ipairs(c.r.off or {}) do
         local k = not (skip[it.kind] and it.src ~= "reward") and ns.RowKey(it) or nil   -- nil: вид скрыт
         local row = k and byKey[k]
-        if k and row == nil then
+        if k and row == nil and not ns.IsClosed(it, c.r.level) then
           row = { kind = ns.GroupOf(it), item = it, names = {}, total = 0, done = {} }
           byKey[k] = row
           rows[#rows + 1] = row
@@ -731,6 +739,16 @@ function ns.GetSummary()
       if row then
         row.early = row.early or {}
         row.early[c.name] = ns.LevelNeed(it).from
+      end
+    end
+  end
+  -- кому её сейчас не добыть: row.closed; если не добыть никому - строки в сетке нет
+  for _, c in ipairs(all) do
+    for _, e in ipairs(c.r.state == "ok" and c.r.closed or {}) do
+      local row = byKey[ns.RowKey(e.item)]
+      if row then
+        row.closed = row.closed or {}
+        row.closed[c.name] = true
       end
     end
   end
@@ -813,7 +831,7 @@ function ns.ItemInstance(item)
     end
   end
   local je = tonumber(item.je)
-  local id = instanceByEncounter[je] or instanceByMap[tonumber(item.im)]
+  local id = instanceByEncounter[je] or instanceByMap[ns.MapOf(item)]
   if not id and je and instanceByEncounter[je] == nil and EJ_GetEncounterInfo then
     -- мировые боссы старых дополнений: в журнале аддона их нет (нет dungeonEncounterID), игра знает их и так
     local ok, _, _, _, _, _, instance = pcall(EJ_GetEncounterInfo, je)
@@ -940,6 +958,12 @@ function ns.RemainingNote(r)
   return nil
 end
 
+--- Идёт ли строка «Осталось» в счёт недели: достижения, рары «100 %», фарм мобов и «Можно повторять» - нет.
+function ns.InCount(entry)
+  local item = entry.item
+  return not entry.repeatable and item.src ~= "reward" and item.group ~= "guaranteed" and item.group ~= "mobs"
+end
+
 function ns.PrintRemaining()
   local r = ns.GetRemaining()
   if r.state == "nodata" then
@@ -959,8 +983,7 @@ function ns.PrintRemaining()
   end
   local shown = 0
   for _, entry in ipairs(r.items) do
-    local group = entry.item.src == "reward" and "reward" or entry.item.group
-    if not entry.done and not entry.repeatable and group ~= "reward" and group ~= "guaranteed" and group ~= "mobs" then   -- то же, что в счёте
+    if not entry.done and ns.InCount(entry) then
       shown = shown + 1
       if shown <= 25 then
         DEFAULT_CHAT_FRAME:AddMessage("   " .. ns.FormatRemaining(entry))

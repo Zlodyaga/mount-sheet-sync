@@ -217,7 +217,7 @@ local function LastKilled(rows)
     for i = #kills, math.max(1, #kills - 50), -1 do
       local rec = kills[i]
       -- убийство этого персонажа и настоящее: восстановленное по списку сохранений (again) добычи не давало
-      if rec.charKey == me and not rec.again and (tonumber(rec.time) or 0) > at and M.Fits(e.raw or e, rec, M.RecordName(rec), known) then
+      if rec.charKey == me and not rec.again and (tonumber(rec.time) or 0) > at and M.Gives(e.raw or e, rec, M.RecordName(rec), known) then
         best, at = e, tonumber(rec.time)
       end
     end

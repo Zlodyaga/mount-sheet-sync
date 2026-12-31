@@ -184,7 +184,9 @@ local function targets(all, tick)
         skipped.early[#skipped.early+1] = P.Safe(c.name).." - "..count
         skipped.from = math.min(skipped.from or from,from)
       end
-      for _,e in ipairs(c.r.items or {}) do skipped.any = skipped.any or (e.item.kind == "raid" or e.item.kind == "dungeon") and ns.LevelNeed(e.item) ~= nil end
+      for _,e in ipairs(c.r.items or {}) do   -- Timewalking is open to everybody from level 10: no place to plan
+        skipped.any = skipped.any or (e.item.kind == "raid" or e.item.kind == "dungeon") and ns.DiffWords(e.item) ~= "Timewalking" and ns.LevelNeed(e.item) ~= nil
+      end
       local groups, separate = {}, {}
       for _,entry in ipairs(c.r.items or {}) do
         if entry.item.sep and entry.item.im then separate[entry.item.im] = entry end
@@ -417,7 +419,7 @@ local function outside(r, items, road, cols, skipped, tick)
       local v, tip = format(t)
       for key,text in pairs(v) do v[key] = GREY..text.."|r" end
       v.num = t.pin and PIN or ""
-      out[#out+1] = P.PlanPlace({plan=true,out=true,closed=closed,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values=v}, t.item)
+      out[#out+1] = P.PlanPlace({plan=true,out=true,quiet=true,closed=closed,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values=v}, t.item)
       out[#out].ruleTip = t.rules
     end
     if all > #list then out[#out+1] = {cols=cols, values={place=GREY..string.format(L.plan_out_rest,all-#list).."|r"}} end
@@ -492,7 +494,7 @@ end
 -- One row is one stop: where to go, whom to kill, how long it takes with the road, the chance.
 local function view(r, items, road, tick, skipped, budget)
   local cols = P.PlanColumns({
-    {key="num",w=36}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss"},
+    {key="num",w=36}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss",rule=true},
     {key="mount",flex=1.2,label="col_mount"}, {key="min",w=50,right=true,label="col_min",tip="tip_plan_min"},
     {key="chance",w=106,right=true,bold=true,label="plan_chance",tip="tip_plan_chance"},
   }, S.listWidth)
@@ -517,7 +519,7 @@ local function view(r, items, road, tick, skipped, budget)
     if t.here then tip[#tip+1] = L.tip_plan_here end
     if t.pin then tip[#tip+1] = L.tip_plan_pinned end
     list[#list+1] = P.PlanPlace({plan=true,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values={
-      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss..(t.rules and P.RULE_MARK or ""), mount="|cffc9a0ff"..mount.."|r",
+      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss, mount="|cffc9a0ff"..mount.."|r",
       min=t.runs > 0 and "~"..short(secs) or GREY.."~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
     list[#list].ruleTip = t.rules   -- of every boss of the stop
   end

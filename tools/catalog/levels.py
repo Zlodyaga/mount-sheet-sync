@@ -7,11 +7,16 @@ and Mists and so on; a normal dungeon follows the player up to its highest level
 map, its MaxLevelSquish is that level. Written to Levels.lua:
 
 - ns.LEVELS[map] = level, or { [DifficultyID] = level } where the difficulties differ;
-- ns.SEASON[map] = true: a dungeon of the keystone rotation of this build. Its heroic and mythic are as high as the newest ones; LEVELS holds the
-  level it has out of season. In the game the rotation is asked from the game (Basics.lua), this list is only for when it does not answer;
+- ns.SEASON[map]: a dungeon that is in the keystone rotation of this build (true) or was in an earlier one of the newest expansion (false). The
+  heroic and mythic of an old one are as high as the newest ones while it is in; LEVELS holds the level it has out of season. The mythic of a
+  dungeon of the newest expansion is open only while it is in (since 12.1). In the game the rotation is asked from the game (Basics.lua), the
+  "true" of this list is only for when it does not answer;
+- ns.RESETS[map] = { [DifficultyID] = "repeat", "daily" or "weekly" }: how often the save of a dungeon opens again (ResetInterval), where it is
+  not the usual "normal - at once, heroic - every day, mythic - every week". Heroic from Shadowlands on has no save at all, the mythic of the
+  newest dungeons and of the rotation is a daily one since 12.1;
 - ns.MOUNT_LEVELS[mount] = level: what has no map of its own. A rare - the lowest level of its zone (the monsters of a zone follow the player from
   there on): the zone of its point, AreaTable names its ContentTuning; a zone with two of them (Arathi, Darkshore) - the one of the mount's
-  expansion. A world boss, or a zone the tables do not tell - the highest level of the expansion.
+  expansion. A world boss, or a zone the tables do not tell - the highest level of the expansion. Timewalking - the level its queue opens at.
 
 How much higher a character has to be to go there alone is a judgement, not a fact, and stands in Basics.lua (ns.AloneFrom).
 The live build is taken; places it does not have yet come from the newest test build.
@@ -28,6 +33,8 @@ EXPANSIONS = {"Classic": 30, "The Burning Crusade": 30, "Wrath of the Lich King"
 BY_NUMBER = dict(enumerate(EXPANSIONS.values()))      # ExpansionID of the tables: 0 - Classic
 NEWEST = len(EXPANSIONS) - 1
 CHOSEN = {1, 2, 23, 3, 4, 5, 6, 9, 14, 15, 16}         # difficulties one chooses; not Raid Finder, Timewalking, keystones, story mode
+USUAL = {1: "repeat", 2: "daily", 23: "weekly"}       # normal, heroic and mythic dungeon
+INTERVAL = {"0": "repeat", "1": "daily", "2": "weekly"}   # ResetInterval of MapDifficulty
 
 
 def get(url):
@@ -72,12 +79,44 @@ def zones(build, cache):
     return out
 
 
+def timewalking(build, cache):
+    """The level from which the group finder lets one into the Timewalking dungeons."""
+    tuning = {r["ID"]: r for r in table("ContentTuning", build, cache)}
+    return min(int(tuning[r["ContentTuningID"]]["MinLevelSquish"]) for r in table("LFGDungeons", build, cache)
+               if r["DifficultyID"] == "24" and r["ContentTuningID"] in tuning)
+
+
+def rotation(build, cache):
+    """{map: in the rotation now} for the keystone seasons of the newest expansion; now - the newest season the build tracks."""
+    place = {r["ID"]: int(r["MapID"]) for r in table("MapChallengeMode", build, cache)}
+    ours = {r["ID"] for r in table("DisplaySeason", build, cache) if int(r["ExpansionID"]) == NEWEST}
+    rows = [r for r in table("MythicPlusSeasonTrackedMap", build, cache) if r["DisplaySeasonID"] in ours and r["MapChallengeModeID"] in place]
+    last, out = max(int(r["DisplaySeasonID"]) for r in rows), {}
+    for r in rows:
+        m = place[r["MapChallengeModeID"]]
+        out[m] = out.get(m, False) or int(r["DisplaySeasonID"]) == last
+    return out
+
+
+def resets(build, cache):
+    """{map: {difficulty: how often the save opens again}} for every dungeon"""
+    dungeons, out = {r["ID"] for r in table("Map", build, cache) if r["InstanceType"] == "1"}, {}
+    for r in table("MapDifficulty", build, cache):
+        d = int(r["DifficultyID"])
+        if d in USUAL and r["MapID"] in dungeons and r["ResetInterval"] in INTERVAL:
+            here, word = out.setdefault(int(r["MapID"]), {}), INTERVAL[r["ResetInterval"]]
+            if here.setdefault(d, word) != word:
+                raise SystemExit("two resets for map %s, difficulty %d" % (r["MapID"], d))
+    return out
+
+
 def collect(cache):
     live = json.loads(get("https://wago.tools/api/builds"))["wow"][0]["version"]
     now, later = levels_of(live, cache), levels_of(None, cache)
     home = {int(r["ID"]): int(r["ExpansionID"]) for r in table("Map", None, cache)}
-    lowest = zones(live, cache)
-    maps, season, mounts, missing = {}, set(), {}, []
+    lowest, walk = zones(live, cache), timewalking(live, cache)
+    pool, own, new = rotation(live, cache), resets(live, cache), resets(None, cache)
+    maps, season, opens, mounts, missing = {}, {}, {}, {}, []
     with open(CATALOG, encoding="utf-8") as f:
         sheets = json.load(f)["sheets"]
     for sheet in sheets:
@@ -96,26 +135,32 @@ def collect(cache):
                 out = {}
                 for d, (level, expansion) in found.items():
                     if expansion == NEWEST and home.get(m, NEWEST) < NEWEST:
-                        season.add(m)
+                        if not pool.get(m):
+                            raise SystemExit("map %d is raised, but not in the rotation" % m)
                         level = BY_NUMBER[home[m]]
                     out[d] = level
                 maps[m] = out
+                if m in pool:
+                    season[m] = pool[m]
+                unusual = {d: word for d, word in (own.get(m) or new.get(m) or {}).items() if word != USUAL[d]}
+                if unusual:
+                    opens[m] = unusual
             if not here:
                 expansion = str(row[0])
-                level = EXPANSIONS.get(expansion)
+                level = walk if expansion == "Timewalking" else EXPANSIONS.get(expansion)
                 spot = str(row[point] or "").replace(";", " ").replace(",", " ").split() if point is not None else []
                 zone = lowest.get(int(spot[0])) if spot and spot[0].isdigit() else None
                 if zone and level:
                     level = zone.get(list(EXPANSIONS).index(expansion), min(zone.values()))
                 for x in str(row[cols.index("ID в игре")] or "").replace("/", " ").split():
-                    if x.isdigit() and level and "Timewalking" not in str(row):
+                    if x.isdigit() and level:
                         mounts[int(x)] = level
     if missing:
         raise SystemExit("no level for: %s" % missing)
-    return live, maps, season, mounts
+    return live, maps, season, opens, mounts
 
 
-def lua(live, maps, season, mounts):
+def lua(live, maps, season, opens, mounts):
     def one(levels):
         if len(set(levels.values())) == 1:
             return str(next(iter(levels.values())))
@@ -138,14 +183,20 @@ ns.LEVELS = {
 %s
 }
 
--- Dungeons of the keystone rotation of that build; the game is asked first (Basics.lua)
+-- In the keystone rotation of that build (true; the game is asked first, Basics.lua) or in an earlier one of the same expansion (false)
 ns.SEASON = { %s }
+
+-- How often the save of a dungeon opens again, where it is not "normal - at once, heroic - every day, mythic - every week": [map] = { [DifficultyID] = ... }
+ns.RESETS = {
+%s
+}
 
 -- What has no map of its own, by the mount: a rare - the lowest level of its zone, a world boss - the highest one of the expansion
 ns.MOUNT_LEVELS = {
 %s
 }
-""" % (live, lines("[%d] = %s" % (m, one(maps[m])) for m in sorted(maps)), ", ".join("[%d] = true" % m for m in sorted(season)),
+""" % (live, lines("[%d] = %s" % (m, one(maps[m])) for m in sorted(maps)), ", ".join("[%d] = %s" % (m, str(season[m]).lower()) for m in sorted(season)),
+       lines("[%d] = { %s }" % (m, ", ".join('[%d] = "%s"' % (d, opens[m][d]) for d in sorted(opens[m]))) for m in sorted(opens)),
        lines("[%d] = %d" % (m, mounts[m]) for m in sorted(mounts)))
 
 

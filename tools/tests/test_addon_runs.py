@@ -214,7 +214,7 @@ g.Leave()
 
 # an estimate is for the plan only: «Мин.» stays with own runs
 check("the plan's estimate: by the fight, by the map, none for current raids", (ns.RunGuess(L.table_from({"je": 331})), ns.RunGuess(L.table_from({"im": 2289})),
-      ns.RunGuess(L.table_from({"je": 2740, "im": 2913}))) == (780, 600, None))
+      ns.RunGuess(L.table_from({"je": 2740, "im": 2913}))) == (780, 900, None))
 # a difficulty without the mount is not a run for it
 L.execute("""
 for _, m in ipairs(MountSheetSyncSheet.mounts) do if m.je == 1636 or m.id == 363 then m.d = { 6 } end end

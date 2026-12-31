@@ -48,10 +48,11 @@ def counts():
 
 
 
+cycle = L.eval("function(row) return (MSS_NS.DungeonCycle(row)) end")
 check("cycles: normal repeats, heroic daily, mythic and timewalking weekly",
-      [ns.DungeonCycle(item(n)) for n in ("NORMAL", "HEROIC", "MYTHIC", "WALK")] == ["repeat", "daily", None, None])
-check("…a raid on normal or an achievement is neither", ns.DungeonCycle(L.table_from({"kind": "raid", "diff": "Normal"})) is None
-      and ns.DungeonCycle(L.table_from({"kind": "dungeon", "diff": "Heroic", "src": "reward"})) is None)
+      [cycle(item(n)) for n in ("NORMAL", "HEROIC", "MYTHIC", "WALK")] == ["repeat", "daily", None, None])
+check("…a raid on normal or an achievement is neither", cycle(L.table_from({"kind": "raid", "diff": "Normal"})) is None
+      and cycle(L.table_from({"kind": "dungeon", "diff": "Heroic", "src": "reward"})) is None)
 check("the repeatable one is not in the week's number", counts() == (3, 4), counts())
 g.killed(item("NORMAL"), 60)
 e = entry(item("NORMAL"))

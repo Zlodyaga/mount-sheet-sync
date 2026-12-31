@@ -6,6 +6,7 @@ Mount Sheet Sync - what every farmer knows and a newcomer does not (3.3.0, "a ne
 - ns.DiffText(diff), ns.DiffNow(id): the difficulty in the language of the addon (the catalog writes it in English);
 - ns.HowOften(item), ns.NextTry(item): how often a character can try and when again;
 - ns.LevelNeed(item), ns.TooEarly(item, level): from which level one can go there, and whom it is too early for;
+- ns.IsClosed(item, level): what nobody can get now, however high the level;
 - ns.FirstTarget(): where to begin, for the window of the first start (UI.Tour.lua).
 What is said at the entrance is in Runs.lua (ns.EnterNoteText, ns.EnterRules, ns.WrongDiffText).
 ]]
@@ -46,29 +47,99 @@ local function DiffOf(item)
 end
 ns.DiffWords = DiffOf
 
+-- Rares and world bosses have none: programs before 2.11.0 gave the rares of the zone Zul'Aman the map of the old dungeon of that name.
 local function MapOf(item)
+  if item.kind == "rare" or item.kind == "world" then
+    return nil
+  end
   local same = not item.im and (item.kind == "raid" or item.kind == "dungeon") and Known(item)
   return tonumber(item.im or same and same.im)
 end
+ns.MapOf = MapOf
 
 function ns.NeedsGroup(item)
   return item.kind == "raid" and GROUP_RAIDS[MapOf(item) or 0] == true
 end
 
 ---------------------------------------------------------------------------
+-- The keystone rotation of the season
+---------------------------------------------------------------------------
+-- Dungeons of the rotation are as high as the newest ones on heroic and mythic. The mythic of the newest dungeons is open only while they are in it
+-- (since 12.1), and keystones are for them alone.
+local needs = setmetatable({}, { __mode = "k" })   -- { [row] = need or false }
+
+local function Number(v)
+  if issecretvalue and issecretvalue(v) then
+    return nil
+  end
+  return tonumber(v)
+end
+
+local function TopLevel()
+  return GetMaxLevelForLatestExpansion and Number(GetMaxLevelForLatestExpansion()) or 90
+end
+
+-- The game names them, but not right after the login: until then - the list of Levels.lua. { [map] = true }
+local season, seasonAsked
+local function InSeason(map)
+  local now = GetTime and GetTime() or 0
+  if not season and C_ChallengeMode and C_ChallengeMode.GetMapTable and (not seasonAsked or now - seasonAsked > 60) then
+    seasonAsked = now
+    local found, whole = {}, true
+    local ok, list = pcall(C_ChallengeMode.GetMapTable)
+    for _, id in ipairs(ok and type(list) == "table" and list or {}) do
+      local answered, _, _, _, _, _, place = pcall(C_ChallengeMode.GetMapUIInfo, id)
+      place = answered and Number(place)
+      if place then
+        found[place] = true
+      else
+        whole = false   -- only a part of the answer: ask again
+      end
+    end
+    if whole and next(found) then
+      season, needs = found, setmetatable({}, { __mode = "k" })
+      C_Timer.After(0, function()   -- the lists were made with the list of the addon
+        ns.rev = ns.rev + 1
+        if ns.OnChange then
+          ns.OnChange()
+        end
+      end)
+    end
+  end
+  return (season or ns.SEASON)[map] == true
+end
+
+-- Nobody gets in on mythic now: a dungeon of the newest expansion that has left the rotation. With the next expansion it opens again.
+local function OutOfSeason(item)
+  local map = item.kind == "dungeon" and item.src ~= "reward" and MapOf(item)
+  local level = map and ns.SEASON[map] ~= nil and ns.LEVELS[map]
+  return type(level) == "number" and level >= TopLevel() and DiffOf(item):find("^Mythic") ~= nil and not InSeason(map)
+end
+
+-- The row's boss can be done with a keystone too: as often as one likes, such a run has no save.
+local function WithKeys(item)
+  local diff = item.kind == "dungeon" and item.src ~= "reward" and DiffOf(item) or ""
+  return (diff:find("+", 1, true) or diff:find("Challenge", 1, true)) and InSeason(MapOf(item)) or false
+end
+
+---------------------------------------------------------------------------
 -- What the drop depends on besides the kill
 ---------------------------------------------------------------------------
--- By the mount: { the text, sure = always drops then, instead = says what the farming tip says, size = drops only in a raid of that size }.
+-- By the mount: { the text, sure = always drops then, instead = says what the farming tip says, size = drops only in a raid of that size,
+-- only = for characters of that very level }.
 local RULES = {
-  [304] = { "cond_keepers" },                                 -- Mimiron's Head, Yogg-Saron
+  [304] = { "cond_keepers", instead = true },                 -- Mimiron's Head, Yogg-Saron
   [250] = { "cond_drakes", sure = true, instead = true, size = 25 },   -- Twilight Drake, Sartharion 25
   [253] = { "cond_drakes", sure = true, instead = true, size = 10 },   -- Black Drake, Sartharion 10
   [883] = { "cond_timed" },                                   -- Smoldering Ember Wyrm, Nightbane
   [248] = { "cond_culling", sure = true, instead = true },    -- Bronze Drake, the Culling of Stratholme
-  [419] = { "cond_amani" },                                   -- Amani Battle Bear, Zul'Aman
-  [1227] = { "cond_hard", sure = true, instead = true },      -- Aerial Unit R-21/X, King Mechagon
+  [419] = { "cond_amani", sure = true },                      -- Amani Battle Bear, Zul'Aman: one in the bag of the last captive
+  [1227] = { "cond_hard", instead = true },                   -- Aerial Unit R-21/X, King Mechagon: no attempts - the usual fight looks the same
+  [1445] = { "cond_alone", sure = true, instead = true },     -- Slime Serpent, Plaguefall: every boss, nobody else inside
 }
-local OCULUS = { "cond_oculus" }   -- the Blue Drake of the Oculus; the same mount drops from Malygos without any condition
+-- The Blue Drake of the Oculus: in the bag of a random Lich King heroic, and the dungeon finder lets only level 30 into those. The same mount
+-- drops from Malygos without any condition.
+local OCULUS = { "cond_oculus", instead = true, only = 30 }
 
 local function RuleOf(item)
   local id = tonumber(item.id)
@@ -90,8 +161,17 @@ function ns.RaidSize(item)
   return rule and rule.size or nil
 end
 
+--- Nobody can get it now: its dungeon is shut, or the character is past the only level it is for (below it - ns.TooEarly).
+function ns.IsClosed(item, level)
+  local rule = RuleOf(item)
+  return OutOfSeason(item) or rule ~= nil and rule.only ~= nil and level ~= nil and level > rule.only
+end
+
 --- The condition in words; the second value - it says what the tip of the catalog says, the tip is not needed beside it.
 function ns.DropRule(item)
+  if OutOfSeason(item) then
+    return L.cond_closed, true
+  end
   local rule = RuleOf(item)
   if not rule then
     return nil
@@ -111,7 +191,7 @@ local WORDS = {
   ["Normal"] = "n", ["Heroic"] = "h", ["Mythic"] = "m", ["Normal/Heroic"] = "n/h", ["Normal/Heroic/Mythic"] = "n/h/m", ["Heroic/Mythic"] = "h/m",
   ["Mythic / Mythic+"] = "m/k", ["Mythic / Challenge cache"] = "m/k", ["Mythic, hard mode"] = "m", ["Обычный рейд"] = "n", ["Heroic 10"] = "h 10",
   ["Heroic 25"] = "h 25", ["10 игроков"] = "10", ["Normal 10, 3 drakes up"] = "10", ["Normal 25, 3 drakes up"] = "25",
-  ["25-player loot table / no Keepers"] = "25", ["Heroic timed run"] = "h", ["Heroic random dungeon only"] = "h", ["Timewalking"] = "tw",
+  ["25-player loot table / no Keepers"] = "n", ["Heroic timed run"] = "h", ["Heroic random dungeon only"] = "h", ["Timewalking"] = "tw",
 }
 -- DifficultyID of the game; the others (Raid Finder, Timewalking, keystones, story mode) cannot be changed at the portrait.
 local NOW = { [1] = "n", [2] = "h", [23] = "m", [3] = "n 10", [4] = "n 25", [5] = "h 10", [6] = "h 25", [14] = "n", [15] = "h", [16] = "m" }
@@ -171,25 +251,35 @@ end
 ---------------------------------------------------------------------------
 -- How often
 ---------------------------------------------------------------------------
--- "week", "day" or nil: as often as you like, or it depends (keystones, Timewalking, rares without a known pause).
+-- "week", "day" or nil: as often as you like, or it depends (Timewalking, rares without a known pause).
 local function Cycle(item)
   if item.src == "reward" then
     return nil
   elseif item.kind == "raid" or item.kind == "world" then
     return "week"
   elseif item.kind == "rare" then
+    if ns.FRONT_RARES[tonumber(item.id) or 0] then
+      return nil   -- once per warfront cycle (the farming tip says it), and nobody knows when it ends
+    end
     return item.every == "daily" and "day" or item.every == "weekly" and "week" or nil
   end
-  if ns.DungeonCycle(item) == "daily" then
-    return "day"
+  local cycle = ns.DungeonCycle(item)
+  if cycle then
+    return cycle == "daily" and "day" or nil
   end
-  local diff = DiffOf(item)
-  return diff:find("^Mythic") and not diff:find("+", 1, true) and not diff:find("Challenge", 1, true) and "week" or nil
+  return DiffOf(item):find("^Mythic") and "week" or nil
 end
 
 function ns.HowOften(item)
   local cycle = Cycle(item)
-  return cycle and (item.sep and L.freq_sep or L["freq_" .. cycle]) or nil
+  local text = cycle and (item.sep and L.freq_sep or L["freq_" .. cycle]) or nil
+  return text and WithKeys(item) and text .. " " .. L.freq_keys or text
+end
+
+--- For a row that can be done again and again: how, and on which difficulty.
+function ns.RepeatText(item)
+  local _, id = ns.DungeonCycle(item)
+  return string.format(L.tip_repeat, ns.DiffNow(id) or "?")
 end
 
 --- Seconds until this character can try the row again; nil - not known or at once.
@@ -207,7 +297,7 @@ end
 function ns.NextTryAfter(row, rec)
   local M, key, r = ns.Match, ns.AttemptKey(row), ns.GetRemaining()
   local found, closed
-  for _, list in ipairs({ r.items or {}, r.skipped or {}, r.early or {}, r.marked or {}, r.off or {} }) do   -- also what is hidden or not farmed
+  for _, list in ipairs({ r.items or {}, r.skipped or {}, r.early or {}, r.closed or {}, r.marked or {}, r.off or {} }) do   -- also what is hidden or not farmed
     for _, e in ipairs(list) do
       local item = e.item or e
       if ns.AttemptKey(item) == key then
@@ -240,55 +330,11 @@ end
 ---------------------------------------------------------------------------
 -- From which level
 ---------------------------------------------------------------------------
-local function Number(v)
-  if issecretvalue and issecretvalue(v) then
-    return nil
-  end
-  return tonumber(v)
-end
-
 -- Levels.lua holds facts: the level of the monsters, for an old raid also of its door. How much higher a character has to be is a judgement
 -- (decisions.md): { from, easy }. Below "from" the row leaves the character's list; "easy" is only said. Nobody kills a raid boss of the own level
 -- alone, five levels above it players do, ten levels above it is a walk. A dungeon is easier, at a world boss there are others, a rare is as high
--- as the player from the lowest level of its zone on.
-local ALONE = { raid = { 5, 10 }, mythic = { 5, 10 }, dungeon = { 0, 5 }, world = { 0, 10 }, rare = { 0 } }
-local needs = setmetatable({}, { __mode = "k" })   -- { [row] = need or false }
-
-local function TopLevel()
-  return GetMaxLevelForLatestExpansion and Number(GetMaxLevelForLatestExpansion()) or 90
-end
-
--- Dungeons of the keystone rotation are as high as the newest ones on heroic and mythic. The game names them, but not right after the login: until
--- then - the list of Levels.lua. { [map] = true }
-local season, seasonAsked
-local function InSeason(map)
-  local now = GetTime and GetTime() or 0
-  if not season and C_ChallengeMode and C_ChallengeMode.GetMapTable and (not seasonAsked or now - seasonAsked > 60) then
-    seasonAsked = now
-    local found, whole = {}, true
-    local ok, list = pcall(C_ChallengeMode.GetMapTable)
-    for _, id in ipairs(ok and type(list) == "table" and list or {}) do
-      local answered, _, _, _, _, _, place = pcall(C_ChallengeMode.GetMapUIInfo, id)
-      place = answered and Number(place)
-      if place then
-        found[place] = true
-      else
-        whole = false   -- only a part of the answer: ask again
-      end
-    end
-    if whole and next(found) then
-      season, needs = found, setmetatable({}, { __mode = "k" })
-      C_Timer.After(0, function()   -- the lists were made with the list of the addon
-        ns.rev = ns.rev + 1
-        if ns.OnChange then
-          ns.OnChange()
-        end
-      end)
-    end
-  end
-  return (season or ns.SEASON)[map] == true
-end
-
+-- as the player from the lowest level of its zone on; so is a Timewalking dungeon, and the group finder gives the others.
+local ALONE = { raid = { 5, 10 }, mythic = { 5, 10 }, dungeon = { 0, 5 }, world = { 0, 10 }, rare = { 0 }, Timewalking = { 0 } }
 -- The level on the easiest difficulty the mount drops on; the second value - raised by the rotation.
 local function MonsterLevel(item)
   local map = MapOf(item)
@@ -307,7 +353,7 @@ local function MonsterLevel(item)
       level = math.min(level or n, n)
     end
   end
-  return level, item.kind == "dungeon" and some and not fits[1] and InSeason(map)
+  return level, item.kind == "dungeon" and some and not fits[1] and level < TopLevel() and InSeason(map)
 end
 
 --- { door, from, easy, group, raised }: the level of the place, from which level one can go there, from which it is easy (nil - not said);
@@ -322,8 +368,8 @@ function ns.LevelNeed(item)
     end
     if level then
       local top = TopLevel()
-      local mythic = item.kind == "dungeon" and DiffOf(item):find("^Mythic") and not ns.DungeonCycle(item)
-      local more = ALONE[mythic and "mythic" or item.kind] or { 0 }
+      local mythic = item.kind == "dungeon" and DiffOf(item):find("^Mythic")
+      local more = ALONE[mythic and "mythic" or DiffOf(item)] or ALONE[item.kind] or { 0 }
       level = raised and top or level
       if raised or ns.NeedsGroup(item) or level + more[1] > top then
         need = { door = level, from = level, group = true, raised = raised or nil }
@@ -375,7 +421,7 @@ end
 --- "Level: the door opens at 35, alone from 40, easy from about 45." for the tooltip of a row; nil - not known.
 function ns.LevelText(item)
   local need = ns.LevelNeed(item)
-  if not need then
+  if not need or (RuleOf(item) or {}).only then   -- the condition names the level itself
     return nil
   elseif need.group then
     return string.format(L.level_group, need.door)

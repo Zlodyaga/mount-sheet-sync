@@ -272,7 +272,7 @@ local DIFF_WORDS = {
   ["Torghast"] = "diff_torghast",
 }
 local DIFF_SHORT = {
-  ["Обычный рейд"] = "N", ["10 игроков"] = "10", ["25-player loot table / no Keepers"] = "25",
+  ["Обычный рейд"] = "N", ["10 игроков"] = "10", ["25-player loot table / no Keepers"] = "N",
   ["Normal 10, 3 drakes up"] = "N10", ["Normal 25, 3 drakes up"] = "N25", ["Heroic 10"] = "H10", ["Heroic 25"] = "H25",
   ["M+ rating / vendor"] = "M+", ["3400+ M+ rating in current season"] = "3400+", ["2000+ M+ rating"] = "2000+", ["3000+ M+ rating"] = "3000+",
   ["Mythic / Challenge cache"] = "M/M+", ["MoP Challenge Mode"] = "CM", ["WoD Challenge Mode"] = "CM", ["Heroic random dungeon only"] = "H", ["Mythic, hard mode"] = "M",
@@ -297,13 +297,6 @@ end
 local function ShortBoss(boss)
   return (Safe(boss):gsub("%s+[/>]%s+.*$", ""))
 end
-
--- Босс строки для ячейки; оранжевый «!» — у добычи есть условие, оно в подсказке строки (Basics.lua).
-local RULE_MARK = " |cffff9a4d!|r"
-local function BossCell(item)
-  return ShortBoss(ns.Shown(item, "boss")) .. (ns.DropRule(item.raw or item) and RULE_MARK or "")
-end
-P.BossCell, P.RULE_MARK = BossCell, RULE_MARK
 
 local function BossAndDiff(boss, diff)
   local text = Safe(boss)

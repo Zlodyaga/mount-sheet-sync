@@ -190,8 +190,8 @@ en: Mounts of the new game patch added to the table: {0}.
 @ Добавить в таблицу маунты нового обновления не получилось: {0}. Попробую в следующий раз.
 en: Could not add the mounts of the new patch to the table: {0}. Will try again next time.
 
-@ рары фронтов: добыча раз в цикл фронта ({0})
-en: warfront rares: loot once per warfront cycle ({0})
+@ уточнённые откаты и сложности ({0})
+en: corrected resets and difficulties ({0})
 
 @ счётчик попыток на общих листах ({0})
 en: attempt counter on the main sheets ({0})

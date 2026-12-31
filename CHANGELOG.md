@@ -3,13 +3,14 @@
 The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [CHANGELOG-addon.md](CHANGELOG-addon.md).
 
 ## 2.11.0
-- Rares of Arathi Highlands and Darkshore (10 mounts): the table says "once per warfront cycle" instead of "daily", and the tips follow. Existing tables change by themselves (layout 11), in any language; what you have written there yourself stays.
+- Rares of Arathi Highlands and Darkshore (10 mounts): the table says "once per warfront cycle" instead of "daily", and the tips follow. Existing tables change by themselves (layout 12), in any language; what you have written there yourself stays.
 - Mounts of patch 12.2 (Soulfire Pegasus, Radiant Core Drake) are in the catalog and join your table by themselves once your game has them: on "Raids" / "Dungeons" and on every character's sheet. A row you delete does not come back.
 - Raids with separate Normal / Heroic / Mythic saves: the difficulties already killed this week are remembered for a row you no longer farm too. Farmed again in the game, it does not offer them once more.
 - Farming ordinary creatures (4 mounts, group "Mob farming"): every kill is an attempt; until now one in 15 minutes was. Needs addon 3.3.0.
 - Two mounts from the rares of Harandar: a rare that has only one of them no longer counts for both.
 - "Dropped Mounts": a mount that was bought or given says "Acquired" instead of a boss, without a chance. Needs addon 3.3.0.
-- Timewalking kills count as attempts for seven mounts that drop there, and Raid Finder kills for G.M.O.D.; the weekly mark is not touched.
+- Facts of the table checked against the game: dungeons of the season's keystones open every day on mythic, Tazavesh on heroic has no save, Mawsworn Soulhunter is weekly, Aerial Unit R-21/X is not guaranteed but 20% for each player and only in the hard mode, and 20 farming tips say more or say it right (Nightbane, Ulduar, Vault of Archavon, Raid Finder). They change in existing tables too; attempts and your own words stay.
+- Timewalking kills count as attempts for eight mounts that drop there, Raid Finder kills for Abyss Worm, Antoran Charhound, Sanctum Gloomcharger and the G.M.O.D. (there Jaina has it, not Mekkatorque); the weekly mark is not touched.
 - A formula of your own drawn down below the last row stays when new mounts are added to the sheet: the program no longer writes into columns that are not its own.
 - Your own columns, formulas and notes in the spreadsheet are safer: a column such as "Farm with a friend" is no longer taken for ours, the weekly reset and kills do not write over a formula, a new character's column does not cover notes to the right.
 - "Export to a Google spreadsheet" also carries over the dropped mounts, the difficulties of a raid killed this week and which characters have a column on "World Bosses".

@@ -67,14 +67,16 @@ SPEC = [
     ([(165290, "")], "Shadowlands", 1525, (46.0, 78.5), "Его можно и купить у торговца.", "Can also be bought from a vendor."),
     ([(166679, "")], "Shadowlands", 1525, (51.98, 51.80), "", ""),
     ([(166521, "")], "Shadowlands", 1525, (62.0, 47.0), "", ""),
-    ([(162586, "")], "Shadowlands", 1536, (44.2, 51.2), "Падает, только если вашим спутником сейчас конструкт Нина (Некролорды).", "Drops only while the construct Neena is your active companion (Necrolords)."),
+    ([(162586, "")], "Shadowlands", 1536, (44.2, 51.2), "Падает, только если твоим спутником сейчас конструкт Нина (Некролорды).", "Drops only while the construct Neena is your active companion (Necrolords)."),
     ([(168147, "")], "Shadowlands", 1536, (50.67, 47.37), "Его можно и купить у торговца.", "Can also be bought from a vendor."),
     ([(162741, "")], "Shadowlands", 1536, (31.4, 35.6), "", ""),
     ([(157309, "")], "Shadowlands", 1536, (58.6, 74.2), "", ""),
     ([(162690, "")], "Shadowlands", 1536, (65.8, 35.3), "", ""),
     ([(162819, "")], "Shadowlands", 1536, (33.6, 80.6), "", ""),
     ([(168647, "")], "Shadowlands", 1565, (30.4, 55.2), "Его можно и купить у торговца.", "Can also be bought from a vendor."),
-    ([(174861, "")], "Shadowlands", 1543, (53.5, 79.5), "", ""),
+    ([(174861, "")], "Shadowlands", 1543, (53.5, 79.5),
+     "Появляется, только пока в Загонах идёт охота на темных гончих (примерно раз в две недели, на полнедели): сначала убей там шесть стай.",
+     "Appears only while the hunt for shadehounds is on in the Beastwarrens (about once in two weeks, for half a week): kill six packs of them there first."),
     ([(179460, "")], "Shadowlands", 1543, None, "", ""),
     ([(179472, "")], "Shadowlands", 1961, None, "", ""),
     ([(180160, "")], "Shadowlands", 1961, (56.3, 66.3), "", ""),
@@ -82,7 +84,8 @@ SPEC = [
     ([(195353, "")], "Dragonflight", 2024, None, "", ""),
     ([(208029, "")], "Dragonflight", 2024, (27.8, 46.0), "", ""),
     ([(203625, "")], "Dragonflight", 2133, None, "", ""),
-    ([(207802, "")], "The War Within", 2215, None, "", ""),
+    ([(207802, "")], "The War Within", 2215, None, "Появляется, когда Беледар темнеет: каждые три часа.",
+     "Appears when Beledar darkens: every three hours."),
     ([(234621, "")], "The War Within", 2346, (32.2, 21.8), "", ""),
     ([(231310, "")], "The War Within", 2346, (41.2, 41.2), "", ""),
     ([(234845, "")], "The War Within", 2371, None, "", ""),
@@ -121,6 +124,7 @@ def num(v):
 # The warfront zones: loot once per warfront cycle, not once a day (Blizzard's support and players on its forums); who holds the zone - HandyNotes.
 # The addon knows the cycle from the game's hidden quests (Warfronts.lua), "Раз в цикл фронта" is a word of sheet_words.txt.
 FRONTS = {14, 62}
+WEEKLY = {174861}   # loot once a week: Gorged Shadehound (warcraft.wiki.gg)
 rows, content, named, zones = [], [], {}, {}
 seen = set()
 for mid, npcs, exp, ui, xy, ru_x, en_x in ROWS:
@@ -159,7 +163,11 @@ for mid, npcs, exp, ui, xy, ru_x, en_x in ROWS:
     elif daily:
         ru += " Лут раз в день на персонажа."
         en += " Loot once a day per character."
-    rows.append([exp, zone_en, mount["ru"][mid], boss_ru, "Раз в цикл фронта" if ui in FRONTS else "Ежедневно", ru, pct(c),
+    weekly = npcs[0][0] in WEEKLY
+    if weekly:
+        ru += " Добыча — раз в неделю на персонажа."
+        en += " Loot once a week per character."
+    rows.append([exp, zone_en, mount["ru"][mid], boss_ru, "Раз в цикл фронта" if ui in FRONTS else "Еженедельно" if weekly else "Ежедневно", ru, pct(c),
                  "https://www.wowhead.com/npc=%d" % npcs[0][0], mid, "", "", "", "", ", ".join(str(n) for n, _ in npcs),
                  ("%d %s %s" % (ui, num(xy[0]), num(xy[1]))) if xy else str(ui), ""])
     content.append((boss_ru, boss["en"]))
@@ -194,8 +202,8 @@ NO = {"ru": "№%d", "en": "#%d", "de": "Nr. %d", "fr": "n° %d", "es": "n.º %d
 for k, (mid, npc) in enumerate([(535, 69769), (534, 69841), (536, 69842)], 1):
     tr = {l: "%s %s" % (names[str(npc)][l], NO[l] % k) for l in LANGS}
     special(mid, "Mists of Pandaria", 424, "%s %s" % (names[str(npc)]["ru"], NO["ru"] % k), tr, NO_CD,
-            "Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; номер — только для таблицы, аддон различает их сам. Отката добычи нет.",
-            "Appears in several zones of Pandaria. The three Warbringers look the same, each has its own direhorn; the number is only for the sheet, the addon tells them apart. No loot cooldown.",
+            "Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; аддон различает их сам. Отката добычи нет.",
+            "Appears in several zones of Pandaria. The three Warbringers look the same, each has its own direhorn; the addon tells them apart. No loot cooldown.",
             [npc])
 
 # Tanaan Jungle: any of the four rares drops any of the three mounts; each of them gives loot once a day
@@ -367,8 +375,8 @@ OUTSIDE = [
      "Появляется, только если призвать приманкой (Aurelid Lure; подробности — на Wowhead).",
      "Comes only when summoned with a lure (Aurelid Lure; details on Wowhead)."),
     (2176, [219281], "The War Within", 2248, 410 / 636,
-     "Появляется на Острове Дорн нечасто (подробности — на Wowhead).",
-     "Appears on the Isle of Dorn now and then (details on Wowhead)."),
+     "Появляется на Острове Дорн нечасто. Щит снимает только Вместилище бури: его собирают из 10 Тлеющих осколков, они изредка падают с существ острова. Маунт может выпасть только тому, кто снял щит.",
+     "Appears on the Isle of Dorn now and then. Only a Storm Vessel breaks the shield: it is made of 10 Crackling Shards, a rare drop from the creatures of the isle. The mount can drop only to the one who broke the shield."),
     (1057, [140474], "Battle for Azeroth", 942, 1326 / 2345,
      "Его призывают (подробности — на Wowhead).",
      "It has to be summoned (details on Wowhead)."),

@@ -208,7 +208,7 @@ new={level=false,early=false,rule=false,low=false}
 S.listBox:ForEachFrame(function(f) local e=f.elem
   if e.values and tostring(e.values.level):find("35",1,true) then new.level=true end
   if e.fold and tostring(e.text):find("Рано по уровню",1,true) then new.early=true end
-  if e.values and tostring(e.values.boss):find("|cffff9a4d!|r",1,true) then new.rule=true end end)
+  if rawget(f,"rule") and f.rule._shown and f.rule._text=="|cffff9a4d!|r" then new.rule=true end end)
 S.charBox:ForEachFrame(function(f) if f.elem.low==72 or f.elem.low==45 then new.low=true end end)
 ui.TourStop()
 open("all") S.help:GetScript("OnClick")(S.help) RunTimers()

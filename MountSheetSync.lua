@@ -385,7 +385,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
     return
   end
 
-  local instanceName, instanceType, instanceDifficulty = GetInstanceInfo()
+  local instanceName, instanceType, instanceDifficulty, _, _, _, _, map = GetInstanceInfo()
   if issecretvalue(instanceType) then
     instanceType = nil
   end
@@ -403,6 +403,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   rec.kind = KIND_BY_INSTANCE_TYPE[instanceType or "none"] or "world"
   rec.difficultyID = difficultyID
   rec.difficulty = DifficultyName(difficultyID)
+  rec.daily = ns.DailyMythic(ToNumber(map), difficultyID)
   rec.weekEnd = WeekEnd()
   if instanceType == "none" and rec.weekEnd and WorldBossDone(player, rec) then
     return
@@ -619,12 +620,12 @@ local function LoginNote()
     Print(string.format(L.login_done, r.name) .. ns.HiddenNote())
     return
   end
-  -- первое, что ещё не убито, — рейд или подземелье (где), иначе мировой босс или рар (кто)
+  -- первое из счёта, что ещё не убито, — рейд или подземелье (где), иначе мировой босс или рар (кто)
   local first
   for _, e in ipairs(r.items or {}) do
-    if not e.done and not e.repeatable and type(e.item) == "table" then
-      local where = ns.Shown(e.item, "place")
-      first = (where and where ~= "") and where or ns.Shown(e.item, "boss")
+    if type(e.item) == "table" and not e.done and ns.InCount(e) then
+      local where = (e.item.kind == "raid" or e.item.kind == "dungeon") and ns.Shown(e.item, "place") or ""
+      first = where ~= "" and where or ns.Shown(e.item, "boss")
       break
     end
   end
@@ -635,8 +636,8 @@ ns.LoginNote = LoginNote
 ---------------------------------------------------------------------------
 -- Сохранения подземелий и мировых боссов этой недели
 ---------------------------------------------------------------------------
-local function WeekKey(kind, difficultyID, boss, stamp)
-  return string.format("%s|%d|%s%s", kind or "", difficultyID or 0, boss or "", ns.LockoutDay(kind, difficultyID, stamp))
+local function WeekKey(kind, difficultyID, boss, stamp, daily)
+  return string.format("%s|%d|%s%s", kind or "", difficultyID or 0, boss or "", ns.LockoutDay(kind, difficultyID, stamp, daily))
 end
 
 -- Что уже записано этому персонажу за неделю: один проход по журналу на скан,
@@ -645,7 +646,10 @@ local function WeekIndex(player, weekEnd)
   local index = {}
   for _, rec in ipairs(db.kills) do
     if rec.charKey == player.key and rec.weekEnd == weekEnd then
-      index[WeekKey(rec.kind, rec.difficultyID, rec.boss, rec.time)] = true
+      index[WeekKey(rec.kind, rec.difficultyID, rec.boss, rec.time, rec.daily)] = true
+      if rec.difficultyID == 23 and not rec.daily then   -- до 3.3.0 пометки не было: сегодняшнее сохранение - это та же запись
+        index[WeekKey(rec.kind, 23, rec.boss, rec.time, true)] = true
+      end
     end
   end
   return index
@@ -682,8 +686,8 @@ local function Others(place, difficultyID)
 end
 
 -- Сохранение кончается сейчас, а до сброса ещё далеко: сброс только что прошёл, список - вчерашний (прошлой недели).
-local function Outlived(kind, difficultyID, reset)
-  local left = kind == "party" and difficultyID == 2 and ns.UntilDaily() or SecondsUntilReset()
+local function Outlived(kind, difficultyID, reset, daily)
+  local left = kind == "party" and (difficultyID == 2 or daily) and ns.UntilDaily() or SecondsUntilReset()
   return reset <= 600 and left ~= nil and left > 3600
 end
 
@@ -747,15 +751,16 @@ local function ScanLockouts()
     reset = ToNumber(reset)
     local kind = isRaid and "raid" or "party"
     difficultyID = ToNumber(difficultyID)
+    local daily = ns.DailyMythic(ToNumber(instanceID), difficultyID)
     -- продлённые сохранения пропускаем: убийство могло быть на прошлой неделе
-    if locked and not extended and reset and reset > 0 and not Outlived(kind, difficultyID, reset) then
+    if locked and not extended and reset and reset > 0 and not Outlived(kind, difficultyID, reset, daily) then
       local lockEnd = RoundTime(stamp + reset)
       local place = ToNumber(instanceID) or Clean(instanceName) or i
       local others = isRaid and Others(place, difficultyID or 0)
       for j = 1, ToNumber(numEncounters) or 0 do
         local bossName, _, isKilled = GetSavedInstanceEncounterInfo(i, j)
         local boss = Clean(bossName)
-        local key = boss and WeekKey(kind, difficultyID, boss, stamp)
+        local key = boss and WeekKey(kind, difficultyID, boss, stamp, daily)
         if boss and not issecretvalue(isKilled) and isKilled and not seen[key] then
           seen[key] = true
           local rec = BaseRecord(player, stamp)
@@ -766,6 +771,7 @@ local function ScanLockouts()
           rec.kind = kind
           rec.difficultyID = difficultyID
           rec.difficulty = Clean(difficultyName) or DifficultyName(difficultyID)
+          rec.daily = daily
           rec.weekEnd = weekEnd or lockEnd
           rec.again = lock and lock.map == ToNumber(instanceID) and lock.size == LockSize(difficultyID)
             and lock.boss[ns.Norm(boss)] or nil
@@ -1095,7 +1101,7 @@ local function AddManual(text)
     for _, k in ipairs(db.kills) do
       local t = tonumber(k.time) or 0
       if k.charKey == player.key and k.boss and k.kind ~= "plan" and k.kind ~= "attempts" and k.kind ~= "mount" and k.kind ~= "reset"
-         and (every or k.weekEnd == rec.weekEnd) and M.Fits(item, k, M.RecordName(k), known) then
+         and (every or k.weekEnd == rec.weekEnd) and M.Closes(item, k, M.RecordName(k), known) then
         local wait = item.kind == "rare" and ns.RareFreeIn(item, player.key, t, stamp, rec.weekEnd) or every and M.RareWait(t, "daily", stamp, rec.weekEnd)
         if not wait or wait == math.huge and ns.FrontSame(item.id, player.key, t) or wait > 0 and wait < math.huge then
           return true
@@ -1120,7 +1126,7 @@ local function AddManual(text)
         found, open = true, open or not done
       end
     end
-    for _, list in ipairs({ r.items, r.skipped or {}, r.early or {} }) do
+    for _, list in ipairs({ r.items, r.skipped or {}, r.early or {}, r.closed or {} }) do
       for _, e in ipairs(list) do look(e.item, e.done and not ns.FrontUnmarked(e)) end
     end
     for _, item in ipairs(r.marked or {}) do look(item, true) end

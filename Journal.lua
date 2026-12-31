@@ -41,7 +41,7 @@ end
 local function WeekKey(rec, difficultyID)
   difficultyID = tonumber(difficultyID or rec.difficultyID) or 0
   return table.concat({ tostring(rec.charKey), rec.kind, tostring(difficultyID), tostring(rec.boss) }, "|")
-    .. ns.LockoutDay(rec.kind, difficultyID, rec.time)
+    .. ns.LockoutDay(rec.kind, difficultyID, rec.time, rec.daily)
 end
 
 local function Remember(week, rec)

@@ -273,7 +273,7 @@ function UI.Refresh()
     build = function() return GridView(rows, all) end
   elseif tab == TAB_LEFT then
     local r = sel and sel.r or own
-    key = "left|" .. tostring(r) .. "|" .. tostring(all) .. "|" .. tostring(S.foldRev)   -- all: на кого быть похожим, решает и чужой список
+    key = "left|" .. tostring(r) .. "|" .. tostring(all) .. "|" .. tostring(S.foldRev) .. "|" .. tostring(db.showKilled)   -- all: на кого быть похожим, решает и чужой список
     build = function()
       local view = RemainingView(r, not sel)
       view.farm, view.all = sel, all

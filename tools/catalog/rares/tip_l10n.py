@@ -206,11 +206,11 @@ FIXED = {
     "Appears in several zones of Pandaria.": {
         "de": "Erscheint in mehreren Zonen von {z:424}.", "fr": "Apparaît dans plusieurs zones de {z:424}.",
         "es": "Aparece en varias zonas de {z:424}.", "pt": "Aparece em várias zonas de {z:424}."},
-    "The three Warbringers look the same, each has its own direhorn; the number is only for the sheet, the addon tells them apart.": {
-        "de": "Die drei sehen gleich aus, jeder hat sein eigenes Terrorhorn; die Nummer ist nur für die Tabelle, das Addon unterscheidet sie.",
-        "fr": "Les trois se ressemblent, chacun a sa propre corne-fourche ; le numéro ne sert qu'au tableau, l'addon les distingue.",
-        "es": "Los tres parecen iguales, cada uno tiene su propio cuernoatroz; el número es solo para la hoja, el accesorio los distingue.",
-        "pt": "Os três parecem iguais, cada um tem seu próprio chifre-terror; o número é só para a planilha, o addon os distingue."},
+    "The three Warbringers look the same, each has its own direhorn; the addon tells them apart.": {
+        "de": "Die drei sehen gleich aus, jeder hat sein eigenes Terrorhorn; das Addon unterscheidet sie.",
+        "fr": "Les trois se ressemblent, chacun a sa propre corne-fourche ; l'addon les distingue.",
+        "es": "Los tres parecen iguales, cada uno tiene su propio cuernoatroz; el accesorio los distingue.",
+        "pt": "Os três parecem iguais, cada um tem seu próprio chifre-terror; o addon os distingue."},
     "No loot cooldown.": {
         "de": "Keine Abklingzeit für Beute.", "fr": "Pas de délai de butin.",
         "es": "Sin reutilización de botín.", "pt": "Sem recarga de saque."},
@@ -295,11 +295,36 @@ FIXED = {
         "fr": "Ne vient que s'il est invoqué avec un appât (Aurelid Lure ; détails sur Wowhead).",
         "es": "Solo aparece si se invoca con un cebo (Aurelid Lure; detalles en Wowhead).",
         "pt": "Só aparece quando invocado com uma isca (Aurelid Lure; detalhes no Wowhead)."},
-    "Appears on the Isle of Dorn now and then (details on Wowhead).": {
-        "de": "Erscheint ab und zu auf der {z:2248} (Details auf Wowhead).",
-        "fr": "Apparaît de temps en temps sur l'{z:2248} (détails sur Wowhead).",
-        "es": "Aparece de vez en cuando en {z:2248} (detalles en Wowhead).",
-        "pt": "Aparece de vez em quando em {z:2248} (detalhes no Wowhead)."},
+    "Appears on the Isle of Dorn now and then.": {
+        "de": "Erscheint ab und zu auf der {z:2248}.",
+        "fr": "Apparaît de temps en temps sur l'{z:2248}.",
+        "es": "Aparece de vez en cuando en {z:2248}.",
+        "pt": "Aparece de vez em quando em {z:2248}."},
+    "Only a Storm Vessel breaks the shield: it is made of 10 Crackling Shards, a rare drop from the creatures of the isle.": {
+        "de": "Den Schild bricht nur ein Sturmgefäß: Es entsteht aus 10 Knisternden Splittern, die Kreaturen der Insel selten fallen lassen.",
+        "fr": "Seul un Réceptacle de tempête brise le bouclier : il se fabrique avec 10 Éclats crépitants, butin rare des créatures de l'île.",
+        "es": "Solo un Receptáculo de tormenta rompe el escudo: se hace con 10 Fragmentos crepitantes, botín raro de las criaturas de la isla.",
+        "pt": "Só um Receptáculo de Tempestade quebra o escudo: ele é feito com 10 Fragmentos Estalantes, saque raro das criaturas da ilha."},
+    "The mount can drop only to the one who broke the shield.": {
+        "de": "Das Reittier kann nur bekommen, wer den Schild gebrochen hat.",
+        "fr": "Seul celui qui a brisé le bouclier peut obtenir la monture.",
+        "es": "La montura solo le puede caer a quien rompió el escudo.",
+        "pt": "A montaria só pode cair para quem quebrou o escudo."},
+    "Appears only while the hunt for shadehounds is on in the Beastwarrens (about once in two weeks, for half a week): kill six packs of them there first.": {
+        "de": "Erscheint nur, solange im Bestienlabyrinth die Jagd auf Schemenhunde läuft (etwa alle zwei Wochen, für eine halbe Woche): Besiege dort zuerst sechs Rudel.",
+        "fr": "Apparaît seulement pendant la chasse aux molosses d'ombre dans les Terriers (environ une fois toutes les deux semaines, pendant une demi-semaine) : tuez-y d'abord six meutes.",
+        "es": "Aparece solo mientras hay caza de canes de sombras en las Madrigueras de las Bestias (más o menos cada dos semanas, media semana): mata allí antes seis manadas.",
+        "pt": "Só aparece durante a caça aos canazes-sombra nas Galerias Ferais (mais ou menos a cada duas semanas, por meia semana): mate antes seis matilhas por lá."},
+    "Appears when Beledar darkens: every three hours.": {
+        "de": "Erscheint, wenn Beledar sich verdunkelt: alle drei Stunden.",
+        "fr": "Apparaît quand Beledar s'assombrit : toutes les trois heures.",
+        "es": "Aparece cuando Beledar se oscurece: cada tres horas.",
+        "pt": "Aparece quando Beledar escurece: a cada três horas."},
+    "Loot once a week per character.": {
+        "de": "Beute einmal pro Woche und Charakter.",
+        "fr": "Butin une fois par semaine et par personnage.",
+        "es": "Botín una vez por semana y personaje.",
+        "pt": "Saque uma vez por semana por personagem."},
     "It has to be summoned: five players pull the five Inconspicuous Levers around the Ringing Deeps within about 10 seconds; it appears at the lake a minute later.": {
         "de": "Er muss beschworen werden: fünf Spieler ziehen innerhalb von etwa 10 Sekunden die fünf Hebel (Inconspicuous Lever) in den {z:2214}; eine Minute später erscheint er am See.",
         "fr": "Il faut l'invoquer : cinq joueurs actionnent les cinq leviers (Inconspicuous Lever) des {z:2214} en 10 secondes environ ; il apparaît au lac une minute plus tard.",

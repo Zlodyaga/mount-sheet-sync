@@ -59,7 +59,8 @@ local function Example()
   for i,name in ipairs(names) do
     local r={state="ok",left=0,total=0,generated=now-3600,items={},off={},marked={},early={},level=LEVELS[i]}
     for j,m in ipairs(items) do
-      if ns.TooEarly(m,r.level) then r.early[#r.early+1]={item=m}
+      if ns.IsClosed(m,r.level) then   -- the season has moved on since the list above was made: not in the example
+      elseif ns.TooEarly(m,r.level) then r.early[#r.early+1]={item=m}
       elseif i>1 and not m.sep and (i*3+j)%7==0 then r.off[#r.off+1]=m
       else
         local killed=m.sep and {N=i<4 or nil,H=i==2 or nil} or nil

@@ -42,7 +42,7 @@ view = "P.RemainingView(n.GetRemaining(), true)"
 def rows(v=view):
     out = []
     for e in L.eval(v + ".list").values():
-        out.append(("group" if e.group else "fold" if e.fold else "row" if e["values"] else "line", plain(e.text or ""), {k: str(x) for k, x in e["values"].items()} if e["values"] else {}, [c.key for c in e.cols.values()] if e.cols else []))
+        out.append(("group" if e.group else "fold" if e.fold else "row" if e["values"] else "line", plain(e.text or ""), {k: str(x) for k, x in e["values"].items()} if e["values"] else {}, [c.key for c in e.cols.values() if not isinstance(c, (int, float))] if e.cols else []))
     return out
 all_rows = rows()
 folds = [x[1] for x in all_rows if x[0] == "fold"]

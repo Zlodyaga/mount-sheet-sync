@@ -57,7 +57,8 @@ def section(kind):      # the rows under the heading of the section
 raids = section("Рейды")
 check("it is the last, quiet row INSIDE the raids: an arrow in the icon column, folded", raids[-1].fold and raids[-1].text == "Не фармлю: 1" and "ArrowRight" in raids[-1].icon
       and not raids[-1].group and plain(raids[-1]["values"].boss) == "Не фармлю: 1" and not any(e.again for e in raids), raids[-1].text)
-check("...the dungeons have none of their own", not any(e.fold for e in section("Подземелья")))
+NOT = lambda e: bool(e.fold) and str(e.text).startswith("Не фармлю")
+check("...the dungeons have none of their own", not any(NOT(e) for e in section("Подземелья")))
 g.click(raids[-1], "LeftButton")
 raids = section("Рейды")
 check("a click opens it: the row is there, grey, with a pale icon", raids[-1].again and raids[-1].dim and "ArrowDown" in raids[-2].icon
@@ -67,7 +68,7 @@ items = [str(i.text) for i in menu["items"].values()]
 check("its menu has one thing: farm it again", items[1:] == ["Снова фармлю на этом персонаже"], items)
 menu["items"][2].cb()
 L.execute("settle()")
-check("...and it is back, nothing left to fold", L.eval("n.GetRemaining().left == left") and not any(e.fold for e in view()["list"].values()))
+check("...and it is back, nothing left to fold", L.eval("n.GetRemaining().left == left") and not any(NOT(e) for e in view()["list"].values()))
 L.execute("for _, e in ipairs(n.GetRemaining().items) do if e.item.kind == 'raid' or e.item.kind == 'dungeon' then n.AddPlan(e.item, 'row', false, nil, true) end end hid = n.GetDB().hideKinds n.GetDB().hideKinds = { world = true, rare = true } settle()")
 rows = [plain(r.text) for r in view()["list"].values() if r.text]
 check("everything is off: said on top, each section keeps its own fold", "Всё выключено" in rows[1] and rows.count("Рейды") == 1 and sum(r.startswith("Не фармлю: ") for r in rows) >= 2, rows)
@@ -84,14 +85,15 @@ M = nil
 for _, m in ipairs(n.GetAttemptsList()) do local r = m.raw or m if r.kind == "raid" and r.im and r.je and r.d and r.d[1] and not r.sep and not M then M = r end end
 n.GetDB().journal = { encounters = { { id = M.e and M.e[1] or 9999, i = 758, j = M.je, name = M.boss } }, instances = { { id = 758, map = M.im, raid = true, name = M.place } } }
 n.BuildStandalone() n.OnChange() settle()
+for _, d in ipairs(M.d) do D = D or d ~= 8 and d or nil end   -- the first is that of a keystone
 function walk(inside)
-  MOCK.inst = inside and { name = M.place, type = "raid", diff = M.d[1], max = 25, id = M.im } or { name = "Мир", type = "none", diff = 0, max = 0, id = 0 }
+  MOCK.inst = inside and { name = M.place, type = "raid", diff = D, max = 25, id = M.im } or { name = "Мир", type = "none", diff = 0, max = 0, id = 0 }
   Fire("PLAYER_ENTERING_WORLD") settle()
 end
 walk(true)
 """)
 first = chat()
-L.execute("Fire('ENCOUNTER_END', M.e and M.e[1] or 9999, M.boss, M.d[1], 25, 1) settle() walk(false) Advance(1200) walk(false)")
+L.execute("Fire('ENCOUNTER_END', M.e and M.e[1] or 9999, M.boss, D, 25, 1) settle() walk(false) Advance(1200) walk(false)")
 chat()
 L.execute("walk(true)")
 second = chat()

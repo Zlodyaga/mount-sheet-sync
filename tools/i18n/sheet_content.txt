@@ -444,19 +444,19 @@ fr: Ne se farme plus en Retail ; gardée dans le tableau comme entrée historiqu
 es: Ya no se farmea en Retail; queda en la hoja como entrada histórica.
 pt: Não dá mais para farmar no Retail; fica na planilha como item histórico.
 
-@ Быстрый еженедельный килл.
+@ Быстрое убийство раз в неделю.
 en: A quick weekly kill.
 de: Ein schneller wöchentlicher Kill.
 fr: Un kill hebdomadaire rapide.
 es: Una muerte semanal rápida.
 pt: Uma morte semanal rápida.
 
-@ Есть и источник в подземелье — тайник Окулуса; см. лист «Подземелья».
-en: There is also a dungeon source through the Oculus cache; see the Dungeons sheet.
-de: Es gibt auch eine Dungeon-Quelle über die Truhe im Oculus; siehe Blatt Dungeons.
-fr: Il y a aussi une source en donjon via le coffre de l'Oculus ; voir la feuille Donjons.
-es: También hay una fuente en mazmorra con el cofre del Oculus; mira la hoja Mazmorras.
-pt: Também há uma fonte em masmorra pelo baú do Óculus; veja a planilha Masmorras.
+@ Источников два: Малигос в Оке Вечности и тайник в Окулусе.
+en: Two sources: Malygos in the Eye of Eternity and the cache in the Oculus.
+de: Zwei Quellen: Malygos im Auge der Ewigkeit und die Truhe im Oculus.
+fr: Deux sources : Malygos dans l'Œil de l'éternité et le coffre de l'Oculus.
+es: Dos fuentes: Malygos en El Ojo de la Eternidad y el cofre de El Oculus.
+pt: Duas fontes: Malygos no Olho da Eternidade e o baú do Óculus.
 
 @ Оставь трёх драконов живыми и убей Сартариона.
 en: Leave the three drakes alive and kill Sartharion.
@@ -479,7 +479,7 @@ fr: Un kill hebdomadaire rapide ; la monture apparaît parfois aussi à l'hôtel
 es: Una muerte semanal rápida; la montura a veces aparece también en la casa de subastas del mercado negro.
 pt: Uma morte semanal rápida; a montaria às vezes aparece também na casa de leilões do mercado negro.
 
-@ Один из самых долгих старых забегов без скипа.
+@ Один из самых долгих старых забегов: пропуска боссов здесь нет.
 en: One of the longest old runs without a skip.
 de: Einer der längsten alten Läufe ohne Abkürzung.
 fr: Une des plus longues vieilles courses sans raccourci.
@@ -514,7 +514,7 @@ fr: Ne s'obtient plus par le haut fait en Retail ; ligne historique.
 es: En Retail no se consigue por el logro; fila histórica.
 pt: No Retail não se obtém pela conquista; linha histórica.
 
-@ Многие ачивы соло, но отдельные механики могут требовать аккуратности/группы.
+@ Многие достижения берутся в одиночку, но кое-где нужна аккуратность или группа.
 en: Many achievements are soloable, but some mechanics may need care or a group.
 de: Viele Erfolge gehen solo, manche Mechaniken brauchen aber Sorgfalt oder eine Gruppe.
 fr: Beaucoup de hauts faits se font en solo, mais certaines mécaniques demandent du soin ou un groupe.
@@ -556,7 +556,7 @@ fr: Ne saute pas Alysrazor si tu farmes sa monture.
 es: No te saltes a Alysrazor si farmeas su montura.
 pt: Não pule Alysrazor se estiver farmando a montaria dela.
 
-@ Длинный забег с RP/сценами; хорош для мульти-маунт фарма.
+@ Долгий забег со сценами и разговорами, зато маунтов здесь несколько.
 en: A long run with RP/cutscenes; good for farming several mounts at once.
 de: Ein langer Lauf mit Zwischensequenzen; gut, um mehrere Reittiere auf einmal zu farmen.
 fr: Une longue course avec des cinématiques ; bien pour farmer plusieurs montures à la fois.
@@ -565,10 +565,10 @@ pt: Uma corrida longa com cenas; boa para farmar várias montarias de uma vez.
 
 @ Фармится вместе с маунтом «Служанка Хранительницы жизни».
 en: Farmed together with Life-Binder's Handmaiden.
-de: Wird zusammen mit der Dienerin der Lebensbinderin gefarmt.
-fr: Se farme avec la Servante de la Lieuse-de-vie.
-es: Se farmea junto con la Sirvienta de la Protectora.
-pt: Farmada junto com a Serva da Protetora da Vida.
+de: Wird zusammen mit der Ersten Dame der Lebensbinderin gefarmt.
+fr: Se farme avec la Suivante de la Lieuse-de-Vie.
+es: Se farmea junto con la Fámula de la Protectora.
+pt: Farmada junto com a Aia da Mãe da Vida.
 
 @ Ставь героическую сложность, если нужен этот маунт.
 en: Set Heroic if you need this mount.
@@ -591,7 +591,7 @@ fr: Mieux vaut une course à part pour les hauts faits qu'une course rapide de m
 es: Mejor como carrera aparte de logros que en una carrera rápida de monturas.
 pt: Melhor como corrida separada de conquistas do que numa corrida rápida de montarias.
 
-@ Достижения лучше закрывать группой, если соло-механики ломаются.
+@ Что не выходит в одиночку, проще закрыть группой.
 en: Better to do the achievements in a group if the mechanics break solo.
 de: Erfolge besser in der Gruppe, wenn die Mechaniken solo nicht funktionieren.
 fr: Mieux vaut faire les hauts faits en groupe si les mécaniques ne passent pas en solo.
@@ -615,8 +615,8 @@ pt: Horridon é um chefe do começo, então o farm é rápido.
 @ Нужно дойти до Цзи-Кунь; пропуска боссов в этом рейде нет.
 en: You have to get to Ji-Kun; the raid has no skip.
 de: Du musst bis Ji-Kun; der Schlachtzug hat keine Abkürzung.
-fr: Il faut atteindre Ji-Kun ; le raid n'a pas de raccourci.
-es: Hay que llegar hasta Ji-Kun; la banda no tiene atajo.
+fr: Il faut atteindre Ji Kun ; le raid n'a pas de raccourci.
+es: Hay que llegar hasta Ji Kun; la banda no tiene atajo.
 pt: É preciso chegar a Ji-Kun; a raide não tem atalho.
 
 @ Главный полезный пропуск боссов Пандарии для фарма маунтов.
@@ -640,7 +640,7 @@ fr: Mieux vaut une course à part, certains hauts faits gênent un nettoyage rap
 es: Mejor como carrera aparte: algunos logros estorban a una limpieza rápida.
 pt: Melhor como corrida separada, porque algumas conquistas atrapalham uma limpeza rápida.
 
-@ Не используй скип, пока не закрыты нужные боссы/ачивки.
+@ Не пользуйся пропуском, пока не закрыты нужные боссы и достижения.
 en: Do not use the skip until the bosses/achievements you need are done.
 de: Nutze die Abkürzung erst, wenn die nötigen Bosse und Erfolge erledigt sind.
 fr: N'utilise pas le raccourci avant d'avoir fait les boss et hauts faits nécessaires.
@@ -689,7 +689,7 @@ fr: Vérifie les exigences du groupe de guilde.
 es: Revisa los requisitos del grupo de hermandad.
 pt: Confira os requisitos do grupo de guilda.
 
-@ Не используй скип до закрытия нужных боссов.
+@ Не пользуйся пропуском, пока не убиты нужные боссы.
 en: Do not use the skip until the bosses you need are done.
 de: Nutze die Abkürzung erst, wenn die nötigen Bosse erledigt sind.
 fr: N'utilise pas le raccourci avant d'avoir tué les boss nécessaires.
@@ -738,7 +738,7 @@ fr: Course de hauts faits, à part d'un nettoyage rapide.
 es: Carrera de logros, aparte de una limpieza rápida.
 pt: Corrida de conquistas, separada de uma limpeza rápida.
 
-@ Не используй скип до закрытия нужных достижений.
+@ Не пользуйся пропуском, пока не закрыты нужные достижения.
 en: Do not use the skip until the achievements you need are done.
 de: Nutze die Abkürzung erst, wenn die nötigen Erfolge erledigt sind.
 fr: N'utilise pas le raccourci avant les hauts faits nécessaires.
@@ -801,7 +801,7 @@ fr: N'utilise pas le raccourci si tu vises le Chargeur sombre du Sanctum.
 es: No uses el atajo si vas por el Cargador lúgubre del Sagrario.
 pt: Não use o atalho se for atrás do Corcel Lúgubre do Sacrário.
 
-@ Полезен, если фармишь эпохального Тюремщика.
+@ Пропуск полезен, если фармишь эпохального Тюремщика.
 en: Useful if you are farming Mythic Jailer.
 de: Nützlich, wenn du den mythischen Kerkermeister farmst.
 fr: Utile si tu farmes le Geôlier en mythique.
@@ -859,10 +859,10 @@ pt: Corrida de conquistas; não use o atalho enquanto precisar dos primeiros che
 
 @ Фармить вместе с маунтом «Большой Гэ», если есть группа для эпохального режима.
 en: Farm together with The Big G if you have a Mythic group.
-de: Zusammen mit dem Großen G farmen, wenn du eine mythische Gruppe hast.
-fr: À farmer avec le Grand G si tu as un groupe mythique.
-es: Farmear junto con el Gran G si tienes grupo mítico.
-pt: Farmar junto com o Grande G se você tem grupo mítico.
+de: Zusammen mit Chef G farmen, wenn du eine mythische Gruppe hast.
+fr: À farmer avec le G-néral si tu as un groupe mythique.
+es: Farmear junto con La gran G si tienes grupo mítico.
+pt: Farmar junto com o Gezão se você tem grupo mítico.
 
 @ Только эпохальный режим; после TWW шанс выпадения обычно понижают.
 en: Mythic-only; after TWW the drop rate is usually lower.
@@ -1209,8 +1209,8 @@ en: Various BfA dungeons
 @ M+ рейтинг → Keystone Myth → Timelost Saddle
 en: M+ rating → Keystone Myth → Timelost Saddle
 
-@ Обычно нужно в одиночку убить двух последних боссов
-en: Usually needs a solo kill of the last two bosses
+@ Пройти подземелье в одиночку, убив всех боссов
+en: Clear the dungeon alone, killing every boss
 
 @ Последний босс Тазавеша
 en: Tazavesh final boss
@@ -1243,7 +1243,7 @@ fr: Enchaîne simplement les donjons des Marcheurs du temps pendant l'événemen
 es: Simplemente repite mazmorras de Paseo en el tiempo durante el evento.
 pt: É só repetir masmorras de Caminhada Temporal durante o evento.
 
-@ Один из классических ежедневных/массовых фармов; удобно на быстрых классах.
+@ Один из классических фармов: заходи сколько угодно раз; удобно быстрым классам.
 en: One of the classic daily/mass farms; handy on fast classes.
 de: Einer der klassischen täglichen Farms; praktisch mit schnellen Klassen.
 fr: Un des farms quotidiens classiques ; pratique avec des classes rapides.
@@ -1285,7 +1285,7 @@ fr: La même monture tombe aussi sur Malygos dans le raid de l'Œil de l'éterni
 es: La misma montura cae también de Malygos en la banda El Ojo de la Eternidad.
 pt: A mesma montaria também cai de Malygos na raide Olho da Eternidade.
 
-@ Многие ачивки легко закрываются соло, но проверь механики.
+@ Многие достижения легко взять в одиночку, но прочитай их условия заранее.
 en: Many achievements are easy solo, but check the mechanics.
 de: Viele Erfolge gehen leicht solo, aber prüfe die Mechaniken.
 fr: Beaucoup de hauts faits sont faciles en solo, mais vérifie les mécaniques.
@@ -1299,12 +1299,12 @@ fr: Un des donjons pratiques à enchaîner.
 es: Una de las mazmorras cómodas para repetir.
 pt: Uma das masmorras práticas para repetir.
 
-@ Можно фармить чаще в обычном режиме, если маунт там падает в текущей версии.
-en: Can be farmed more often on Normal if the drop is available in the current version.
-de: Auf normal öfter farmbar, wenn die Beute in der aktuellen Version verfügbar ist.
-fr: Peut se farmer plus souvent en normal si le butin y est disponible dans la version actuelle.
-es: Se puede farmear más a menudo en normal si el botín está disponible en la versión actual.
-pt: Dá para farmar mais vezes no normal se o espólio estiver disponível na versão atual.
+@ Падает и в обычном режиме: его можно проходить подряд, а героический — раз в день.
+en: Drops on Normal too: it can be repeated at once, Heroic only once a day.
+de: Fällt auch auf normal: Das geht beliebig oft, heroisch nur einmal am Tag.
+fr: Tombe aussi en normal : on peut l'enchaîner, l'héroïque une fois par jour.
+es: También cae en normal: se puede repetir sin parar; la heroica, una vez al día.
+pt: Também cai no normal: dá para repetir à vontade; o heroico, uma vez por dia.
 
 @ Фармить вместе с маунтом «Стремительная зульская пантера».
 en: Farm together with the Swift Zulian Panther.
@@ -1318,14 +1318,14 @@ en: Farm together with the Armored Razzashi Raptor.
 de: Zusammen mit dem Gepanzerten Razzashiraptor farmen.
 fr: À farmer avec le Raptor razzashi cuirassé.
 es: Farmear junto con el Raptor Razzashi acorazado.
-pt: Farmar junto com o Raptor Razzashi Blindado.
+pt: Farmar junto com o Raptor Razzashi Armadurado.
 
 @ В отличие от старого маунта «Аманийский боевой медведь», этот фармится.
 en: Unlike the old Amani War Bear, this one is farmable.
-de: Anders als der alte Amanikriegsbär ist dieser farmbar.
+de: Anders als der alte Kriegsbär der Amani ist dieser farmbar.
 fr: Contrairement à l'ancien Ours de guerre amani, celui-ci se farme.
 es: A diferencia del antiguo Oso de guerra amani, este sí se farmea.
-pt: Ao contrário do antigo Urso de Guerra Amani, este dá para farmar.
+pt: Ao contrário do antigo Urso Guerreiro Amani, este dá para farmar.
 
 @ Забег за достижениями; часть условий проще, если сдерживать урон.
 en: Achievement run; some conditions are easier with damage control.
@@ -1348,7 +1348,7 @@ fr: Course de hauts faits ; certaines conditions sont plus simples en groupe.
 es: Carrera de logros; algunas condiciones son más fáciles en grupo.
 pt: Corrida de conquistas; algumas condições são mais fáceis em grupo.
 
-@ Нужен правильный маршрут и таймер; соло шанс 20%, полная группа без маунта — 100%.
+@ Нужны правильный маршрут и запас времени; в одиночку шанс 20%, впятером, если маунта нет ни у кого, — 100%.
 en: Needs the right route and timer; 20% solo, 100% with a full group without the mount.
 de: Braucht den richtigen Weg und die Zeit; solo 20 %, 100 % mit voller Gruppe ohne das Reittier.
 fr: Il faut le bon trajet et le bon temps ; 20 % en solo, 100 % avec un groupe complet sans la monture.
@@ -1411,19 +1411,19 @@ fr: Course de hauts faits ; certains hauts faits sont plus simples en groupe.
 es: Carrera de logros; algunos logros son más fáciles en grupo.
 pt: Corrida de conquistas; algumas conquistas são mais fáceis em grupo.
 
-@ С обновления 12.0.5 старые маунты за рейтинг M+ (KSM / KSL) возвращены через «Затерянное во времени седло».
+@ С обновления 12.0.5 старые маунты за рейтинг в ключах вернули: их дают через «Затерянное во времени седло».
 en: Since patch 12.0.5 the old KSM/KSL mounts are back through the Timelost Saddle.
 de: Seit Patch 12.0.5 gibt es die alten KSM/KSL-Reittiere wieder über den Zeitverlorenen Sattel.
 fr: Depuis le patch 12.0.5, les anciennes montures KSM/KSL reviennent via la Selle perdue dans le temps.
 es: Desde el parche 12.0.5 las antiguas monturas KSM/KSL vuelven con la Silla perdida en el tiempo.
 pt: Desde o patch 12.0.5 as antigas montarias KSM/KSL voltaram pela Sela Perdida no Tempo.
 
-@ Проверь актуальные условия: важно пройти последние бои корректно.
-en: Check the current conditions: the last fights must be done correctly.
-de: Prüfe die aktuellen Bedingungen: die letzten Kämpfe müssen richtig ablaufen.
-fr: Vérifie les conditions actuelles : les derniers combats doivent être faits correctement.
-es: Revisa las condiciones actuales: los últimos combates deben hacerse bien.
-pt: Confira as condições atuais: as últimas lutas precisam ser feitas corretamente.
+@ Пройди подземелье один, убив всех боссов: змей появится в слизи у комнаты третьего босса, его нужно погладить.
+en: Clear the dungeon alone, every boss: the serpent then appears in the slime by the third boss's room, pet it.
+de: Schließ den Dungeon allein ab, alle Bosse: Dann erscheint die Schlange im Schleim beim Raum des dritten Bosses, streichle sie.
+fr: Terminez le donjon seul, tous les boss : le serpent apparaît alors dans la gelée près de la salle du troisième boss, caressez-le.
+es: Completa la mazmorra a solas, todos los jefes: la serpiente aparece luego en la baba junto a la sala del tercer jefe, acaríciala.
+pt: Conclua a masmorra sozinho, todos os chefes: depois a serpente aparece no limo perto da sala do terceiro chefe, faça carinho nela.
 
 @ Фармить вместе с маунтом за достижение — «Тазавешский техноглайдер».
 en: Farm together with the Tazavesh Gearglider achievement mount.
@@ -1460,19 +1460,19 @@ fr: Se choisit avec la Selle perdue dans le temps.
 es: Se elige con la Silla perdida en el tiempo.
 pt: Pode ser escolhida pela Sela Perdida no Tempo.
 
-@ Не подземелье на пятерых, но фарм Shadowlands в отдельной зоне; оставлено для полноты.
-en: Not a 5-player dungeon, but an instanced Shadowlands farm; kept for completeness.
-de: Kein Dungeon für 5 Spieler, aber ein instanziertes Shadowlands-Farm; der Vollständigkeit halber.
-fr: Pas un donjon à 5, mais un farm instancié de Shadowlands ; gardé pour être complet.
-es: No es una mazmorra de 5, sino un farmeo instanciado de Shadowlands; se deja por completitud.
-pt: Não é uma masmorra de 5, mas um farm instanciado de Shadowlands; mantido por completude.
+@ Торгаст — не обычное подземелье: его проходят и в одиночку, и группой до пяти игроков.
+en: Torghast is no ordinary dungeon: it is done alone or in a group of up to five.
+de: Torghast ist kein gewöhnlicher Dungeon: Man geht allein oder in einer Gruppe von bis zu fünf.
+fr: Tourment n'est pas un donjon ordinaire : on y va seul ou en groupe de cinq au plus.
+es: Torghast no es una mazmorra corriente: se hace a solas o en grupo de hasta cinco.
+pt: Thorgast não é uma masmorra comum: dá para ir sozinho ou em grupo de até cinco.
 
-@ Дропает предмет, который запускает короткую цепочку.
-en: Drops an item that starts a short quest chain.
-de: Lässt einen Gegenstand fallen, der eine kurze Questreihe startet.
-fr: Donne un objet qui lance une courte suite de quêtes.
-es: Suelta un objeto que inicia una cadena corta de misiones.
-pt: Deixa cair um item que inicia uma cadeia curta de missões.
+@ Падает не сам маунт, а предмет: с него начинается короткая цепочка заданий.
+en: Not the mount itself drops but an item that starts a short quest chain.
+de: Es fällt nicht das Reittier selbst, sondern ein Gegenstand, der eine kurze Questreihe startet.
+fr: Ce n'est pas la monture qui tombe, mais un objet qui lance une courte suite de quêtes.
+es: No cae la montura, sino un objeto que inicia una cadena corta de misiones.
+pt: Não cai a montaria, e sim um item que inicia uma cadeia curta de missões.
 
 @ Фармь в эпохальном режиме и в M+, когда это доступно.
 en: Farm on Mythic/M+ when available.
@@ -1481,7 +1481,7 @@ fr: À farmer en mythique/M+ quand c'est disponible.
 es: Farmear en mítico/M+ cuando esté disponible.
 pt: Farmar no mítico/M+ quando disponível.
 
-@ Уровень KSL; можно выбрать через «Затерянное во времени седло».
+@ Награда «Легенды ключей»; можно выбрать через «Затерянное во времени седло».
 en: KSL level; can be picked with the Timelost Saddle.
 de: KSL-Stufe; über den Zeitverlorenen Sattel wählbar.
 fr: Niveau KSL ; se choisit avec la Selle perdue dans le temps.
@@ -1509,14 +1509,14 @@ fr: La saison 1 s'est terminée le 18.08.2026 ; selon les guides la monture est 
 es: La temporada 1 terminó el 18.08.2026; según las guías la montura está en la Silla perdida en el tiempo — compruébalo con Lindormi.
 pt: A temporada 1 terminou em 18.08.2026; segundo os guias a montaria está na Sela Perdida no Tempo — confira com Lindormi.
 
-@ Текущий маунт за KSM во 2-м сезоне Midnight.
+@ Нынешний маунт за «Мастера ключей»: 2-й сезон Midnight.
 en: The current KSM mount of Midnight Season 2.
 de: Das aktuelle KSM-Reittier der Saison 2 von Midnight.
 fr: La monture KSM actuelle de la saison 2 de Midnight.
 es: La montura KSM actual de la temporada 2 de Midnight.
 pt: A montaria KSM atual da temporada 2 de Midnight.
 
-@ Текущий маунт за KSL во 2-м сезоне Midnight.
+@ Нынешний маунт за «Легенду ключей»: 2-й сезон Midnight.
 en: The current KSL mount of Midnight Season 2.
 de: Das aktuelle KSL-Reittier der Saison 2 von Midnight.
 fr: La monture KSL actuelle de la saison 2 de Midnight.
@@ -1551,7 +1551,7 @@ en: Dunegorger Kraulok
 @ Исхак Повелитель Четырех Ветров
 en: Ishak of the Four Winds
 
-@ Респ 15 минут
+@ Появляется каждые 15 минут.
 en: Respawns in 15 minutes
 de: Erscheint nach 15 Minuten wieder
 fr: Réapparaît en 15 minutes
@@ -2051,12 +2051,12 @@ en: No cooldown
 @ Зандаларский завоеватель №1
 en: Zandalari Warbringer #1
 
-@ Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; номер — только для таблицы, аддон различает их сам. Отката добычи нет.
-en: Appears in several zones of Pandaria. The three Warbringers look the same, each has its own direhorn; the number is only for the sheet, the addon tells them apart. No loot cooldown.
-de: Erscheint in mehreren Zonen von Pandaria. Die drei sehen gleich aus, jeder hat sein eigenes Terrorhorn; die Nummer ist nur für die Tabelle, das Addon unterscheidet sie. Keine Abklingzeit für Beute.
-fr: Apparaît dans plusieurs zones de Pandarie. Les trois se ressemblent, chacun a sa propre corne-fourche ; le numéro ne sert qu'au tableau, l'addon les distingue. Pas de délai de butin.
-es: Aparece en varias zonas de Pandaria. Los tres parecen iguales, cada uno tiene su propio cuernoatroz; el número es solo para la hoja, el accesorio los distingue. Sin reutilización de botín.
-pt: Aparece em várias zonas de Pandária. Os três parecem iguais, cada um tem seu próprio chifre-terror; o número é só para a planilha, o addon os distingue. Sem recarga de saque.
+@ Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; аддон различает их сам. Отката добычи нет.
+en: Appears in several zones of Pandaria. The three Warbringers look the same, each has its own direhorn; the addon tells them apart. No loot cooldown.
+de: Erscheint in mehreren Zonen von Pandaria. Die drei sehen gleich aus, jeder hat sein eigenes Terrorhorn; das Addon unterscheidet sie. Keine Abklingzeit für Beute.
+fr: Apparaît dans plusieurs zones de Pandarie. Les trois se ressemblent, chacun a sa propre corne-fourche ; l'addon les distingue. Pas de délai de butin.
+es: Aparece en varias zonas de Pandaria. Los tres parecen iguales, cada uno tiene su propio cuernoatroz; el accesorio los distingue. Sin reutilización de botín.
+pt: Aparece em várias zonas de Pandária. Os três parecem iguais, cada um tem seu próprio chifre-terror; o addon os distingue. Sem recarga de saque.
 
 @ Зандаларский завоеватель №2
 en: Zandalari Warbringer #2
@@ -2617,3 +2617,185 @@ de: Reittier aus Patch 12.2: der letzte Boss auf Mythisch oder die Truhe für My
 fr: Une monture du patch 12.2 : le dernier boss en mythique ou le coffre de Mythique+. La chance est une estimation.
 es: Una montura del parche 12.2: el último jefe en mítico o el cofre de Mítica+. La probabilidad es una estimación.
 pt: Uma montaria do patch 12.2: o último chefe no mítico ou o baú de Mítica+. A chance é uma estimativa.
+
+@ Дропает предмет, который запускает короткую цепочку.
+en: Drops an item that starts a short quest chain.
+de: Lässt einen Gegenstand fallen, der eine kurze Questreihe startet.
+fr: Donne un objet qui lance une courte suite de quêtes.
+es: Suelta un objeto que inicia una cadena corta de misiones.
+pt: Deixa cair um item que inicia uma cadeia curta de missões.
+
+@ Есть и источник в подземелье — тайник Окулуса; см. лист «Подземелья».
+en: There is also a dungeon source through the Oculus cache; see the Dungeons sheet.
+de: Es gibt auch eine Dungeon-Quelle über die Truhe im Oculus; siehe Blatt Dungeons.
+fr: Il y a aussi une source en donjon via le coffre de l'Oculus ; voir la feuille Donjons.
+es: También hay una fuente en mazmorra con el cofre del Oculus; mira la hoja Mazmorras.
+pt: Também há uma fonte em masmorra pelo baú do Óculus; veja a planilha Masmorras.
+
+@ Можно фармить чаще в обычном режиме, если маунт там падает в текущей версии.
+en: Can be farmed more often on Normal if the drop is available in the current version.
+de: Auf normal öfter farmbar, wenn die Beute in der aktuellen Version verfügbar ist.
+fr: Peut se farmer plus souvent en normal si le butin y est disponible dans la version actuelle.
+es: Se puede farmear más a menudo en normal si el botín está disponible en la versión actual.
+pt: Dá para farmar mais vezes no normal se o espólio estiver disponível na versão atual.
+
+@ Не подземелье на пятерых, но фарм Shadowlands в отдельной зоне; оставлено для полноты.
+en: Not a 5-player dungeon, but an instanced Shadowlands farm; kept for completeness.
+de: Kein Dungeon für 5 Spieler, aber ein instanziertes Shadowlands-Farm; der Vollständigkeit halber.
+fr: Pas un donjon à 5, mais un farm instancié de Shadowlands ; gardé pour être complet.
+es: No es una mazmorra de 5, sino un farmeo instanciado de Shadowlands; se deja por completitud.
+pt: Não é uma masmorra de 5, mas um farm instanciado de Shadowlands; mantido por completude.
+
+@ Обычно нужно в одиночку убить двух последних боссов
+en: Usually needs a solo kill of the last two bosses
+
+@ Появляется в разных зонах Пандарии. Три завоевателя на вид одинаковы, у каждого свой ящер; номер — только для таблицы, аддон различает их сам. Отката добычи нет.
+en: Appears in several zones of Pandaria. The three Warbringers look the same, each has its own direhorn; the number is only for the sheet, the addon tells them apart. No loot cooldown.
+de: Erscheint in mehreren Zonen von Pandaria. Die drei sehen gleich aus, jeder hat sein eigenes Terrorhorn; die Nummer ist nur für die Tabelle, das Addon unterscheidet sie. Keine Abklingzeit für Beute.
+fr: Apparaît dans plusieurs zones de Pandarie. Les trois se ressemblent, chacun a sa propre corne-fourche ; le numéro ne sert qu'au tableau, l'addon les distingue. Pas de délai de butin.
+es: Aparece en varias zonas de Pandaria. Los tres parecen iguales, cada uno tiene su propio cuernoatroz; el número es solo para la hoja, el accesorio los distingue. Sin reutilización de botín.
+pt: Aparece em várias zonas de Pandária. Os três parecem iguais, cada um tem seu próprio chifre-terror; o número é só para a planilha, o addon os distingue. Sem recarga de saque.
+
+@ Проверь актуальные условия: важно пройти последние бои корректно.
+en: Check the current conditions: the last fights must be done correctly.
+de: Prüfe die aktuellen Bedingungen: die letzten Kämpfe müssen richtig ablaufen.
+fr: Vérifie les conditions actuelles : les derniers combats doivent être faits correctement.
+es: Revisa las condiciones actuales: los últimos combates deben hacerse bien.
+pt: Confira as condições atuais: as últimas lutas precisam ser feitas corretamente.
+
+@ Кристаллы по порядку: 1) Оперный зал, после спектакля; 2) Гостевые комнаты, не доходя до Благочестивой девы; 3) Пиршественный зал, за Мороузом; 4) Комнаты слуг, у пауков; 5) Зверинец, за Смотрителем. На первый — 8 минут от входа, каждый прибавляет время. В одиночку шанс 20%, впятером, если маунта нет ни у кого, — 100%.
+en: The crystals in order: 1) the Opera Hall, after the show; 2) the Guest Chambers, before the Maiden of Virtue; 3) the Banquet Hall, behind Moroes; 4) the Servants' Quarters, by the spiders; 5) the Menagerie, past the Curator. You have 8 minutes for the first one, counted from the entrance, and each adds time. The chance is 20% alone and 100% for five players if none of them has the mount.
+de: Die Kristalle der Reihe nach: 1) Opernsaal, nach der Vorstellung; 2) Gästezimmer, vor der Tugendhaften Maid; 3) Bankettsaal, hinter Moroes; 4) Bedienstetenunterkünfte, bei den Spinnen; 5) Menagerie, hinter dem Kurator. Für den ersten hast du ab dem Eingang 8 Minuten, jeder gibt mehr Zeit. Die Chance beträgt allein 20 %, zu fünft, wenn keiner das Reittier hat, 100 %.
+fr: Les cristaux dans l'ordre : 1) l'Opéra, après le spectacle ; 2) les Appartements des hôtes, avant la Damoiselle de vertu ; 3) la salle de banquet, derrière Moroes ; 4) les Quartiers des serviteurs, près des araignées ; 5) la Ménagerie, après le Conservateur. Pour le premier, 8 minutes dès l'entrée ; chacun ajoute du temps. Chance : 20 % en solo, 100 % à cinq si personne n'a la monture.
+es: Los cristales por orden: 1) la Sala de la Ópera, tras la función; 2) los Aposentos de los Invitados, antes de la Doncella de Virtud; 3) la Sala de Banquetes, detrás de Moroes; 4) las Alcobas de los Sirvientes, junto a las arañas; 5) la Sala de las Fieras, pasado Curator. Para el primero hay 8 minutos desde la entrada y cada uno añade tiempo. Probabilidad: 20 % en solitario, 100 % entre cinco si nadie tiene la montura.
+pt: Os cristais em ordem: 1) o Salão de Ópera, depois da apresentação; 2) os Aposentos de Hóspedes, antes da Donzela da Virtude; 3) o Salão de Banquete, atrás de Tristão; 4) a Área dos Serviçais, perto das aranhas; 5) o Viveiro, depois do Curador. Para o primeiro são 8 minutos desde a entrada, e cada um dá mais tempo. Chance: 20% sozinho, 100% em cinco se ninguém tiver a montaria.
+
+@ Собери 5 кристаллов на время, потом за 5 минут дойди до духа Медива на его террасе
+en: Collect the 5 crystals against the clock, then reach the spirit of Medivh on the Master's Terrace within 5 minutes
+
+@ Маунт падает только в усложнённом бою: первых трёх боссов убивай, пока над ними висит ОУ-8; перед КУ-ДЖ0 щёлкни кучу мусора на полу — она улетит в печь; в комнате Короля Мехагона нажми кнопку. В одиночку шанс 20%, впятером, если маунта нет ни у кого, — 100%. По пути падает «Мехагонский миротворец».
+en: The mount drops only in the hard mode of the fight: kill the first three bosses while HK-8 hovers over them; before K.U.-J.0. click the Robo-Waste on the floor, it flies into the furnace; press the button in King Mechagon's room. The chance is 20% alone and 100% for five players if none of them has the mount. The Mechagon Peacekeeper drops on the way.
+de: Das Reittier gibt es nur im schweren Modus des Kampfes: Besiege die ersten drei Bosse, während JK-8 über ihnen schwebt; klicke vor K.U.-J.0. den Müllhaufen am Boden an, er fliegt in den Ofen; drücke den Knopf im Raum von König Mechagon. Die Chance beträgt allein 20 %, zu fünft, wenn keiner das Reittier hat, 100 %. Unterwegs gibt es den Friedensbewahrer von Mechagon.
+fr: La monture ne tombe que dans le mode difficile du combat : tuez les trois premiers boss pendant que CT-8 plane au-dessus d'eux ; avant K.U.-J.0., cliquez sur le tas de déchets au sol, il part dans le fourneau ; appuyez sur le bouton dans la salle du roi Mécagone. Chance : 20 % en solo, 100 % à cinq si personne n'a la monture. En chemin tombe le Garde-paix de Mécagone.
+es: La montura cae solo en el modo difícil del combate: mata a los tres primeros jefes mientras KPU7 flota sobre ellos; antes de KU-J0 haz clic en el montón de chatarra del suelo, que sale volando al horno; pulsa el botón de la sala del rey Mecandria. Probabilidad: 20 % en solitario, 100 % entre cinco si nadie tiene la montura. Por el camino cae el Pacificador de Mecandria.
+pt: A montaria só cai no modo difícil da luta: mate os três primeiros chefes enquanto a HK-8 paira sobre eles; antes de K.U.-J.0., clique no monte de lixo no chão, ele voa para a fornalha; aperte o botão na sala do Rei Gnomecan. Chance: 20% sozinho, 100% em cinco se ninguém tiver a montaria. No caminho cai o Pacificador de Gnomecan.
+
+@ Эпохальный режим открыт, только пока подземелье среди ключей сезона: в 1-м сезоне Midnight оно было, во 2-м — нет.
+en: Mythic is open only while the dungeon is among the season's keystone dungeons: in Midnight Season 1 it was, in Season 2 it is not.
+de: Mythisch ist nur offen, solange der Dungeon zu den Schlüsselsteindungeons der Saison gehört: In Saison 1 von Midnight war er dabei, in Saison 2 nicht.
+fr: Le mode mythique n'est ouvert que tant que le donjon fait partie des donjons à clé de la saison : c'était le cas en saison 1 de Midnight, pas en saison 2.
+es: El modo mítico solo está abierto mientras la mazmorra está entre las de piedra angular de la temporada: en la temporada 1 de Midnight lo estaba, en la 2 no.
+pt: O modo mítico só fica aberto enquanto a masmorra está entre as de pedra-chave da temporada: na temporada 1 de Midnight estava, na 2 não está.
+
+@ Гробница королей — среди ключей 2-го сезона Midnight: маунт падает с Дазара и в эпохальном режиме (раз в день), и в ключах (сколько угодно раз).
+en: Kings' Rest is among the keystone dungeons of Midnight Season 2: the mount drops from Dazar both on Mythic (once a day) and with keystones (as often as you like).
+de: Die Königsruh gehört zu den Schlüsselsteindungeons der Saison 2 von Midnight: Das Reittier gibt es bei Dazar auf mythisch (einmal am Tag) und mit Schlüsselsteinen (beliebig oft).
+fr: Le Repos des rois fait partie des donjons à clé de la saison 2 de Midnight : la monture tombe sur Dazar en mythique (une fois par jour) et avec les clés (sans limite).
+es: El Reposo de los Reyes está entre las mazmorras de piedra angular de la temporada 2 de Midnight: la montura cae de Dazar en mítico (una vez al día) y con piedras angulares (sin límite).
+pt: O Repouso do Rei está entre as masmorras de pedra-chave da temporada 2 de Midnight: a montaria cai de Dazar no mítico (uma vez por dia) e com pedras-chave (sem limite).
+
+@ Маунт обновления 12.1. Подземелье — среди ключей 2-го сезона Midnight: в эпохальном режиме — раз в день, в ключах — сколько угодно раз.
+en: A mount of patch 12.1. The dungeon is among the keystone dungeons of Midnight Season 2: on Mythic once a day, with keystones as often as you like.
+de: Ein Reittier aus Patch 12.1. Der Dungeon gehört zu den Schlüsselsteindungeons der Saison 2 von Midnight: auf mythisch einmal am Tag, mit Schlüsselsteinen beliebig oft.
+fr: Une monture de la mise à jour 12.1. Le donjon fait partie des donjons à clé de la saison 2 de Midnight : une fois par jour en mythique, sans limite avec les clés.
+es: Una montura del parche 12.1. La mazmorra está entre las de piedra angular de la temporada 2 de Midnight: en mítico una vez al día, con piedras angulares sin límite.
+pt: Uma montaria da atualização 12.1. A masmorra está entre as de pedra-chave da temporada 2 de Midnight: no mítico uma vez por dia, com pedras-chave sem limite.
+
+@ Героический режим можно проходить сколько угодно раз подряд, эпохальный — раз в неделю. Заодно идёт маунт за достижение — «Тазавешский техноглайдер».
+en: Heroic can be run as often as you like, Mythic once a week. The achievement mount, the Tazavesh Gearglider, goes well with it.
+de: Heroisch geht beliebig oft hintereinander, mythisch einmal pro Woche. Nebenbei kommst du dem Erfolgsreittier von Tazavesh näher.
+fr: Le mode héroïque se refait sans limite, le mythique une fois par semaine. Au passage, on avance vers la monture du haut fait de Tazavesh.
+es: El modo heroico se puede repetir sin límite, el mítico una vez por semana. De paso avanzas hacia la montura del logro de Tazavesh.
+pt: O heroico pode ser repetido sem limite, o mítico uma vez por semana. De quebra, você avança na montaria da conquista de Tazavesh.
+
+@ Ежедневно / M+ по сезону
+en: Daily / M+ per season
+
+@ Героический — сколько угодно раз; эпохальный — раз в неделю
+en: Heroic as often as you like; Mythic once a week
+
+@ Войти можно, только пока Озеро Ледяных Оков держит твоя фракция; маунт может выпасть с любого босса.
+en: You can enter only while your faction holds Wintergrasp; the mount can drop from any boss.
+de: Hinein kommst du nur, solange deine Fraktion Tausendwinter hält; das Reittier kann bei jedem Boss fallen.
+fr: On n'entre que tant que votre faction tient Joug-d'Hiver ; la monture peut tomber sur n'importe quel boss.
+es: Solo se puede entrar mientras tu facción controla Conquista del Invierno; la montura puede caer de cualquier jefe.
+pt: Só dá para entrar enquanto a sua facção controla Invérnia; a montaria pode cair de qualquer chefe.
+
+@ Маунт падает, только если отказаться от помощи всех хранителей. Забег долгий: пропуска боссов здесь нет.
+en: The mount drops only if you refuse the help of all the Keepers. A long run: there is no skip here.
+de: Das Reittier gibt es nur, wenn du die Hilfe aller Hüter ablehnst. Ein langer Lauf: Eine Abkürzung gibt es hier nicht.
+fr: La monture ne tombe que si vous refusez l'aide de tous les gardiens. C'est long : il n'y a pas de raccourci ici.
+es: La montura solo cae si rechazas la ayuda de todos los guardianes. Es largo: aquí no hay atajo.
+pt: A montaria só cai se você recusar a ajuda de todos os guardiões. É longo: aqui não há atalho.
+
+@ Не пользуйся пропуском, если идёшь за маунтом «Червь бездны»: Госпожу Сашж'ин можно проскочить. Падает и в поиске рейда: это ещё одна попытка в неделю.
+en: Do not use the skip if you are after the Abyss Worm: you can skip past Mistress Sassz'ine. It drops in Raid Finder too: one more try a week.
+de: Nutze die Abkürzung nicht, wenn du den Kluftwurm willst: Herrin Sassz'ine kann sonst übersprungen werden. Es gibt es auch im Schlachtzugsbrowser: ein weiterer Versuch pro Woche.
+fr: N'utilisez pas le raccourci si vous visez le Ver abyssal : on peut sauter Maîtresse Sassz'ine. Elle tombe aussi avec l'outil Raids : un essai de plus par semaine.
+es: No uses el atajo si vas por el Gusano del abismo: se puede saltar a la maestra Sassz'ine. También cae en el buscador de bandas: un intento más por semana.
+pt: Não use o atalho se for atrás do Verme Abissal: dá para pular a Senhora Sassz'ine. Também cai no Localizador de Raides: mais uma tentativa por semana.
+
+@ Не пользуйся пропуском до Аргуса, если фармишь маунтов с Гончих Саргераса. Падает и в поиске рейда: это ещё одна попытка в неделю.
+en: Do not use the skip to Argus if you are farming the mounts of the Felhounds. It drops in Raid Finder too: one more try a week.
+de: Nutze die Abkürzung zu Argus nicht, wenn du die Reittiere der Teufelshunde farmst. Es gibt es auch im Schlachtzugsbrowser: ein weiterer Versuch pro Woche.
+fr: N'utilisez pas le raccourci vers Argus si vous farmez les montures des Molosses de Sargeras. Elle tombe aussi avec l'outil Raids : un essai de plus par semaine.
+es: No uses el atajo a Argus si farmeas las monturas de los canes manáfagos de Sargeras. También cae en el buscador de bandas: un intento más por semana.
+pt: Não use o atalho para Argus se estiver atrás das montarias dos Canisvis de Sargeras. Também cai no Localizador de Raides: mais uma tentativa por semana.
+
+@ Не пользуйся пропуском, если цель — маунт «Темный скакун из Святилища»: он проскакивает Девять. Падает и в поиске рейда: это ещё одна попытка в неделю.
+en: Do not use the skip if you are after the Sanctum Gloomcharger: it goes past the Nine. It drops in Raid Finder too: one more try a week.
+de: Nutze die Abkürzung nicht, wenn du das Sanktumdämmerstreitross willst: Sie führt an den Neun vorbei. Es gibt es auch im Schlachtzugsbrowser: ein weiterer Versuch pro Woche.
+fr: N'utilisez pas le raccourci si vous visez le Destrier sinistre du sanctum : il saute les Neuf. Elle tombe aussi avec l'outil Raids : un essai de plus par semaine.
+es: No uses el atajo si vas por el Destrero sombrío del Sagrario: se salta a Las Nueve. También cae en el buscador de bandas: un intento más por semana.
+pt: Não use o atalho se for atrás do Corcel Lúgubre do Sacrário: ele passa pelas Nove. Também cai no Localizador de Raides: mais uma tentativa por semana.
+
+@ Не пользуйся пропуском до Джайны, если цель — Меггакрут. Только в поиске рейда этот маунт падает не с него, а с Джайны.
+en: Do not use the Jaina skip if you are after Mekkatorque. Only in Raid Finder this mount drops not from him but from Jaina.
+de: Nutze die Abkürzung zu Jaina nicht, wenn du Mekkadrill willst. Nur im Schlachtzugsbrowser gibt es dieses Reittier nicht bei ihm, sondern bei Jaina.
+fr: N'utilisez pas le raccourci vers Jaina si vous visez Mekkanivelle. Seulement avec l'outil Raids, cette monture ne tombe pas sur lui mais sur Jaina.
+es: No uses el atajo a Jaina si vas por Mekkatorque. Solo en el buscador de bandas esta montura no cae de él, sino de Jaina.
+pt: Não use o atalho para Jaina se for atrás de Mekkatorque. Só no Localizador de Raides esta montaria não cai dele, e sim de Jaina.
+
+@ Появляется, только пока на карте Вол'дуна есть его локальное задание: мировые боссы Battle for Azeroth сменяются по неделям.
+en: Is up only while his world quest is on the map of Vol'dun: the world bosses of Battle for Azeroth take turns week by week.
+de: Ist nur da, solange seine Weltquest auf der Karte von Vol'dun steht: Die Weltbosse von Battle for Azeroth wechseln wöchentlich.
+fr: N'est là que tant que son expédition est affichée sur la carte de Vol'dun : les boss mondiaux de Battle for Azeroth alternent chaque semaine.
+es: Solo aparece mientras su misión de mundo está en el mapa de Vol'dun: los jefes del mundo de Battle for Azeroth se turnan cada semana.
+pt: Só aparece enquanto a missão mundial dele está no mapa de Vol'dun: os chefes mundiais de Battle for Azeroth se revezam a cada semana.
+
+@ 3 за убийство (пока Midnight актуален)
+en: 3 per kill (while Midnight is current)
+
+@ Несколько за убийство (пока Midnight актуален)
+en: Several per kill (while Midnight is current)
+
+@ Рар: Малдраксус, точка 44.2, 51.2. Падает, только если твоим спутником сейчас конструкт Нина (Некролорды). Лут раз в день на персонажа.
+en: A rare in Maldraxxus, at 44.2, 51.2. Drops only while the construct Neena is your active companion (Necrolords). Loot once a day per character.
+de: Rar: Maldraxxus, Punkt 44.2, 51.2. Fällt nur, solange das Konstrukt Neena dein aktiver Begleiter ist (Nekrolords). Beute einmal am Tag pro Charakter.
+fr: Rare : Maldraxxus, point 44.2, 51.2. Tombe seulement si la construction Neena est votre compagnon actif (Nécro-seigneurs). Butin une fois par jour et par personnage.
+es: Raro: Maldraxxus, punto 44.2, 51.2. Solo cae si el ensamblaje Neena es tu compañero activo (Necroseñores). Botín una vez al día por personaje.
+pt: Raro: Maldraxxus, ponto 44.2, 51.2. Só cai enquanto o constructo Neena for seu companheiro ativo (Necrossenhores). Saque uma vez por dia por personagem.
+
+@ Рар: Утроба, точка 53.5, 79.5. Появляется, только пока в Загонах идёт охота на темных гончих (примерно раз в две недели, на полнедели): сначала убей там шесть стай. Добыча — раз в неделю на персонажа.
+en: A rare in The Maw, at 53.5, 79.5. Appears only while the hunt for shadehounds is on in the Beastwarrens (about once in two weeks, for half a week): kill six packs of them there first. Loot once a week per character.
+de: Rar: Der Schlund, Punkt 53.5, 79.5. Erscheint nur, solange im Bestienlabyrinth die Jagd auf Schemenhunde läuft (etwa alle zwei Wochen, für eine halbe Woche): Besiege dort zuerst sechs Rudel. Beute einmal pro Woche und Charakter.
+fr: Rare : Antre, point 53.5, 79.5. Apparaît seulement pendant la chasse aux molosses d'ombre dans les Terriers (environ une fois toutes les deux semaines, pendant une demi-semaine) : tuez-y d'abord six meutes. Butin une fois par semaine et par personnage.
+es: Raro: Las Fauces, punto 53.5, 79.5. Aparece solo mientras hay caza de canes de sombras en las Madrigueras de las Bestias (más o menos cada dos semanas, media semana): mata allí antes seis manadas. Botín una vez por semana y personaje.
+pt: Raro: A Gorja, ponto 53.5, 79.5. Só aparece durante a caça aos canazes-sombra nas Galerias Ferais (mais ou menos a cada duas semanas, por meia semana): mate antes seis matilhas por lá. Saque uma vez por semana por personagem.
+
+@ Рар: Тайносводье, точек появления несколько. Появляется, когда Беледар темнеет: каждые три часа.
+en: A rare in Hallowfall, several spawn points. Appears when Beledar darkens: every three hours.
+de: Rar: Heilsturz, mehrere Fundorte. Erscheint, wenn Beledar sich verdunkelt: alle drei Stunden.
+fr: Rare : Sainte-Chute, plusieurs points d'apparition. Apparaît quand Beledar s'assombrit : toutes les trois heures.
+es: Raro: Santificación, varios puntos de aparición. Aparece cuando Beledar se oscurece: cada tres horas.
+pt: Raro: Pouso Santo, vários pontos de surgimento. Aparece quando Beledar escurece: a cada três horas.
+
+@ Появляется на Острове Дорн нечасто. Щит снимает только Вместилище бури: его собирают из 10 Тлеющих осколков, они изредка падают с существ острова. Маунт может выпасть только тому, кто снял щит.
+en: Appears on the Isle of Dorn now and then. Only a Storm Vessel breaks the shield: it is made of 10 Crackling Shards, a rare drop from the creatures of the isle. The mount can drop only to the one who broke the shield.
+de: Erscheint ab und zu auf der Insel von Dorn. Den Schild bricht nur ein Sturmgefäß: Es entsteht aus 10 Knisternden Splittern, die Kreaturen der Insel selten fallen lassen. Das Reittier kann nur bekommen, wer den Schild gebrochen hat.
+fr: Apparaît de temps en temps sur l'Île de Dorn. Seul un Réceptacle de tempête brise le bouclier : il se fabrique avec 10 Éclats crépitants, butin rare des créatures de l'île. Seul celui qui a brisé le bouclier peut obtenir la monture.
+es: Aparece de vez en cuando en Isla de Dorn. Solo un Receptáculo de tormenta rompe el escudo: se hace con 10 Fragmentos crepitantes, botín raro de las criaturas de la isla. La montura solo le puede caer a quien rompió el escudo.
+pt: Aparece de vez em quando em Ilha de Dorn. Só um Receptáculo de Tempestade quebra o escudo: ele é feito com 10 Fragmentos Estalantes, saque raro das criaturas da ilha. A montaria só pode cair para quem quebrou o escudo.
+
+@ В усложнённом бою: 20% на игрока без маунта (до 100% группой из 5)
+en: In the hard mode: 20% per player without the mount (up to 100% with a group of 5)

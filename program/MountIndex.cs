@@ -196,7 +196,11 @@ namespace MountSheetSync
             place = 0;
             if (it != null && it.Place <= 0)
             {
-                places.TryGetValue(it.PlaceKey, out place);
+                // рар и мировой босс стоят в открытой зоне: у «Зул'Амана» Midnight только название то же, что у старого подземелья
+                if (it.Kind == "raids" || it.Kind == "dungeons")
+                {
+                    places.TryGetValue(it.PlaceKey, out place);
+                }
             }
             else if (it != null)
             {

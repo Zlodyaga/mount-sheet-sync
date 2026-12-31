@@ -61,6 +61,7 @@ def text(v):
 
 raids = table(100)
 head = [text(v) for v in raids[0]]
+head_now, rows_now = head, [[text(v) for v in r] for r in raids[1:]]   # «Рейды» as the program makes it now, for the checks of Raid Finder below
 check("new «Рейды»: «Попыток» and «Шанс за все попытки» right after «Шанс выпадения», «ID в игре» last",
       head[14:] == ["Шанс выпадения", "Попыток", "Шанс за все попытки", "ID в игре"], head)
 rows = {text(r[3]): (i, r) for i, r in enumerate(raids) if i > 0}
@@ -313,6 +314,28 @@ tw = tw_out["reply"]["results"]
 check("2.11.0: Skadi in Timewalking: an attempt (the game's own loot table), the Heroic row of the week is not ticked",
       tw[0].get("attempts", [{}])[0].get("mount") == "Синий протодракон" and tw[0]["status"] != "marked", tw[0])
 check("…on Normal and in Lorewalking (241): neither", "attempts" not in tw[1] and "attempts" not in tw[2] and tw[2]["status"] != "marked", tw[1:])
+# ---- Raid Finder: the same mount, sometimes from another boss
+FINDER = [{"name": "Рейды", "rows": [head_now] + [list(r) for r in rows_now if r[-1] in (1217, 1219, 899, 971, 1500, 304)], "formulas": []}]
+
+
+def tried(boss, enc, diff, kind="raid"):
+    """{mount id: attempts} after one kill"""
+    after = handle(FINDER, [kill(95, boss, kind, diff, encounterID=enc)])[1][0]["rows"]
+    return {r[-1]: r[head_now.index("Попыток")] for r in after[1:] if r[head_now.index("Попыток")]}
+
+
+name_of = {r[-1]: r[5] for r in rows_now}
+mekka, jaina = "Главный механик Меггакрут", "Леди Джайна Праудмур"
+check("2.11.0: the G.M.O.D. drops from Mekkatorque on normal, heroic and mythic", name_of[1217] == mekka and all(tried(mekka, 2276, d) == {1217: 1} for d in (14, 15, 16)),
+      (name_of[1217], [tried(mekka, 2276, d) for d in (14, 15, 16)]))
+check("…in Raid Finder from Jaina, not from him; her own mount stays mythic", tried(mekka, 2276, 17) == {} and tried(jaina, 2281, 17) == {1217: 1} and tried(jaina, 2281, 15) == {} and tried(jaina, 2281, 16) == {1219: 1},
+      [tried(mekka, 2276, 17), tried(jaina, 2281, 17), tried(jaina, 2281, 15), tried(jaina, 2281, 16)])
+check("…three other mounts drop in Raid Finder from the same boss", [tried(name_of[i], None, 17) for i in (899, 971, 1500)] == [{899: 1}, {971: 1}, {1500: 1}],
+      [tried(name_of[i], None, 17) for i in (899, 971, 1500)])
+check("…Mimiron's Head: on normal and in Timewalking", tried(name_of[304], None, 14) == {304: 1} and tried(name_of[304], None, 33) == {304: 1} and tried(name_of[304], None, 17) == {},
+      [tried(name_of[304], None, d) for d in (14, 33, 17)])
+finder_list = {m["id"]: m for m in run({"catalog": None, "sheets": FINDER, "mode": "handle", "properties": {"layout": "6"}, "request": {"action": "status"}})["reply"]["mounts"] if m.get("id") in (1217, 899)}
+check("…and the addon is told of the other boss", finder_list[1217].get("lfr") == 2281 and 17 not in finder_list[1217]["d"] and "lfr" not in finder_list[899] and 17 in finder_list[899]["d"], finder_list)
 check("Galleon (world boss): attempt 1 on «Мировые боссы»", rr[1].get("attempts", [{}])[0].get("n") == 1 and rr[1]["attempts"][0]["sheet"] == "Мировые боссы", rr[1])
 check("a kill from before the weekly reset: no «Да» any more, but still an attempt (3)", rr[2]["status"] == "stale" and rr[2].get("attempts", [{}])[0].get("n") == 3, rr[2])
 # a hand-typed count is continued

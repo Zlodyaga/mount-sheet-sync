@@ -89,6 +89,21 @@ boxes[0]["cb"]()
 check("the first one off: only the second is left", g.Drawn().dots == 1 and not boxes[0]["on"]() and boxes[1]["on"]())
 boxes[3]["cb"]()
 check("…«show all»: every one of them", g.Drawn().dots >= 3 and all(boxes[i]["on"]() for i in range(4)), g.Drawn().dots)
+L.execute("""
+local by = {}
+for _, r in ipairs(ALL_REGIONS) do if r._type == "Frame" and r._shown and r._mouseClick == false and rawget(r, "mount") then local k = r.x .. "|" .. r.y by[k] = by[k] or {} table.insert(by[k], r) end end
+TOLD = ""
+for _, list in pairs(by) do
+  if #list == 3 then
+    list[1]._scripts.OnEnter(list[1])
+    local text = table.concat(GameTooltip.lines, "\\n")
+    TOLD = "3"
+    for _, r in ipairs(list) do if not text:find(C_MountJournal.GetMountInfoByID(r.mount) or "#" .. r.mount, 1, true) then TOLD = "missing " .. r.mount .. ": " .. text end end
+    list[1]._scripts.OnLeave(list[1])
+  end
+end
+""")
+check("…three rares at one spot: the mark tells about all of them", g.TOLD == "3", g.TOLD)
 boxes[3]["cb"]()
 check("…again: none", g.Drawn().dots == 0 and not any(boxes[i]["on"]() for i in range(4)))
 boxes[1]["cb"]()
@@ -116,6 +131,17 @@ check("…the slate direhorn: its spots of the two known zones, in the continent
 ns.SetRouteShown(424, 535, False)
 g.GoTo(371)
 check("…and the Jade Forest keeps its own state", g.Drawn().dots == 1)
+L.execute("""
+RECT = C_Map.GetMapRectOnMap
+C_Map.GetMapRectOnMap = function(child, parent) if parent == 424 then CALLS = (CALLS or 0) + 1 return 0.1 * (child % 5), 0.1 * (child % 5) + 0.2, 0.2, 0.6 end return RECT(child, parent) end
+local function points() for _, e in ipairs(MSS_NS.RouteEntries(424)) do if e.mount == 535 then return #e.spawns / 2 end end end
+PART = points() ASKED = CALLS
+WHOLE = points() AGAIN = CALLS - ASKED
+C_Map.GetMapRectOnMap = RECT
+STAYS = points()
+""")
+check("…every zone's place is known: the whole continent, put together once and kept", (g.PART, g.WHOLE, g.STAYS) == (5, 5, 5) and g.ASKED == 5 and g.AGAIN == 0,
+      (g.PART, g.WHOLE, g.STAYS, g.ASKED, g.AGAIN))
 
 # a spawn point says whose it is
 dot = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)] if r._type == "Frame" and r._shown and r._mouseClick is False][0]
@@ -229,6 +255,22 @@ check("…ticked: one raid entrance on the map", len(gs) == 1, len(gs))
 gs[0]._scripts.OnEnter(gs[0])
 tt = [str(g.GameTooltip.lines[i]) for i in range(1, len(g.GameTooltip.lines) + 1)]
 check("…its tooltip: the place, «Осталось здесь на этой неделе», boss - mount rows", len(tt) >= 3 and tt[1] == "Осталось здесь на этой неделе:" and " - " in tt[2], tt[:4])
+L.execute("""
+local under = MockNewRegion("Frame")
+local pins = MSS_NS.EntrancePins
+MSS_NS.EntrancePins = function(map) local out = {} for i, p in ipairs(pins(map)) do out[i] = p end
+  if map == 75 then out[#out + 1] = { x = out[1].x, y = out[1].y, place = "Другой вход", rows = { "Босс - маунт" }, raid = false } end return out end
+GoTo(12) GoTo(75)
+local top, below
+for _, r in ipairs(ALL_REGIONS) do local pin = r._type == "Frame" and r._shown and rawget(r, "pin") if pin then if pin.place == "Другой вход" then below = r else top = r end end end
+below.IsMouseOver = function() return true end
+top._scripts.OnEnter(top)
+BOTH = table.concat(GameTooltip.lines, " / ")
+below.IsMouseOver = nil
+MSS_NS.EntrancePins = pins
+GoTo(12) GoTo(75)
+""")
+check("…two entrances at one place (the Oculus over the Eye of Eternity): the tooltip tells both", "Другой вход / Босс - маунт" in g.BOTH, g.BOTH)
 g.GoTo(12)
 check("the continent: the same entrance, moved onto it; the tick is one for every map", len(gates_shown()) == 1 and g.Drawn().button)
 g.GoTo(947)

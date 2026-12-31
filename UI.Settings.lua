@@ -18,7 +18,7 @@ local settingsQuiet, settingsMinimap
 local pages = {}      -- разделы окна: { кадр, кнопка слева }
 local refreshers = {} -- надписи, которые зависят не только от языка
 local dependent = {}  -- галочки, которые без другой ничего не делают: { check, needs = функция }
-local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck, guildOldCheck
+local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck, guildOldCheck, showKilledCheck
 local defaultOn = {}   -- галочки «включено, пока не выключили»: { check, поле db }
 local gridButtons = {}
 
@@ -38,6 +38,7 @@ local function RefreshSettings()
   tellGuildCheck:SetChecked(db and db.tellGuild and true or false)
   guildOldCheck:SetChecked(db and db.guildOld and true or false)
   showOffCheck:SetChecked(db and db.showOff and true or false)
+  showKilledCheck:SetChecked(db and db.showKilled and true or false)
   for _, b in ipairs(gridButtons) do
     b:SetChecked(b.view == (db and db.gridView or "scroll"))
   end
@@ -603,6 +604,8 @@ local function CreateSettings()
   DefaultOnCheck(page, 6, -234, "hist_show", "weeklyReport", "hist_last")
   -- старые рейды и подземелья среди целей «Группа > Гильдия» (ns.GroupGoals)
   guildOldCheck = OffCheck(page, 6, -258, "settings_guild_old", "guildOld", "tip_settings_guild_old", true)
+  -- «Осталось»: убитые - под строкой «Убито» в конце раздела
+  showKilledCheck = OffCheck(page, 6, -282, "set_show_killed", "showKilled", "set_show_killed_tip", true)
 
   -- Сообщения: выпал маунт (Alert.lua, ns.TellDrop), строки в чате
   page, Head = AddPage("settings_page_notes")

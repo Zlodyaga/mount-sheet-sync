@@ -59,7 +59,7 @@ for lang in ("ruRU", "enUS", "deDE", "frFR", "esES", "ptBR"):
         if now == was and lang != "enUS" or "%" in now or lang == "ruRU" and re.search("[A-Za-z]", now):
             bad.setdefault(lang, []).append(line)
     rules = str(L.eval("""(function() local out = {} for _, m in ipairs(n.CATALOG.items) do local r = n.DropRule(m) if r then out[#out + 1] = r end end return #out .. ": " .. table.concat(out, " ") end)()"""))
-    if "%" in rules or "nil" in rules or not rules.startswith("8:"):
+    if "%s" in rules or "%%" in rules or "nil" in rules or not rules.startswith("11:"):
         bad.setdefault(lang, []).append(rules)
 check("difficulties and conditions are in the language of the addon, in all six", not bad, bad)
 L.execute("n.SetLanguage('ruRU') settle()")
@@ -138,7 +138,7 @@ check("...changed and back at once: the mount is named; the same once more: sile
 kara = enter(1651, 2)
 check("Return to Karazhan on heroic: both mounts are named, mythic", kara.count("эпохальная") >= 2 and "Не та сложность: сейчас героическая" in kara and "Пылающий угольный змей" in kara, kara)
 kara = enter(1651, 23)
-check("...on mythic: Nightbane's condition", "Здесь маунт" in kara and "Важно: Ночная Погибель появляется, только если пройти подземелье на время." in kara and "Не та" not in kara, kara)
+check("...on mythic: Nightbane's condition", "Здесь маунт" in kara and "Важно: Ночная Погибель появится, если собрать на время 5 кристаллов, разбросанных по подземелью, и за 5 минут дойти до духа Медива на террасе." in kara and "Не та" not in kara, kara)
 soul = enter(967, 14)
 check("Dragon Soul on normal: what is here, then quietly what heroic has besides", "Здесь маунт" in soul and "На другой сложности ещё: Служанка Хранительницы жизни" in soul and "Не та сложность" not in soul, soul)
 os10 = enter(615, 3)
@@ -149,7 +149,7 @@ late = plain(L.eval("Enter(615, 3)"))
 L.execute("Leave(700)")
 check("...once it is known, it is said after all", "Черный дракон (Сартарион) - падает всегда" in late, late)
 za, za1 = enter(568, 2), enter(568, 1)
-check("Zul'Aman: a chance nobody knows is not in the note, but the condition and the difficulty are said", "Важно: Дают, только если успеть спасти пленников" in za and "Мешок Каши" not in za and "Аманийский боевой медведь" in za1 and "героическая" in za1, (za, za1))
+check("Zul'Aman: the bear always drops, with the condition; on normal the difficulty is said", "(Мешок Каши) - падает всегда" in za and "Важно: Ударь в гонг и убей четырёх боссов-зверей, пока идёт время" in za and "Аманийский боевой медведь" in za1 and "героическая" in za1, (za, za1))
 uld = enter(603, 14)
 check("Ulduar: the Keepers", "Голова Мимирона" in uld and "Важно: Не принимай помощь хранителей" in uld, uld)
 L.execute("n.GetDB().standalone.attempts = n.GetDB().standalone.attempts or {} old = n.GetAttemptsList n.GetAttemptsList = function() local out = {} for i, m in ipairs(old()) do out[i] = setmetatable({ n = m.id == 304 and 5 or m.n }, { __index = m }) end return out end")
@@ -197,8 +197,8 @@ ony, anzu, lich, yogg, sart, sep = tip(349), tip(185), tip(363), tip(304), tip(2
 check("a row's tooltip: the chance of one try and how often", "Шанс: 1% за попытку. Раз в неделю на персонажа." in ony and any("Раз в день на персонажа." in x for x in anzu) and any("на каждой сложности" in x for x in sep), (ony, anzu, sep))
 check("...the difficulty in words", "Король-лич (героическая, 25 игроков)" in lich, lich)
 check("...the condition; where the tip says the same it is not said twice", any("хранителей" in x for x in yogg) and sum("драконов" in x for x in sart) == 1 and "Падает всегда, если выполнить условие." in sart, (yogg, sart))
-rows = {plain(e["values"].mount): str(e["values"].boss) for e in L.eval("P.RemainingView(n.GetRemaining(), true).list").values() if e["values"]}
-check("...and an orange mark beside the boss: there is one", rows["Голова Мимирона"].endswith("|cffff9a4d!|r") and rows["Черный дракон"].endswith("!|r") and "!" not in rows["Дракон Ониксии"], (rows["Голова Мимирона"], rows["Дракон Ониксии"]))
+rows = {plain(e["values"].mount): e.ruleTip for e in L.eval("P.RemainingView(n.GetRemaining(), true).list").values() if e["values"]}
+check("...and an orange mark before the name (test_addon_killed_line.py): there is one", bool(rows["Голова Мимирона"]) and bool(rows["Черный дракон"]) and rows["Дракон Ониксии"] is None, (rows["Голова Мимирона"], rows["Дракон Ониксии"]))
 L.execute("n.AddManual('Ониксия') fresh()")
 check("a killed boss: when again", any(x.startswith("Этим персонажем снова - через") for x in tip(349)), tip(349))
 
@@ -229,11 +229,11 @@ n.GetDB().plan = { min = 60 } ui.SelectTab(6) settle() settle() WAY = nil
 for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out then FIRST = FIRST or e end end
 S.planGo:GetScript("OnClick")(S.planGo) settle()
 """)
-check("a newcomer's plan begins with the mount that always drops, not with a run against the clock", L.eval("FIRST.instance") == 615 and plain(L.eval("FIRST['values'].chance")) == "100%" and str(L.eval("FIRST['values'].boss")).endswith("!|r"), plain(L.eval("FIRST['values'].boss")))
+check("a newcomer's plan begins with a mount that always drops", L.eval("FIRST.instance") in (568, 615) and plain(L.eval("FIRST['values'].chance")) == "100%" and L.eval("FIRST.ruleTip") is not None, plain(L.eval("FIRST['values'].boss")))
 check("...the second time there is no road again", L.eval("""(function() local m = {} for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out and e.instance == 615 then m[#m + 1] = tonumber((tostring(e.values.min):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("~", ""):gsub(",", "."))) end end return m[2] < m[1] and m[2] < 5 end)()"""), [plain(e["values"].min) for e in L.eval("S.planView.list").values() if e.plan])
 check("...each has a mark of its own: to pin or to skip one of them", L.eval("""(function() local keys = {} for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out and e.instance == 615 then keys[#keys + 1] = e.stop.key end end return #keys == 2 and keys[1] ~= keys[2] end)()"""))
 check("...10 and 25 are two visits of their own", L.eval("(function() local c = 0 for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out and e.instance == 615 then c = c + 1 end end return c end)()") == 2)
-check("«Start» shows the way to the first place and starts the clock", L.eval("WAY ~= nil and WAY.instance == 615 and n.GetDB().plan.finish ~= nil"))
+check("«Start» shows the way to the first place and starts the clock", L.eval("WAY ~= nil and WAY.instance == FIRST.instance and n.GetDB().plan.finish ~= nil"))
 L.execute("WAY = nil S.planGo:GetScript('OnClick')(S.planGo) settle()")
 check("...«Stop» leads nowhere", L.eval("WAY == nil and n.GetDB().plan.finish == nil"))
 L.execute("""

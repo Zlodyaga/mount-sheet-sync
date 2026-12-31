@@ -17,7 +17,7 @@ namespace MountSheetSync
     {
         public const string AttemptsPattern = "^попыток$";
         public const string ChancePattern = "^шанс за все попытки";
-        const string DropPattern = "^шанс выпадения";
+        public const string DropPattern = "^шанс выпадения";
         /// <summary>«Источник» — последняя общая колонка «Мировых боссов», за ней колонки персонажей.</summary>
         public const string SourcePattern = "^источник$";
 
@@ -175,12 +175,21 @@ namespace MountSheetSync
             { 69, new[] { 24 } },        // Конь смерти Ривендера
             { 213, new[] { 24 } },       // Стремительный белый крылобег
             { 264, new[] { 24 } },       // Синий протодракон
+            { 304, new[] { 33 } },       // Голова Мимирона
             { 395, new[] { 8, 24 } },    // Дракон северного ветра
             { 397, new[] { 23, 24 } },   // Камнешкурый дракон
             { 415, new[] { 33 } },       // Чистокровный огнеястреб
             { 425, new[] { 33 } },       // Пламенное Крыло Алисразор
-            { 1217, new[] { 17 } },      // ГМЖС
+            { 899, new[] { 17 } },       // Червь бездны
+            { 971, new[] { 17 } },       // Огнедышащая гончая из Анторуса
+            { 1500, new[] { 17 } },      // Темный скакун из Святилища
         };
+
+        /// <summary>
+        /// В поиске рейда маунта даёт другой босс: ГМЖС там у Джайны, а на обычной, героической и эпохальной — у Меггакрута (исправление
+        /// Blizzard от 26.02.2019; таблицы игры JournalEncounterItem и JournalItemXDifficulty). Номер маунта → номер боя. То же — Gives в Match.lua.
+        /// </summary>
+        static readonly Dictionary<long, long> RaidFinderBoss = new Dictionary<long, long> { { 1217, 2281 } };
 
         /// <summary>Сколько убийств в записи: у фарма обычных мобов аддон 3.3.0 пишет одну запись на 15 минут (count).</summary>
         static double KillCount(Dictionary<string, object> kill)
@@ -258,14 +267,17 @@ namespace MountSheetSync
                 {
                     Match3 match = RowMatch(kill, names, At(row, cBoss), cDiff >= 0 ? At(row, cDiff) : "", At(row, cPlace));
                     hit = match == Match3.Yes;
-                    if (match == Match3.Difficulty)
+                    bool finder = Number(J.Get(kill, "difficultyID")) == 17;
+                    if (match == Match3.Difficulty || match == Match3.No && finder)
                     {
                         long id = cId >= 0 ? MountIndex.IdOf(At(row, cId)) : 0;
                         if (id <= 0)
                         {
                             id = CatalogIndex().Find(MountIndex.KindOfSheet(masterName), At(row, cMount), JsString(At(row, cBoss)));
                         }
-                        hit = AlsoDropsOn(id, J.Get(kill, "difficultyID"));
+                        long other;
+                        hit = finder && RaidFinderBoss.TryGetValue(id, out other) ? Number(J.Get(kill, "encounterID")) == other
+                            : match == Match3.Difficulty && AlsoDropsOn(id, J.Get(kill, "difficultyID"));
                     }
                 }
                 if (!hit)
@@ -679,6 +691,11 @@ namespace MountSheetSync
                     if (fits.Count > 0 && AlsoDrops.TryGetValue(id, out also))
                     {
                         fits.AddRange(also.Where(d => !fits.Contains((double)d)).Select(d => (object)(double)d));
+                    }
+                    long finder;
+                    if (RaidFinderBoss.TryGetValue(id, out finder))
+                    {
+                        item["lfr"] = (double)finder;   // аддон 3.3.0: в поиске рейда маунта даёт этот бой, а не босс строки
                     }
                     List<object> npcs;
                     if (m[1] == "rare" && id > 0 && RareNpcs().TryGetValue(id, out npcs))

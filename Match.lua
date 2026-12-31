@@ -298,6 +298,15 @@ local function Fits(item, rec, recName, known)
   return false
 end
 
+-- Мог ли с этого убийства выпасть маунт строки «Попыток». В поиске рейда добыча бывает у другого босса (lfr - номер боя, из программы или
+-- каталога): ГМЖС там даёт Джайна, а на остальных сложностях - Меггакрут.
+local function Gives(m, rec, recName, known)
+  if m.lfr and tonumber(rec.difficultyID) == 17 then
+    return tonumber(rec.encounterID) == m.lfr
+  end
+  return Fits(m, rec, recName, known)
+end
+
 -- Закрывает ли убийство строку до сброса. Кроме своей сложности — та, с которой сохранение общее: в старых рейдах это обычная и героическая
 -- одного размера. Король-лич, убитый на обычной, героического Непобедимого на этой неделе уже не даст; попыткой это не становится.
 local SAME_LOCK = { [3] = 5, [4] = 6, [5] = 3, [6] = 4 }
@@ -311,10 +320,13 @@ local function HasDiff(d, id)
 end
 
 local function Closes(item, rec, recName, known)
+  local diff = tonumber(rec.difficultyID) or 0
+  if diff == 8 then   -- у прохождения с ключом сохранения нет: эпохальный режим того же подземелья остаётся открытым (3.3.0)
+    return false
+  end
   if Fits(item, rec, recName, known) then
     return true
   end
-  local diff = tonumber(rec.difficultyID) or 0
   local twin = item.kind == "raid" and not item.sep and type(item.d) == "table" and SAME_LOCK[diff]
   -- таких строк в каталоге две: на остальных вторую сверку не делаем
   if not twin or HasDiff(item.d, diff) or not HasDiff(item.d, twin) then
@@ -408,24 +420,39 @@ afterReset — «Сброс недели» нажат уже после этог
 notReset — на этой неделе «Сброса недели» не было: в таблице могут остаться «Да» прошлой недели.
 ]]
 -- Подземелья не ждут недели: на обычной сложности сохранения нет совсем ("repeat" - выйти, сбросить и зайти снова),
--- на героической оно до ежедневного сброса ("daily"). nil - всё остальное: эпохальные и путешествия во времени.
+-- на героической оно до ежедневного сброса ("daily"), на эпохальной - до недельного. Исключения - из таблиц игры (ns.RESETS в Levels.lua):
+-- героические с Shadowlands без сохранения, эпохальные нынешнего сезона - с ежедневным.
+local USUAL = { [1] = "repeat", [2] = "daily", [23] = "weekly" }
+local function ResetOf(map, id)
+  local own = ns.RESETS[tonumber(map) or 0]
+  return own and own[id] or USUAL[id]
+end
+
+-- "repeat", "daily" или nil (раз в неделю, путешествия во времени); у строки с двумя сложностями - по той, что проще: её номер - второе значение.
 function ns.DungeonCycle(item)
   if item.kind ~= "dungeon" or item.src == "reward" or item.ach then
     return nil
   end
   local diff = ns.DiffWords(item)
-  return diff:find("^Normal") and "repeat" or diff:find("^Heroic") and "daily" or nil
+  local id = diff:find("^Normal") and 1 or diff:find("^Heroic") and 2 or diff:find("^Mythic") and 23
+  local cycle = id and ResetOf(ns.MapOf(item), id)
+  return cycle ~= "weekly" and cycle or nil, id
+end
+
+--- true - эпохальное подземелье этой карты сбрасывается каждый день: пометка записи журнала (daily), самой карты в ней нет.
+function ns.DailyMythic(map, difficultyID)
+  return tonumber(difficultyID) == 23 and ResetOf(map, 23) == "daily" or nil
 end
 
 -- Рейд или подземелье: этот босс в журнале уже есть, но под именем на другом языке - язык игры сменили после убийства (3.3.0).
 -- Только строки с одним боем: у строки с двумя боссами это могли быть разные. Сложность уже сверена - Fits о ней не спрашиваем ({}).
 -- Возвращает "kill"; "hand" - он пока только отмечен рукой: попытку даёт сохранение (в отметке нет сложности), но убийство это одно.
 function ns.SameKill(rec, key)
-  local day = ns.LockoutDay(rec.kind, rec.difficultyID, rec.time)
+  local day = ns.LockoutDay(rec.kind, rec.difficultyID, rec.time, rec.daily)
   local known, marked
   for _, k in ipairs(ns.GetDB().kills) do
     local hand = k.kind == "manual"
-    if k.charKey == key and k.weekEnd == rec.weekEnd and not k.coin and ns.LockoutDay(rec.kind, rec.difficultyID, k.time) == day
+    if k.charKey == key and k.weekEnd == rec.weekEnd and not k.coin and ns.LockoutDay(rec.kind, rec.difficultyID, k.time, rec.daily) == day
       and (hand or k.kind == rec.kind and k.boss ~= rec.boss and (tonumber(k.difficultyID) or 0) == (tonumber(rec.difficultyID) or 0)) then
       known = known or ns.Match.KnownIds(type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {})
       for _, row in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
@@ -440,10 +467,10 @@ function ns.SameKill(rec, key)
   return marked
 end
 
--- Номер игрового дня записи: героическое подземелье можно убить каждый день, и сохранение игры сегодняшнего дня - новое
--- убийство, даже если на этой неделе босс уже записан. У остальных - пусто: они сбрасываются раз в неделю.
-function ns.LockoutDay(kind, difficultyID, stamp)
-  if kind ~= "party" or tonumber(difficultyID) ~= 2 then
+-- Номер игрового дня записи: героическое подземелье (и эпохальное с пометкой daily) можно убить каждый день, и сохранение игры
+-- сегодняшнего дня - новое убийство, даже если на этой неделе босс уже записан. У остальных - пусто: они сбрасываются раз в неделю.
+function ns.LockoutDay(kind, difficultyID, stamp, daily)
+  if kind ~= "party" or tonumber(difficultyID) ~= 2 and not daily then
     return ""
   end
   local untilReset = ns.UntilDaily()
@@ -595,6 +622,7 @@ ns.Match = {
   AddRecordPart = AddRecordPart,
   CountPartsLeft = CountPartsLeft,
   Fits = Fits,
+  Gives = Gives,
   Closes = Closes,
   RecordName = RecordName,
   KnownIds = KnownIds,

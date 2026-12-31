@@ -13,7 +13,9 @@ local PartsText, DONE_TEXTURE, ClassColored, Line, GroupLine = P.PartsText, P.DO
 ---------------------------------------------------------------------------
 -- Столбцы таблиц
 ---------------------------------------------------------------------------
--- spec: { key, w или flex, label — ключ надписи, right — по правому краю, sort, tip, span — заголовок шире столбца }.
+-- spec: { key, w или flex, label — ключ надписи, right — по правому краю, sort, tip, span — заголовок шире столбца,
+-- rule — перед столбцом стоит «!» строк с условием добычи (DrawCells): промежуток там шире }.
+local RULE_GAP = 4
 local function Columns(spec, width)
   local free, flex = width - 8 - COLUMN_GAP * (#spec - 1), 0
   for _, c in ipairs(spec) do
@@ -22,6 +24,7 @@ local function Columns(spec, width)
     else
       free = free - c.w
     end
+    free = free - (c.rule and RULE_GAP or 0)
   end
   free = math.max(0, free)
   local out, x = {}, 4
@@ -31,6 +34,10 @@ local function Columns(spec, width)
       col[k] = v
     end
     col.w = c.flex and math.floor(free * c.flex / flex) or c.w
+    if c.rule then
+      x = x + RULE_GAP
+      out.rule = x - (COLUMN_GAP + RULE_GAP) / 2
+    end
     col.x = x
     x = x + col.w + COLUMN_GAP
     out[i] = col
@@ -53,7 +60,7 @@ local function AttemptsColumns()
   if not attemptsCols then
     attemptsCols = Columns({
       { key = "icon", w = 18 },
-      { key = "mount", flex = 1, label = "col_mount", sort = "name" },
+      { key = "mount", flex = 1, label = "col_mount", sort = "name", rule = true },
       { key = "boss", flex = 1.2, label = "col_boss", sort = "boss" },
       { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts", sort = "n" },
@@ -72,7 +79,7 @@ local function LeftColumns()
   if not leftCols[wide] then
     local spec = {
       { key = "icon", w = 18 },
-      { key = "boss", flex = 1.15, label = "col_boss" },
+      { key = "boss", flex = 1.15, label = "col_boss", rule = true },
       { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "mount", flex = 1.25, label = "col_mount" },
       { key = "place", flex = wide and 1 or 0.9, label = "col_where", tip = "tip_col_where" },
@@ -111,14 +118,14 @@ end
 -- Сетка: сколько столбцов показать и где они начинаются; лишние персонажи — за полосой прокрутки.
 local function GridColumns(count)
   local view = ns.GetDB().gridView == "all" and GRID_ALL or GRID_SCROLL
-  local fixed = 8 + 18 + 40 + 40 + COLUMN_GAP * 4
+  local fixed = 8 + 18 + 40 + 40 + COLUMN_GAP * 4 + RULE_GAP
   local shown = math.min(count, view.visible)
   while shown > 1 and S.listWidth - fixed - shown * view.cell < MIN_TEXT_WIDTH do
     shown = shown - 1
   end
   local cols = Columns({
     { key = "icon", w = 18 },
-    { key = "boss", flex = 1, label = "col_boss" },
+    { key = "boss", flex = 1, label = "col_boss", rule = true },
     { key = "diff", w = 40, label = "col_diff", tip = "tip_col_diff" },
     { key = "mount", flex = 1.3, label = "col_mount" },
     { key = "grid", w = shown * view.cell },
@@ -303,10 +310,8 @@ end
 local ruler, widths = nil, {}
 local function DoneColumns(entry)
   local _, done = LeftColumns()
-  local text = DoneWords(entry)
-  if entry.againAt then
-    return done[3]   -- «снова через …»: текст меняется каждую минуту
-  end
+  -- «снова через …» меняется каждую минуту: место - под самый длинный срок
+  local text = entry.againAt and (string.format(L.left_again, ns.FormatDuration(86399)):gsub("^%s*—%s*", "")) or DoneWords(entry)
   if (widths[text] or 0) == 0 then   -- 0 — шрифт ещё не готов: в следующий раз измерим снова
     ruler = ruler or S.frame:CreateFontString(nil, "OVERLAY", "MSSFontBody")
     ruler:SetText(text)
@@ -314,7 +319,7 @@ local function DoneColumns(entry)
     widths[text] = ruler:GetStringWidth()
   end
   for i, cols in ipairs(done) do
-    if i == #done or widths[text] <= cols[#cols].w then
+    if i == #done or widths[text] + (entry.againAt and 4 or 0) <= cols[#cols].w then
       return cols
     end
   end
@@ -358,10 +363,10 @@ local function RemainingRow(entry, menu, stripe, level)
     tip[#tip + 1] = string.format(L.boss_hint, n, ns.FormatChance(n, p))
   end
   if entry.repeatable then
-    tip[#tip + 1] = L.tip_repeat
+    tip[#tip + 1] = ns.RepeatText(item)
   end
   return WithPlace({ cols = LeftColumns(), icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, repeats = entry.repeatable, tip = tip, entry = menu and entry or nil, values = {
-    boss = P.BossCell(item),
+    boss = ShortBoss(ns.Shown(item, "boss")),
     diff = diff,
     level = LevelCell(item, level),
     mount = "|cffc9a0ff" .. Safe(ns.Shown(item, "mount")) .. "|r",
@@ -424,6 +429,41 @@ local function RemainingView(r, own)
     elem.bright = "level"
     return elem
   end
+  -- чего сейчас не добыть вовсе (ns.IsClosed): почему, говорит подсказка строки
+  local closed = {}
+  for _, e in ipairs(r.closed or {}) do
+    local kind = ns.GroupOf(e.item)
+    closed[kind] = closed[kind] or {}
+    table.insert(closed[kind], e.item)
+  end
+  local function ClosedRow(item)
+    return RemainingRow({ item = item }, false, nil, r.level)
+  end
+  -- Убитые - в каждом разделе одной свёрнутой строкой (галочка в настройках, сначала выключена): и те, что программа уже отметила в
+  -- таблице, - без галочки их тут нет совсем. Другу босс может быть ещё нужен, а дорога к нему - щелчком по этой же строке.
+  local gather, killed = ns.GetDB().showKilled == true, {}
+  local function Gather(entry)
+    local kind = ns.GroupOf(entry.item)
+    if kind ~= "reward" then
+      killed[kind] = killed[kind] or {}
+      table.insert(killed[kind], entry)
+    end
+  end
+  if gather then
+    for _, entry in ipairs(r.items) do
+      if entry.done then
+        Gather(entry)
+      end
+    end
+    for _, item in ipairs(r.marked or {}) do
+      Gather({ item = item, done = true, known = true })
+    end
+  end
+  local function KilledRow(entry)
+    local elem = RemainingRow(entry, false, nil, r.level)
+    elem.done, elem.icon = nil, ns.MountIcon(elem.mountID)   -- галочка у каждой ни к чему: что они убиты, говорит подпись
+    return elem
+  end
   local note = ns.RemainingNote(r)
   if note then
     list[#list + 1] = Line((r.afterReset and "|cff8cff8c" or "|cffff9a4d") .. note .. "|r")
@@ -431,13 +471,13 @@ local function RemainingView(r, own)
   for _, kind in ipairs(ns.KIND_ORDER) do
     local group = {}
     for _, entry in ipairs(r.items) do
-      if kind ~= "reward" and ns.GroupOf(entry.item) == kind then   -- достижения — на своей вкладке
+      if kind ~= "reward" and not (gather and entry.done) and ns.GroupOf(entry.item) == kind then   -- достижения — на своей вкладке
         group[#group + 1] = entry
       end
     end
-    if #group > 0 or off[kind] or early[kind] then
+    if #group > 0 or killed[kind] or off[kind] or early[kind] or closed[kind] then
       list[#list + 1] = GroupLine(kind)
-      shown = shown + #group
+      shown = shown + #group + #(killed[kind] or {})
       local stripe = false
       for pass = 1, 2 do   -- сначала то, что осталось, потом убитые
         for _, entry in ipairs(group) do
@@ -448,17 +488,23 @@ local function RemainingView(r, own)
           end
         end
       end
+      if killed[kind] then
+        AddFold(list, "killed_" .. kind, (LeftColumns()), string.format(L.left_killed_n, #killed[kind]), L.tip_left_killed, killed[kind], KilledRow)
+      end
       if off[kind] then
         AddFold(list, "off_" .. kind, (LeftColumns()), string.format(L.left_off, #off[kind]), L.tip_left_off, off[kind], OffRow)
       end
       if early[kind] then
         AddFold(list, "early_" .. kind, (LeftColumns()), string.format(L.left_early, #early[kind]), L.tip_left_early, early[kind], EarlyRow)
       end
+      if closed[kind] then
+        AddFold(list, "closed_" .. kind, (LeftColumns()), string.format(L.left_closed, #closed[kind]), L.tip_left_closed, closed[kind], ClosedRow)
+      end
     end
   end
   local hiddenText = ns.HiddenText()
   local from = ns.FirstLevel(r.early)
-  if r.total == 0 and from and not next(off) then
+  if r.total == 0 and from then
     table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. string.format(L.left_allearly, from) .. "|r"))
   elseif r.total == 0 and shown > 0 then
     -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
@@ -778,7 +824,7 @@ local function GridView(rows, all)
   local cols = GridColumns(#all)
   grid.offset = math.min(grid.offset, math.max(0, #all - grid.shown))
   local g, last = cols[5], cols[6]
-  local repeatCols = { cols[1], cols[2], cols[3], cols[4], { key = "status", x = g.x, w = last.x + last.w - g.x, right = true } }
+  local repeatCols = { rule = cols.rule, cols[1], cols[2], cols[3], cols[4], { key = "status", x = g.x, w = last.x + last.w - g.x, right = true } }
   local list, kind, stripe = {}, nil, false
   local toKill, attempts = 0, 0
   local showOff = ns.GetDB().showOff == true
@@ -822,7 +868,7 @@ local function GridView(rows, all)
       whoShort = string.format(L.grid_tip_more, Safe(row.names[1]), Safe(row.names[2]), #shownNames - 2)
     end
     local tip = { Safe(ns.Shown(item, "mount")), BossAndDiff(ns.Shown(item, "boss"), item.diff), whoShort ~= "" and whoShort or nil }
-    local killedThisWeek, notFarming, tooEarly, taken = {}, {}, {}, {}
+    local killedThisWeek, notFarming, tooEarly, taken, shut = {}, {}, {}, {}, {}
     for _, c in ipairs(all) do
       if row.done and row.done[c.name] == "front" then
         taken[#taken + 1] = Safe(c.name)
@@ -832,6 +878,8 @@ local function GridView(rows, all)
         notFarming[#notFarming + 1] = Safe(c.name)
       elseif row.early and row.early[c.name] then
         tooEarly[#tooEarly + 1] = Safe(c.name) .. " (" .. string.format(L.level_from, row.early[c.name]) .. ")"
+      elseif row.closed and row.closed[c.name] then
+        shut[#shut + 1] = Safe(c.name)
       end
     end
     -- строка, где убивать некому (никто не фармит или все, кто фармит, уже убили), — серая
@@ -849,13 +897,16 @@ local function GridView(rows, all)
     if #tooEarly > 0 then
       tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_early, table.concat(tooEarly, ", ")) .. "|r"
     end
+    if #shut > 0 then
+      tip[#tip + 1] = "|cff8c8c8c" .. string.format(L.grid_tip_closed, table.concat(shut, ", ")) .. "|r"
+    end
     if repeats then
-      tip[#tip + 1] = L.tip_repeat
+      tip[#tip + 1] = ns.RepeatText(item)
     end
     list[#list + 1] = WithPlace({ cols = repeats and repeatCols or cols, names = not repeats and names or nil, farm = names, repeats = repeats, killed = row.killed or false, done = row.done or false,
-      off = row.off or false, early = row.early or false, who = row.who, gridItem = item, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
+      off = row.off or false, early = row.early or false, who = row.who, gridItem = item, quiet = grey or nil, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
       tip = tip, tipLong = who ~= whoShort and { [3] = who } or nil, values = {
-        boss = P.BossCell(item),
+        boss = ShortBoss(ns.Shown(item, "boss")),
         diff = Muted(ShortDiff(item.diff)),
         mount = mountColor .. Safe(ns.Shown(item, "mount")) .. "|r",
         total = totalColor .. (grey and "-" or row.total) .. "|r",
@@ -955,11 +1006,11 @@ local function AttemptsView(rows, chars)
     end
     list[i] = WithPlace({ cols = cols, attempt = m, icon = ns.MountIcon(m.id), mountID = KnownMount(m.id), stripe = i % 2 == 0, tip = tip, bar = v, barColor = bar, values = {
       mount = "|cffc9a0ff" .. Safe(m.name) .. "|r",
-      boss = ShortBoss(m.boss) .. (ns.DropRule(m.raw or m) and P.RULE_MARK or ""),
+      boss = ShortBoss(m.boss),
       diff = Muted(ShortDiff(m.diff)),
       n = hasTries and tostring(m.n) or "|cff8c8c8c-|r",
       chance = "|cff" .. color .. (hasTries and ns.FormatChance(m.n, m.p) or "-") .. "|r",
-      left = ns.DungeonCycle(m.raw or m) == "repeat" and "|cff8c8c8c-|r"
+      left = (m.nobody or ns.DungeonCycle(m.raw or m) == "repeat") and "|cff8c8c8c-|r"
         or (m.left > 0 and "|cff7fdc7f" or "|cff8c8c8c") .. m.left .. "/" .. chars .. "|r",
       min = m.runAvg and ("~" .. ns.RunMinutes(m.runAvg)) or "|cff8c8c8c-|r",
     } }, m)

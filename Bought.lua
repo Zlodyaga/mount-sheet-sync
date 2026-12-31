@@ -34,7 +34,7 @@ function ns.KilledToday(rows)
     end
     if rec.charKey == me and not rec.again and rec.kind ~= "mount" then
       for _, e in ipairs(rows) do
-        if M.Fits(e.raw or e, rec, M.RecordName(rec), known) then
+        if M.Gives(e.raw or e, rec, M.RecordName(rec), known) then
           return true
         end
       end
