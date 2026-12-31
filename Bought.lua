@@ -16,6 +16,37 @@ function ns.BoughtOf(mountID)
   return type(b) == "table" and b or nil
 end
 
+-- Вопросы, на которые пока нечем ответить: босса, убитого без имени, находит только скан сохранений (секунд через шесть). { ask, till }:
+-- ask(last) возвращает true, когда решено; last - ждать больше нечего. Спрашиваем после каждого скана, в till и при выходе из игры.
+local open = {}
+
+--- leaving - выход из игры или /reload: скан после убийства уже был (till - на полминуты позже него), другого не будет.
+function ns.AskAgain(leaving)
+  local now, asked, settled = GetTime(), open, false
+  open = {}
+  for _, q in ipairs(asked) do
+    local done = true
+    ns.SafeCall(function() done = q.ask(now >= q.till - (leaving and 22 or 0)) end)
+    if done then
+      settled = true
+    else
+      open[#open + 1] = q
+    end
+  end
+  if settled then
+    ns.Changed()
+  end
+end
+
+function ns.AskLater(till, ask)
+  local q = { ask = ask, till = till }
+  open[#open + 1] = q
+  C_Timer.After(till - GetTime(), function()
+    q.till = 0
+    ns.AskAgain()
+  end)
+end
+
 --- Предмет маунта появился в сумках, а босса, с которого он падает, этот персонаж за сутки не убивал (MountSheetSync.lua, OnMountItem).
 function ns.BroughtIn(mountID)
   Table("brought")[tostring(mountID)] = time()
@@ -41,7 +72,7 @@ end
 --- не попали, известны только по записи журнала - с нею пропали бы их день и персонаж.
 function ns.TidyDrops()
   local db = ns.GetDB()
-  local rows = db.boughtTidy ~= 2 and ns.GetDrops()   -- 1 (true) - альфа 3.3.0 перенесла не всё
+  local rows = db.boughtTidy ~= 2 and #open == 0 and ns.GetDrops()   -- 1 (true) - альфа 3.3.0 перенесла не всё
   if not rows then
     return
   end

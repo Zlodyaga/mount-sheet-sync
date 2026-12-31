@@ -800,6 +800,24 @@ namespace MountSheetSync
             return noted >= 0 ? noted : first >= 0 ? first : fallback;
         }
 
+        /// <summary>
+        /// Для каждой колонки листа — номер нашей колонки в header, -1 — колонка игрока. Имя с пометкой («Маунт (название)») — наша, если точной
+        /// на листе нет: как у FindCol.
+        /// </summary>
+        public static int[] HeadMap(string[] header, object[] sheet)
+        {
+            int[] map = sheet.Select(h => Array.FindIndex(header, x => Norm(x) == Norm(h))).ToArray();
+            for (int c = 0; c < sheet.Length; c++)
+            {
+                int i = map[c] >= 0 ? -1 : Array.FindIndex(header, x => Norm(x) == Norm(StripNote(sheet[c])));
+                if (i >= 0 && !map.Contains(i))
+                {
+                    map[c] = i;
+                }
+            }
+            return map;
+        }
+
         static HashSet<string> ownColumns;
 
         /// <summary>Имена колонок программы: «Фармлю» важнее своей колонки игрока «Фармлю с другом», где бы та ни стояла.</summary>

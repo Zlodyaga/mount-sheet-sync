@@ -211,8 +211,8 @@ end
 
 -- С кого маунт мог выпасть: кого из его строк этот персонаж убил последним за сутки (добычу забирают и не сразу). У Синего дракона строк
 -- две (Малигос и сундук Окулуса), и счёт у каждой свой. nil — никого: предмет купили, подарили, достали из банка. Второе значение — сколько
--- раз за эти сутки.
-local function LastKilled(rows)
+-- раз за эти сутки. till — когда маунт появился: убитый позже ни при чём, если только его не нашёл скан (L-, W-: их время — время скана).
+local function LastKilled(rows, till)
   local M, kills, from, me = ns.Match, ns.GetDB().kills, time() - 86400, ns.GetPlayer().key
   local known, hit, n = M.KnownIds(MountSheetSyncSheet or {}), nil, 0
   for i = #kills, 1, -1 do
@@ -220,7 +220,8 @@ local function LastKilled(rows)
     if (tonumber(rec.time) or 0) < from then
       break
     end
-    if rec.charKey == me and not rec.again and rec.kind ~= "mount" then   -- again — вписано по списку сохранений, добычи не было
+    local late = till and (tonumber(rec.time) or 0) > till and not tostring(rec.id):find("^[LW]%-")
+    if rec.charKey == me and not rec.again and not late and rec.kind ~= "mount" then   -- again — вписано по списку сохранений, добычи не было
       for _, e in ipairs(hit and { hit } or rows) do
         if M.Gives(e.raw or e, rec, M.RecordName(rec), known) then
           hit, n = e, n + 1
@@ -249,7 +250,7 @@ end
 --- before — прошлый ответ, если тогда босса ещё не нашли (OnMountItem, SettleMount): маунт уже изучен, и в списке его может не быть.
 function ns.DropInfo(mountID, before)
   if before then
-    local e, n = LastKilled(before.rows)
+    local e, n = LastKilled(before.rows, before.at)
     if e then   -- тогда за сутки не было ни одного: все найденные — новые
       before.killed, before.n, before.row = true, (tonumber(e.n) or 0) + n, ns.AttemptKey(e.raw or e)
     end
@@ -269,7 +270,7 @@ function ns.DropInfo(mountID, before)
   end
   local killed = LastKilled(rows)
   local e = killed or rows[1]
-  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list), row = ns.AttemptKey(e.raw or e), killed = killed ~= nil, rows = rows } or nil
+  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list), row = ns.AttemptKey(e.raw or e), killed = killed ~= nil, rows = rows, at = time() } or nil
 end
 
 --- /mss drop — оповещение с выдуманным выпадением: посмотреть и послушать, ничего не записывается.

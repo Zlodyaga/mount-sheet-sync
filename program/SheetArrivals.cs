@@ -123,6 +123,7 @@ namespace MountSheetSync
                 }
             }
             int iId = Array.IndexOf(header, SheetBuilder.IdColumn), iMount = Array.IndexOf(header, "Маунт");
+            int[] from = SheetLogic.HeadMap(header, h);
             List<object[]> add = new List<object[]>();
             foreach (object[] row in rows)
             {
@@ -133,8 +134,7 @@ namespace MountSheetSync
                 object[] cells = new object[h.Length];
                 for (int c = 0; c < h.Length; c++)
                 {
-                    int i = Array.FindIndex(header, x => SheetLogic.Norm(x) == SheetLogic.Norm(h[c]));
-                    cells[c] = i >= 0 ? row[i] ?? "" : null;   // null - колонка игрока: её не пишем
+                    cells[c] = from[c] >= 0 ? row[from[c]] ?? "" : null;   // null - колонка игрока: её не пишем
                 }
                 if (cDrop >= 0 && cAttempts >= 0 && cChance >= 0)
                 {

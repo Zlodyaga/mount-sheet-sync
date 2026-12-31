@@ -753,7 +753,9 @@ function ns.GetDrops()
   for _, m in ipairs(data.mounts) do
     local p = type(m) == "table" and tonumber(m.p)
     if p and p > 0 and p < 1 and tonumber(m.id) then
+      local twin = ns.SIDE_TWINS[tonumber(m.id)]
       byId[tonumber(m.id)] = m
+      if twin then byId[twin] = byId[twin] or m end   -- другой фракции выпадает двойник, строка у них одна
     end
   end
   local kills = db.kills or {}

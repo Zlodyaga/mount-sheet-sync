@@ -83,16 +83,20 @@ local function expire(s,now)
   searches(s)
   return gone
 end
+local function owned(id)   -- the twin of the other faction is the same mount
+  local twin=ns.SIDE_TWINS[id]
+  return safe(select(11,C_MountJournal.GetMountInfoByID(id))) or twin and safe(select(11,C_MountJournal.GetMountInfoByID(twin)))
+end
 local function clean(s)
   local now=time()
   searches(s)
   if now>=s.reset then s.reset=ns.WeekEnd() or now end
   if C_MountJournal and C_MountJournal.GetMountInfoByID then
     for id in pairs(s.goals) do
-      if safe(select(11,C_MountJournal.GetMountInfoByID(id))) then s.goals[id]=nil end
+      if owned(id) then s.goals[id]=nil end
     end
     for id in pairs(s.search or {}) do
-      if safe(select(11,C_MountJournal.GetMountInfoByID(id))) then s.search[id]=nil end
+      if owned(id) then s.search[id]=nil end
     end
     searches(s)
   end
@@ -111,6 +115,7 @@ local function catalog(id)
     for _,list in ipairs({ns.CATALOG.items,ns.CATALOG.rewards,ns.CATALOG.mounts}) do
       for _,m in ipairs(list) do if m.id then valid[m.id]=m end end
     end
+    for id,twin in pairs(ns.SIDE_TWINS) do valid[id]=valid[id] or valid[twin] end
   end
   return valid[id]
 end
@@ -141,7 +146,7 @@ local function packet(kind)
       local day=math.floor((type(d)=="table" and tonumber(d.time) or 0)/86400)
       local id=tonumber(key)
       if type(d)=="table" and d.owner==owner and catalog(id) and day<=math.floor(time()/86400) and (day+7)*86400>time() then
-        local field=sep..id.."."..day..(s[5] and d.n and d.n>0 and "."..d.n or "")
+        local field=sep..catalog(id).id.."."..day..(s[5] and d.n and d.n>0 and "."..d.n or "")
         if #msg+#field<=240 then msg=msg..field sep="," end
       end
     end

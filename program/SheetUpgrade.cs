@@ -437,7 +437,7 @@ namespace MountSheetSync
 
         /// <summary>
         /// Вид 7: русские тексты каталога, переписанные без английских слов (советы, пропуски боссов, пути) — и в готовой
-        /// таблице. Меняется только ячейка, где текст в точности старый: поправленное игроком остаётся. В таблице на другом
+        /// таблице, на листах персонажей (там копия «Скип / маршрут») тоже. Меняется только ячейка, где текст в точности старый: поправленное игроком остаётся. В таблице на другом
         /// языке ячейку узнаём по переводу старого текста: он остаётся в sheet_content.txt, если с русским сменился и перевод.
         /// </summary>
         static int RefreshTexts(IStructuredBook book)
@@ -462,7 +462,7 @@ namespace MountSheetSync
             }
             int changed = 0;
             string[] sheets = { SheetBuilder.RaidsSheet, SheetBuilder.DungeonsSheet, SheetBuilder.WorldSheet, SheetBuilder.RareSheet };
-            foreach (SheetEntry e in book.Entries.Where(x => sheets.Any(n => SheetLogic.Norm(n) == SheetLogic.Norm(x.Name)) && x.Data.Count > 0))
+            foreach (SheetEntry e in book.Entries.Where(x => (sheets.Any(n => SheetLogic.Norm(n) == SheetLogic.Norm(x.Name)) || IsCharacterSheet(x)) && x.Data.Count > 0))
             {
                 // только колонки текстов каталога: свои заметки игрока на других колонках и листах не трогаем
                 HashSet<int> cols = new HashSet<int>();
@@ -494,7 +494,8 @@ namespace MountSheetSync
 
         /// <summary>
         /// Виды 11 и 12: ячейки каталога, где стояла неправда, — номер маунта, колонка, что стояло, что теперь (CellFixes). Меняется только
-        /// то, что стоит в точности: другой текст в ячейке — игрока, его не трогаем. Возвращает, сколько ячеек поправлено.
+        /// то, что стоит в точности: другой текст в ячейке — игрока, его не трогаем. Листы персонажей — тоже: сложность у них своя копия, её
+        /// и читает аддон. Возвращает, сколько ячеек поправлено.
         /// </summary>
         static int FixCells(IStructuredBook book)
         {
@@ -502,9 +503,9 @@ namespace MountSheetSync
                 .ToLookup(f => f.Id);
             MountIndex index = MountIndex.For(Catalog.Embedded());
             int changed = 0;
-            foreach (string name in Masters.Concat(new[] { SheetBuilder.RareSheet }))
+            foreach (SheetEntry e in Masters.Concat(new[] { SheetBuilder.RareSheet }).Select(n => SheetLogic.ByName(book, n))
+                .Concat(book.Entries.Where(x => IsCharacterSheet(x))).ToList())
             {
-                SheetEntry e = SheetLogic.ByName(book, name);
                 if (e == null || e.Data.Count < 2)
                 {
                     continue;
@@ -513,7 +514,7 @@ namespace MountSheetSync
                 int cId = SheetLogic.FindCol(header, "^id в игре$", -1);
                 int cMount = SheetLogic.FindCol(header, "маунт", -1);
                 int cBoss = SheetLogic.FindCol(header, "босс", -1);
-                string kind = MountIndex.KindOfSheet(e.Name);
+                string kind = MountIndex.KindOfSheet(e.Name) ?? (SheetLogic.SheetOwner(e.Name, SheetLogic.RaidPrefix) != null ? "raids" : "dungeons");
                 for (int r = 1; r < e.Data.Count; r++)
                 {
                     object[] row = e.Data[r];
@@ -757,6 +758,7 @@ namespace MountSheetSync
                         + SheetLogic.Norm(SheetLogic.At(row, cDiff)));
                 }
                 List<object[]> add = new List<object[]>();
+                int[] from = SheetLogic.HeadMap(rc, h);
                 foreach (object[] row in rows)
                 {
                     string key = SheetLogic.Norm(row[iMount]) + "|" + SheetLogic.Norm(row[iBoss]) + "|" + SheetLogic.Norm(row[iDiff]);
@@ -767,8 +769,7 @@ namespace MountSheetSync
                     object[] cells = new object[h.Length];
                     for (int c = 0; c < h.Length; c++)
                     {
-                        int i = Array.FindIndex(rc, x => SheetLogic.Norm(x) == SheetLogic.Norm(h[c]));
-                        cells[c] = i >= 0 ? row[i] : "";
+                        cells[c] = from[c] >= 0 ? row[from[c]] ?? "" : null;   // null - колонка игрока: её не пишем
                     }
                     add.Add(cells);
                 }

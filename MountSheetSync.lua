@@ -837,6 +837,7 @@ local function RunScan()
       AnnounceAttempts(rec)
     end
   end
+  ns.AskAgain()   -- маунт выпал или приобретён: теперь босс, убитый без имени, известен (Bought.lua)
   if (theirs or 0) > 0 and not db.quiet then
     Print(string.format(L.scan_again, theirs))
   end
@@ -902,18 +903,20 @@ local function AnnounceDrop(mountID, name, drop, stamp, player, bag)
   end
 end
 
--- Изученный маунт списка: выпал или приобретён (Bought.lua). asked — спрашиваем второй раз: босса, убитого без имени, находит только скан
--- сохранений (killScanUntil), а изучают маунта и через пару секунд.
-local function SettleMount(mountID, name, drop, rec, player, asked)
+-- Изученный маунт списка: выпал или приобретён (Bought.lua). asked — спрашиваем снова (ns.AskAgain): босса, убитого без имени, находит только
+-- скан сохранений (killScanUntil), а изучают маунта и через пару секунд. last — ждать больше нечего. Возвращает true, когда решено.
+local function SettleMount(mountID, name, drop, rec, player, asked, last)
   local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
   if type(noted) == "table" and noted.bag then
     noted.bag = nil   -- оповестили, когда предмет попал в сумку (OnBagsChanged); теперь изучен — второй раз не нужно
     rec.row = noted.row
-  elseif not drop.killed and not asked and GetTime() <= killScanUntil + 1 then
-    C_Timer.After(killScanUntil + 2 - GetTime(), function()
-      SafeCall(SettleMount, mountID, name, ns.DropInfo(mountID, drop), rec, player, true)
-      Changed()
-    end)
+  elseif not drop.killed and not last and GetTime() <= killScanUntil then
+    if not asked then
+      ns.AskLater(killScanUntil + 1, function(final)
+        return SettleMount(mountID, name, ns.DropInfo(mountID, drop), rec, player, true, final)
+      end)
+    end
+    return
   elseif ns.IsBought(mountID, drop) then   -- чёрный рынок, подарок: не «выпал» (Bought.lua)
     rec.bought = true
     ns.NoteBought(mountID, drop, rec.time, player)
@@ -922,6 +925,7 @@ local function SettleMount(mountID, name, drop, rec, player, asked)
     rec.row = drop.row   -- и программе: у маунта бывает две строки (Синий дракон)
     AnnounceDrop(mountID, name, drop, rec.time, player)
   end
+  return true
 end
 
 local function OnMountAdded(mountID, tries)
@@ -1002,28 +1006,32 @@ local function BagMountItems()
   return found
 end
 
--- Предмет маунта попал в сумки. asked — спрашиваем второй раз, это прошлый ответ ns.DropInfo: убийство без имени находит только скан
--- сохранений (killScanUntil), до него о боссе ничего не известно.
-local function OnMountItem(mountID, stamp, player, asked)
+-- Предмет маунта попал в сумки. asked — спрашиваем снова, это прошлый ответ ns.DropInfo: убийство без имени находит только скан сохранений
+-- (killScanUntil), до него о боссе ничего не известно. last — ждать больше нечего. Возвращает true, когда решено.
+local function OnMountItem(mountID, stamp, player, asked, last)
   local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
   local name, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(mountID)
-  -- пока ждали скана, маунта могли изучить: тогда решает SettleMount (чуть позже), а откуда предмет, говорим мы
+  -- пока ждали скана, маунта могли изучить: тогда решает SettleMount (его спросят следом), а откуда предмет, говорим мы
   if collected and (not asked or noted) or type(noted) == "table" and noted.bag or ns.BoughtOf(mountID) then
-    return
+    return true
   end
   local drop = ns.DropInfo(mountID, asked)
   if not drop then
-    return   -- не из списка
+    return true   -- не из списка
   end
   name = Clean(name) or drop.name   -- игра назовёт его позже, а предмет во второй раз новым не будет
   if drop.killed then
     AnnounceDrop(mountID, name, drop, stamp, player, true)
     Changed()
-  elseif not asked and GetTime() <= killScanUntil then
-    C_Timer.After(killScanUntil - GetTime() + 1, function() SafeCall(OnMountItem, mountID, stamp, player, drop) end)
+  elseif not last and GetTime() <= killScanUntil then
+    if not asked then
+      ns.AskLater(killScanUntil + 1, function(final) return OnMountItem(mountID, stamp, player, drop, final) end)
+    end
+    return
   else
     ns.BroughtIn(mountID)
   end
+  return true
 end
 
 local function OnBagsChanged()
@@ -1616,7 +1624,10 @@ frame:SetScript("OnEvent", function(self, event, ...)
       self:RegisterEvent("NAME_PLATE_UNIT_ADDED")
       self:RegisterEvent("BAG_UPDATE_DELAYED")
       self:RegisterEvent("PLAYER_LEVEL_UP")
+      self:RegisterEvent("PLAYER_LOGOUT")
     end
+  elseif event == "PLAYER_LOGOUT" then
+    SafeCall(ns.AskAgain, true)
   elseif event == "PLAYER_LOGIN" then
     if ns.SetupMinimapButton then
       SafeCall(ns.SetupMinimapButton)

@@ -17,6 +17,8 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - "Export to a Google spreadsheet" also carries over the dropped mounts, the difficulties of a raid killed this week and which characters have a column on "World Bosses".
 - Characters in the US and in Europe in one table: the reset of one region no longer opens what the other has killed in its week.
 - If the addon's list cannot be written (no permission, no free space), the program says so instead of only noting it in the log.
+- The characters' own sheets get the corrected difficulty (Mimiron's Head) and the reworded ways through dungeons as well: the addon reads the difficulty there.
+- A column you have renamed with a note, such as "Mount (name)", gets its value when new mounts are added; the cell used to stay empty.
 - Uninstalling with the settings deletes only the program's own files from a data folder you have chosen. Until now it deleted that whole folder, with everything else in it.
 - "Characters…" removes only what it has shown you, not a sheet another computer has added in the meantime; "Attempts…" adds the kills counted while its window was open. A text column of your own on "World Bosses" is no longer listed as a character.
 

@@ -171,6 +171,9 @@ namespace MountSheetSync
             File.WriteAllText(Path.Combine(mine, "диплом.docx"), "x");
             File.WriteAllText(Path.Combine(mine, "local-data-budget.xlsx"), "x");
             File.WriteAllText(Path.Combine(mine, "sync.logger.txt"), "x");
+            File.WriteAllText(Path.Combine(mine, "settings.json.old"), "x");              // похоже на наше, но программа таких не пишет
+            File.WriteAllText(Path.Combine(mine, "local-data.json.notes.txt"), "x");
+            File.WriteAllText(Path.Combine(usual, "local-data.before-import.json"), "{}");
             File.WriteAllText(Path.Combine(Path.Combine(mine, "photos"), "1.jpg"), "x");
             DataFolder.Move(usual, mine);
             r["folderMoved"] = File.Exists(Path.Combine(mine, "local-data.json.bak")) && File.Exists(Path.Combine(Path.Combine(mine, "backups"), "local-data-2026-12-01.json"));

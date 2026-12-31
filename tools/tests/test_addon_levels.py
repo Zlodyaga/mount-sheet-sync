@@ -150,6 +150,15 @@ check("...a character of 12: from which level, not «everything is done»", "П�
 line = [x[1] for x in rows() if x[0] == "line"]
 check("...the same on «Remaining»", any(x.startswith("Пока рано") for x in line) or L.eval("n.GetRemaining().total") > 0, line)
 
+# rares and world bosses live in the open world: "Zul'Aman" of Midnight is a zone, the dungeon of the same name another place
+open_world = """(function() local out = {}
+  for _, m in ipairs(n.CATALOG.items) do if (m.kind == "rare" or m.kind == "world") and (m.im or n.ItemInstance(m)) then out[#out + 1] = m.id end end
+  for _, m in ipairs(n.CATALOG.mounts) do if (m.kind == "rare" or m.kind == "world") and (m.im or n.ItemInstance(m)) then out[#out + 1] = m.id end end
+  return table.concat(out, " ") end)()"""
+check("no rare and no world boss of the catalog stands in a dungeon", L.eval(open_world) == "", L.eval(open_world))
+check("...nor does one from a list of an older companion app, with the number of the dungeon", L.eval("n.ItemInstance({ kind = 'rare', im = 568, place = \"Zul'Aman\" }) == nil"))
+check("a rare of the zone Zul'Aman: its level is the zone's (83), not the old dungeon's", L.eval("n.LevelNeed(item(2760)).door") == 83, L.eval("n.LevelNeed(item(2760)).door"))
+
 bad = {}
 for lang in ("ruRU", "enUS", "deDE", "frFR", "esES", "ptBR"):
     L.execute("n.SetLanguage('%s') settle()" % lang)

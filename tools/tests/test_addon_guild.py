@@ -49,7 +49,10 @@ assert(#sent==0)
 combat=false tick(60)
 return sent[1]=="1:D" and not db.guild.AGUID.pendingDelete
 """)
-regressions = [("B1", restored)]
+twin = client("A")      # the mammoth of the Alliance (286) has no row of its own: the others know it by the row of the Horde's (287)
+twin.L.execute("""db.drops={["286"]={owner=UnitGUID(),time=time(),n=7}} G.Save({true,false,false,true,true}) tick()""")
+told = twin.L.eval("table.concat(sent,' ')")
+regressions = [("B1", restored), ("the other faction's twin is told with the number of the row", "287." in told and "286" not in told and twin.L.eval("G.Item(286)==G.Item(287)"))]
 for issue, setup, assertion in [
     ("B3", """G.Save({true}) tick() guild=nil Fire('PLAYER_GUILD_UPDATE') tick(11)
       guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current() and #sent==1"),

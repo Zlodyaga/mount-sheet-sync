@@ -51,6 +51,8 @@ for i, col, old, new in re.findall(r'new CellFix\((\d+), ([^,]+), ("[^"]*"|Keys\
     fixes.setdefault(int(i), {})[column[col]] = (say(old), say(new))
 check("the program's list of corrections is read whole", sum(len(f) for f in fixes.values()) == SOURCE.count("new CellFix(") - 1 and len(fixes) == 12, fixes)
 
+check("a text reworded twice goes to the newest one at once: no chains in sheet_renamed.json", not [k for k, v in RENAMED.items() if v in RENAMED],
+      [(k[:60], v[:60]) for k, v in RENAMED.items() if v in RENAMED])
 former = {}      # { the text of today: [the texts it has had before] }
 for old, new in RENAMED.items():
     former.setdefault(new, []).append(old)
@@ -110,6 +112,23 @@ check("the player's own words stay", got[1040][RESET] == "по средам" and
       (got[1040][RESET], got[304][DIFF], got[1227][CHANCE], got[1481][TIP]))
 check("...the other cells of the same rows are corrected; a row without the number is known by its mount", got[1481][RESET] == fixes[1481][RESET][1] and got[2119][RESET] == fixes[2119][RESET][1],
       (got[1481][RESET], got[2119][RESET]))
+
+# the sheets of the characters hold copies of the difficulty (the addon reads it there) and of the way through a dungeon
+CHAR = ["Пытался на этой неделе?", "Аддон", "Рейд", "Маунт", "Босс / достижение / сундук", DIFF, "Скип есть?", "Фармлю"]
+CHAR_D = ["Пытался на этой неделе?", "Аддон", "Подземелье / активность", "Маунт", "Босс / достижение / условие", DIFF, "Скип / маршрут", "Фармлю"]
+WAY = "Скип / маршрут"
+head, boss, mine = now[304][1], "Босс / достижение / сундук", {}
+way = [dict(zip(s["columns"], r)) for s in CATALOG["sheets"] if s["key"] == "dungeons" for r in s["rows"]]
+way = [r for r in way if r[WAY] in former][0]
+for lang, text in [("", lambda ru: ru), ("en", lambda ru: WORDS["content"].get(ru) or ru)]:
+    def person(diff, path):
+        return [{"name": "Рейды Мирна", "rows": [CHAR, ["Нет", "Wrath", head["Рейд"], head["Маунт"], head[boss], diff, "Да", True]]},
+                {"name": "Подземелья Мирна", "rows": [CHAR_D, ["Нет", "Classic", way["Подземелье / активность"], way["Маунт"], way["Босс / достижение / условие"], way[DIFF], path, True]]}]
+    old = former[way[WAY]][0] if not lang else way[WAY]      # in English only the Russian has changed there
+    said = run(sheets(text if lang else None) + person(text(fixes[304][DIFF][0]), text(old)), "10", lang=lang or None)["sheets"]
+    kept = run(sheets(text if lang else None) + person("25", "мой путь"), "10", lang=lang or None)["sheets"]
+    mine[lang] = [[s["rows"][1][i] for s in out if s["name"] == n][0] for out in (said, kept) for n, i in (("Рейды Мирна", 5), ("Подземелья Мирна", 6))]
+    check((lang or "ru") + ": the sheets of the characters are corrected too, their own words stay", mine[lang] == [fixes[304][DIFF][1], text(way[WAY]), "25", "мой путь"], mine[lang])
 
 # a table in another language holds the translations of the program that made it
 for lang in ("en", "de", "fr", "es", "pt"):

@@ -90,13 +90,14 @@ namespace MountSheetSync
             return true;
         }
 
-        // Файлы программы — по точным именам (с добавками .bak, .damaged, .lock и т. п.): игрок мог выбрать папку, где лежит и своё,
-        // в том числе похожее — «local-data-budget.xlsx».
+        // Файлы программы — по точным именам и только с теми добавками, которые она сама и ставит: игрок мог выбрать папку, где лежит
+        // и своё, в том числе похожее, — «local-data-budget.xlsx», «settings.json.old».
         static readonly Regex OurNames = new Regex(
-            @"^(settings\.json|local-data\.json|state\.json|stats\.json|sync\.log|google-token\.dat|data-folder\.txt"
-            + @"|sent-ids(-local|-google-[a-z0-9_-]+)?\.txt)(\.[a-z0-9-]+)*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            @"^((settings|state|stats)\.json(\.tmp)?|google-token\.dat(\.tmp)?|data-folder\.txt|sync\.log(\.old)?"
+            + @"|local-data\.json(\.tmp|\.bak|\.damaged)?|local-data\.before-import\.json"
+            + @"|sent-ids(-local|-google-[a-z0-9_-]+)?\.txt(\.replay|\.before-import)?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         static readonly Regex CopyNames = new Regex(
-            @"^(local-data-\d{4}-\d\d-\d\d|before-restore)\.json(\.[a-z0-9-]+)*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            @"^(local-data-\d{4}-\d\d-\d\d|before-restore)\.json$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         const string Backups = "backups";
 
         static string[] Ours(string dir, Regex names)
@@ -131,7 +132,7 @@ namespace MountSheetSync
             foreach (string file in Ours(from, OurNames))
             {
                 string name = Path.GetFileName(file);
-                if (name != PointerName && !name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))
+                if (name != PointerName)
                 {
                     File.Copy(file, Path.Combine(to, name), true);
                 }

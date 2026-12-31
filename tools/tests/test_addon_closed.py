@@ -187,6 +187,19 @@ check("...the same boss on both (the Abyss Worm): Raid Finder has a save of its 
 check("the Adventure Guide: the page of Jaina has the G.M.O.D. too, and both pages say when", "ГМЖС" in T.eval("HINT_J") and "(только в поиске рейда)" in T.eval("HINT_J")
       and "(кроме поиска рейда)" in T.eval("HINT_M") and "только" not in T.eval("HINT_M"), (T.eval("HINT_J"), T.eval("HINT_M")))
 
+T.execute("""
+n.GetDB().guildOld = true
+function goals()
+  local out = {}
+  for _, c in ipairs(n.GetAllRemaining()) do
+    if c.current then for _, v in ipairs(n.GroupGoals(c, true)) do if v.m.id == 2817 or v.m.id == 2805 or v.m.id == 247 and v.m.kind == "dungeon" then out[#out + 1] = v.m.id end end end
+  end
+  return #out
+end
+GOALS = goals() n.ToggleHidden("dungeon") fresh() HIDDEN = goals() n.ToggleHidden("dungeon") fresh()
+""")
+check("the guild's goals: what is not to be had now is not offered, with the dungeons hidden on «Remaining» either", (T.eval("GOALS"), T.eval("HIDDEN")) == (0, 0), (T.eval("GOALS"), T.eval("HIDDEN")))
+
 # ------------------------------------------------------------ King Mechagon: the usual fight looks the same
 T.execute("""
 KING = row(1227) COUNTED = false for _, m in ipairs(n.GetAttemptsList()) do COUNTED = COUNTED or m.id == 1227 end

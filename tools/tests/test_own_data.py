@@ -47,7 +47,8 @@ check("«Попытки…»: a kill counted while the window was open is added 
 check("a damaged number in the addon's file does not stop the rest", "damagedNumber", "1|0|0")
 check("another data folder: the program's files go there with their copies", "folderMoved", True)
 check("...and only they: the player's own files are not carried along", "folderSecond", "True|False|False")
-check("uninstall: a chosen folder keeps everything that is not the program's", "folderRemoved", "local-data-budget.xlsx,photos,sync.logger.txt,диплом.docx|True")
+check("uninstall: a chosen folder keeps everything that is not the program's", "folderRemoved",
+      "local-data-budget.xlsx,local-data.json.notes.txt,photos,settings.json.old,sync.logger.txt,диплом.docx|True")
 check("...a folder with nothing else in it goes, and the usual one too", "folderAllGone", True)
 check("...a chosen folder inside the usual one: what is the player's stays there too", "folderNested", "True|False|False")
 print("\n%d/%d checks passed" % (sum(checks), len(checks)))

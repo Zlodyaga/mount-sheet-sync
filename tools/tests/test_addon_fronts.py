@@ -138,6 +138,9 @@ check("N'Zoth's assaults are asked as before, other rares have no note", ns.Zone
 L.execute("C_ContributionCollector = nil C_QuestLog = nil")
 check("a game without these answers: no note and no error", ns.ZoneNote(1173) is None and ns.ScanFronts() is False)
 
+often = [str(x) for x in L.eval("(function() local out = {} for _, m in ipairs(MSS_NS.CATALOG.items) do if MSS_NS.FRONT_RARES[m.id] then out[#out + 1] = tostring(MSS_NS.HowOften(m)) end end return out end)()").values()]
+check("how often: nothing is promised for the ten rares of the fronts, no «once a day»", often == ["nil"] * 10, often)
+
 # the loot was taken with the addon off, then the login: what the game says first is the past, not a kill of this evening
 second = start(before="""
 FLAG = { [53504] = true }

@@ -159,7 +159,7 @@ BAGS = """
 ME = ns.GetPlayer()
 db.collection = db.collection or { ids = {}, names = {}, mounts = {} }
 if not ns.standalone then
-  MountSheetSyncSheet.mounts = { { kind = "raid", mount = "Скакун", boss = "Король-лич", n = 3, p = 0.01, id = 990001, names = { "король-лич" }, e = { 99991 } },
+  MountSheetSyncSheet.mounts = { { kind = "raid", mount = "Скакун", boss = "Король-лич", n = 3, p = 0.01, id = 990001, names = { "король лич" }, e = { 99991 } },
     { kind = "dungeon", mount = "Поводья", boss = "Босс подземелья", n = 3, p = 0.01, id = 990002, names = { "босс подземелья" } } }
   MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
 end
@@ -234,6 +234,66 @@ for sheet in (False, True):
     return State(a)
     """)
     check("out of the mail right after the death of somebody else, learned at once: acquired (%s)" % word, got == "true/40/0/0", got)
+    # the scan of the saves answers some seconds after the kill: no need to wait for half a minute, a /reload would lose the answer
+    L = bags()
+    got = L.execute("""
+    db.kills = {}
+    local a = Pick("raid", 40)
+    Fire("ENCOUNTER_END", 77777, nil, 16, 25, 1)
+    Arrive(a) OWNED[a.id].got = true Fire("NEW_MOUNT_ADDED", a.id)
+    local before = State(a)
+    Advance(6)
+    GetNumSavedInstances = function() return 1 end
+    GetSavedInstanceInfo = function() return "x", 1, 3 * 86400, a.raw.d and a.raw.d[1] or 16, true, false, 0, true, 20, "x", 1, 1, false, 1 end
+    GetSavedInstanceEncounterInfo = function() return a.raw.boss, 1, true end
+    Fire("UPDATE_INSTANCE_INFO")
+    table.remove(TIMERS)()      -- only the scan, a second later
+    return before .. " " .. State(a)
+    """)
+    check("learned at once: the scan has found the boss, it is a drop there and then (%s)" % word, got == "nil/40/0/0 nil/41/1/1", got)
+    for wait, want in ((2, "nil/40/0/0 nil"), (9, "true/40/0/0 true")):
+        L = bags()
+        got = L.execute("""
+        local a = Pick("raid", 40)
+        Fire("ENCOUNTER_END", 77777, nil, 16, 25, 1)
+        Arrive(a) OWNED[a.id].got = true Fire("NEW_MOUNT_ADDED", a.id)
+        Advance(...) Fire("PLAYER_LOGOUT")
+        return State(a) .. " " .. tostring(db.kills[#db.kills].bought)
+        """, wait)
+        check("...a /reload %d s after somebody else's death: %s (%s)" % (wait, "acquired, the scan has been" if wait > 7 else "too early to know, left as it was", word), got == want, got)
+    L = bags()
+    got = L.execute("""
+    local a = Pick("raid", 40)
+    Fire("ENCOUNTER_END", 77777, nil, 16, 25, 1)
+    Arrive(a) OWNED[a.id].got = true Fire("NEW_MOUNT_ADDED", a.id)
+    Advance(15) Fire("ENCOUNTER_END", a.raw.e[1], a.raw.boss, 16, 25, 1) RunTimers()
+    return State(a)
+    """)
+    check("a gift learned, its boss killed a quarter of a minute later: the gift stays a gift (%s)" % word, got == "true/40/0/0", got)
+    L = bags()
+    got = L.execute("""
+    local a = Pick("raid", 0)
+    Fire("ENCOUNTER_END", 77777, nil, 16, 25, 1)
+    Arrive(a) OWNED[a.id].got = true Fire("NEW_MOUNT_ADDED", a.id)
+    db.boughtTidy = nil ns.TidyDrops()
+    local early = db.boughtTidy
+    Kill(a, 0) RunTimers() ns.TidyDrops()
+    return State(a) .. " " .. tostring(early) .. " " .. tostring(db.boughtTidy)
+    """)
+    check("the sorting of the old acquisitions waits for an open question (%s)" % word, got == "nil/1/1/1 nil 2", got)
+    L = bags()
+    if sheet:
+        L.execute("MountSheetSyncSheet.mounts[1].id = 287 MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1")
+    got = L.execute("""
+    local a for _, m in ipairs(ns.GetAttemptsList()) do if m.id == 287 then a = m end end
+    if ns.standalone then db.standalone.attempts[287] = 0 end a.raw.n, a.raw.e = 0, { 99991 } ns.rev = ns.rev + 1
+    Kill(a, 0)
+    local twin = { id = 286, name = a.name }
+    Arrive(twin) local bag = State(twin)
+    Learn(twin)
+    return bag .. " " .. State(twin) .. " " .. State(a)
+    """)
+    check("the mammoth of the other faction is on «Dropped» too, once (%s)" % word, got == "nil/1/1/1 nil/1/1/1 none/1/1", got)
     L = bags()
     got = L.execute("""
     local a = Pick("raid", 40)
@@ -329,6 +389,37 @@ db.kills[1] = { id = "D-" .. ME.key .. "-" .. only .. "-" .. (time() - 60), kind
 return tostring(ns.DropInfo(a.id).killed) .. " " .. tostring(ns.DropInfo(b.id).killed)
 """)
 check("two mounts of a zone's rares under one name: a rare killed is a kill only for the mount it carries", got == "true false", got)
+
+# ------------------------------------------------------------ «Who farms»: a character that has outgrown the Oculus
+for sheet in (False, True):
+    L = start(with_sheet=sheet, guard=False).L
+    got = L.execute("""
+    local n = MSS_NS
+    local db, m = n.GetDB(), nil
+    for _, x in ipairs(n.CATALOG.items) do if x.id == 247 and x.kind == "dungeon" then m = x end end
+    local function renew() n.rev = n.rev + 1 if n.standalone then n.BuildStandalone() end n.OnChange() for i = 1, 4 do RunTimers() end end
+    local mine, other
+    for _, c in ipairs(n.GetAllRemaining()) do if c.current then mine = c elseif c.who.key ~= "?" then other = other or c end end
+    for _, c in ipairs({ mine, other }) do if not n.FarmRows(c)[n.RowKey(m)] then table.insert(c.ch.items, m) end end
+    for k, v in pairs(db.chars) do if (v.guid or k) == other.who.key then v.level = 30 end end
+    db.showOff = true renew()
+    local box
+    local function menu()
+      for _, e in ipairs(n.UI.private.GridView(n.GetSummary(), n.GetAllRemaining()).list) do
+        if e.gridItem and e.gridItem.id == 247 and e.gridItem.kind == "dungeon" then
+          n.UI.private.ShowGridMenu({ elem = e })
+          local names = 0
+          for _, v in ipairs(MENUS[#MENUS].items) do if v.kind == "checkbox" then names = names + 1 if v.text:find(mine.name, 1, true) then box = v end end end
+          return names
+        end
+      end
+    end
+    n.AddPlan(m, "row", false, mine.who, true) renew()
+    local off = menu()
+    box.cb() renew()
+    return off .. " " .. menu()
+    """)
+    check("«Who farms»: the character stays in the menu after its tick is put back, so it can be taken off again (%s)" % ("with the program" if sheet else "without"), got == "2 2", got)
 
 # ------------------------------------------------------------ the settings stay true while they are open
 L = fresh()

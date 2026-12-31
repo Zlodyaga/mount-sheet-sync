@@ -156,8 +156,9 @@ local function ShowGridMenu(button)
   local state, order = {}, {}
   for _, c in ipairs(grid.chars) do
     local who = elem.who and elem.who[c.name]
-    -- «рано по уровню» (elem.early) — тоже фармит, только потом: галочку можно снять и ему
-    local farms = (elem.names or elem.farm)[c.name] or (elem.done and elem.done[c.name]) or (elem.early and elem.early[c.name]) or false
+    -- «рано по уровню» (elem.early) и «сейчас не добыть» (elem.closed) — тоже фармят, только потом: галочку можно снять и им
+    local farms = (elem.names or elem.farm)[c.name] or (elem.done and elem.done[c.name]) or (elem.early and elem.early[c.name])
+      or (elem.closed and elem.closed[c.name]) or false
     local off = elem.off and elem.off[c.name] or false
     if who and who.key and who.key ~= "?" and (farms or off) then
       state[c.name] = farms and true or false

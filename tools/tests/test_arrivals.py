@@ -121,6 +121,21 @@ wrote = [(c["start"]["columnIndex"], len(c["rows"][0]["values"])) for c in cells
 check("a column of the player's own is not written over, not even with nothing",
       wrote == [(0, 3), (4, len(sheet(plain, "Рейды")["rows"][0]) - 3)] and mounts(own, "Рейды")[-1] == name[RAID] and rows(own, "Рейды")[-1]["Заметка"] in ("", None),
       (wrote, rows(own, "Рейды")[-1]))
+# a header with a note is still ours, unless the exact one is there too: then the column is the player's
+def note(r):
+    return [["Маунт (название)" if v == "Маунт" else v for v in r[0]]] + r[1:]
+
+
+noted = run("arrive", edit(edit(plain["sheets"], "Рейды", note), "Рейды Мирна", note), UPCOMING)
+check("«Маунт (название)»: the new row has its mount there", [rows(noted, s)[-1]["Маунт (название)"] for s in ("Рейды", "Рейды Мирна")] == [name[RAID]] * 2,
+      [rows(noted, s)[-1] for s in ("Рейды", "Рейды Мирна")])
+both = run("arrive", edit(edit(plain["sheets"], "Рейды", lambda r: [["Маунт (мой)", *r[0]]] + [["моё", *x] for x in r[1:]]), "Рейды Мирна",
+                          lambda r: [["Маунт (мой)", *r[0]]] + [["моё", *x] for x in r[1:]]), UPCOMING)
+check("...beside «Маунт» it is a column of the player's own, on a character's sheet too", [(rows(both, s)[-1]["Маунт"], rows(both, s)[-1]["Маунт (мой)"] or "") for s in ("Рейды", "Рейды Мирна")]
+      == [(name[RAID], "")] * 2, [rows(both, s)[-1] for s in ("Рейды", "Рейды Мирна")])
+at = 100 + [x["name"] for x in plain["sheets"]].index("Рейды Мирна")
+lists = [q["setDataValidation"]["range"]["startColumnIndex"] for b in both["applied"] for q in b if q.get("setDataValidation", {}).get("range", {}).get("sheetId") == at]
+check("...the list «Нет / Да» goes to its own column, wherever it stands", lists[:1] == [1], lists)
 gone = [x for x in plain["sheets"] if x["name"] not in ("Подземелья", "Подземелья Мирна")]
 part = run("arrive", gone, UPCOMING)
 import copy

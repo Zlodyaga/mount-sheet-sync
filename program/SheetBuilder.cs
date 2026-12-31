@@ -1132,15 +1132,16 @@ namespace MountSheetSync
 
         /// <summary>
         /// Вид 6: строки в конец листа персонажа (start — номер первой новой строки): значения, шрифт, высота, своя полоса,
-        /// список «Нет»/«Да» в первой колонке, галочка «Фармлю». header — колонки этого листа.
+        /// список «Нет»/«Да» у «Пытался…», галочка «Фармлю». header — колонки этого листа.
         /// </summary>
         public static void AppendCharacterRows(List<object> req, int sheetId, int start, List<object[]> data, object[] header)
         {
             int end = start + data.Count;
             AppendRows(req, sheetId, start, data, header.Length);
-            req.Add(Validation(sheetId, start, end, 0, ListRule(new[] { SheetLogic.No, SheetLogic.Yes },
+            int cTried = SheetLogic.FindCol(header, "пытался", 0);
+            req.Add(Validation(sheetId, start, end, cTried, ListRule(new[] { SheetLogic.No, SheetLogic.Yes },
                 new[] { new[] { ChipNoBg, ChipNoFg }, new[] { ChipYesBg, ChipYesFg } })));
-            req.Add(RepeatFormat(sheetId, start, end, 0, 1, O("horizontalAlignment", "CENTER"), "userEnteredFormat.horizontalAlignment"));
+            req.Add(RepeatFormat(sheetId, start, end, cTried, cTried + 1, O("horizontalAlignment", "CENTER"), "userEnteredFormat.horizontalAlignment"));
             int cFarm = SheetLogic.FarmCol(header);
             if (cFarm >= 0)
             {

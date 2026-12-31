@@ -101,7 +101,8 @@ function ns.GroupGoals(c,guild)
   -- "Show" on Left is about that list only: a kind hidden there still has its goals and its lockouts here.
   local items={}
   for _,list in ipairs({c.r.items or {},c.r.skipped or {},c.r.early or {}}) do
-    for _,e in ipairs(list) do items[#items+1]=e end
+    -- a hidden kind lies there as it is: not to be had now (ns.IsClosed) is not to be had here either
+    for _,e in ipairs(list) do if e.done or not ns.IsClosed(e.item,c.r.level) then items[#items+1]=e end end
   end
   for _,e in ipairs(items) do
     local m=e.item

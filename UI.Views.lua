@@ -904,7 +904,7 @@ local function GridView(rows, all)
       tip[#tip + 1] = ns.RepeatText(item)
     end
     list[#list + 1] = WithPlace({ cols = repeats and repeatCols or cols, names = not repeats and names or nil, farm = names, repeats = repeats, killed = row.killed or false, done = row.done or false,
-      off = row.off or false, early = row.early or false, who = row.who, gridItem = item, quiet = grey or nil, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
+      off = row.off or false, early = row.early or false, closed = row.closed or false, who = row.who, gridItem = item, quiet = grey or nil, icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe,
       tip = tip, tipLong = who ~= whoShort and { [3] = who } or nil, values = {
         boss = ShortBoss(ns.Shown(item, "boss")),
         diff = Muted(ShortDiff(item.diff)),
