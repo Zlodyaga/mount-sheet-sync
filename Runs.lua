@@ -133,22 +133,35 @@ local function SetDiff(db, run, diff)
   end
 end
 
---- Название босса по номеру боя - из строки каталога с этим боем; nil - такой строки нет.
-function ns.BossByFight(id)
+--- Строка каталога с этим боем и название её босса; nil - такой строки нет.
+function ns.RowByFight(id)
   for _, m in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
     if type(m.e) == "table" and m.e[1] == id then
-      return tostring(ns.Shown(m, "boss"))
+      return m, tostring(ns.Shown(m, "boss"))
     end
   end
 end
 
 local NOTE_MAX = 3   -- маунтов в строке, остальные — «и ещё N»
 
+-- Поиск рейда считает добычу отдельно от остальных сложностей, и босс у маунта там бывает другой (Match.Gives): был ли у этого персонажа на
+-- этой неделе бросок именно в нём. m — строка «Попыток»: номер другого босса (lfr) есть только у неё.
+local function TriedInFinder(m)
+  local M, me, week = ns.Match, ns.GetPlayer().key, ns.WeekEnd()
+  local known = M.KnownIds(MountSheetSyncSheet or {})
+  for _, rec in ipairs(ns.GetDB().kills) do
+    if rec.charKey == me and rec.weekEnd == week and tonumber(rec.difficultyID) == 17 and M.Gives(m, rec, M.RecordName(rec), known) then
+      return true
+    end
+  end
+  return false
+end
+
 -- Строки, где персонаж до сброса уже ничего не получит: босс убит (у раздельных сохранений — на этой сложности).
 local function DeadRows(diff)
   local r, dead = ns.GetRemaining and ns.GetRemaining() or {}, {}
   local part = ({ [14] = "N", [15] = "H", [16] = "M" })[diff]
-  for _, list in ipairs({ r.items or {}, r.skipped or {} }) do
+  for _, list in ipairs(diff == 17 and {} or { r.items or {}, r.skipped or {} }) do   -- 17: TriedInFinder
     for _, e in ipairs(list) do
       if e.done or e.killed and part and e.killed[part] then
         dead[ns.AttemptKey(e.item)] = true
@@ -171,8 +184,8 @@ local function Wanted(inst, diff)
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
     local item = m.raw or m
     seen[ns.AttemptKey(item)] = true
-    if ns.ItemInstance(m) == inst and not dead[ns.AttemptKey(item)] then
-      local other = diff == 17 and item.lfr and ns.BossByFight(item.lfr)   -- в поиске рейда его даёт другой босс
+    if ns.ItemInstance(m) == inst and not dead[ns.AttemptKey(item)] and not (diff == 17 and TriedInFinder(item)) then
+      local other = diff == 17 and item.lfr and select(2, ns.RowByFight(item.lfr))   -- в поиске рейда его даёт другой босс
       out[#out + 1] = { item = item, name = tostring(m.name), boss = other or tostring(m.boss or "?"), p = m.p, n = tonumber(m.n) or 0,
                         fits = other and true or DiffFits({ diff = diff }, item.d),
                         closed = ns.IsClosed(item, level) }

@@ -494,6 +494,8 @@ namespace MountSheetSync
         public long Id;
         public double Attempts;
         public long Time;
+        /// <summary>«mountID|босс» (ns.AttemptKey аддона, 3.3.0): с какой строки маунта; "" — аддон старше.</summary>
+        public string Row = "";
     }
 
     sealed class GameDrop
@@ -630,7 +632,7 @@ namespace MountSheetSync
                         DroppedMount was;
                         if (!snap.Dropped.TryGetValue(id, out was) || (when > 0 && (was.Time == 0 || when < was.Time)))
                         {
-                            snap.Dropped[id] = new DroppedMount { Id = id, Attempts = SheetLogic.Number(J.Get(d, "n")), Time = when };
+                            snap.Dropped[id] = new DroppedMount { Id = id, Attempts = SheetLogic.Number(J.Get(d, "n")), Time = when, Row = J.Str(d, "row") };
                         }
                     }
                 }

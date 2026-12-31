@@ -459,7 +459,7 @@ namespace MountSheetSync
                 {
                     item["id"] = (double)id;
                     long journal, place;
-                    CatalogIndex().Where(id, item["boss"], out journal, out place);
+                    CatalogIndex().Where(J.Str(item, "kind"), id, item["boss"], out journal, out place);
                     if (journal > 0)
                     {
                         item["je"] = (double)journal;
@@ -482,8 +482,11 @@ namespace MountSheetSync
             }
         }
 
-        /// <summary>Строка маунта на общих листах по mountID: как он там назван, его босс и шанс выпадения.</summary>
-        public static bool FindMountRow(IBook book, long id, out string mount, out string boss, out double p)
+        /// <summary>
+        /// Строка маунта на общих листах по mountID: как он там назван, его босс и шанс выпадения. У маунта бывает две строки (Синий дракон: Малигос
+        /// и сундук Окулуса): нужна та, которую назвал аддон (key — «mountID|босс»); не назвал — первая.
+        /// </summary>
+        public static bool FindMountRow(IBook book, long id, string key, out string mount, out string boss, out double p)
         {
             mount = boss = null;
             p = 0;
@@ -513,13 +516,28 @@ namespace MountSheetSync
                     {
                         continue;
                     }
+                    string bossCell = cBoss >= 0 ? CellText(At(row, cBoss)) : "";
+                    bool named = IsNamedRow(key, id, name, bossCell);
+                    if (mount != null && !named)
+                    {
+                        continue;
+                    }
                     mount = CellText(At(row, cMount));
-                    boss = cBoss >= 0 ? CellText(At(row, cBoss)) : "";
+                    boss = bossCell;
                     p = cDrop >= 0 ? DropChance(At(row, cDrop)) : 0;
-                    return mount.Length > 0;
+                    if (named)
+                    {
+                        return mount.Length > 0;
+                    }
                 }
             }
-            return false;
+            return !string.IsNullOrEmpty(mount);
+        }
+
+        /// <summary>Эту строку общего листа назвал аддон (key — «mountID|босс», поле row записи о маунте)?</summary>
+        static bool IsNamedRow(string key, long id, string sheetName, object bossCell)
+        {
+            return !string.IsNullOrEmpty(key) && CatalogIndex().IsRow(key, id, MountIndex.KindOfSheet(sheetName), bossCell);
         }
 
         static MountIndex catalogIndex;

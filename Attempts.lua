@@ -85,8 +85,10 @@ end
 local function Translated(want, key)
   local data = MountSheetSyncSheet or ns.CATALOG
   local names = type(data) == "table" and type(data.names) == "table" and data.names or nil
-  local words = names and (names[want] or (want ~= "ru" and names.en)) or nil
-  local v = type(words) == "table" and words[key] or nil
+  local v = names and type(names[want]) == "table" and names[want][key]
+  if not v and names and want ~= "ru" then   -- перевода нет у языка или только у этой строки
+    v = type(names.en) == "table" and names.en[key]
+  end
   return type(v) == "string" and v ~= "" and v or nil
 end
 
@@ -625,6 +627,16 @@ function ns.BossHint(bossName, npc)
   return out
 end
 
+-- Босса строки зовут так?
+local function Named(want, m)
+  for _, n in ipairs(type(m) == "table" and type(m.names) == "table" and m.names or {}) do
+    if MatchPrepared(want, Prepare(n), false) then
+      return true
+    end
+  end
+  return false
+end
+
 function ns.BossHintNow(bossName, data, npc)
   npc = tonumber(npc)
   local want = Prepare(Norm(bossName))
@@ -641,18 +653,14 @@ function ns.BossHintNow(bossName, data, npc)
         out[#out + 1] = { name = MountName(m), kind = m.kind, have = true }
       end
     elseif p and p > 0 and p < 1 and mine ~= false then
-      local named = mine or false
-      for _, n in ipairs(not named and type(m.names) == "table" and m.names or {}) do
-        if MatchPrepared(want, Prepare(n), false) then
-          named = true
-          break
-        end
-      end
-      if named then
+      local named = mine or Named(want, m)
+      -- в поиске рейда маунта даёт другой босс (lfr): говорим об этом у обоих
+      local finder = m.lfr and (named and "not" or Named(want, (ns.RowByFight(m.lfr))) and "only") or nil
+      if named or finder then
         local left, soon = CharactersLeft(m, data, kills, known, weekEnd)
         till = Sooner(till, soon)
         out[#out + 1] = { id = m.id, name = MountName(m), kind = m.kind, n = CountNow(m, data, kills, known), p = p,
-          left = left, diff = m.diff }
+          left = finder ~= "only" and left or 0, diff = m.diff, finder = finder }   -- left - кто ещё не убил этого босса на своих сложностях
       end
     end
   end

@@ -186,12 +186,26 @@ namespace MountSheetSync
             return 0;
         }
 
-        /// <summary>Где искать строку в путеводителе: journalEncounterID и mapID места (0 — неизвестно). Сначала строка этого босса.</summary>
-        public void Where(long id, object bossCell, out long journal, out long place)
+        /// <summary>
+        /// Строка, которую аддон назвал «mountID|босс» (ns.AttemptKey), — эта? Босс там как в списке аддона: как в таблице, а без программы —
+        /// как в каталоге, по-русски; тогда в таблице на другом языке узнаём строку по виду листа.
+        /// </summary>
+        public bool IsRow(string key, long id, string kind, object bossCell)
+        {
+            int bar = (key ?? "").IndexOf('|');
+            string boss = bar >= 0 ? key.Substring(bar + 1) : "";
+            return boss.Length > 0 && (SheetLogic.Norm(bossCell) == boss || items.Any(i => i.Id == id && i.Kind == kind && i.BossKey == boss));
+        }
+
+        /// <summary>
+        /// Где искать строку в путеводителе: journalEncounterID и mapID места (0 — неизвестно). kind — вид строки ("raid", "dungeon", …): у одного
+        /// маунта бывают строки двух видов (Синий дракон), а босс в таблице на другом языке написан не так, как в каталоге.
+        /// </summary>
+        public void Where(string kind, long id, object bossCell, out long journal, out long place)
         {
             string boss = SheetLogic.Norm(bossCell);
             List<Item> hits = items.Where(i => i.Id == id).ToList();
-            Item it = hits.FirstOrDefault(h => h.BossKey == boss) ?? hits.FirstOrDefault();
+            Item it = hits.FirstOrDefault(h => h.BossKey == boss) ?? hits.FirstOrDefault(h => h.Kind.TrimEnd('s') == kind) ?? hits.FirstOrDefault();
             journal = it != null ? it.Journal : 0;
             place = 0;
             if (it != null && it.Place <= 0)

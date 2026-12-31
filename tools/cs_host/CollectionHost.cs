@@ -76,7 +76,7 @@ namespace MountSheetSync
             {
                 Dictionary<string, object> d = J.Obj(kv.Value);
                 long id = long.Parse(kv.Key);
-                game.Dropped[id] = new DroppedMount { Id = id, Attempts = SheetLogic.Number(J.Get(d, "n")), Time = J.Long(d, "time") };
+                game.Dropped[id] = new DroppedMount { Id = id, Attempts = SheetLogic.Number(J.Get(d, "n")), Time = J.Long(d, "time"), Row = J.Str(d, "row") };
             }
             foreach (object o in J.Arr(J.Get(g, "chars")))
             {

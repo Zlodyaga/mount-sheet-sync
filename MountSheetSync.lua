@@ -902,6 +902,28 @@ local function AnnounceDrop(mountID, name, drop, stamp, player, bag)
   end
 end
 
+-- Изученный маунт списка: выпал или приобретён (Bought.lua). asked — спрашиваем второй раз: босса, убитого без имени, находит только скан
+-- сохранений (killScanUntil), а изучают маунта и через пару секунд.
+local function SettleMount(mountID, name, drop, rec, player, asked)
+  local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
+  if type(noted) == "table" and noted.bag then
+    noted.bag = nil   -- оповестили, когда предмет попал в сумку (OnBagsChanged); теперь изучен — второй раз не нужно
+    rec.row = noted.row
+  elseif not drop.killed and not asked and GetTime() <= killScanUntil + 1 then
+    C_Timer.After(killScanUntil + 2 - GetTime(), function()
+      SafeCall(SettleMount, mountID, name, ns.DropInfo(mountID, drop), rec, player, true)
+      Changed()
+    end)
+  elseif ns.IsBought(mountID, drop) then   -- чёрный рынок, подарок: не «выпал» (Bought.lua)
+    rec.bought = true
+    ns.NoteBought(mountID, drop, rec.time, player)
+  else
+    -- памятка для вкладки «Выпавшие»: с какой попытки, когда и кому (журнал могут очистить, а это останется)
+    rec.row = drop.row   -- и программе: у маунта бывает две строки (Синий дракон)
+    AnnounceDrop(mountID, name, drop, rec.time, player)
+  end
+end
+
 local function OnMountAdded(mountID, tries)
   mountID = ToNumber(mountID)
   local journal = C_MountJournal
@@ -939,16 +961,7 @@ local function OnMountAdded(mountID, tries)
     Print(string.format(L.mount_added, name))
   end
   if added and type(drop) == "table" then
-    local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
-    if type(noted) == "table" and noted.bag then
-      noted.bag = nil   -- оповестили, когда предмет попал в сумку (OnBagsChanged); теперь изучен — второй раз не нужно
-    elseif ns.IsBought(mountID, drop) then   -- чёрный рынок, подарок: не «выпал» (Bought.lua)
-      rec.bought = true
-      ns.NoteBought(mountID, drop, rec.time, player)
-    else
-      -- памятка для вкладки «Выпавшие»: с какой попытки, когда и кому (журнал могут очистить, а это останется)
-      AnnounceDrop(mountID, name, drop, rec.time, player)
-    end
+    SettleMount(mountID, name, drop, rec, player)
   end
 end
 
@@ -989,24 +1002,25 @@ local function BagMountItems()
   return found
 end
 
--- Предмет маунта попал в сумки. asked — спрашиваем второй раз: убийство без имени находит только скан сохранений (killScanUntil), до него
--- о боссе ничего не известно.
+-- Предмет маунта попал в сумки. asked — спрашиваем второй раз, это прошлый ответ ns.DropInfo: убийство без имени находит только скан
+-- сохранений (killScanUntil), до него о боссе ничего не известно.
 local function OnMountItem(mountID, stamp, player, asked)
   local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
   local name, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(mountID)
-  name = Clean(name)
-  if not name or collected or type(noted) == "table" and noted.bag or ns.BoughtOf(mountID) then
+  -- пока ждали скана, маунта могли изучить: тогда решает SettleMount (чуть позже), а откуда предмет, говорим мы
+  if collected and (not asked or noted) or type(noted) == "table" and noted.bag or ns.BoughtOf(mountID) then
     return
   end
-  local drop = ns.DropInfo(mountID)
+  local drop = ns.DropInfo(mountID, asked)
   if not drop then
     return   -- не из списка
   end
+  name = Clean(name) or drop.name   -- игра назовёт его позже, а предмет во второй раз новым не будет
   if drop.killed then
     AnnounceDrop(mountID, name, drop, stamp, player, true)
     Changed()
   elseif not asked and GetTime() <= killScanUntil then
-    C_Timer.After(killScanUntil - GetTime() + 1, function() SafeCall(OnMountItem, mountID, stamp, player, true) end)
+    C_Timer.After(killScanUntil - GetTime() + 1, function() SafeCall(OnMountItem, mountID, stamp, player, drop) end)
   else
     ns.BroughtIn(mountID)
   end

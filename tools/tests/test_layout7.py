@@ -129,6 +129,48 @@ c2 = run({"catalog": None, "sheets": c["sheets"], "properties": {"layout": "7"},
           "game": {"ids": [1471, 1587], "names": [], "updated": STAMP + 60, "dropped": {"1587": {"n": 12, "time": STAMP - 86400}}}})
 check("…and not twice", c2["result"]["dropsAdded"] == 0 and len(sheet(c2, "Выпавшие маунты")["rows"]) == 3)
 
+# ---------------------------------------------------------------- one mount, two rows: the Blue Drake of Malygos and of the Oculus
+catalog = json.load(open(os.path.join(paths.PROGRAM, "catalog.json"), encoding="utf-8"))
+drake = {s["key"]: dict(zip(s["columns"], r)) for s in catalog["sheets"] for r in s["rows"] if r[s["columns"].index("Маунт")] == "Синий дракон"}
+BOSS = {k: next(v for c, v in r.items() if c.startswith("Босс")) for k, r in drake.items()}
+DH = ["Собрано?", "Аддон", "Подземелье / активность", "Маунт", "Босс / достижение / условие", "Сложность / режим", "Шанс выпадения", "Попыток", "ID в игре"]
+WORDS = json.load(open(os.path.join(paths.PROGRAM, "sheet-i18n.json"), encoding="utf-8"))["content"]
+
+
+def two(say=lambda x: x):
+    r, d = drake["raids"], drake["dungeons"]
+    return [{"name": "Рейды", "rows": [RH, ["Нет", "WotLK", r["Рейд"], say("Синий дракон"), "", say(BOSS["raids"]), "", "Еженедельно", "", "Нет", "", "", "", "", "4%", 30, "", r["ID в игре"]]]},
+            {"name": "Подземелья", "rows": [DH, ["Нет", "WotLK", d["Подземелье / активность"], say("Синий дракон"), say(BOSS["dungeons"]), "", "2%", 3, d["ID в игре"]]]},
+            {"name": "Рейды Эйра", "rows": [CH, ["Нет", "WotLK", r["Рейд"], say("Синий дракон"), say(BOSS["raids"]), "", "Нет", True]]},
+            {"name": "Подземелья Эйра", "rows": [["Пытался на этой неделе?", "Аддон", "Подземелье", "Маунт", "Босс / достижение / условие", "Сложность / режим", "Фармлю"],
+                                                 ["Нет", "WotLK", d["Подземелье / активность"], say("Синий дракон"), say(BOSS["dungeons"]), "", True]]},
+            {"name": "Выпавшие маунты", "rows": [HEAD]}]
+
+
+english = lambda x: WORDS.get(x, x)
+ID = drake["raids"]["ID в игре"]
+key = lambda boss: "%d|%s" % (ID, boss.lower().replace("-", " ").replace("'", ""))      # ns.AttemptKey of the addon
+OCULUS, MALYGOS = key(BOSS["dungeons"]), key(BOSS["raids"])
+got = {}
+for name, say, lang in (("ru", lambda x: x, {}), ("en", english, {"lang": "en"})):
+    for what, row in (("oculus", OCULUS), ("own", key(say(BOSS["dungeons"]))), ("malygos", MALYGOS), ("none", None)):
+        kill = dict(KILL, boss="Синий дракон", mount="Синий дракон", mountID=ID, **({"row": row} if row else {}))
+        a = run(dict({"catalog": None, "sheets": two(say), "mode": "handle", "properties": {"layout": "7"}, "request": {"action": "kills", "client": "exe-test", "kills": [kill]}}, **lang))
+        note = dict({"n": 3, "time": STAMP}, **({"row": row} if row else {}))
+        b = run(dict({"catalog": None, "sheets": two(say), "properties": {"layout": "7"}, "game": {"ids": [ID], "names": [], "updated": STAMP, "dropped": {str(ID): note}}}, **lang))
+        got[name, what] = [sheet(x, "Выпавшие маунты")["rows"][1][2:4] for x in (a, b)] + [[sheet(a, s)["rows"][1][0] for s in ("Рейды", "Подземелья")]]
+want = lambda say, boss, n: [[say(BOSS[boss]), n], [say(BOSS[boss]), 3], ["Да", "Да"]]
+check("one mount with two bosses: the sheet names the boss the addon named, with his attempts; both rows are collected",
+      got["ru", "oculus"] == want(str, "dungeons", 3) and got["ru", "malygos"] == want(str, "raids", 30), got)
+check("...in an English table too, whether the addon named the boss as the table does or in Russian from its own catalog",
+      got["en", "oculus"] == got["en", "own"] == want(english, "dungeons", 3) and got["en", "malygos"] == want(english, "raids", 30), got)
+check("...an older addon names nobody: the first row, as before", got["ru", "none"] == want(str, "raids", 30) and got["en", "none"] == want(english, "raids", 30), got)
+status = {n: run(dict({"catalog": None, "sheets": two(say), "mode": "handle", "properties": {"layout": "7"}, "request": {"action": "status"}}, **lang))["reply"]
+          for n, say, lang in (("ru", str, {}), ("en", english, {"lang": "en"}))}
+places = {n: sorted([(m["kind"], m.get("im"), m.get("je")) for m in s["mounts"] + [i for c in s["chars"] for i in c["items"]]], key=str) for n, s in status.items()}
+wanted = sorted([(k[:-1], int(r["ID места"]), int(r["ID в журнале"]) if r["ID в журнале"] else None) for k, r in drake.items() for _ in range(2)], key=str)
+check("the list for the addon: each of the two rows has the place and the boss of its own, in any language of the table", places["ru"] == wanted and places["en"] == wanted, (places, wanted))
+
 failed = [n for n, ok in checks if not ok]
 print("\n%d/%d checks passed" % (len(checks) - len(failed), len(checks)))
 sys.exit(1 if failed else 0)

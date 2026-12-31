@@ -502,8 +502,9 @@ namespace MountSheetSync
             string name = Truthy(J.Get(kill, "mount")) ? JsString(J.Get(kill, "mount")) : JsString(J.Get(kill, "boss"));
             string from = JsString(J.Get(kill, "from"));
             List<object> cells = (List<object>)o["cells"];
-            string dropMount = null, dropBoss = "";
+            string dropMount = null, dropBoss = "", rowKey = JsString(J.Get(kill, "row"));
             double dropAttempts = -1, dropP = 0;
+            bool dropNamed = false;
             foreach (SheetEntry entry in book.Entries)
             {
                 List<object[]> data = entry.Data;
@@ -549,11 +550,20 @@ namespace MountSheetSync
                         continue;
                     }
                     cells.Add(CellInfo(entry, r, Truthy(row[cMount]) ? JsString(row[cMount]) : "", changed));
-                    // для листа «Выпавшие маунты»: как маунт и босс названы в таблице и сколько было попыток
-                    if (dropMount == null)
+                    // для листа «Выпавшие маунты»: как маунт и босс названы в таблице и сколько было попыток. Строк у маунта бывает две
+                    // (Синий дракон: Малигос и сундук Окулуса) — нужна та, которую назвал аддон (row, 3.3.0)
+                    bool named = IsNamedRow(rowKey, wantId, entry.Name, cBoss >= 0 ? row[cBoss] : "");
+                    if (dropNamed && !named)
+                    {
+                        continue;
+                    }
+                    if (dropMount == null || named && !dropNamed)
                     {
                         dropMount = JsString(row[cMount]);
                         dropBoss = cBoss >= 0 ? JsString(row[cBoss]) : "";
+                        dropAttempts = -1;
+                        dropP = 0;
+                        dropNamed = named;
                     }
                     int cDropChance = FindCol(header, DropPattern, -1);
                     if (dropP <= 0 && cDropChance >= 0)

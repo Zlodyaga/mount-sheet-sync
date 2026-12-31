@@ -212,6 +212,36 @@ for sheet in (False, True):
     L = bags()
     got = L.execute("""local a = Pick("raid", 40) Arrive(a) Advance(6 * 86400) Kill(a, 60) Learn(a) return State(a)""")
     check("a gift kept in the bags, the boss killed before it is learned: still a gift (%s)" % word, got in ("true/41/0/0", "true/40/0/0"), got)
+    for learn in ("at once", "later"):
+        L = bags()
+        got = L.execute("""
+        local a = Pick("raid", ...)      -- the kill comes without a name; the scan of the saves tells whose it was some seconds later
+        Fire("ENCOUNTER_END", 77777, nil, 16, 25, 1)
+        OWNED[a.id] = { got = false } BAG[1] = a.id + 100000 Bags()      -- nor has the game told the name of the mount yet
+        local function use() OWNED[a.id] = { name = a.name, got = true } Fire("NEW_MOUNT_ADDED", a.id) end
+        if LEARN == "at once" then use() end
+        Kill(a, 0) RunTimers()
+        if LEARN == "later" then use() end
+        return State(a) .. " " .. tostring(LAST) .. " " .. tostring((db.drops[tostring(a.id)] or {}).bag)
+        """.replace("LEARN", '"%s"' % learn), 0)
+        check("the first kill of a boss, hidden by the game and found in the saves; the mount is learned %s: a drop of attempt 1, told once (%s)" % (learn, word),
+              got == "nil/1/1/1 1 nil", got)
+    L = bags()
+    got = L.execute("""
+    local a = Pick("raid", 40)
+    Fire("ENCOUNTER_END", 77777, nil, 16, 25, 1)
+    Arrive(a) Learn(a)
+    return State(a)
+    """)
+    check("out of the mail right after the death of somebody else, learned at once: acquired (%s)" % word, got == "true/40/0/0", got)
+    L = bags()
+    got = L.execute("""
+    local a = Pick("raid", 40)
+    OWNED[a.id] = { got = false } BAG[1] = a.id + 100000 Bags()
+    OWNED[a.id].name = a.name Advance(6 * 86400) Learn(a)
+    return State(a)
+    """)
+    check("bought while the game had not told the mount's name yet: acquired (%s)" % word, got == "true/40/0/0", got)
     L = bags()
     got = L.execute("""
     local a = Pick("raid", 0)
@@ -277,6 +307,14 @@ return out .. " " .. State(a) .. " " .. tostring(db.kills[1].bought)
 """)
 check("an old gift corrected to \"dropped\" stays so", got == "true/0/0/0 nil/0/0/1 nil", got)
 
+L = fresh()
+L.execute(BAGS)
+got = L.execute("""
+local a = Pick("raid", 40) Kill(a, 60) Arrive(a) Learn(a)
+local row = ns.AttemptKey(a.raw)
+return tostring(db.drops[tostring(a.id)].row == row) .. " " .. tostring(db.kills[#db.kills].row == row)
+""")
+check("the drop and its record in the log name the row: the companion app writes the right boss of two", got == "true true", got)
 L = fresh()
 L.execute(BAGS)
 got = L.execute("""

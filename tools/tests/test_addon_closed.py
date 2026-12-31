@@ -169,9 +169,23 @@ Kill(1676, SASS.e[1], SASS.boss, 15, "raid") S15 = tries(899) - s0
 check("the G.M.O.D.: in Raid Finder Mekkatorque does not have it, Jaina does; on normal it is he, not she",
       (T.eval("M17"), T.eval("J17"), T.eval("J14"), T.eval("M14")) == (0, 1, 1, 2), (T.eval("M17"), T.eval("J17"), T.eval("J14"), T.eval("M14")))
 check("the Abyss Worm drops in Raid Finder too: an attempt, and the difficulties of the week stay open", T.eval("S17") == 1 and T.eval("SOPEN") == "items" and T.eval("S15") == 2, (T.eval("S17"), T.eval("SOPEN"), T.eval("S15")))
-T.execute("fresh() DOOR = Enter(MEKKA.im, 17, 'raid')")
+T.execute("n.GetDB().kills = {} Advance(8 * 86400) fresh() DOOR = Enter(MEKKA.im, 17, 'raid')")   # another week: Jaina is alive again
 door = plain(T.eval("DOOR"))
 check("at the entrance of Raid Finder the right boss is named", "ГМЖС (Леди Джайна Праудмур" in door and "Меггакрут" not in door, door)
+T.execute("""
+local function week() n.GetDB().kills = {} Advance(8 * 86400) fresh() end   -- a new week, an empty log
+function hint(boss) local out = {} for _, l in ipairs(n.BossHintLines(boss)) do out[#out + 1] = l:gsub("|T.-|t ", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end return table.concat(out, " / ") end
+HINT_J, HINT_M = hint(JAINA.boss), hint(MEKKA.boss)
+week() for _, d in ipairs({ 14, 15, 16 }) do raid(2276, MEKKA.boss, d) end NOTE_M = Enter(MEKKA.im, 17, "raid")
+week() raid(2281, JAINA.boss, 17) NOTE_J, NOTE_N = Enter(MEKKA.im, 17, "raid"), Enter(MEKKA.im, 14, "raid")
+week() for _, d in ipairs({ 14, 15, 16 }) do Kill(1676, SASS.e[1], SASS.boss, d, "raid") end NOTE_S = Enter(1676, 17, "raid")
+Kill(1676, SASS.e[1], SASS.boss, 17, "raid") NOTE_S2 = Enter(1676, 17, "raid")
+""")
+check("entering Raid Finder: Mekkatorque killed on every other difficulty closes nothing there, Jaina killed in it does; on normal it is the other way round",
+      "Джайна" in T.eval("NOTE_M") and "ГМЖС" not in T.eval("NOTE_J") and "Меггакрут" in T.eval("NOTE_N"), (T.eval("NOTE_M"), T.eval("NOTE_J"), T.eval("NOTE_N")))
+check("...the same boss on both (the Abyss Worm): Raid Finder has a save of its own", "бездны" in T.eval("NOTE_S") and "бездны" not in T.eval("NOTE_S2"), (T.eval("NOTE_S"), T.eval("NOTE_S2")))
+check("the Adventure Guide: the page of Jaina has the G.M.O.D. too, and both pages say when", "ГМЖС" in T.eval("HINT_J") and "(только в поиске рейда)" in T.eval("HINT_J")
+      and "(кроме поиска рейда)" in T.eval("HINT_M") and "только" not in T.eval("HINT_M"), (T.eval("HINT_J"), T.eval("HINT_M")))
 
 # ------------------------------------------------------------ King Mechagon: the usual fight looks the same
 T.execute("""

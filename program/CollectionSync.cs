@@ -532,7 +532,7 @@ namespace MountSheetSync
             {
                 string mount, boss;
                 double p;
-                if (SheetLogic.FindMountRow(book, d.Id, out mount, out boss, out p)
+                if (SheetLogic.FindMountRow(book, d.Id, d.Row, out mount, out boss, out p)
                     && SheetLogic.AddDropRow(book, d.Time, mount, boss, d.Attempts, p, batch))
                 {
                     res.DropsAdded++;

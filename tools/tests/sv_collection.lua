@@ -9,10 +9,10 @@ MountSheetSyncDB = {
 			["n"] = 0,
 			["owner"] = "Player-1602-0ABCDEF1",
 			["row"] = "363|король лич",
-			["time"] = 1798716355,
+			["time"] = 1798736610,
 		},
 	},
-	["boughtTidy"] = true,
+	["boughtTidy"] = 2,
 	["brought"] = {
 	},
 	["chars"] = {
@@ -24,12 +24,12 @@ MountSheetSyncDB = {
 			["level"] = 72,
 			["name"] = "Мирна",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1798723525,
-			["since"] = 1798723525,
+			["seen"] = 1798743780,
+			["since"] = 1798743780,
 			["stats"] = {
 				[5970] = 3,
 			},
-			["statsAt"] = 1798723525,
+			["statsAt"] = 1798743780,
 		},
 		["Эйра-Ревущий фьорд"] = {
 			["class"] = "Жрица",
@@ -38,13 +38,13 @@ MountSheetSyncDB = {
 			["level"] = 72,
 			["name"] = "Эйра",
 			["realm"] = "Ревущий фьорд",
-			["seen"] = 1798723525,
-			["since"] = 1798723525,
+			["seen"] = 1798743780,
+			["since"] = 1798743780,
 			["stats"] = {
 				[5970] = 13,
 				[6168] = 1234,
 			},
-			["statsAt"] = 1798723525,
+			["statsAt"] = 1798743780,
 		},
 	},
 	["collection"] = {
@@ -93,15 +93,15 @@ MountSheetSyncDB = {
 			"Пепел Ал'ара", -- [2]
 			"Синий протодракон", -- [3]
 		},
-		["updated"] = 1798723525,
+		["updated"] = 1798743780,
 	},
 	["drops"] = {
 	},
 	["history"] = {
-		["finish"] = 1798975800,
+		["finish"] = 1798995600,
 		["owned"] = true,
-		["since"] = 1798716325,
-		["start"] = 1798716325,
+		["since"] = 1798736580,
+		["start"] = 1798736580,
 		["total"] = {
 		},
 		["weeks"] = {
@@ -157,7 +157,7 @@ MountSheetSyncDB = {
 		},
 		["locale"] = "ruRU",
 		["tierChecked"] = true,
-		["updated"] = 1798723525,
+		["updated"] = 1798743780,
 	},
 	["kills"] = {
 		{
@@ -171,7 +171,7 @@ MountSheetSyncDB = {
 			["mount"] = "Синий протодракон",
 			["mountID"] = 363,
 			["realm"] = "Ревущий фьорд",
-			["time"] = 1798716355,
+			["time"] = 1798736610,
 		}, -- [1]
 	},
 	["minimap"] = {
@@ -347,7 +347,7 @@ MountSheetSyncDB = {
 		},
 	},
 	["week"] = {
-		["finish"] = 1798975800,
+		["finish"] = 1798995600,
 		["ids"] = {
 		},
 	},
