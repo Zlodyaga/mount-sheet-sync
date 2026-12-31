@@ -481,7 +481,7 @@ function ns.ScanJournal(force)
   end
   local tierBefore = EJ_GetCurrentTier and EJ_GetCurrentTier() or nil
   local instances, encounters, seenInstance, seenEncounter = {}, {}, {}, {}
-  local partial = false   -- игра спрятала номер места или имя босса: список на этом не кончается, но прочитан не весь
+  local partial = false   -- игра спрятала что-то о месте или боссе: список на этом не кончается, но прочитан не весь
   local ok = pcall(function()
     for tier = 1, EJ_GetNumTiers() do
       EJ_SelectTier(tier)
@@ -501,13 +501,13 @@ function ns.ScanJournal(force)
             local e = 1
             while e <= MANY do
               local ename, _, journalEncounterID, _, _, _, dungeonEncounterID = EJ_GetEncounterInfoByIndex(e, instanceID)
-              local nameless = issecretvalue(ename)
-              partial = partial or nameless or issecretvalue(journalEncounterID) or issecretvalue(dungeonEncounterID)
-              if not nameless and not Text(ename) then
+              local unread = issecretvalue(ename) or issecretvalue(journalEncounterID) or issecretvalue(dungeonEncounterID)
+              partial = partial or unread
+              if not unread and not Text(ename) then
                 break
               end
               local key = (Num(dungeonEncounterID) or 0) .. ":" .. (Num(journalEncounterID) or 0)
-              if not nameless and not seenEncounter[key] then
+              if not unread and not seenEncounter[key] then
                 seenEncounter[key] = true
                 encounters[#encounters + 1] = { id = Num(dungeonEncounterID), j = Num(journalEncounterID),
                                                 name = Text(ename), i = instanceID }
@@ -527,7 +527,7 @@ function ns.ScanJournal(force)
     return 0
   end
   if partial and type(old) == "table" and old.locale == locale and type(old.encounters) == "table" then
-    -- чего игра сейчас не назвала, берём из прочитанного раньше: и строки целиком, и скрытые в них имена и номера
+    -- чего игра сейчас не назвала, берём из прочитанного раньше: боссов - строкой целиком, у мест - и скрытое название или карту
     local fresh = false
     local function join(list, before, key)
       local was = {}
@@ -539,7 +539,7 @@ function ns.ScanJournal(force)
         fresh = fresh or known == nil
         if known then
           was[key(e)] = false
-          for _, field in ipairs({ "name", "map", "id", "j" }) do
+          for _, field in ipairs({ "name", "map" }) do
             fresh = fresh or e[field] ~= nil and known[field] == nil
             if e[field] == nil then
               e[field] = known[field]

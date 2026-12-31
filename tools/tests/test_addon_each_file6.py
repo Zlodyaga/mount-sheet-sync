@@ -179,7 +179,7 @@ EJ_SelectTier = function() end
 PLACES = { { 41, "First" }, { 42, "Raid" } }
 BOSSES = { [41] = { "One", "Two", "Three" }, [42] = { "Four" } }
 EJ_GetInstanceByIndex = function(i, raid) local p = raid and PLACES[i] if p then return p[1], p[2], nil, nil, nil, nil, nil, nil, nil, nil, 600 + i end end
-EJ_GetEncounterInfoByIndex = function(i, inst) local b = BOSSES[inst][i] if b then return b, nil, inst * 10 + i, nil, nil, nil, inst * 100 + i end end
+EJ_GetEncounterInfoByIndex = function(i, inst) local b = BOSSES[inst][i] if b then return b, nil, HIDE ~= inst * 10 + i and inst * 10 + i or SECRET, nil, nil, nil, inst * 100 + i end end
 function count() return db.journal and #db.journal.encounters .. "/" .. #db.journal.instances or "none" end
 BOSSES[41][2] = SECRET n.ScanJournal() PART = count()
 BOSSES[41][2] = "Two" n.ScanJournal() FULL = count()
@@ -194,7 +194,9 @@ PLACES[1][2], BOSSES[42][2] = SECRET, "Seven" n.ScanJournal(true) HIDDEN = tostr
 db.journal.instances[1].name = nil n.ScanJournal(true) LOST = tostring(db.journal.instances[1].name)
 PLACES[1][2] = "First" n.ScanJournal(true) BACK = tostring(db.journal.instances[1].name)
 db.journal = nil BOSSES[41][2] = "Two" PLACES[1][2] = SECRET n.ScanJournal() ONLY = tostring(db.journal.tierChecked)
-BOSSES[41][2], PLACES[1][2] = SECRET, "First"
+PLACES[1][2], db.journal, HIDE = "First", nil, 411 n.ScanJournal() HALF = count()         -- a boss whose number is hidden is not read by halves
+BOSSES[42][1], HIDE = SECRET, nil n.ScanJournal() HALF = HALF .. " " .. count()
+BOSSES[42][1], BOSSES[41][2] = "Four", SECRET
 PLACES[3], BOSSES[42][2] = nil, nil
 PLACES[1][1] = SECRET db.journal = nil n.ScanJournal() NEXT = count()
 EJ_GetInstanceByIndex = function() return SECRET end db.journal = nil n.ScanJournal() ALL = count()
@@ -208,6 +210,7 @@ check("...what is new in it is added to what was known, nothing gets lost, and i
 check("...a place whose name is hidden keeps the name it had; it had none - the name is taken as soon as the game gives it", g("HIDDEN") == "First 7/3" and g("LOST") == "nil" and g("BACK") == "First",
       (g("HIDDEN"), g("LOST"), g("BACK")))
 check("...a guide with only that name hidden is not a whole one", g("ONLY") == "nil", g("ONLY"))
+check("...a boss whose number was hidden comes later whole and once", g("HALF") == "6/3 7/3", g("HALF"))
 check("a hidden place does not hide the next one; everything hidden ends too", g("NEXT") == "1/1" and g("ALL") == "none", (g("NEXT"), g("ALL")))
 
 for e in parts[1:]:

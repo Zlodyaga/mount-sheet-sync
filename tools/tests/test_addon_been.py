@@ -163,6 +163,7 @@ Forget() Advance(100) PIN = nil NOQUEST = Go(362) .. At()          -- it stands 
 HERE = 885 PIN = nil ARGUS = Go(946) .. At()
 HERE = 1462 PIN = nil ISLAND = Go(1178) .. At()
 HERE = 1527 PIN = nil NYALOTHA = Go(1180) .. At()     -- the zone is open to all, the door is not
+HERE = 863 PIN = nil UNDERROT = Go(1022)
 HERE = 85 PIN = nil
 local boss = { route = true, world = true, bossName = "Налак", encounter = 814 }
 C_EncounterJournal = { GetEncountersOnMap = function(map) return map == 504 and { { encounterID = 814, mapX = 0.6, mapY = 0.37 } } or {} end }
@@ -180,7 +181,7 @@ check("...on the island the way goes on to the entrance by itself; standing ther
       and ev("STRAIGHT").startswith("504 0.6383"), [ev(x) for x in ("INSIDE", "ON", "STRAIGHT")])
 check("standing in the zone itself: no word about the quests, straight to the entrance", ev("NOQUEST").endswith("504 0.6383 0.3204") and "нужно" not in ev("NOQUEST") and "нужно" not in ev("ARGUS")
       and " 0." in ev("ARGUS") and "учти" not in ev("ISLAND") and " 0." in ev("ISLAND"), [ev(x) for x in ("NOQUEST", "ARGUS", "ISLAND")])
-check("...but where the door itself is closed, the zone proves nothing", "сначала нужно" in ev("NYALOTHA"), ev("NYALOTHA"))
+check("...but where the door itself is closed, the zone proves nothing", "сначала нужно" in ev("NYALOTHA") and "Назмир" in ev("UNDERROT"), [ev("NYALOTHA"), ev("UNDERROT")])
 check("Nalak lives there too: the portal first, then the boss, and not a word about an entrance", "к порталу" in ev("NALAK") and ev("NPIN") == "388 0.497 0.687" and ev("NON") == "504 0.6 0.37"
       and "вход" not in ev("NIN"), [ev(x) for x in ("NALAK", "NPIN", "NIN", "NON")])
 L.execute("Forget() Stats({ [8150] = 1 })")
