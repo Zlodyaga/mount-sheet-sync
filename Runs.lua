@@ -9,7 +9,7 @@ Mount Sheet Sync — сколько длится заход в подземел�
 db.runOpen — идущий заход; db.runs[<номер подземелья в путеводителе>] — последние 20: { start, secs, char, diff,
 kills, long, off, on }. long — дольше 2 ч: в среднее не идёт, пока игрок не вернёт (on); off — игрок сам убрал.
 Строка при входе (3.0.8, ns.EnterNote): «Здесь маунт: Непобедимый (Король-лич, 1%) - попытка 87» — маунты этого подземелья
-на текущей сложности, один раз на вход (db.enterSeen: тот же персонаж, карта и сложность за 10 мин — молчим); следом — особое условие
+на текущей сложности, один раз на вход (db.enterSeen: тот же персонаж, карта и сложность — молчим, пока он внутри, и 10 мин после выхода); следом — особое условие
 (ns.EnterRules) и не та сложность (ns.WrongDiffText), 3.3.0; выкл. — «Не писать в чат» или
 галочка «При входе в подземелье - его маунты» (db.enterNote = false).
 
@@ -249,11 +249,12 @@ local function EnterNote(db, inst, map, diff, now)
     return
   end
   local last, who = type(db.enterSeen) == "table" and db.enterSeen or nil, ns.GetPlayer().key
-  if last and last.who == who and last.map == map and (not diff or last.diff == diff) and now - (tonumber(last.t) or 0) <= RESUME then
-    last.t = now   -- /reload, вылет, вышел и зашёл — уже сказано
+  -- уже сказано: внутри (границы зон, /reload) — сколько бы ни прошло, а вышел — ещё 10 минут. t — в сохранениях до 3.3.0
+  if last and last.who == who and last.map == map and (not diff or last.diff == diff) and now - (tonumber(last.out or last.t) or now) <= RESUME then
+    last.out, last.t = nil, nil
     return
   end
-  db.enterSeen = { who = who, map = map, t = now, diff = diff }   -- другая сложность или другой персонаж — другой заход, скажем снова
+  db.enterSeen = { who = who, map = map, diff = diff }   -- другая сложность или другой персонаж — другой заход, скажем снова
   local rows = Wanted(inst, diff)
   local text = ns.EnterNoteText(inst, diff, rows)
   if text then
@@ -265,6 +266,14 @@ local function EnterNote(db, inst, map, diff, now)
   local wrong, all = ns.WrongDiffText(inst, diff, rows)
   if wrong then
     ns.Print((all and "|cffff9a4d" or "|cff8c8c8c") .. wrong .. "|r")
+  end
+end
+
+-- Вышел из подземелья или из игры: с этого момента и считаются 10 минут молчания (EnterNote).
+local function NoteLeft(db, now)
+  local last = type(db.enterSeen) == "table" and db.enterSeen
+  if last and not last.t then
+    last.out = last.out or now
   end
 end
 
@@ -385,6 +394,7 @@ function ns.RunsOnZone()
     Begin(db, inst, map, diff, not run and entered and entered.start or now)
     return
   end
+  NoteLeft(db, now)
   if run then
     run.left = run.left or now
     if now - run.left > RESUME then
@@ -411,6 +421,9 @@ function ns.RunsOnLogout()
   end
   if db and type(db.runEnter) == "table" then
     db.runEnter.gone = time()
+  end
+  if db then
+    NoteLeft(db, time())
   end
 end
 

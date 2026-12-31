@@ -86,9 +86,9 @@ local function GameName(item, field, text)
   return fromGame[key] or nil
 end
 
--- Перевод из names в SheetData.lua; нет языка — английский (но не вместо русского).
+-- Перевод из names в SheetData.lua (списка ещё нет — из каталога аддона); нет языка — английский (но не вместо русского).
 local function Translated(want, key)
-  local data = MountSheetSyncSheet
+  local data = MountSheetSyncSheet or ns.CATALOG
   local names = type(data) == "table" and type(data.names) == "table" and data.names or nil
   local words = names and (names[want] or (want ~= "ru" and names.en)) or nil
   local v = type(words) == "table" and words[key] or nil
@@ -107,8 +107,6 @@ local function ShownRaw(item, field, text)
   return Translated(want, text) or text
 end
 
--- Совет по фарму из каталога (Tips.lua) на языке аддона; нет на нём — по-английски, потом по-русски.
--- Выключается в настройках (db.tips == false).
 -- Пропуск боссов через чужое сохранение (Icy Veins, 07.2025; игроки, не Blizzard): персонаж с продлённым сохранением
 -- собирает группу, альт заходит к нему и сразу идёт к нужному боссу. По сообщениям работает в этих рейдах (номера
 -- путеводителя); в Душе Дракона — нет. ЦЛК — свой порядок (хранитель на 25 обычном, альт на 25 героическом).
@@ -123,6 +121,8 @@ function ns.AnchorTip(instance)
   return kind == "icc" and L.anchor_tip_icc or L.anchor_tip
 end
 
+-- Совет по фарму из каталога (Tips.lua) на языке аддона; нет на нём — по-английски, потом по-русски.
+-- Выключается в настройках (db.tips == false).
 function ns.FarmTip(id)
   id = tonumber(id)
   local all = ns.FARM_TIPS
@@ -306,8 +306,6 @@ function ns.AttemptsFor(rec)
   return out
 end
 
--- У строки свой список номеров существ (`npcs`): true — этот номер в нём, false — нет, nil — списка нет.
--- false значит «другой НИП с тем же именем»: у трёх завоевателей Зандалари имя одно, а ящер у каждого свой.
 --- Сколько разных существ у строки рара с этим маунтом («любой редкий монстр зоны» - десятки).
 function ns.RareNpcs(mount)
   for _, m in ipairs(ns.CATALOG and ns.CATALOG.mounts or {}) do
@@ -342,6 +340,8 @@ function ns.AnotherMob(key, boss, stamp)
   return true
 end
 
+-- У строки свой список номеров существ (`npcs`): true — этот номер в нём, false — нет, nil — списка нет.
+-- false значит «другой НИП с тем же именем»: у трёх завоевателей Зандалари имя одно, а ящер у каждого свой.
 function ns.RowHasNpc(m, npc)
   if type(m) ~= "table" or type(m.npcs) ~= "table" or #m.npcs == 0 or not npc or npc <= 0 then
     return nil

@@ -1039,26 +1039,30 @@ local function ListedBoss(text)
   local M, data = ns.Match, MountSheetSyncSheet
   local typed = M.Prepare(M.Norm(text))
   local partial
-  for _, ch in ipairs(type(data) == "table" and type(data.chars) == "table" and data.chars or {}) do
-    for _, list in ipairs({ ch.items or {}, ch.off or {} }) do
-      for _, item in ipairs(list) do
-        for _, name in ipairs(type(item.names) == "table" and item.names or {}) do
-          if M.MatchPrepared(typed, M.Prepare(name), true) then
-            return text
-          end
+  local function Look(list)
+    for _, item in ipairs(list or {}) do
+      for _, name in ipairs(type(item.names) == "table" and item.names or {}) do
+        if M.MatchPrepared(typed, M.Prepare(name), true) then
+          return text
         end
-        local shown = ns.Shown(item, "boss")
-        if type(shown) == "string" and item.src ~= "reward" then
-          if M.Norm(shown) == M.Norm(text) then
-            return item.boss
-          elseif not partial and M.MatchPrepared(typed, M.Prepare(M.Norm(shown)), true) then
-            partial = item.boss
-          end
+      end
+      local shown = ns.Shown(item, "boss")
+      if type(shown) == "string" and item.src ~= "reward" then
+        if M.Norm(shown) == M.Norm(text) then
+          return item.boss
+        elseif not partial and M.MatchPrepared(typed, M.Prepare(M.Norm(shown)), true) then
+          partial = item.boss
         end
       end
     end
   end
-  return partial or text
+  for _, ch in ipairs(type(data) == "table" and type(data.chars) == "table" and data.chars or {}) do
+    local boss = Look(ch.items) or Look(ch.off)
+    if boss then
+      return boss
+    end
+  end
+  return Look(ns.CATALOG and ns.CATALOG.items) or partial or text   -- списка нет или в нём никого: имя знает и сам аддон
 end
 
 local function AddManual(text)
@@ -1079,8 +1083,9 @@ local function AddManual(text)
   rec.weekEnd = WeekEnd()
   -- есть ли такой босс в списке (хоть скрытый, хоть «не фармлю») и не убит ли он уже: вторая отметка — лишняя попытка
   local r, M = ns.GetRemaining(), ns.Match
-  local found, open = r.state ~= "ok", r.state ~= "ok"
-  local known = M.KnownIds(type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {})   -- списка программы может и не быть
+  local found, open = false, false
+  local sheet = type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {}   -- списка программы может и не быть
+  local known = M.KnownIds(sheet)
   -- строки «не фармлю» в списке не разобраны: убит ли босс — по отметке таблицы и журналу, с тем же откатом, что в списке
   local function Killed(item)
     local cycle = ns.DungeonCycle(item)
@@ -1100,13 +1105,15 @@ local function AddManual(text)
     return false
   end
   if r.state ~= "ok" then   -- персонажа в списке нет (галочка снята): второй отметки за неделю всё равно не надо
-    local fits, free
-    for _, item in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
-      if item.src ~= "reward" and ns.InGame(item) and M.Fits(item, rec, M.RecordName(rec), known) then
-        fits, free = true, free or not Killed(item)
+    local free
+    for _, list in ipairs({ ns.CATALOG and ns.CATALOG.items or {}, type(sheet.mounts) == "table" and sheet.mounts or {} }) do
+      for _, item in ipairs(list) do   -- sheet.mounts: в своей таблице могут быть и свои строки
+        if item.src ~= "reward" and ns.InGame(item) and M.Fits(item, rec, M.RecordName(rec), known) then
+          found, free = true, free or not Killed(item)
+        end
       end
     end
-    open = not fits or free or false
+    open = free or false
   else
     local function look(item, done)
       if type(item) == "table" and M.Fits(item, rec, M.RecordName(rec), known) then

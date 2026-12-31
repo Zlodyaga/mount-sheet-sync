@@ -91,7 +91,7 @@ local function FormatDuration(seconds)
   elseif hours > 0 then
     return string.format(L.duration_hm, hours, minutes)
   end
-  return string.format(L.duration_m, minutes)
+  return string.format(L.duration_m, seconds > 0 and math.max(1, minutes) or 0)   -- последняя минута — ещё не «0 мин»
 end
 ns.FormatDuration = FormatDuration
 

@@ -93,6 +93,8 @@ The addon and the Windows program are released separately; the program's changes
 - "And N more" in `/mss left` is the number of rows left out. The line about the mounts of the raid you enter is also said to the second character that goes there within ten minutes.
 - Way through a raid's entrance: a map pin you have set yourself meanwhile is not replaced by the addon's. A window you closed while the map was open stays closed.
 - The guide said that "Min." sorts by the chance per minute; it sorts by the length of a run. Russian and Spanish texts address you the same way everywhere.
+- The line about the mounts of the raid you are in is said once: not again after a `/reload` or at the border of two zones inside when you have been there for more than ten minutes.
+- A mark by hand with a misspelt boss says so also for a character taken off the list and while the companion app has not given a list yet. Times under a minute are "1 min", not "0 min".
 - "Log": after clearing marks the companion app has already seen, the button at the bottom no longer calls you to send them.
 
 ## 3.2.4
