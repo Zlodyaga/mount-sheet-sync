@@ -14,7 +14,8 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - Timewalking kills count as attempts for eight mounts that drop there, Raid Finder kills for Abyss Worm, Antoran Charhound, Sanctum Gloomcharger and the G.M.O.D. (there Jaina has it, not Mekkatorque); the weekly mark is not touched.
 - A formula of your own drawn down below the last row stays when new mounts are added to the sheet: the program no longer writes into columns that are not its own.
 - Your own columns, formulas and notes in the spreadsheet are safer: a column such as "Farm with a friend" is no longer taken for ours, the weekly reset and kills do not write over a formula, a new character's column does not cover notes to the right.
-- "Export to a Google spreadsheet" also carries over the dropped mounts, the difficulties of a raid killed this week and which characters have a column on "World Bosses".
+- "Export to a Google spreadsheet" also carries over the dropped mounts, the difficulties of a raid killed this week and which characters have a column on "World Bosses". Data of an older version is brought up to date first (Mimiron's Head could lose its mark), and a character you took off the list does not come back.
+- "Attempts (all)" and the like: the attempts column is found when its header carries your note in brackets.
 - Characters in the US and in Europe in one table: the reset of one region no longer opens what the other has killed in its week.
 - If the addon's list cannot be written (no permission, no free space), the program says so instead of only noting it in the log.
 - The characters' own sheets get the corrected difficulty (Mimiron's Head) and the reworded ways through dungeons as well: the addon reads the difficulty there.

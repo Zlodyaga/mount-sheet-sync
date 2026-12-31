@@ -48,14 +48,26 @@ namespace MountSheetSync
         public static void Note(IBook book, IEnumerable<string> removed, IEnumerable<string> added, bool byHand)
         {
             List<string> gone = removed.Select(Plain).ToList(), come = added.Select(Plain).ToList();
-            List<RosterChange> was = Read(book).Where(c => c.At > 0).ToList();
+            // убранные без даты: у данных на диске — в своём списке (Skipped), в таблице — здесь же
+            List<RosterChange> was = Read(book).Where(c => c.At > 0 || !(book is LocalBook)).ToList();
             List<RosterChange> now = was.Where(c => !gone.Concat(come).Any(n => Same(n, c.Name))).ToList();
             if (byHand)
             {
                 now.AddRange(gone.Select(n => new RosterChange { Name = n, At = Epoch.Now }));
                 now.AddRange(come.Where(n => !gone.Any(g => Same(g, n))).Select(n => new RosterChange { Name = n, At = Epoch.Now, Listed = true }));
             }
-            string text = string.Join("\n", now.OrderByDescending(c => c.At).Take(MaxChanges)
+            Write(book, now);
+        }
+
+        /// <summary>Выгрузка в новую таблицу: кого и когда убрали — тоже, иначе убранный вернулся бы.</summary>
+        public static void Copy(IBook from, IBook to)
+        {
+            Write(to, Read(from));
+        }
+
+        static void Write(IBook book, IEnumerable<RosterChange> changes)
+        {
+            string text = string.Join("\n", changes.OrderByDescending(c => c.At).Take(MaxChanges)
                 .Select(c => (c.Listed ? "1 " : "0 ") + c.At.ToString(CultureInfo.InvariantCulture) + " " + c.Name));
             if (text == (book.GetProperty(Property) ?? ""))
             {

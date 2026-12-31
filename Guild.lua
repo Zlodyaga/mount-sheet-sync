@@ -120,6 +120,7 @@ local function catalog(id)
   return valid[id]
 end
 G.Item=catalog
+local function row(id) local m=catalog(id) return m and m.id end   -- a twin (286) is counted under the row it has here (287)
 function G.Current()
   if state and state.on and me and tag==identity() then return state end
 end
@@ -146,7 +147,7 @@ local function packet(kind)
       local day=math.floor((type(d)=="table" and tonumber(d.time) or 0)/86400)
       local id=tonumber(key)
       if type(d)=="table" and d.owner==owner and catalog(id) and day<=math.floor(time()/86400) and (day+7)*86400>time() then
-        local field=sep..catalog(id).id.."."..day..(s[5] and d.n and d.n>0 and "."..d.n or "")
+        local field=sep..row(id).."."..day..(s[5] and d.n and d.n>0 and "."..d.n or "")
         if #msg+#field<=240 then msg=msg..field sep="," end
       end
     end
@@ -387,7 +388,7 @@ local function parse(msg)
       local mount=tonumber(v)
       n=n+1
       if not mount or search[mount] or n>10 or why[n]~=1 and why[n]~=2 then return end
-      if catalog(mount) then search[mount]=why[n] end   -- a newer version knows more mounts: skip those, keep the rest
+      if catalog(mount) then search[row(mount)]=why[n] end   -- a newer version knows more mounts: skip those, keep the rest
     end
     if n~=#why then return end
     if not next(search) then search=nil end
@@ -400,7 +401,7 @@ local function parse(msg)
       local n=tonumber(v)
       count=count+1
       if not n or p.goals[n] or count>10 then return end
-      if catalog(n) then p.goals[n]=true end
+      if catalog(n) then p.goals[row(n)]=true end
     end
   end
   if drops~="" then
@@ -411,7 +412,7 @@ local function parse(msg)
       if not n or p.drops[n] or a and a>100000 then return end
       -- the clocks of two computers differ a little: around midnight a drop may be of "tomorrow" or just over a week old
       local today=math.floor(time()/86400)
-      if catalog(n) and d<=today+1 and (d+7)*86400>time() then p.drops[n]={day=math.min(d,today),n=a} end
+      if catalog(n) and d<=today+1 and (d+7)*86400>time() then p.drops[row(n)]={day=math.min(d,today),n=a} end
     end
   end
   return p,k

@@ -39,7 +39,11 @@ check("a new character's column stands to the right of the notes without a title
 check("export: the difficulties killed this week and «not farming»", "exportParts", "N/H/M|N|False")
 check("export: the dropped mounts with date, attempts and chance", "exportDrops", "2|2026-01-01|Маунт 2|Босс 2|23|0.2")
 check("...once, even if it runs again", "exportTwice", 2)
-check("«Фармлю (с другом)» right before «Фармлю»; a header of ours with a note is still ours", "notedColumn", "2|1")
+check("export of data of an older view: a row whose difficulty has been corrected since keeps its mark and «Фармлю», the file stays as it was",
+      "exportOld", "Да|False|True")
+check("...who was taken off the list and when goes along, or he would come back", "exportRoster", "1|False")
+check("a data file without its sheets is a damaged one: the backup is read, not an emptiness that would be written over it", "hurtFile", "1|True")
+check("«Фармлю (с другом)» right before «Фармлю»; a header of ours with a note is still ours, «Попыток (всего)» too", "notedColumn", "2|1|1")
 check("«Заметки» on «Мировые боссы» is not a character", "worldCharacters", "Эйра")
 check("...and a formula in a column without a title is not written over", "worldColumns", "Эйра|Заметки||Мирна")
 check("«Персонажи…»: only what was shown is removed, not a sheet another computer has added meanwhile", "otherComputer", "Рейды Эйра,Рейды Торвин")

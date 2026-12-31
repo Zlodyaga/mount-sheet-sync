@@ -569,6 +569,7 @@ namespace MountSheetSync
             using (LocalBook.Exclusive(file))
             {
                 local = LocalBook.Load(file);
+                local.ReadOnly = true;   // CopyState обновляет вид прежних данных — только в памяти
                 // список отправленного — на тот же момент: убийство, записанное, пока таблица создаётся, в неё уйдёт само
                 string sentFile = AppPaths.SentFileFor(settings);
                 sentLocal = File.Exists(sentFile) ? File.ReadAllBytes(sentFile) : null;

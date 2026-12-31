@@ -272,6 +272,17 @@ for sheet in (False, True):
     check("a gift learned, its boss killed a quarter of a minute later: the gift stays a gift (%s)" % word, got == "true/40/0/0", got)
     L = bags()
     got = L.execute("""
+    local a = Pick("raid", 40)
+    Fire("ENCOUNTER_END", 77777, nil, 16, 25, 1)
+    Arrive(a)
+    Advance(10) Fire("ENCOUNTER_END", a.raw.e[1], a.raw.boss, 16, 25, 1)
+    Advance(5) OWNED[a.id].got = true Fire("NEW_MOUNT_ADDED", a.id)
+    RunTimers()
+    return State(a)
+    """)
+    check("...out of the mail before the kill of its boss, learned after it: acquired (%s)" % word, got == "true/41/0/0", got)
+    L = bags()
+    got = L.execute("""
     local a = Pick("raid", 0)
     Fire("ENCOUNTER_END", 77777, nil, 16, 25, 1)
     Arrive(a) OWNED[a.id].got = true Fire("NEW_MOUNT_ADDED", a.id)

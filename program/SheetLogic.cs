@@ -786,17 +786,19 @@ namespace MountSheetSync
             int first = -1, noted = -1;
             for (int i = 0; i < header.Length; i++)
             {
-                if (!re.IsMatch(Norm(header[i])))
+                string name = Norm(header[i]), plain = Norm(StripNote(header[i]));
+                bool ours = re.IsMatch(plain) && OwnColumns.Contains(plain);
+                if (!ours && !re.IsMatch(name))
                 {
                     continue;
                 }
-                if (OwnColumns.Contains(Norm(header[i])))
+                if (OwnColumns.Contains(name))
                 {
                     return i;
                 }
-                if (noted < 0 && OwnColumns.Contains(Norm(StripNote(header[i]))))
+                if (noted < 0 && ours)
                 {
-                    noted = i;   // «Фармлю (с другом)»: наша с пометкой — если точной нет
+                    noted = i;   // «Попыток (всего)», «Фармлю (с другом)»: наша с пометкой — если точной нет
                 }
                 if (first < 0)
                 {

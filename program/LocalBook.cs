@@ -366,9 +366,9 @@ namespace MountSheetSync
         static LocalBook Read(string path)
         {
             Dictionary<string, object> d = Json.Parse(File.ReadAllText(path, Encoding.UTF8)) as Dictionary<string, object>;
-            if (d == null || J.Long(d, "format") != Format)
+            if (d == null || J.Long(d, "format") != Format || !(J.Get(d, "sheets") is List<object>))
             {
-                throw new FormatException("format");
+                throw new FormatException("format");   // без листов — тоже: иначе пустое легло бы поверх целой копии .bak
             }
             LocalBook book = new LocalBook(path);
             book.savedAt = File.GetLastWriteTimeUtc(path);

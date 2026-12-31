@@ -609,7 +609,7 @@ pt: Elegon não fica longe; uma das melhores corridas rápidas de MoP.
 en: Horridon is an early boss, so the farm is quick.
 de: Horridon ist ein früher Boss, das Farmen geht schnell.
 fr: Horridon est un boss du début, le farm est rapide.
-es: Horridon es un jefe temprano, así que el farmeo es rápido.
+es: Horridonte es un jefe temprano, así que el farmeo es rápido.
 pt: Horridon é um chefe do começo, então o farm é rápido.
 
 @ Нужно дойти до Цзи-Кунь; пропуска боссов в этом рейде нет.

@@ -101,6 +101,7 @@ namespace MountSheetSync
 
             // выгрузка в новую таблицу: сложности, «Фармлю» и выпавшие маунты
             b = new MemoryBook();
+            b.SetProperty(SheetUpgrade.Property, SheetUpgrade.Current.ToString());
             MemoryBook to = new MemoryBook();
             object[] row = { "Нет", "x", "Рейд", "Маунт", "Босс", "Normal/Heroic/Mythic", "Нет", true };
             SheetEntry src = Add(b, "Рейды Эйра", head, (object[])row.Clone()), dst = Add(to, "Рейды Эйра", head, (object[])row.Clone());
@@ -114,9 +115,33 @@ namespace MountSheetSync
             SheetLogic.CopyState(b, to, new[] { "Эйра" });
             r["exportTwice"] = drops.Data.Count - 1;
 
+            // данные прежнего вида: сложность Головы Мимирона с тех пор исправлена; кого убрали из списка — тоже переносится
+            string old = Path.Combine(args[0], "old.json");
+            File.WriteAllText(old, "{\"format\":1,\"properties\":{\"layout\":\"11\"},\"sheets\":[{\"name\":\"Рейды Мирна\",\"id\":1,\"rows\":["
+                + "[\"Пытался на этой неделе?\",\"Маунт\",\"Босс / достижение / сундук\",\"Сложность / режим\",\"Фармлю\"],"
+                + "[\"Да\",\"Голова Мимирона\",\"Йогг-Сарон\",\"25-player loot table / no Keepers\",false]]}]}");
+            LocalBook before = LocalBook.Load(old);
+            before.ReadOnly = true;
+            Roster.Note(before, new[] { "Анна" }, new string[0], true);
+            to = new MemoryBook();
+            dst = Add(to, "Рейды Мирна", new object[] { "Пытался на этой неделе?", "Маунт", "Босс / достижение / сундук", "Сложность / режим", "Фармлю" },
+                new object[] { "Нет", "Голова Мимирона", "Йогг-Сарон", "Normal", true });
+            string kept = File.ReadAllText(old);
+            SheetLogic.CopyState(before, to, new[] { "Мирна" });
+            r["exportOld"] = dst.Data[1][0] + "|" + dst.Data[1][4] + "|" + (File.ReadAllText(old) == kept);
+            GameCharacter anna = new GameCharacter { Name = "Анна", Realm = "Мир", Listed = true, ListedAt = Epoch.Now - 1000 };
+            r["exportRoster"] = Roster.Read(to).Count + "|" + Roster.Wanted(to, anna, false);
+
+            // файл данных без листов — повреждён: читаем копию, а не пустоту
+            string hurt = Path.Combine(args[0], "hurt.json");
+            File.WriteAllText(hurt, "{\"format\":1}");
+            File.Copy(old, hurt + ".bak");
+            r["hurtFile"] = LocalBook.Load(hurt).Entries.Count + "|" + File.Exists(hurt + ".damaged");
+
             // своя колонка точно перед нашей, с пометкой в скобках
             r["notedColumn"] = SheetLogic.FindCol(new object[] { "Маунт", "Фармлю (с другом)", "Фармлю" }, "^фармлю", -1) + "|"
-                + SheetLogic.FindCol(new object[] { "Маунт", "Фармлю (да / нет)" }, "^фармлю", -1);
+                + SheetLogic.FindCol(new object[] { "Маунт", "Фармлю (да / нет)" }, "^фармлю", -1) + "|"
+                + SheetLogic.FindCol(new object[] { "Маунт", "Попыток (всего)", "Шанс за все попытки" }, SheetLogic.AttemptsPattern, -1);
 
             // «Заметки» на «Мировых боссах» — не персонаж; формула в колонке без заголовка — занятое место
             local = LocalBook.Empty(Path.Combine(args[0], "own2.json"));

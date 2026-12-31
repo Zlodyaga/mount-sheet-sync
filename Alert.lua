@@ -250,7 +250,10 @@ end
 --- before — прошлый ответ, если тогда босса ещё не нашли (OnMountItem, SettleMount): маунт уже изучен, и в списке его может не быть.
 function ns.DropInfo(mountID, before)
   if before then
-    local e, n = LastKilled(before.rows, before.at)
+    local e, n = nil, 0
+    if not before.killed then
+      e, n = LastKilled(before.rows, before.at)
+    end
     if e then   -- тогда за сутки не было ни одного: все найденные — новые
       before.killed, before.n, before.row = true, (tonumber(e.n) or 0) + n, ns.AttemptKey(e.raw or e)
     end

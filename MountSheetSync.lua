@@ -910,7 +910,7 @@ local function SettleMount(mountID, name, drop, rec, player, asked, last)
   if type(noted) == "table" and noted.bag then
     noted.bag = nil   -- оповестили, когда предмет попал в сумку (OnBagsChanged); теперь изучен — второй раз не нужно
     rec.row = noted.row
-  elseif not drop.killed and not last and GetTime() <= killScanUntil then
+  elseif not last and GetTime() <= killScanUntil and (not drop.killed or ns.ItemAsked(mountID)) then   -- откуда предмет, важнее: босс убит и после него
     if not asked then
       ns.AskLater(killScanUntil + 1, function(final)
         return SettleMount(mountID, name, ns.DropInfo(mountID, drop), rec, player, true, final)
@@ -1025,7 +1025,7 @@ local function OnMountItem(mountID, stamp, player, asked, last)
     Changed()
   elseif not last and GetTime() <= killScanUntil then
     if not asked then
-      ns.AskLater(killScanUntil + 1, function(final) return OnMountItem(mountID, stamp, player, drop, final) end)
+      ns.AskLater(killScanUntil + 1, function(final) return OnMountItem(mountID, stamp, player, drop, final) end, mountID)
     end
     return
   else

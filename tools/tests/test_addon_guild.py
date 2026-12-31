@@ -52,7 +52,10 @@ return sent[1]=="1:D" and not db.guild.AGUID.pendingDelete
 twin = client("A")      # the mammoth of the Alliance (286) has no row of its own: the others know it by the row of the Horde's (287)
 twin.L.execute("""db.drops={["286"]={owner=UnitGUID(),time=time(),n=7}} G.Save({true,false,false,true,true}) tick()""")
 told = twin.L.eval("table.concat(sent,' ')")
-regressions = [("B1", restored), ("the other faction's twin is told with the number of the row", "287." in told and "286" not in told and twin.L.eval("G.Item(286)==G.Item(287)"))]
+heard = client("B").L.execute("""G.Save({true,true}) tick() receive("1:S:286:286:120:1:0:286."..math.floor(time()/86400))
+local p = G.Current().peers["A-R"]
+return G.Count(287) .. " " .. G.Count(287,nil,true) .. " " .. tostring(p.drops[287] ~= nil)""")
+regressions = [("B1", restored), ("...and heard under it", heard == "1 1 true"), ("the other faction's twin is told with the number of the row", "287." in told and "286" not in told and twin.L.eval("G.Item(286)==G.Item(287)"))]
 for issue, setup, assertion in [
     ("B3", """G.Save({true}) tick() guild=nil Fire('PLAYER_GUILD_UPDATE') tick(11)
       guild='Test' Fire('PLAYER_GUILD_UPDATE') tick()""", "not G.Current() and #sent==1"),

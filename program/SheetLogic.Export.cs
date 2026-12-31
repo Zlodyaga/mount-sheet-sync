@@ -20,10 +20,13 @@ namespace MountSheetSync
         /// <summary>
         /// Скопировать состояние из from в to: строки ищутся по маунту, боссу и сложности на листах с тем же именем.
         /// characters — имена персонажей (их колонки на «Мировых боссах» и «Редких монстрах» — тоже состояние).
-        /// Возвращает число изменённых ячеек; Flush — за вызывающим.
+        /// from прежнего вида сначала обновляется: в новой таблице сложности и названия уже нынешние. Возвращает число
+        /// изменённых ячеек; Flush — за вызывающим.
         /// </summary>
-        public static int CopyState(IBook from, IBook to, IEnumerable<string> characters)
+        public static int CopyState(IStructuredBook from, IBook to, IEnumerable<string> characters)
         {
+            SheetUpgrade.Ensure(from);
+            Roster.Copy(from, to);
             HashSet<string> names = new HashSet<string>(characters.Select(c => Norm(c)));
             int written = CopyDrops(from, to);
             foreach (SheetEntry dest in to.Entries)

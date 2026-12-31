@@ -16,9 +16,19 @@ function ns.BoughtOf(mountID)
   return type(b) == "table" and b or nil
 end
 
--- Вопросы, на которые пока нечем ответить: босса, убитого без имени, находит только скан сохранений (секунд через шесть). { ask, till }:
+-- Вопросы, на которые пока нечем ответить: босса, убитого без имени, находит только скан сохранений (секунд через шесть). { ask, till, item }:
 -- ask(last) возвращает true, когда решено; last - ждать больше нечего. Спрашиваем после каждого скана, в till и при выходе из игры.
+-- item - номер маунта: вопрос о предмете в сумке, а не об изученном маунте.
 local open = {}
+
+function ns.ItemAsked(mountID)
+  for _, q in ipairs(open) do
+    if q.item == mountID then
+      return true
+    end
+  end
+  return false
+end
 
 --- leaving - выход из игры или /reload: скан после убийства уже был (till - на полминуты позже него), другого не будет.
 function ns.AskAgain(leaving)
@@ -38,8 +48,8 @@ function ns.AskAgain(leaving)
   end
 end
 
-function ns.AskLater(till, ask)
-  local q = { ask = ask, till = till }
+function ns.AskLater(till, ask, item)
+  local q = { ask = ask, till = till, item = item }
   open[#open + 1] = q
   C_Timer.After(till - GetTime(), function()
     q.till = 0
