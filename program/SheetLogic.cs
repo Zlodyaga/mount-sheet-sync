@@ -768,6 +768,12 @@ namespace MountSheetSync
             }).ToList();
         }
 
+        // Колонка «Пытался на этой неделе?» на листе персонажа (-1 — нет).
+        public static int TriedCol(object[] header)
+        {
+            return FindCol(header, "пытался", -1);
+        }
+
         // Колонка «Фармлю» на листе персонажа (-1 — нет).
         public static int FarmCol(object[] header)
         {

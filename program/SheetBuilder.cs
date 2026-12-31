@@ -1138,7 +1138,7 @@ namespace MountSheetSync
         {
             int end = start + data.Count;
             AppendRows(req, sheetId, start, data, header.Length);
-            int cTried = SheetLogic.FindCol(header, "пытался", 0);
+            int cTried = Math.Max(SheetLogic.TriedCol(header), 0);
             req.Add(Validation(sheetId, start, end, cTried, ListRule(new[] { SheetLogic.No, SheetLogic.Yes },
                 new[] { new[] { ChipNoBg, ChipNoFg }, new[] { ChipYesBg, ChipYesFg } })));
             req.Add(RepeatFormat(sheetId, start, end, cTried, cTried + 1, O("horizontalAlignment", "CENTER"), "userEnteredFormat.horizontalAlignment"));
