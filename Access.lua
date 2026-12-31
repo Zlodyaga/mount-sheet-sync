@@ -211,7 +211,10 @@ end
 function ns.RememberAccess()
   for instance, a in pairs(ns.ACCESS) do
     if a.account or a.quests or a.ach then
-      pcall(ns.AccessCheck, instance)
+      local ok, r = pcall(ns.AccessCheck, instance)
+      if ok and r and r.step then
+        ns.QuestTitle(r.step)   -- название понадобится по щелчку, а игра отдаёт его не сразу
+      end
     end
   end
 end

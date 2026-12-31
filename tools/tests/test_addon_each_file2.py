@@ -457,9 +457,46 @@ label = "Known" out[3] = tostring(n.ScanCollection())
 label = nil out[4] = tostring(n.ScanCollection()) .. "/" .. tostring(db.collection.names[1])
 C_MountJournal.GetMountIDs = function() return { 99999 } end
 out[5] = tostring(n.ScanCollection()) .. "/" .. tostring(listed())
+C_MountJournal.GetMountIDs = function() return { id, 99999 } end
+C_MountJournal.GetMountInfoByID = function() return "Known" end
+out[6] = tostring(n.ScanCollection()) .. "/" .. tostring(listed())
 return table.concat(out, " ")
 """)
-check("collected, but the game does not tell its name, or not all the numbers yet: never back in the list", got == "nil 1/false 1 1/Known nil/false", got)
+check("collected, but the game does not tell its name, or not all the numbers yet: never back in the list", got == "1 1/false 1 1/Known nil/false nil/false", got)
+L = fresh()
+got = L.execute("""
+local ns, db, name = MSS_NS, MountSheetSyncDB, nil
+db.collection = { ids = {}, names = {}, mounts = {} }
+local id = MountSheetSyncSheet.mounts[1].id
+local old = C_MountJournal.GetMountInfoByID
+C_MountJournal.GetMountInfoByID = function(i) if i ~= id then return old(i) end return name, nil, nil, nil, nil, nil, nil, nil, nil, nil, true end
+Fire("NEW_MOUNT_ADDED", id)
+name = "Mount" Advance(3) RunTimers()
+for _, m in ipairs(MountSheetSyncSheet.mounts) do if m.id == id then return "still listed" end end
+return "gone"
+""")
+check("a mount learned while the game does not tell its name yet: out of the list a little later", got == "gone", got)
+BLUE = """
+local ns, db, s, k, raid, box = MSS_NS, MountSheetSyncDB, MountSheetSyncSheet, MSS_NS.GetPlayer().key, nil, nil
+for _, m in ipairs(s.mounts) do if m.id == 247 then if m.kind == "raid" then raid = m else box = m end end end
+"""
+L = fresh()
+got = L.execute(BLUE + """
+raid.n, box.n = 40, 2
+db.kills = { { kind = "party", boss = "Сундук хранителя силовых линий", time = time() - 15, charKey = k, id = "a", diff = 2, instance = 578 },
+  { kind = "mount", mountID = 247, time = time(), charKey = k, id = "b" } }
+for _, d in ipairs(ns.GetDrops()) do if d.id == 247 then return d.boss == ns.Shown(box, "boss") and d.n < 40 end end
+""")
+check("a mount of two rows in an old log: of the boss killed right before it, not of the one with more attempts", got is True, got)
+L = fresh()
+got = L.execute(BLUE + """
+raid.n, box.n = 0, 12
+s.had, s.mounts, db.kills = { raid, box }, {}, {}
+local n, c = nil, 0
+for _, d in ipairs(ns.GetDrops()) do if d.id == 247 then n, c = d.n, c + 1 end end
+return n .. " " .. c
+""")
+check("...collected before the addon: the row with the attempts, once", got == "12 1", got)
 
 # Remaining.lua, Alert.lua, Access.lua, UI.Tour.lua
 L = fresh()

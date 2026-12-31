@@ -166,8 +166,8 @@ check("collection is read a bit later, not at login", db.collection is None)
 g.RunTimers()
 col = py(db.collection)
 check("collection read after the timer", isinstance(col, dict) and col.get("updated") == NOW, col)
-check("collected names and ids (journal order, duplicates once)", col["names"] == ["Гнедой конь", "Пепел Ал'ара"] and col["ids"] == [6, 69], col)
-check("counts: journal size and collected", col["journal"] == 7 and col["collected"] == 2, (col["journal"], col["collected"]))
+check("collected names and ids (journal order, duplicates once)", col["names"] == ["Гнедой конь", "Пепел Ал'ара"] and col["ids"] == [6, 69, 778], col)   # 778: collected, its name is secret - the number is enough (3.3.0)
+check("counts: journal size and collected", col["journal"] == 7 and col["collected"] == 3, (col["journal"], col["collected"]))
 mounts = {d["id"]: d for d in col["mounts"]}
 check("whole journal exported once per mount, secret names skipped", sorted(mounts) == [6, 69, 363, 777, 1471], sorted(mounts))
 check("old drops list is not written any more", "drops" not in col, list(col))
@@ -198,15 +198,15 @@ n_kills = len(db.kills)
 g.MOCK.now = NOW + 30
 g.Fire("NEW_MOUNT_ADDED", 363)
 col = py(db.collection)
-check("new mount joins the collection", col["ids"] == [6, 69, 363] and col["names"][-1] == "Синий протодракон" and col["collected"] == 3, col)
+check("new mount joins the collection", col["ids"] == [6, 69, 778, 363] and col["names"][-1] == "Синий протодракон" and col["collected"] == 4, col)
 check("…and its journal row is now collected", [d for d in col["mounts"] if d["id"] == 363][0].get("got") is True)
 check("…and the collection time moves (the program re-checks the sheet)", col["updated"] == NOW + 30, col["updated"])
 check("…and the kill journal still gets the mount record", len(db.kills) == n_kills + 1 and db.kills[n_kills + 1].kind == "mount")
 g.Fire("NEW_MOUNT_ADDED", 363)
-check("same mount twice: once in the collection", py(db.collection)["ids"] == [6, 69, 363])
+check("same mount twice: once in the collection", py(db.collection)["ids"] == [6, 69, 778, 363])
 g.Fire("NEW_MOUNT_ADDED", g.SECRET)
 g.Fire("NEW_MOUNT_ADDED", 99999)
-check("secret or unknown mount id: nothing, no error", py(db.collection)["ids"] == [6, 69, 363] and "ошибк" not in chat_all())
+check("secret or unknown mount id: nothing, no error", py(db.collection)["ids"] == [6, 69, 778, 363] and "ошибк" not in chat_all())
 
 # second character on the same account
 g.MOCK.mounts[363][4] = True   # the game now reports it as collected
@@ -225,7 +225,7 @@ g.Fire("PLAYER_LOGIN"); g.RunTimers()
 chars = py(db.chars)
 check("relogin updates level and time, no duplicate", len(chars) == 2 and chars["Мирна-Ревущий фьорд"]["level"] == 72
       and chars["Мирна-Ревущий фьорд"]["seen"] == NOW + 7200)
-check("full rescan follows the journal (363 learned in game)", py(db.collection)["ids"] == [6, 69, 363], py(db.collection)["ids"])
+check("full rescan follows the journal (363 learned in game)", py(db.collection)["ids"] == [6, 69, 363, 778], py(db.collection)["ids"])
 
 # ---- Encounter Journal dump (2.4): bosses and instances in the client's language for the program
 j = py(db.journal)

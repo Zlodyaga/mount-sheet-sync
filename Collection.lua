@@ -252,7 +252,6 @@ function ns.ScanCollection(pause, last)
       if collected then
         got[#got + 1] = id
         names[#names + 1] = name   -- без названия - только номер
-        gaps = gaps or not name
       end
       if name then
         local side
@@ -260,8 +259,9 @@ function ns.ScanCollection(pause, last)
           side = Num(faction)   -- 0 — Орда, 1 — Альянс
         end
         mounts[#mounts + 1] = { id = id, name = name, type = Num(sourceType), got = collected or nil, faction = side }
-      elseif had[id] then
-        gaps = gaps or not collected   -- собранный раньше маунт, а игра о нём пока молчит
+      end
+      if had[id] and not collected and (not name or issecretvalue(isCollected) or isCollected == nil) then
+        gaps = true   -- собранный раньше маунт, а игра о нём пока молчит
       end
     end
   end

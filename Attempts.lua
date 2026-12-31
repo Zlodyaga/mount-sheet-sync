@@ -777,10 +777,19 @@ function ns.GetDrops()
     local rec = kills[i]
     local id = rec.kind == "mount" and tonumber(rec.mountID) or 0
     if byId[id] and not seen[id] then
-      local best, most = nil, 0   -- у маунта бывает две строки (Малигос и сундук Окулуса): та, где есть попытки
+      local best, most, last = nil, 0, 0   -- у маунта бывает две строки (Малигос и сундук Окулуса): кого убили перед ним, иначе - где больше попыток
       for key, m in pairs(byRow) do
         local n = (tonumber(m.id) == id or m == byId[id]) and tonumber(m.p) and CountNow(m, data, kills, known) or 0
-        if n > most or n == most and best and key < best then best, most = key, n end
+        local at = 0
+        for j = i - 1, n > 0 and math.max(1, i - 50) or i, -1 do
+          local k = kills[j]
+          if k.charKey == rec.charKey and not k.again and Fits(m, k, RecordName(k), known) then
+            at = tonumber(k.time) or 0
+            break
+          end
+        end
+        at = at > (tonumber(rec.time) or 0) - 3600 and at or 0
+        if n > 0 and (at > last or at == last and (n > most or n == most and best and key < best)) then best, most, last = key, n, at end
       end
       if best then   -- без единой попытки — подарок или покупка, как в OnMountAdded
         Add(id, nil, rec.time, rec.char, best)
@@ -790,15 +799,19 @@ function ns.GetDrops()
   -- собранное раньше, чем аддон начал запоминать выпадения (data.had, программа 2.10.2): без даты и персонажа,
   -- попытки — сколько записано в таблице, а где там 0 — с какой попытки выпал по Rarity (если он включён)
   local finds = ns.RarityFinds and ns.RarityFinds() or {}
-  local names = {}
+  local names, top = {}, {}
   for _, d in ipairs(out) do
     names[d.name] = true
+  end
+  for _, m in ipairs(type(data.had) == "table" and data.had or {}) do   -- из двух строк маунта - та, где больше попыток
+    local name = type(m) == "table" and MountName(m)
+    if name and (not top[name] or (tonumber(m.n) or 0) > (tonumber(top[name].n) or 0)) then top[name] = m end
   end
   for _, m in ipairs(type(data.had) == "table" and data.had or {}) do
     local p = type(m) == "table" and tonumber(m.p)
     local id = p and tonumber(m.id)
     local name = p and MountName(m)
-    if p and p > 0 and p < 1 and not (id and seen[id]) and not names[name] then
+    if p and p > 0 and p < 1 and not (id and seen[id]) and not names[name] and top[name] == m then
       if id then
         seen[id] = true
       end

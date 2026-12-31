@@ -896,7 +896,7 @@ local function AnnounceDrop(mountID, name, drop, stamp, player, bag)
   end
 end
 
-local function OnMountAdded(mountID)
+local function OnMountAdded(mountID, tries)
   mountID = ToNumber(mountID)
   local journal = C_MountJournal
   if not mountID or not journal or not journal.GetMountInfoByID then
@@ -906,6 +906,9 @@ local function OnMountAdded(mountID)
   name = Clean(name)
   local player = GetPlayer()
   if not name or not player.name then
+    if not name and C_Timer and (tries or 0) < 5 then   -- названия игра ещё не знает: спросим чуть позже
+      C_Timer.After(2, function() OnMountAdded(mountID, (tries or 0) + 1) end)
+    end
     return
   end
   -- оповещение: что известно о маунте, пока он ещё числится несобранным
