@@ -619,9 +619,10 @@ local function Create()
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     local mapID = MapID()
-    local routes, gates = #ns.RouteEntries(mapID) > 0, #ns.EntrancePins(mapID) > 0
+    local rares = #ns.RouteEntries(mapID)
+    local routes, gates = rares > 0, #ns.EntrancePins(mapID) > 0
     GameTooltip:SetText(routes and L.map_routes_title or L.map_gates, 1, 0.82, 0, 1, true)
-    GameTooltip:AddLine(routes and gates and L.map_both_tip or routes and L.map_routes_tip or L.map_gates_tip, 1, 1, 1, true)
+    GameTooltip:AddLine(routes and gates and L.map_both_tip or rares > 1 and L.map_many_tip or routes and L.map_routes_tip or L.map_gates_tip, 1, 1, 1, true)
     GameTooltip:Show()
   end)
   button:SetScript("OnLeave", function()

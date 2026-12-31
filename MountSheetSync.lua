@@ -487,11 +487,13 @@ local function RecentlyRecorded(player, boss, stamp, npc, mount, real)
     if row.id == mount and (row.kind == "rare" or row.kind == "world") then
       for _, k in ipairs(db.kills) do
         local t = tonumber(k.time) or 0
-        if (k.kind == "manual" or row.kind == "world" and k.kind == "world") and k.charKey == player.key and M.Fits(row, k, M.RecordName(k))
+        -- рар фронта - и записи журнала: игра может молчать о его добыче (FrontLoot), а она одна на цикл
+        local front = row.kind == "rare" and k.kind == "world" and ns.FRONT_RARES[mount]
+        if (k.kind == "manual" or row.kind == "world" and k.kind == "world" or front) and k.charKey == player.key and M.Fits(row, k, M.RecordName(k))
             and (not called or M.MatchPrepared(M.Prepare(M.Norm(k.boss)), called, true)) then
           local wait = row.kind == "rare" and (npcs < 2 or called) and ns.RareFreeIn(row, player.key, t, stamp, weekEnd) or 0
           if row.kind == "world" and weekEnd and k.weekEnd == weekEnd or wait == math.huge and ns.FrontSame(mount, player.key, t)
-              or wait > 0 and wait < math.huge or t >= stamp - LOOT_REPEAT and M.RareWait(t, "daily", stamp) > 0 then
+              or not front and (wait > 0 and wait < math.huge or t >= stamp - LOOT_REPEAT and M.RareWait(t, "daily", stamp) > 0) then
             return true
           end
         end
@@ -768,7 +770,9 @@ local function ScanLockouts()
           rec.again = lock and lock.map == ToNumber(instanceID) and lock.size == LockSize(difficultyID)
             and lock.boss[ns.Norm(boss)] or nil
           local new, again
-          if not ns.SameKill(rec, player.key) then
+          local same = ns.SameKill(rec, player.key)
+          if same ~= "kill" then
+            rec.hand = same == "hand" or nil   -- уже отмечен рукой: убийств этой недели от записи не прибавилось
             new, again = ns.Journal.AddSaved(rec, others)
           end
           if new and rec.again then
@@ -1368,7 +1372,7 @@ function ns.CountThisWeek()
   local count = 0
   if weekEnd and db then
     for _, rec in ipairs(db.kills) do
-      if rec.weekEnd == weekEnd and rec.kind ~= "reset" and rec.kind ~= "mount" and not rec.coin and not rec.again then
+      if rec.weekEnd == weekEnd and rec.kind ~= "reset" and rec.kind ~= "mount" and not rec.coin and not rec.again and not rec.hand then
         count = count + 1
       end
     end

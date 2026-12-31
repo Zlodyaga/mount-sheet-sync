@@ -133,6 +133,9 @@ function ns.QuestTitle(step)
   if type(title) == "string" and title ~= "" and not (issecretvalue and issecretvalue(title)) then
     return title
   end
+  if C_QuestLog and C_QuestLog.RequestLoadQuestByID then
+    pcall(C_QuestLog.RequestLoadQuestByID, step.quest)   -- к следующему наведению игра уже знает название
+  end
   return step.name or tostring(step.quest)
 end
 

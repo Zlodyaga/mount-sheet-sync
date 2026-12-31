@@ -635,7 +635,7 @@ local function AchievementsView(rows)
         local elem = Row(pick[1])
         table.insert(elem.tip, L.tip_saddle)
         if pick[1].info and pick[1].info.completed then
-          table.insert(elem.tip, 4, "|cff8cff8c" .. L.ach_done .. "|r")
+          table.insert(elem.tip, 4, "|cff8cff8c" .. L.ach_earned .. "|r")
         end
         list[#list + 1] = elem
       elseif #pick > 1 then
@@ -643,7 +643,7 @@ local function AchievementsView(rows)
         local shown = Folded("ach_pick", true)
         local tip = { first.name, Condition(first), L.tip_saddle, "|cff8c8c8c" .. L.tip_row_fold .. "|r" }
         if first.info and first.info.completed then
-          table.insert(tip, 3, "|cff8cff8c" .. L.ach_done .. "|r")
+          table.insert(tip, 3, "|cff8cff8c" .. L.ach_earned .. "|r")
         end
         list[#list + 1] = { cols = cols, stripe = open % 2 == 1, fold = Toggle("ach_pick", shown), icon = shown and P.Skin.ARROW or P.Skin.ARROW_RIGHT,
           achievement = tonumber(first.item.ach), tip = tip, values = { boss = first.name, cond = Muted(Condition(first)), mount = string.format(L.ach_pick, #pick) } }

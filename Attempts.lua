@@ -775,9 +775,16 @@ function ns.GetDrops()
   end
   for i = #kills, 1, -1 do
     local rec = kills[i]
-    local m = rec.kind == "mount" and byId[tonumber(rec.mountID) or 0]
-    if m and CountNow(m, data, kills, known) > 0 then   -- без единой попытки — подарок или покупка, как в OnMountAdded
-      Add(tonumber(rec.mountID), nil, rec.time, rec.char)
+    local id = rec.kind == "mount" and tonumber(rec.mountID) or 0
+    if byId[id] and not seen[id] then
+      local best, most = nil, 0   -- у маунта бывает две строки (Малигос и сундук Окулуса): та, где есть попытки
+      for key, m in pairs(byRow) do
+        local n = (tonumber(m.id) == id or m == byId[id]) and tonumber(m.p) and CountNow(m, data, kills, known) or 0
+        if n > most or n == most and best and key < best then best, most = key, n end
+      end
+      if best then   -- без единой попытки — подарок или покупка, как в OnMountAdded
+        Add(id, nil, rec.time, rec.char, best)
+      end
     end
   end
   -- собранное раньше, чем аддон начал запоминать выпадения (data.had, программа 2.10.2): без даты и персонажа,

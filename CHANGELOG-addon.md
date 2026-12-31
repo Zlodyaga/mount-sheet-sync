@@ -71,12 +71,16 @@ The addon and the Windows program are released separately; the program's changes
 - A raid boss killed before the game's language was changed is not counted a second time, and a kill whose number the game hides in one of its two messages is one kill.
 - A mark by hand of this week stays also when the log is full: the save the game shows later is not one more attempt.
 - A collected mount keeps the number of the attempt that gave it when the companion app is no longer there.
-- Run times: you entered on a difficulty without a mount and switched inside - the run is measured from the door.
+- Run times: you entered on a difficulty without a mount and switched inside - the run is measured from the door, also after a `/reload`.
 - A mount you were given or have bought, without a single attempt, does not come to "Dropped". A number set to nought no longer speaks of bonus rolls.
 - The level-up message counts bosses, not mounts. `/mss left` prints exactly the rows it counts.
 - "Achievements": with one mount left for the saddle its tip says too whether the saddle is earned and where to exchange it.
 - "Who farms" with many characters can be scrolled. Freehold and The Underrot say "M/M+" instead of "M/CM".
 - World map: entrances at the same spot are all named in one tip.
+- A boss marked by hand and then found in the game's saves is one kill of the week, not two.
+- Rares of the warfronts: the same rare again in one cycle is not one more attempt even while the game says nothing about its loot.
+- The drop message to the group reaches everyone in a group of the dungeon finder also when you entered with friends.
+- `/mss left` without the companion app no longer speaks of a spreadsheet and its date.
 - /mss left names the difficulties in words; /mss list no longer shows a corrected number as a kill.
 - "Attempts" is sorted by the total chance it shows. Rows with many tries at a small chance stood too high.
 - Run times: minutes outside the game are not part of a run at all, and a run left before a `/reload` still ends by itself.

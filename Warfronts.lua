@@ -136,7 +136,7 @@ function ns.FrontTaken(mount, key, killed)
   if at and key == ns.GetPlayer().key then return true end
   -- frontTold: when the game last spoke of this very rare; frontAt - of all of them, before 3.3.0
   local told = c and (type(c.frontTold) == "table" and tonumber(c.frontTold[tonumber(mount)]) or tonumber(c.frontAt)) or 0
-  if not at and killed and killed > told then at = killed end
+  if killed and killed > told and killed > (at or 0) then at = killed end
   return at and Current(rare, c, at) or false
 end
 

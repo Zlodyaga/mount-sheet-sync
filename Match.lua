@@ -419,20 +419,25 @@ end
 
 -- Рейд или подземелье: этот босс в журнале уже есть, но под именем на другом языке - язык игры сменили после убийства (3.3.0).
 -- Только строки с одним боем: у строки с двумя боссами это могли быть разные. Сложность уже сверена - Fits о ней не спрашиваем ({}).
+-- Возвращает "kill"; "hand" - он пока только отмечен рукой: попытку даёт сохранение (в отметке нет сложности), но убийство это одно.
 function ns.SameKill(rec, key)
   local day = ns.LockoutDay(rec.kind, rec.difficultyID, rec.time)
+  local known, marked
   for _, k in ipairs(ns.GetDB().kills) do
-    if k.charKey == key and k.weekEnd == rec.weekEnd and k.kind == rec.kind and k.boss ~= rec.boss and not k.coin
-      and (tonumber(k.difficultyID) or 0) == (tonumber(rec.difficultyID) or 0) and ns.LockoutDay(k.kind, k.difficultyID, k.time) == day then
+    local hand = k.kind == "manual"
+    if k.charKey == key and k.weekEnd == rec.weekEnd and not k.coin and ns.LockoutDay(rec.kind, rec.difficultyID, k.time) == day
+      and (hand or k.kind == rec.kind and k.boss ~= rec.boss and (tonumber(k.difficultyID) or 0) == (tonumber(rec.difficultyID) or 0)) then
+      known = known or ns.Match.KnownIds(type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {})
       for _, row in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
-        if type(row.e) == "table" and #row.e == 1 and not row.any and not row.amb
-          and ns.Match.Fits(row, k, ns.Match.RecordName(k), {}) and ns.Match.Fits(row, rec, ns.Match.RecordName(rec), {}) then
-          return true
+        if type(row.e) == "table" and #row.e == 1 and not row.any and not (hand and (row.amb or row.sep))
+          and ns.Match.Fits(row, k, ns.Match.RecordName(k), {}) and ns.Match.Fits(row, rec, ns.Match.RecordName(rec), hand and known or {}) then
+          if not hand then return "kill" end
+          marked = "hand"
         end
       end
     end
   end
-  return false
+  return marked
 end
 
 -- Номер игрового дня записи: героическое подземелье можно убить каждый день, и сохранение игры сегодняшнего дня - новое

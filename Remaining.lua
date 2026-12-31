@@ -951,7 +951,8 @@ function ns.PrintRemaining()
     ns.Print(string.format(L.print_nochar, Safe(r.name or "?")))
     return
   end
-  ns.Print(string.format(L.print_left, Safe(r.name), r.left, r.total, ns.FormatWhen(r.generated)) .. ns.HiddenNote())
+  ns.Print((ns.standalone and Safe(r.name) .. ": " .. string.format(L.left_live, r.left, r.total)   -- список живой: ни таблицы, ни даты
+    or string.format(L.print_left, Safe(r.name), r.left, r.total, ns.FormatWhen(r.generated))) .. ns.HiddenNote())
   local note = ns.RemainingNote(r)
   if note then
     ns.Print(note)

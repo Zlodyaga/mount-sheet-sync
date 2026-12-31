@@ -120,8 +120,6 @@ local function MountBosses(inst, diff)
   return out, n
 end
 
-local entered   -- вошёл, а на этой сложности идти не за чем: { map, inst, start }. Сменит её внутри — заход от входа (RunsOnKill)
-
 -- Сложность идущего захода стала известна: боссы — только её. Маунтов на ней нет — это не заход за маунтом.
 local function SetDiff(db, run, diff)
   if run.diff ~= diff then
@@ -130,7 +128,7 @@ local function SetDiff(db, run, diff)
     run.need, n = MountBosses(run.inst, diff)
     if n == 0 then
       db.runOpen = nil
-      entered = { map = run.map, inst = run.inst, start = run.start }
+      db.runEnter = { owner = run.owner, map = run.map, start = run.start }
     end
   end
 end
@@ -308,11 +306,12 @@ local function Where()
 end
 ns.RunsWhere = Where   -- /mss check: в каком подземелье путеводителя игрок сейчас
 
--- Новый заход с момента start, если здесь есть за чем идти.
+-- Новый заход с момента start, если здесь есть за чем идти. Не за чем на этой сложности — помним вход, db.runEnter = { owner, map, start,
+-- gone }: сменит её внутри — заход от входа (RunsOnKill).
 local function Begin(db, inst, map, diff, start)
   local player = ns.GetPlayer()
   local need, n = MountBosses(inst, diff)
-  entered = n == 0 and { map = map, inst = inst, start = start } or nil
+  db.runEnter = n == 0 and { owner = player.key, map = map, start = start } or nil
   if n > 0 then
     db.runOpen = { owner = player.key, inst = inst, map = map, diff = diff, start = start, char = player.name,
                    kills = 0, need = need, got = {}, week = ns.WeekEnd() }
@@ -356,7 +355,14 @@ function ns.RunsOnZone()
   if run and run.gone then   -- время вне игры, где бы игрок из неё ни вышел
     run.away, run.gone = (tonumber(run.away) or 0) + now - run.gone, nil
   end
+  local entered = type(db.runEnter) == "table" and db.runEnter or nil
+  if entered and entered.gone then
+    entered.start, entered.gone = entered.start + now - entered.gone, now - entered.gone > RESUME and 0 or nil
+  end
   local inst, map, diff = Where()
+  if entered and (entered.gone or entered.map ~= map or entered.owner ~= ns.GetPlayer().key) then
+    entered, db.runEnter = nil, nil
+  end
   if inst then
     if diff or not C_Timer then
       EnterNote(db, inst, map, diff, now)
@@ -376,10 +382,9 @@ function ns.RunsOnZone()
     if run then
       Close(db)
     end
-    Begin(db, inst, map, diff, not run and entered and entered.map == map and entered.start or now)
+    Begin(db, inst, map, diff, not run and entered and entered.start or now)
     return
   end
-  entered = nil
   if run then
     run.left = run.left or now
     if now - run.left > RESUME then
@@ -404,6 +409,9 @@ function ns.RunsOnLogout()
     run.gone = time()
     run.left = run.left or run.gone
   end
+  if db and type(db.runEnter) == "table" then
+    db.runEnter.gone = time()
+  end
 end
 
 --- Убит босс (ENCOUNTER_END, успех): босс с маунтом в идущем заходе — время до него идёт в заход.
@@ -411,7 +419,8 @@ function ns.RunsOnKill(encounterID, difficultyID, name)
   local db = DB()
   local run = db and type(db.runOpen) == "table" and db.runOpen or nil
   local diff = not Secret(difficultyID) and tonumber(difficultyID) or nil
-  if db and not run and entered and diff and diff > 0 then
+  local entered = db and not run and type(db.runEnter) == "table" and db.runEnter
+  if entered and diff and diff > 0 then
     local inst, map = Where()
     if map == entered.map then
       Begin(db, inst, map, diff, entered.start)

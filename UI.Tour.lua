@@ -103,6 +103,9 @@ local function Example()
     if items[v[1]] then order[#order+1]=stop(items[v[1]],names[v[2]],v[2]==1,({300,330,480,420})[i],i%2==1 and 3 or 0) end
   end
 
+  local miss=1
+  for _,s in ipairs(order) do miss=miss*s.none end
+
   local goals,counts={},{}
   local function goal(section,m)
     if not m then return end
@@ -148,7 +151,7 @@ local function Example()
   local db=setmetatable({kills=kills,chars=people,attemptsView={}},{__index=ns.GetDB()})   -- настройки — игрока, данные — примера
   local function none() end
   return {
-    plan={order=order,legs=legs,seconds=2180,chance=.037,unknownTime={},unknownChance={}},
+    plan={order=order,legs=legs,seconds=2180,chance=1-miss,unknownTime={},unknownChance={}},
     group={key=card.key,counts=counts},
     ns={
       GetDB=function() return db end,
@@ -524,7 +527,7 @@ function UI.Tour()
   if S.demo or S.measuring or not S.frame or not S.frame:IsShown() then return end
   if hello then hello:Hide() end
   local key=P.TAB_KEYS[S.frame.selectedTab] or "left"
-  if key=="left" and S.selectedChar==P.ALL_CHARS then key="all"
+  if key=="left" and S.gridShown then key="all"
   elseif key=="group" and S.groupGuild then key=S.groupGuild=="help" and "help" or "guild"
   elseif key=="drops" and S.showHistory then key="history" end
   local d=Example()

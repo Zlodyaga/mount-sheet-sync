@@ -157,8 +157,8 @@ function ns.TellDrop(name, n)
   local sent = 0
   if db.tellGroup and IsInGroup and IsInGroup() then
     local channel = IsInRaid and IsInRaid() and "RAID" or "PARTY"
-    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) and not IsInGroup(LE_PARTY_CATEGORY_HOME) then
-      channel = "INSTANCE_CHAT"   -- группа поиска: «группа» и «рейд» там не доходят
+    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+      channel = "INSTANCE_CHAT"   -- группа поиска: «группа» дойдёт только до своих, с кем вошёл, «рейд» - ни до кого
     end
     if pcall(send, text, channel) then
       sent = sent + 1

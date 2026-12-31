@@ -325,6 +325,7 @@ function ns.LocalShift(rec, by)
   local one = Copy(rec)
   if by then one.count = nil end
   local known = ns.Match.KnownIds(MountSheetSyncSheet)
+  for _, m in ipairs(MountSheetSyncSheet.had or {}) do done[Counter(m)] = true end   -- a collected one never had it added (Theirs)
   for _, list in ipairs({ MountSheetSyncSheet.mounts or {}, not ns.standalone and catalog.mounts or nil }) do
     for _, m in ipairs(list) do
       local key = Counter(m)
@@ -422,12 +423,13 @@ local function FoldOurs(outsideOnly)
 end
 
 -- The program's numbers with the kills it has not counted yet become ours. What the sheet does not have goes on from our own number.
--- Of a collected mount the number stays: it is the attempt that gave it.
+-- Of a collected mount the number stays - it is the attempt that gave it - unless the player has corrected it and the sheet does not know yet.
 local function Theirs(m)
+  local kills = db.kills
   for _, had in ipairs(source.had or {}) do
-    if had == m then return tonumber(m.n) or 0 end
+    if had == m then kills = {} end
   end
-  return ns.CountNow(m, source, db.kills, ns.Match.KnownIds(source))
+  return ns.CountNow(m, source, kills, ns.Match.KnownIds(source))
 end
 
 local function Baseline()

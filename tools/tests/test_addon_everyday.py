@@ -210,8 +210,8 @@ grid = 0 for _, r in ipairs(n.GetSummary()) do if r.item.id == ID then grid = gr
 L2.execute("""
 other = nil for _, e in ipairs(n.GetRemaining().items) do if e.item.id and e.item.kind == "raid" and e.item.id ~= ID and not other then other = e.item.id end end
 before = farm(other)
-C_MountJournal.GetMountIDs = function() return { other } end
-C_MountJournal.GetMountInfoByID = function(id) return "Маунт " .. id, id, 1, false, true, 1, false, false, nil, false, id == other, id, false end
+C_MountJournal.GetMountIDs = function() return { 1, ID, other } end
+C_MountJournal.GetMountInfoByID = function(id) return "Маунт " .. id, id, 1, false, true, 1, false, false, nil, false, true, id, false end
 n.ScanCollection()
 scanned = farm(other)
 """)

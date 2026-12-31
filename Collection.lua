@@ -228,6 +228,10 @@ function ns.ScanCollection(pause, last)
   end
   local names, got, mounts = {}, {}, {}
   local seen, had, gaps = {}, {}, false
+  local called = {}   -- названия прошлого чтения: игра знает, что маунт собран, раньше, чем как он называется
+  for _, m in ipairs(type(db.collection) == "table" and type(db.collection.mounts) == "table" and db.collection.mounts or {}) do
+    if type(m) == "table" and m.id then called[m.id] = m.name end
+  end
   for _, id in ipairs(type(db.collection) == "table" and type(db.collection.ids) == "table" and db.collection.ids or {}) do
     had[id] = true
   end
@@ -243,22 +247,26 @@ function ns.ScanCollection(pause, last)
     if id and not seen[id] then
       seen[id] = true
       local name, _, _, _, _, sourceType, _, isFactionSpecific, faction, _, isCollected = journal.GetMountInfoByID(id)
-      name = Text(name)
+      local collected = not issecretvalue(isCollected) and isCollected == true
+      name = Text(name) or collected and called[id] or nil
+      if collected then
+        got[#got + 1] = id
+        names[#names + 1] = name   -- без названия - только номер
+        gaps = gaps or not name
+      end
       if name then
-        local collected = not issecretvalue(isCollected) and isCollected == true
-        if collected then
-          names[#names + 1] = name
-          got[#got + 1] = id
-        end
         local side
         if not issecretvalue(isFactionSpecific) and isFactionSpecific == true then
           side = Num(faction)   -- 0 — Орда, 1 — Альянс
         end
         mounts[#mounts + 1] = { id = id, name = name, type = Num(sourceType), got = collected or nil, faction = side }
       elseif had[id] then
-        gaps = true   -- собранный маунт, а названия игра пока не говорит
+        gaps = gaps or not collected   -- собранный раньше маунт, а игра о нём пока молчит
       end
     end
+  end
+  for id in pairs(had) do
+    gaps = gaps or not seen[id]   -- список номеров пришёл не весь
   end
   if #mounts == 0 or gaps and not last then
     return nil   -- игра ещё не отдала журнал: прочитанное раньше не стираем (3.3.0)

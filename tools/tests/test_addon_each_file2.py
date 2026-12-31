@@ -273,7 +273,7 @@ GetAchievementInfo = function(id) return id, "Season", 0, true end
 for i = 1, 2 do
   for j, m in ipairs(rows) do m.got = j > i end
   local t = table.concat(ns.UI.private.AchievementsView(rows).list[2].tip, "|")
-  out[i] = tostring(t:find(ns.L.ach_done, 1, true) ~= nil) .. "/" .. tostring(t:find(ns.L.tip_saddle, 1, true) ~= nil)
+  out[i] = tostring(t:find(ns.L.ach_earned, 1, true) ~= nil) .. "/" .. tostring(t:find(ns.L.tip_saddle, 1, true) ~= nil)
 end
 return table.concat(out, " ")
 """)
@@ -317,6 +317,183 @@ for _ = 1, 200 do Advance(.1) RunTimers() if report then break end end
 return tostring(f:IsShown()) .. " " .. box:GetText()
 """)
 check("/mss test with the player's editor of attempts open: it stays, and so does its number", got == "true 777", got)
+
+# The third circle: what the fixes of the second one had left
+L = fresh()
+L.execute(COUNT)
+got = L.execute("""
+local ns = MSS_NS
+ns.AddManual("Король-лич") Advance(60) Icc("Король-лич")
+return Tries("Король-лич") .. " " .. #MountSheetSyncDB.kills .. " " .. ns.CountThisWeek() .. " " .. ns.History.Summary().kills
+""")
+check("a raid boss marked by hand, then found in the lockouts: one attempt, one kill of the week", got == "1 2 1 1", got)
+L = fresh()
+L.execute(COUNT)
+got = L.execute("""
+MSS_NS.AddManual("Король-лич")
+GetNumSavedInstances = function() return 1 end
+GetSavedInstanceEncounterInfo = function(_, j) return j == 12 and "Король-лич" or "Boss " .. j, 1106, j == 12 end
+GetSavedInstanceInfo = function() return "ICC", 1, MOCK.untilReset, 3, true, false, 0, true, 10, "Normal", 12, 1, false, 631 end
+Fire("UPDATE_INSTANCE_INFO") RunTimers()
+return #MountSheetSyncDB.kills .. " " .. MSS_NS.CountThisWeek()
+""")
+check("...but a save of another difficulty is not that mark", got == "2 2", got)
+L = fresh()
+L.execute(COUNT)
+got = L.execute("""
+MOCK.inst = { name = "Karazhan", type = "raid", diff = 3, max = 10, id = 532 }
+Fire("ENCOUNTER_END", 652, "Attumen the Huntsman", 3, 10, 1) RunTimers()
+GetNumSavedInstances = function() return 1 end
+GetSavedInstanceInfo = function() return "Каражан", 1, MOCK.untilReset, 3, true, false, 0, true, 10, "Normal", 1, 1, false, 532 end
+GetSavedInstanceEncounterInfo = function() return "Ловчий Аттумен", 652, true end
+Fire("UPDATE_INSTANCE_INFO") RunTimers()
+return #MountSheetSyncDB.kills
+""")
+check("a boss with a namesake in a dungeon, another language: one kill", got == 1, got)
+
+# Warfronts.lua: the game is silent all the time
+FRONT = """
+local s, db = MSS_NS, MountSheetSyncDB
+local key, r, t = s.RememberCharacter(), { id = 1180, every = "daily" }, time() - 2 * 86400
+local c = db.chars[key]
+c.front, c.frontTold = {}, { [1180] = t - 60 }
+db.kills = { { id = "D-old", char = s.GetPlayer().name, charKey = s.GetPlayer().key, kind = "world", boss = "Укротитель Кама", time = t } }
+"""
+L = fresh()
+got = L.execute(FRONT + """
+C_QuestLog = { IsQuestFlaggedCompleted = function() return nil end }
+s.ScanFronts()
+GetNumLootItems = function() return 1 end
+GetLootSourceInfo = function() return "Creature-0-1-1-1-142709-99", 1 end
+Fire("LOOT_READY")
+return #db.kills
+""")
+check("a warfront rare again in the same cycle while the game says nothing: not one more attempt", got == 1, got)
+got = L.execute(FRONT + """
+db.chars["Other-Realm"] = { front = { [1180] = time() - 15 * 86400 }, frontTold = { [1180] = time() - 15 * 86400 } }
+return s.RareFreeIn(r, "Other-Realm", t, time()) == math.huge
+""")
+check("another character: a kill newer than the last known loot decides", got is True, got)
+
+# Runs.lua: /reload between the door and the switch of the difficulty
+L = fresh(before="MOCK.mounts[363] = nil")
+L.execute("""
+ns, db = MSS_NS, MountSheetSyncDB
+db.journal = { instances = { { map = 631, id = 758 } }, encounters = { { id = 1106, i = 758, j = 1636 } } }
+MOCK.inst = { name = "ICC", type = "raid", max = 25, id = 631, diff = 4 }
+ns.RunsOnZone() Advance(900) ns.RunsOnLogout() Advance(10)
+""")
+L.execute(open(os.path.join(HERE, "..", "..", "Runs.lua"), encoding="utf-8-sig").read(), "MountSheetSync", L.globals().MSS_NS)
+got = L.execute("""
+ns.RunsOnZone() MOCK.inst.diff = 6 Advance(60)
+ns.RunsOnKill(1106, 6, "The Lich King")
+return (ns.RunAverage(758, { 6 }))
+""")
+check("a /reload between the door and the switch: still from the door, without the time outside the game", got == 960, got)
+
+# Standalone.lua
+SHA = """
+local s, d, m = MSS_NS, MountSheetSyncDB, nil
+for _, r in ipairs(MountSheetSyncSheet.mounts) do if r.boss == "Ша Злости" then m = r end end
+s.SetAttempts(m, 20) Advance(10) m.n = 7
+MountSheetSyncSheet = { generated = time() - 20, seen = {}, chars = MountSheetSyncSheet.chars, mounts = {}, had = { m }, known = MountSheetSyncSheet.known }
+s.StartMode()
+"""
+L = fresh()
+got = L.execute(SHA + """
+s.ResolveAll(true)
+d.mode, d.collection = "local", { ids = { m.id } }
+s.StartMode()
+return d.standalone.attempts[m.id]
+""")
+check("a collected mount whose number was corrected and is not in the sheet yet: the player's number", got == 20, got)
+L = fresh()
+got = L.execute(SHA + """
+s.DeferCounts()
+s.AddManual(m.boss) s.Journal.Forget(d.kills[#d.kills])
+return d.standalone.attempts[m.id]
+""")
+check("...a mark by hand taken back does not lessen it", got == 20, got)
+
+# Attempts.lua, Collection.lua
+L = fresh()
+got = L.execute("""
+local ns, s, db, first = MSS_NS, MountSheetSyncSheet, MountSheetSyncDB, {}
+for _, m in ipairs(s.mounts) do
+  if m.id and m.p and m.p < 1 then
+    local a = first[m.id]
+    if a then
+      local out = {}
+      for i = 1, 2 do
+        a.n, m.n = i == 1 and 12 or 0, i == 1 and 0 or 12
+        db.drops, db.kills = {}, { { id = "x" .. i, kind = "mount", mountID = m.id, time = time(), char = "Test" } }
+        s.had, s.mounts = { a, m }, {}
+        ns.rev = ns.rev + 1
+        local d = ns.GetDrops()[1]
+        out[i] = tostring(d and d.n) .. "/" .. tostring(d and d.char)
+      end
+      return table.concat(out, " ")
+    end
+    first[m.id] = m
+  end
+end
+""")
+check("a mount of two rows in an old log: the row with the attempts, with its day and character", got == "12/Test 12/Test", got)
+L = fresh()
+L.execute("""
+n, db = MSS_NS, MountSheetSyncDB
+id = MountSheetSyncSheet.mounts[1].id
+function listed() for _, m in ipairs(MountSheetSyncSheet.mounts) do if m.id == id then return true end end return false end
+C_MountJournal.GetMountIDs = function() return { id, 99999 } end
+C_MountJournal.GetMountInfoByID = function(i)
+  if i == 99999 then return "Other" end
+  return label, nil, nil, nil, nil, 1, nil, false, nil, nil, true
+end
+db.collection = nil
+""")
+got = L.execute("""
+local out = { tostring(n.ScanCollection()), tostring(n.ScanCollection(nil, true)) .. "/" .. tostring(listed()) }
+label = "Known" out[3] = tostring(n.ScanCollection())
+label = nil out[4] = tostring(n.ScanCollection()) .. "/" .. tostring(db.collection.names[1])
+C_MountJournal.GetMountIDs = function() return { 99999 } end
+out[5] = tostring(n.ScanCollection()) .. "/" .. tostring(listed())
+return table.concat(out, " ")
+""")
+check("collected, but the game does not tell its name, or not all the numbers yet: never back in the list", got == "nil 1/false 1 1/Known nil/false", got)
+
+# Remaining.lua, Alert.lua, Access.lua, UI.Tour.lua
+L = fresh()
+got = L.execute("""
+local ns, said = MSS_NS, nil
+ns.Print = function(s) said = said or s end DEFAULT_CHAT_FRAME.AddMessage = function() end
+ns.PrintRemaining()
+local r = ns.GetRemaining()
+return said:find(string.format(ns.L.left_live, r.left, r.total), 1, true) ~= nil and not said:find("табл")
+""")
+check("/mss left without the program: no spreadsheet and no date of it", got is True, got)
+got = L.execute("""
+local ns, to = MSS_NS, nil
+MountSheetSyncDB.tellGroup = true
+LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
+IsInGroup, IsInRaid = function() return true end, function() return false end
+C_ChatInfo = C_ChatInfo or {} C_ChatInfo.SendChatMessage = function(_, c) to = c end
+ns.TellDrop("Маунт", 3)
+return to
+""")
+check("friends in a group of the dungeon finder: the drop is told to the whole group", got == "INSTANCE_CHAT", got)
+got = L.execute("""
+local asked
+C_QuestLog = { GetTitleForQuestID = function() end, RequestLoadQuestByID = function(id) asked = id end }
+MSS_NS.QuestTitle({ quest = 5, name = "Five" })
+return asked
+""")
+check("the name of a quest the game has not loaded is asked for", got == 5, got)
+got = L.execute("""
+local e, miss = MSS_NS.UI.private.TourExample(), 1
+for _, s in ipairs(e.plan.order) do miss = miss * s.none end
+return math.abs(e.plan.chance - 1 + miss) < 1e-9
+""")
+check("the example of the guide: the chance of its plan is of its stops", got is True, got)
 
 for e in parts[1:]:
     env.checks[:0] = e.checks
