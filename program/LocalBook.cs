@@ -337,9 +337,9 @@ namespace MountSheetSync
             try
             {
                 LocalBook book = Read(file);
-                if (book.entries.Count == 0 && File.Exists(backup))
+                if (!book.HasRows && File.Exists(backup) && RowsIn(backup))
                 {
-                    throw new FormatException("sheets");   // без единого листа программа данные не пишет: в копии они ещё есть
+                    throw new FormatException("rows");   // пустыми программа данные не пишет, а в копии они ещё есть
                 }
                 return book;
             }
@@ -365,6 +365,27 @@ namespace MountSheetSync
                     }
                 }
                 throw new SyncException(Tr.F("не удалось прочитать данные с диска: {0}", ex.Message));
+            }
+        }
+
+        bool HasRows
+        {
+            get { return entries.Any(e => e.Data.Count > 0); }
+        }
+
+        static bool RowsIn(string path)
+        {
+            try
+            {
+                return Read(path).HasRows;
+            }
+            catch (Exception ex)
+            {
+                if (ex is OutOfMemoryException)
+                {
+                    throw;
+                }
+                return false;
             }
         }
 

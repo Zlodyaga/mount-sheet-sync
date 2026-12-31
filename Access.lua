@@ -27,6 +27,15 @@ ns.ACCESS = {
   -- Каменные Недра: порталы в Подземье открывают первые два задания зоны (Warcraft Wiki, 16.11.2026). Счётчик игры там только
   -- у последнего босса, и растёт он в поиске подземелий — не признак
   [67] = { hint = "deepholm", been = {}, low = true },
+  -- Престол Гроз: Остров Грома — отдельный мир, самому туда не долететь. Портал стоит в лагере своей фракции у Гарнизона Шадо-Пан и
+  -- появляется после задания, которое дают там же (Warcraft Wiki, 31.12.2026; в игре не проверено)
+  [362] = {
+    quests = { 32680, 32681 }, hint = "thunder", been = { 8142, 8143, 8144, 8145, 8149, 8150, 8151, 8152, 8169, 8170, 8171, 8172 },
+    steps = {
+      { quest = 32680, faction = "Horde", name = "The Storm Gathers", map = 388, x = 0.506, y = 0.734 },
+      { quest = 32681, faction = "Alliance", name = "The Storm Gathers", map = 388, x = 0.497, y = 0.687 },
+    },
+  },
   -- Кул-Тирас и Зандалар: вступление «Битвы за Азерот», у каждого персонажа своё (форум Blizzard, 2022)
   [1001] = { hint = "bfa", been = { 12752 } },   -- Вольная Гавань
   [1041] = { hint = "bfa", been = { 12763 } },   -- Гробница королей
@@ -99,7 +108,8 @@ ns.ACCESS = {
 }
 
 -- Сложности, до которых доходят сами: в поиск рейда, подземелий и путешествий во времени игра переносит и того, кому вход закрыт.
-local ON_FOOT = { [14] = true, [15] = true, [16] = true, [23] = true, [8] = true }
+-- 3–6 — старые рейды на 10 и 25 человек.
+local ON_FOOT = { [3] = true, [4] = true, [5] = true, [6] = true, [14] = true, [15] = true, [16] = true, [23] = true, [8] = true }
 
 local function Mark(c, inst)
   c.been = type(c.been) == "table" and c.been or {}
@@ -138,6 +148,11 @@ function ns.BeenFromKills(c, value)
   end
 end
 
+--- В группе, которую собрал поиск подземелий или рейда: внутрь перенесла игра.
+function ns.InFinder()
+  return IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) and true or nil
+end
+
 --- Игрок внутри (Runs.lua). Обычную и героическую сложность подземелья поиск тоже даёт: они — только не в его группе.
 function ns.NoteVisit(inst, diff)
   local a = ns.ACCESS[inst]
@@ -145,13 +160,13 @@ function ns.NoteVisit(inst, diff)
   if not c then
     return
   end
-  local finder = IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)
-  if ON_FOOT[diff] or (diff == 1 or diff == 2) and not finder then
+  if ON_FOOT[diff] or (diff == 1 or diff == 2) and not ns.InFinder() then
     Mark(c, inst)
   end
 end
 
--- Журнал аддона: где персонажи уже убивали сами до 3.3.0 — тогда заходы не запоминались.
+-- Журнал аддона: где персонажи уже убивали сами до 3.3.0 — тогда заходы не запоминались. Обычная и героическая сложность (low) — только
+-- записи самого боя без пометки finder: о сохранении игры («L-…») не узнать, сам ли персонаж туда дошёл.
 local function BeenFromLog(db)
   local byName, people = {}, {}
   for _, i in ipairs(type(db.journal) == "table" and db.journal.instances or {}) do
@@ -166,7 +181,8 @@ local function BeenFromLog(db)
   end
   for _, rec in ipairs(next(byName) and db.kills or {}) do
     local inst, c, diff = byName[rec.instance or ""], people[rec.charKey or ""], tonumber(rec.difficultyID)
-    if inst and c and (ON_FOOT[diff] or ns.ACCESS[inst].low and (diff == 1 or diff == 2)) then
+    if inst and c and (ON_FOOT[diff] or ns.ACCESS[inst].low and (diff == 1 or diff == 2) and not rec.finder
+        and tostring(rec.id or ""):sub(1, 2) == "K-") then
       Mark(c, inst)
     end
   end

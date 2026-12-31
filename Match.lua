@@ -449,6 +449,17 @@ function ns.DailyMythic(map, difficultyID)
   return tonumber(difficultyID) == 23 and ResetOf(map, 23) == "daily" or nil
 end
 
+--- Две записи об одном боссе, хотя бы имена в них и были на разных языках: обе подходят строке каталога с одним боем.
+function ns.SameBoss(a, b)
+  local M = ns.Match
+  for _, row in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
+    if type(row.e) == "table" and #row.e == 1 and not row.any and M.Fits(row, a, M.RecordName(a), {}) and M.Fits(row, b, M.RecordName(b), {}) then
+      return true
+    end
+  end
+  return false
+end
+
 -- Рейд или подземелье: этот босс в журнале уже есть, но под именем на другом языке - язык игры сменили после убийства (3.3.0).
 -- Только строки с одним боем: у строки с двумя боссами это могли быть разные. Сложность уже сверена - Fits о ней не спрашиваем ({}).
 -- Возвращает "kill"; "hand" - он пока только отмечен рукой: попытку даёт сохранение (в отметке нет сложности), но убийство это одно.

@@ -21,7 +21,7 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - The characters' own sheets get the corrected difficulty (Mimiron's Head) and the reworded ways through dungeons as well: the addon reads the difficulty there.
 - A column you have renamed with a note, such as "Mount (name)", gets its value when new mounts are added; the cell used to stay empty.
 - Uninstalling with the settings deletes only the program's own files from a data folder you have chosen. Until now it deleted that whole folder, with everything else in it.
-- A save file the game is still writing is read a little later: the weekly reset no longer passes over the kills in it. Another spreadsheet chosen - the addon is not given the list of the one before. A data file left without any sheets is restored from its backup copy.
+- A save file the game is still writing is read a little later: the weekly reset no longer passes over the kills in it. Another spreadsheet chosen - the addon is not given the list of the one before. A data file left without any sheets or rows is restored from its backup copy.
 - "Characters…" removes only what it has shown you, not a sheet another computer has added in the meantime; "Attempts…" adds the kills counted while its window was open. A text column of your own on "World Bosses" is no longer listed as a character.
 
 ## 2.10.7

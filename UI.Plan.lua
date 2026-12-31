@@ -210,6 +210,7 @@ local function targets(all, tick)
             shut[key], skipped.closed[#skipped.closed+1] = t,t
           end
           if not t.who[c.who.key] then t.who[c.who.key], t.who[#t.who+1] = true, P.Safe(c.name) end
+          t.me = t.me or c.current
           local row = ns.AttemptKey(item)
           if not t.had[row] then
             t.had[row], t.none = true, t.none*(1-chance(item))
@@ -414,7 +415,7 @@ local function outside(r, items, road, cols, skipped, tick)
       local v, tip = format(t)
       for key,text in pairs(v) do v[key] = GREY..text.."|r" end
       v.num = t.pin and PIN or ""
-      out[#out+1] = P.PlanPlace({plan=true,out=true,quiet=true,closed=closed,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values=v}, t.item)
+      out[#out+1] = P.PlanPlace({plan=true,out=true,quiet=true,closed=closed and {me=t.me},stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values=v}, t.item)
       out[#out].ruleTip = t.rules
     end
     if all > #list then out[#out+1] = {cols=cols, values={place=GREY..string.format(L.plan_out_rest,all-#list).."|r"}} end

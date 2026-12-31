@@ -273,7 +273,7 @@ function ns.ScanCollection(pause, last)
         mounts[#mounts + 1] = { id = id, name = name, type = Num(sourceType), got = collected or nil, faction = side }
       end
       if had[id] and not collected and (not name or issecretvalue(isCollected) or isCollected == nil) then
-        gaps, kept[id] = true, true   -- собранный раньше маунт, а игра о нём пока молчит
+        gaps, kept[id] = true, true   -- собранный раньше маунт, а игра о нём пока молчит; «не собран» без названия - тоже молчание
       end
       gaps = gaps or collected and not name and not issecretvalue(title)   -- собран, а как называется, ещё не сказала
     end
@@ -523,9 +523,32 @@ function ns.ScanJournal(force)
   if tierBefore then
     pcall(EJ_SelectTier, tierBefore)
   end
-  if not ok or #encounters == 0 or partial and type(old) == "table" and old.locale == locale and type(old.encounters) == "table"
-      and #old.encounters >= #encounters then   -- прочитанное раньше полнее
+  if not ok or #encounters == 0 then
     return 0
+  end
+  if partial and type(old) == "table" and old.locale == locale and type(old.encounters) == "table" then
+    -- чего игра сейчас не назвала, берём из прочитанного раньше
+    local fresh = false
+    local function join(list, before, key)
+      local have = {}
+      for _, e in ipairs(before) do
+        have[key(e)] = true
+      end
+      for _, e in ipairs(list) do
+        fresh = fresh or have[key(e)] == nil
+        have[key(e)] = false
+      end
+      for _, e in ipairs(before) do
+        if have[key(e)] then
+          list[#list + 1] = e
+        end
+      end
+    end
+    join(instances, type(old.instances) == "table" and old.instances or {}, function(i) return i.id or 0 end)
+    join(encounters, old.encounters, function(e) return (e.id or 0) .. ":" .. (e.j or 0) end)
+    if not fresh then
+      return 0   -- ничего нового
+    end
   end
   -- неполный нужен (без него нет ни мест, ни боссов), но в следующий раз читаем снова (3.3.0)
   db.journal = { tierChecked = not partial or nil, locale = locale, build = build, updated = time(), instances = instances, encounters = encounters }

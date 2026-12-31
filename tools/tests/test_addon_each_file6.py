@@ -74,6 +74,12 @@ k = n.GetDB().kills
 k[#k].encounterID, k[#k].id = nil, "L-scan"          -- a kill the game's saves told of: a name, no number
 kill(KING, 6) BYNAME = tries(363) - BASE
 """)
+L.execute("""
+local k = n.GetDB().kills
+k[#k].boss = "The Lich King"                         -- ...and the game spoke English then
+kill(KING, 6) LANG = tries(363) - BASE
+""")
+check("...also when the language of the game was changed since", ev("LANG") == 1, ev("LANG"))
 check("a boss killed before the character came does not close it; a kill known from the saves does", (ev("FIRST"), ev("BYNAME")) == (1, 1), (ev("FIRST"), ev("BYNAME")))
 L.execute("""
 ALE = row(202) or row(69)
@@ -102,6 +108,14 @@ Advance(600) Fire("ENCOUNTER_END", GMOD.e[1], GMOD.boss, 17, 25, 1) settle() HIM
 Advance(600) Fire("ENCOUNTER_END", 2281, "Леди Джайна Праудмур", 17, 25, 1) settle()
 local r = n.Runs(n.ItemInstance(GMOD)) HER = r and #r == 1 and r[1].diff == 17 and n.GetDB().runOpen == nil
 """)
+L.execute("""
+n.UI.Toggle() n.UI.SelectTab(3) settle()
+MIN = nil
+for _, m in ipairs(n.GetAttemptsList()) do if m.id == 1217 then MIN = m.runAvg end end
+PLAN = n.RunAverage(n.ItemInstance(GMOD), GMOD.d)
+n.UI.Toggle()
+""")
+check("...«Min.» of the row counts it, the time of a run for the plan does not", ev("MIN") and 1100 < ev("MIN") < 1500 and ev("PLAN") is None, (ev("MIN"), ev("PLAN")))
 check("the G.M.O.D. in Raid Finder: the run is measured up to Jaina, Mekkatorque does not end it", ev("OPEN") and ev("HIM") and ev("HER"),
       (ev("OPEN"), ev("HIM"), ev("HER")))
 
@@ -173,6 +187,10 @@ local reads, read = 0, EJ_GetInstanceByIndex
 EJ_GetInstanceByIndex = function(...) reads = reads + 1 return read(...) end
 n.ScanJournal() SAVED = reads == 0
 BOSSES[41][2] = SECRET n.ScanJournal(true) STAYS = count()
+PLACES[3], BOSSES[43] = { 43, "New" }, { "Five", "Six" } n.ScanJournal(true) MORE = count()
+local names = {} for _, e in ipairs(db.journal.encounters) do names[#names + 1] = e.name end table.sort(names)
+NAMES, AGAIN = table.concat(names, " "), db.journal.tierChecked
+PLACES[3] = nil
 PLACES[1][1] = SECRET db.journal = nil n.ScanJournal() NEXT = count()
 EJ_GetInstanceByIndex = function() return SECRET end db.journal = nil n.ScanJournal() ALL = count()
 """)
@@ -180,6 +198,8 @@ g = G.eval
 check("a hidden boss name does not end the list of the place: the ones after it are read", g("PART") == "3/2", g("PART"))
 check("...a guide read in part is read again next time, a whole one is not", g("FULL") == "4/2" and g("SAVED"), (g("FULL"), g("SAVED")))
 check("...and a part never takes the place of the whole", g("STAYS") == "4/2", g("STAYS"))
+check("...what is new in it is added to what was known, nothing gets lost, and it is read again next time", g("MORE") == "6/3" and g("NAMES") == "Five Four One Six Three Two" and g("AGAIN") is None,
+      (g("MORE"), g("NAMES"), g("AGAIN")))
 check("a hidden place does not hide the next one; everything hidden ends too", g("NEXT") == "1/1" and g("ALL") == "none", (g("NEXT"), g("ALL")))
 
 for e in parts[1:]:

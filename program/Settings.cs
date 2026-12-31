@@ -471,17 +471,51 @@ namespace MountSheetSync
         }
 
         /// <summary>
-        /// Файл только что изменён, а закрывающей скобки в конце нет: игра его ещё пишет, и записей в нём видно не все. Старый
-        /// файл без скобки просто повреждён - из него берём, что есть.
+        /// Файл только что изменён, а таблица в нём обрывается: игра его ещё пишет, и записей в нём видно не все. Старый такой файл
+        /// просто повреждён - из него берём, что есть.
         /// </summary>
         public static bool Unfinished(string path, string text)
         {
-            int last = text.Length - 1;
-            while (last >= 0 && char.IsWhiteSpace(text[last]))
+            return !Complete(text) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(path)).Duration() < TimeSpan.FromMinutes(2);
+        }
+
+        // Все скобки закрыты (в строках и комментариях они не в счёт), и последним стоит значение: «}» или nil.
+        static bool Complete(string text)
+        {
+            int depth = 0;
+            int last = -1;   // последний значащий знак
+            for (int i = 0; i < text.Length; i++)
             {
-                last--;
+                char c = text[i];
+                if (c == '-' && i + 1 < text.Length && text[i + 1] == '-')
+                {
+                    while (i < text.Length && text[i] != '\n')
+                    {
+                        i++;
+                    }
+                    continue;
+                }
+                if (c == '"')
+                {
+                    for (i++; i < text.Length && text[i] != '"'; i++)
+                    {
+                        if (text[i] == '\\')
+                        {
+                            i++;
+                        }
+                    }
+                    if (i >= text.Length)
+                    {
+                        return false;   // обрыв посреди строки
+                    }
+                }
+                depth += c == '{' ? 1 : c == '}' ? -1 : 0;
+                if (!char.IsWhiteSpace(c))
+                {
+                    last = i;
+                }
             }
-            return (last < 0 || text[last] != '}') && (DateTime.UtcNow - File.GetLastWriteTimeUtc(path)).Duration() < TimeSpan.FromMinutes(2);
+            return depth <= 0 && last >= 0 && (text[last] == '}' || last >= 2 && text.Substring(last - 2, 3) == "nil");
         }
 
         public static List<Dictionary<string, object>> ParseRecords(string text)

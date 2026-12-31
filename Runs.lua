@@ -257,7 +257,7 @@ end
 -- подземелий её не выбирают.
 function ns.WrongDiffText(inst, diff, rows)
   local now = ns.DiffNow(diff)
-  if not now or IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+  if not now or ns.InFinder() then
     return nil
   end
   local parts, more, some = {}, 0, false
@@ -521,6 +521,19 @@ function ns.Runs(inst)
   return type(list) == "table" and #list > 0 and list or nil
 end
 
+
+--- Сложности строки, заходы на которых идут в её «Мин.»: у маунта, которого в поиске рейда даёт другой босс (lfr), — и поиск.
+function ns.RunDiffs(item)
+  local row = item.raw or item
+  if not row.lfr or type(row.d) ~= "table" then
+    return row.d
+  end
+  local d = { 17 }
+  for _, id in ipairs(row.d) do
+    d[#d + 1] = id
+  end
+  return d
+end
 
 --- Среднее по учитываемым заходам на сложностях d (item.d; nil — все): секунды, сколько заходов; nil — нет ни одного.
 function ns.RunAverage(inst, d)

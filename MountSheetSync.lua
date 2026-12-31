@@ -334,7 +334,11 @@ function ns.RaidBossDone(player, rec)
   for _, k in ipairs(db.kills) do
     if k.kind == "raid" and k.weekEnd == rec.weekEnd and k.charKey == player.key and k.difficultyID == rec.difficultyID and not k.again then
       local other = tonumber(k.encounterID) or 0
-      if id > 0 and other > 0 and id == other or (id == 0 or other == 0) and ns.Norm(k.boss) == want then
+      if id > 0 and other > 0 then
+        if id == other then
+          return true
+        end
+      elseif ns.Norm(k.boss) == want or ns.SameBoss(k, rec) then   -- у записи из сохранений номера боя нет
         return true
       end
     end
@@ -425,6 +429,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   rec.difficultyID = difficultyID
   rec.difficulty = DifficultyName(difficultyID)
   rec.daily = ns.DailyMythic(ToNumber(map), difficultyID)
+  rec.finder = rec.kind == "party" and ns.InFinder() or nil   -- внутрь перенёс поиск подземелий: вход этому персонажу может быть закрыт (Access.lua)
   rec.weekEnd = WeekEnd()
   if rec.weekEnd and (instanceType == "none" or rec.kind == "raid") and BossDone(player, rec) then
     return

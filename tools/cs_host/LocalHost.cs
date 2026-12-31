@@ -164,6 +164,17 @@ namespace MountSheetSync
             r["emptyHealed"] = healed.Entries.Count > 0;
             healed.SetProperty("after", "1");
             r["emptyBackupGood"] = LocalBook.Load(file + ".bak").Entries.Count > 0;
+            // лист есть, а строк в нём нет — то же самое; пуста и копия — брать её незачем, файл остаётся как есть
+            string bare = "{\"format\":1,\"sheets\":[{\"name\":\"Рейды\",\"id\":1,\"formulas\":[],\"rows\":[]}]}";
+            string good = File.ReadAllText(file + ".bak");
+            File.WriteAllText(file, bare, new UTF8Encoding(false));
+            r["bareHealed"] = LocalBook.Load(file).Entries.Any(sheet => sheet.Data.Count > 0);
+            File.Delete(file + ".damaged");
+            File.WriteAllText(file, bare, new UTF8Encoding(false));
+            File.WriteAllText(file + ".bak", bare, new UTF8Encoding(false));
+            r["bareBoth"] = LocalBook.Load(file).Entries.Count + "|" + File.Exists(file + ".damaged");
+            File.WriteAllText(file, good, new UTF8Encoding(false));
+            File.WriteAllText(file + ".bak", good, new UTF8Encoding(false));
             // дневные копии: одна за сегодня, сколько бы раз ни писали; старше семи — убираются
             string backups = Path.Combine(Path.GetDirectoryName(file), "backups");
             r["dailyToday"] = Directory.GetFiles(backups).Length;
@@ -266,7 +277,8 @@ namespace MountSheetSync
             // 2.11.0: игра ещё пишет файл — он пуст или без закрывающей скобки и только что изменён: не прочитан. Давний такой же — повреждён
             string whole = File.ReadAllText(svB);
             List<string> partly = new List<string>();
-            foreach (string piece in new[] { "", "\r\nMountSheetSyncDB = {\r\n", whole.Substring(0, whole.Length - 2) + ",\r\n", whole + "\r\n\r\n" })
+            foreach (string piece in new[] { "", "\r\nMountSheetSyncDB = {\r\n", whole.Substring(0, whole.Length - 2) + ",\r\n", whole + "\r\n\r\n",
+                whole.Substring(0, whole.Length - 2), whole.Substring(0, whole.IndexOf("\"Б\"")) + "\"{Б}", "MountSheetSyncDB = nil\r\n", whole + " -- {конец\r\n" })
             {
                 File.WriteAllText(svB, piece);
                 string fresh = busy.ReadAllRecords(new[] { svA, svB }).Count + "/" + busy.Unread.Count;

@@ -1439,7 +1439,7 @@ row.MockClick(row)
 check("3.0.4: an entrance inside the Caverns of Time, one click: a pin at the cave's mouth on the zone's map, not over the raid, no menu; a broken map doesn't stop the search",
       len(g.MENUS) == n_menus and g.ROUTE.waypoint is not None and g.ROUTE.waypoint.map == 71 and g.ROUTE.pin is None
       and abs(g.ROUTE.waypoint.x - 0.6525) < 1e-9 and abs(g.ROUTE.waypoint.y - 0.4979) < 1e-9, g.ROUTE.waypoint and (g.ROUTE.waypoint.map, g.ROUTE.waypoint.x, g.ROUTE.waypoint.y))
-check("…the chat says the way goes on inside", "Путь в Пещеры Времени (Танарис)" in chat_all() and "внутри поведу дальше" in chat_all(), chat_all()[-200:])
+check("…the chat says the way goes on inside", "Путь: Пещеры Времени (Танарис)" in chat_all() and "внутри поведу дальше" in chat_all(), chat_all()[-200:])
 L.execute("MSS_PLAYER_MAP = 71")
 g.Fire("ZONE_CHANGED_NEW_AREA")
 check("…still in Tanaris: nothing changes yet", g.ROUTE.pin is None)

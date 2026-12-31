@@ -45,6 +45,7 @@ check("writers take turns: the second waits for the first, the same thread can e
 check("a damaged file: read from the backup, kept aside as .damaged", r["healedFromBackup"] is True and r["damagedKept"] is True, r)
 check("…and the next write doesn't overwrite the good backup with it", r["backupGood"] is True)
 check("2.11.0: a file without a single sheet is taken for a damaged one too, the good backup stays", r["emptyHealed"] is True and r["emptyBackupGood"] is True, (r["emptyHealed"], r["emptyBackupGood"]))
+check("…a file whose sheets have no rows as well; when the copy is as empty, the file is left alone", r["bareHealed"] is True and r["bareBoth"] == "1|False", (r["bareHealed"], r["bareBoth"]))
 check("2.10.1: one dated copy a day in «backups», however many writes", r["dailyToday"] == 1, r["dailyToday"])
 check("…only the last 7 are kept", r["dailyKept"] == 7 and r["dailyOldestGone"] is True, r["dailyKept"])
 check("2.10.2: the daily copies are listed newest first", r["copiesNewestFirst"] is True)
@@ -64,7 +65,9 @@ check("\"the program is running\" is written again at once when an addon update 
 check("a request to mark a character again waits while a game file is held, then it is done", r["replayWaits"] == "True|True" and r["replayDone"] == "False", (r["replayWaits"], r["replayDone"]))
 check("…the week reset waits for it: that file's kills could not be marked again", "сброс недели подождёт" in r["busyReset"], r["busyReset"])
 check("2.11.0: a file the game is still writing (empty, no closing brace, changed just now) counts as unread, an old one is read as it is",
-      r["partRead"] == "1/1 1/0|1/1 1/0|1/1 2/0|2/0 2/0", r["partRead"])
+      r["partRead"].startswith("1/1 1/0|1/1 1/0|1/1 2/0|2/0 2/0|"), r["partRead"])
+check("…whatever it ends with: a brace of a kill, the middle of a name; «= nil» and a remark after the table are a whole file",
+      r["partRead"].split("|")[4:] == ["1/1 2/0", "1/1 1/0", "1/0 1/0", "2/0 2/0"], r["partRead"])
 check("…the week reset waits for it as well", "сброс недели подождёт" in r["partReset"], r["partReset"])
 check("another table: the list of the one before is not written for the addon any more; the same table keeps it", r["oldList"] == "-+-", r["oldList"])
 check("2.10.6: moving the data takes the list of what is sent along; none there - the old one is put aside", r["sentTaken"] == "new" and r["sentDropped"] == "False|new", (r["sentTaken"], r["sentDropped"]))

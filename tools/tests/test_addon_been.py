@@ -16,7 +16,7 @@ C_Map = { GetBestMapForUnit = function() return 85 end, GetPlayerMapPosition = f
   GetMapInfo = function(id) return { mapID = id, mapType = 3, name = "Zone" .. id } end, GetMapChildrenInfo = function() return {} end }
 local list = {}
 for id, m in pairs({ [946] = { 1712, "Анторус" }, [1178] = { 2097, "Мехагон" }, [67] = { 725, "Каменные Недра" }, [759] = { 603, "Ульдуар" },
-  [1182] = { 2286, "Смертельная тризна" }, [1193] = { 2450, "Святилище Господства" }, [1180] = { 2217, "Ни'алота" } }) do
+  [1182] = { 2286, "Смертельная тризна" }, [1193] = { 2450, "Святилище Господства" }, [1180] = { 2217, "Ни'алота" }, [362] = { 1098, "Престол Гроз" } }) do
   list[#list + 1] = { id = id, map = m[1], name = m[2] }
 end
 db.journal = { instances = list, encounters = {} }
@@ -52,7 +52,7 @@ end
 """)
 first = ev("Plan()")
 check("nobody has been anywhere: Ulduar is in the plan, nothing behind a story is, and the plan says so",
-      first == "759 | 67 946 1178 1180 1182 1193", first)
+      first == "759 | 67 362 946 1178 1180 1182 1193", first)
 check("...the row explains itself and a click tells what opens the way",
       ev("Row(1178).tip[#Row(1178).tip] == ns.L.tip_plan_closed and Row(1178).route and Row(1178).instance == 1178"), ev("Row(1178).tip[1]"))
 L.execute("C_QuestLog = { IsQuestFlaggedCompleted = function() return true end }")
@@ -63,22 +63,22 @@ L.execute("C_QuestLog = { IsQuestFlaggedCompleted = function() return false end 
 L.execute("Stats({ [12118] = 9, [14056] = 3, [14402] = 5, [15144] = 2 })")
 check("kills of the Raid Finder, of the finder's heroic wing and on normal difficulty prove nothing", ev("Plan()") == first, ev("Plan()"))
 L.execute("Stats({ [13620] = 1 })")
-check("King Mechagon killed on mythic long before the add-on: Mechagon is in the plan", ev("Plan()") == "759 1178 | 67 946 1180 1182 1193", ev("Plan()"))
-check("...only for this character", ev("Plan(true)") == "759 1178 | 67 946 1178 1180 1182 1193" and "Элтара" in ev("Row(1178).tip[1]")
+check("King Mechagon killed on mythic long before the add-on: Mechagon is in the plan", ev("Plan()") == "759 1178 | 67 362 946 1180 1182 1193", ev("Plan()"))
+check("...only for this character", ev("Plan(true)") == "759 1178 | 67 362 946 1178 1180 1182 1193" and "Элтара" in ev("Row(1178).tip[1]")
       and "Эйра" not in ev("Row(1178).tip[1]"), ev("Row(1178).tip[1]"))
 check("...the row about both names both", ev("Row(67).tip[1]").endswith("Элтара, Эйра") or ev("Row(67).tip[1]").endswith("Эйра, Элтара"), ev("Row(67).tip[1]"))
 L.execute("Forget() db.chars[ALT].stats = { [11957] = 2 }")
-check("the counters another character's login left before 3.3.0 count at once", ev("Plan(true)") == "759 946 | 67 946 1178 1180 1182 1193", ev("Plan(true)"))
+check("the counters another character's login left before 3.3.0 count at once", ev("Plan(true)") == "759 946 | 67 362 946 1178 1180 1182 1193", ev("Plan(true)"))
 
 # --- a visit
 L.execute("Forget() Enter(2286, 2, 'party', 2)")
 check("The Necrotic Wake on heroic with a group of the finder: no proof", ev("Plan()") == first, ev("Plan()"))
 L.execute("Enter(2286, 2, 'party')")
-check("...on foot: it is", ev("Plan()") == "759 1182 | 67 946 1178 1180 1193", ev("Plan()"))
+check("...on foot: it is", ev("Plan()") == "759 1182 | 67 362 946 1178 1180 1193", ev("Plan()"))
 L.execute("Enter(1712, 17, 'raid', 2)")
 check("Antorus in the Raid Finder: no proof", "946" in ev("Plan()").split("|")[1], ev("Plan()"))
 L.execute("Enter(1712, 0, 'raid') MOCK.inst.diff = 14 Advance(3) RunTimers()")
-check("...on normal, the game named the difficulty later: it is", ev("Plan()") == "759 946 1182 | 67 1178 1180 1193", ev("Plan()"))
+check("...on normal, the game named the difficulty later: it is", ev("Plan()") == "759 946 1182 | 67 362 1178 1180 1193", ev("Plan()"))
 
 # --- the log
 L.execute("""
@@ -86,17 +86,34 @@ Forget()
 MOCK.inst = { name = "", type = "none", diff = 0, max = 0, id = 1 }
 ns.RunsOnZone()
 local me, alt = ns.GetPlayer().key, db.chars[ALT].guid
-local function kill(who, place, diff, kind, id) db.kills[#db.kills + 1] = { id = "b" .. id, charKey = who, char = "x", kind = kind, boss = "x", instance = place, difficultyID = diff,
+function kill(who, place, diff, kind, id, finder) db.kills[#db.kills + 1] = { id = id, finder = finder, charKey = who, char = "x", kind = kind, boss = "x", instance = place, difficultyID = diff,
   time = time() - 864000, weekEnd = ns.WeekEnd() - 604800 } end
-kill(me, "Каменные Недра", 1, "party", 1)
-kill(me, "Смертельная тризна", 24, "party", 2)
-kill(alt, "Мехагон", 23, "party", 3)
-kill("nobody", "Анторус", 16, "raid", 4)
+kill(me, "Каменные Недра", 1, "party", "K-1", true)
+kill(me, "Каменные Недра", 2, "party", "L-2")
+ns.RememberAccess()
+FINDER = Plan()
+kill(me, "Каменные Недра", 1, "party", "K-3")
+kill(me, "Смертельная тризна", 24, "party", "K-4")
+kill(alt, "Мехагон", 23, "party", "K-5")
+kill("nobody", "Анторус", 16, "raid", "K-6")
 ns.RememberAccess()
 """)
-check("kills of the log before 3.3.0: the Stonecore on normal is enough, Timewalking is not", ev("Plan()") == "67 759 | 946 1178 1180 1182 1193", ev("Plan()"))
+check("the Stonecore done in a group of the finder, or known only from the game's saves: no proof", ev("FINDER") == first, ev("FINDER"))
+check("kills of the log before 3.3.0: the Stonecore on normal is enough, Timewalking is not", ev("Plan()") == "67 759 | 362 946 1178 1180 1182 1193", ev("Plan()"))
 # the Stonecore has no lockout: it is one stop, and Эйра can go there - nothing to say about Элтара
-check("...each to its own character", ev("Plan(true)") == "67 759 1178 | 946 1178 1180 1182 1193", ev("Plan(true)"))
+check("...each to its own character", ev("Plan(true)") == "67 759 1178 | 362 946 1178 1180 1182 1193", ev("Plan(true)"))
+
+# a kill in a group of the finder is written down as one
+L.execute("""
+Forget()
+local n = #db.kills
+Enter(725, 1, "party", 2) Fire("ENCOUNTER_END", 1059, "Камнешкур", 1, 5, 1) RunTimers()
+WITH = #db.kills == n + 1 and db.kills[n + 1].finder == true
+Advance(900) Enter(725, 1, "party") Fire("ENCOUNTER_END", 1059, "Камнешкур", 1, 5, 1) RunTimers()
+ALONE = #db.kills == n + 2 and db.kills[n + 2].finder == nil
+MOCK.inst = { name = "", type = "none", diff = 0, max = 0, id = 1 } ns.RunsOnZone()
+""")
+check("a kill in a group of the finder is marked in the log, one's own is not", ev("WITH") and ev("ALONE"), (ev("WITH"), ev("ALONE")))
 
 # --- the marks: a pin on such a place is no "nothing left here now"
 L.execute("""
@@ -122,5 +139,57 @@ check("...to Antorus: first what to do", "Рука судьбы" in ev("Go(946)"
 L.execute("ns.CharInfo(ns.GetPlayer().key).been = { [1178] = true, [1182] = true, [1193] = true, [946] = true }")
 said = [ev("Go(%d)" % i) for i in (1178, 1182, 1193, 946)]
 check("it has been there: no word about the quests, even when the game does not remember them", not any(w in s for s in said for w in ("Мехагоне", "Могрейна", "Рука судьбы")), said)
+# --- the Isle of Thunder: a world of its own, one gets there by a portal from the faction's camp
+L.execute("""
+Forget()
+PIN, HERE, SIDE = nil, 85, "Horde"
+local zones = { [388] = "Танлунские степи", [504] = "Остров Грома", [85] = "Оргриммар" }
+C_Map.GetBestMapForUnit = function() return HERE end
+C_Map.GetMapInfo = function(id) return { mapID = id, mapType = 3, name = zones[id] or "Zone" .. id, parentMapID = id == 85 and 12 or 424 } end
+C_Map.CanSetUserWaypointOnMap = function() return true end
+C_Map.SetUserWaypoint = function(p) PIN = p end
+C_Map.GetUserWaypoint = function() end
+UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { map = map, x = x, y = y } end }
+C_SuperTrack = { SetSuperTrackedUserWaypoint = function() end, IsSuperTrackingAnything = function() return false end }
+UnitFactionGroup = function() return SIDE, SIDE end
+function At() return PIN and PIN.map .. " " .. PIN.x .. " " .. PIN.y or "-" end
+FIRST = Go(362) CAMP = At() PIN = nil AGAIN = Go(362) SAME = At()
+ns.CharInfo(ns.GetPlayer().key).been = { [362] = true }
+PIN = nil WAY = Go(362) PORTAL = At()
+SIDE = "Alliance" Go(362) OTHER = At()
+HERE = 504 local from = #CHAT Fire("ZONE_CHANGED_NEW_AREA") Advance(5) RunTimers() INSIDE, ON = table.concat(CHAT, "\\n", from + 1), At()
+PIN = nil Go(362) STRAIGHT = At()
+HERE = 85 PIN = nil
+local boss = { route = true, world = true, bossName = "Налак", encounter = 814 }
+C_EncounterJournal = { GetEncountersOnMap = function(map) return map == 504 and { { encounterID = 814, mapX = 0.6, mapY = 0.37 } } or {} end }
+C_Map.GetMapChildrenInfo = function() return { { mapID = 504 } } end
+from = #CHAT UI.private.ShowRoute(boss) NALAK, NPIN = table.concat(CHAT, "\\n", from + 1), At()
+HERE = 504 from = #CHAT Fire("ZONE_CHANGED_NEW_AREA") Advance(5) RunTimers() NIN, NON = table.concat(CHAT, "\\n", from + 1), At()
+HERE = 85 C_Map.GetMapChildrenInfo = function() return {} end
+""")
+check("the Throne of Thunder, never been there: what to do first and a pin at the camp of the faction; once more - the portal in the same camp",
+      "Гарнизона Шадо-Пан" in ev("FIRST") and "Следующий шаг" in ev("FIRST") and ev("CAMP") == ev("SAME") == "388 0.506 0.734" and "Путь к порталу на Остров Грома (Танлунские степи)" in ev("AGAIN"),
+      [ev(x) for x in ("FIRST", "CAMP", "AGAIN", "SAME")])
+check("...been there: straight to the portal of one's own faction", "сначала нужно" not in ev("WAY") and ev("PORTAL") == "388 0.506 0.734" and ev("OTHER") == "388 0.497 0.687",
+      [ev(x) for x in ("WAY", "PORTAL", "OTHER")])
+check("...on the island the way goes on to the entrance by itself; standing there it begins with it", "Остров Грома: теперь путь ко входу" in ev("INSIDE") and ev("ON").startswith("504 0.6383")
+      and ev("STRAIGHT").startswith("504 0.6383"), [ev(x) for x in ("INSIDE", "ON", "STRAIGHT")])
+check("Nalak lives there too: the portal first, then the boss, and not a word about an entrance", "к порталу" in ev("NALAK") and ev("NPIN") == "388 0.497 0.687" and ev("NON") == "504 0.6 0.37"
+      and "вход" not in ev("NIN"), [ev(x) for x in ("NALAK", "NPIN", "NIN", "NON")])
+L.execute("Forget() Stats({ [8150] = 1 })")
+check("Horridon killed on normal long ago: the raid is in the plan", ev("Plan()") == "362 759 | 67 946 1178 1180 1182 1193", ev("Plan()"))
+L.execute("Forget() Stats({ [8148] = 4 }) Enter(1098, 7, 'raid', 2)")
+check("...in the Raid Finder: no proof", ev("Plan()") == first, ev("Plan()"))
+
+# --- a row about another character: this one has been there, that one has not
+L.execute("""
+Forget() Stats({ [13620] = 1 }) Plan(true)
+PIN = nil
+local from = #CHAT UI.private.ShowRoute(Row(1178)) HOW, NOPIN = table.concat(CHAT, "\\n", from + 1), PIN == nil
+Forget() Plan(true)
+from = #CHAT UI.private.ShowRoute(Row(1178)) MINE = table.concat(CHAT, "\\n", from + 1)
+""")
+check("a click on the row of another character says how that one gets in, though this one has been there", "Элтара. Что нужно: на остров Мехагон" in ev("HOW") and ev("NOPIN"), ev("HOW"))
+check("...on a row with one's own name everything is as it was", "учти - на остров Мехагон" in ev("MINE"), ev("MINE"))
 check("no error in the chat", "rror" not in env.chat(), env.chat()[-300:])
 env.finish()

@@ -147,14 +147,24 @@ local CAVE_MOUTHS = {
   [75] = { x = 0.6525, y = 0.4979 },
 }
 
--- Вход лежит на карте внутри другой зоны (Пещеры Времени в Танарисе): куда идти снаружи — та же точка на карте зоны.
+-- Отдельный мир, хотя на карте он и часть материка: самому не долететь, туда ведёт портал, у каждой фракции свой. Остров Грома — лагеря
+-- у Гарнизона Шадо-Пан в Танлунских степях (координаты — Warcraft Wiki, 31.12.2026; в игре не проверены).
+local PORTALS = {
+  [504] = { map = 388, Alliance = { x = 0.497, y = 0.687 }, Horde = { x = 0.506, y = 0.734 } },
+}
+
+-- Вход лежит на карте внутри другой зоны (Пещеры Времени в Танарисе): куда идти снаружи — та же точка на карте зоны. Или за порталом.
 -- nil — карта входа сама зона или игрок уже внутри неё.
 local function OuterStep(e)
   if PlayerInside(e.map) then
     return nil   -- уже внутри — сразу ко входу
   end
   local ok, step = pcall(function()
-    local inner = C_Map.GetMapInfo(e.map)
+    local inner, gate = C_Map.GetMapInfo(e.map), PORTALS[e.map]
+    local at = gate and gate[UnitFactionGroup("player")]
+    if at then
+      return { map = gate.map, x = at.x, y = at.y, name = inner.name, zone = C_Map.GetMapInfo(gate.map).name, portal = true }
+    end
     local outer = inner and inner.parentMapID and C_Map.GetMapInfo(inner.parentMapID)
     if not (outer and outer.mapType == MAP_ZONE) then
       return nil
@@ -319,7 +329,7 @@ local function TrackEntrance(e, name)
     ns.Print(string.format(L.route_set, name))
     return
   end
-  ns.Print(string.format(PinAndTrack(e.map, e.x, e.y) and L.route_pin or L.route_none, name))
+  ns.Print(string.format(PinAndTrack(e.map, e.x, e.y) and (e.boss and L.route_boss or L.route_pin) or L.route_none, name))
 end
 
 -- Второй шаг: игрок внутри зоны со входом — путь ко входу.
@@ -335,7 +345,9 @@ local function StepInside()
   if route and not routeOwn and PlayerInside(route.entrance.map) then
     pendingRoute = nil
     routeOwn = true
-    ns.Print(string.format(L.route_inside, route.inner, route.name))
+    if not route.entrance.boss then
+      ns.Print(string.format(L.route_inside, route.inner, route.name))
+    end
     TrackEntrance(route.entrance, route.name)
     routeOwn = false
   end
@@ -415,6 +427,33 @@ local function ShowAccessStep(step, inLog)
   end
 end
 
+-- Путь ко входу e (или к мировому боссу за порталом, e.boss): через Mapzeroth, сразу или в два шага, но одним щелчком - сначала метка там, где
+-- входят в зону (Пещеры Времени) или стоит портал, а когда игрок окажется внутри, аддон сам переключит путь (WatchRoute).
+local function GoTo(e, name)
+  routeOwn = true   -- своя метка для Mapzeroth — не выбор игрока
+  local viaMz = Mz.Via(e.map, e.x, e.y, name)
+  routeOwn = false
+  if viaMz then
+    return
+  end
+  Mz.Hint(e.map)
+  local outer = OuterStep(e)
+  if not outer then
+    TrackEntrance(e, name)
+    return
+  end
+  routeOwn = true
+  local pinned = PinAndTrack(outer.map, outer.x, outer.y)
+  routeOwn = false
+  if not pinned then
+    ns.Print(string.format(L.route_none, Safe(outer.name)))
+    return
+  end
+  pendingRoute = { entrance = e, name = name, inner = Safe(outer.name), pin = outer }
+  WatchRoute()
+  ns.Print(string.format(outer.portal and L.route_portal or L.route_first, Safe(outer.name), Safe(outer.zone), name))
+end
+
 local function ShowRoute(elem)
   pendingRoute = nil   -- новый путь заменяет недоделанный
   ns.Count("route")
@@ -443,7 +482,9 @@ local function ShowRoute(elem)
   if elem.world then
     local name = Safe(elem.bossName)
     local spot = elem.encounter and FindBossSpot(elem.encounter)
-    if spot and Mz.Via(spot.map, spot.x, spot.y, name) then
+    if spot and PORTALS[spot.map] then
+      GoTo({ map = spot.map, x = spot.x, y = spot.y, boss = true }, name)   -- Налак
+    elseif spot and Mz.Via(spot.map, spot.x, spot.y, name) then
       return
     elseif spot and PinAndTrack(spot.map, spot.x, spot.y) then
       ns.Print(string.format(L.route_boss, name))
@@ -460,6 +501,11 @@ local function ShowRoute(elem)
   local access = ns.AccessCheck and ns.AccessCheck(instance)
   if access and access.hint ~= "" then
     local now = GetTime and GetTime() or 0
+    if elem.plan and elem.closed and not elem.closed.me then
+      -- «Вне плана», строка другого персонажа: этому, может быть, и открыто, а сказать надо, как туда попасть тому
+      ns.Print(string.format(L.access_how, Safe(elem.tip[1]), access.hint))
+      return
+    end
     if access.open == false and not (accessAsked == instance and now - accessAskedAt < 60) then
       accessAsked, accessAskedAt = instance, now
       ns.Print(string.format(L.access_need, name, access.hint))
@@ -477,30 +523,7 @@ local function ShowRoute(elem)
     ns.Print(string.format(L.route_none, name))
     return
   end
-  routeOwn = true   -- своя метка для Mapzeroth — не выбор игрока
-  local viaMz = Mz.Via(e.map, e.x, e.y, name)
-  routeOwn = false
-  if viaMz then
-    return
-  end
-  Mz.Hint(e.map)
-  local outer = OuterStep(e)
-  if not outer then
-    TrackEntrance(e, name)
-    return
-  end
-  -- в два шага, но одним щелчком: сначала метка у зоны со входом (Пещеры Времени), а когда игрок в неё войдёт,
-  -- аддон сам переключит путь на вход (RouteWatch)
-  routeOwn = true
-  local pinned = PinAndTrack(outer.map, outer.x, outer.y)
-  routeOwn = false
-  if not pinned then
-    ns.Print(string.format(L.route_none, Safe(outer.name)))
-    return
-  end
-  pendingRoute = { entrance = e, name = name, inner = Safe(outer.name), pin = outer }
-  WatchRoute()
-  ns.Print(string.format(L.route_first, Safe(outer.name), Safe(outer.zone), name))
+  GoTo(e, name)
 end
 
 -- нужны следующим файлам окна
