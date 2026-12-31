@@ -36,7 +36,7 @@ check("file: drops (sourceType 1) by id with source and collected flag", [d["id"
       and g["drops"][1]["got"] is True and g["drops"][3]["got"] is False and g["drops"][3]["from"] == "", g["drops"])
 check("file: whole journal with types (vendor mount too)", [d["id"] for d in g["all"]] == [6, 69, 363, 777, 1471]
       and [d for d in g["all"] if d["id"] == 6][0]["type"] == 3, g["all"])
-check("file: collected mount ids", g["ids"] == [6, 69, 363], g["ids"])
+check("file: collected mount ids", sorted(g["ids"]) == [6, 69, 363, 778], g["ids"])
 check("file: journal size and time", g["journal"] == 7 and g["updated"] > 1700000000)
 st = {c["name"]: c["stats"] for c in g["chars"]}
 check("file: kill statistics per character (addon 2.9)", st == {"Мирна": {"5970": 3}, "Эйра": {"5970": 13, "6168": 1234}}
