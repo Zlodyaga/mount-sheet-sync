@@ -295,7 +295,7 @@ got = L.execute("""
 local e = MSS_NS.UI.private.TourExample()
 local sum = 0 for _, l in ipairs(e.plan.legs) do sum = sum + l end
 local stay = true for i, s in ipairs(e.plan.order) do stay = stay and s.seconds <= e.plan.legs[i] end
-local drops = 0 for _, d in ipairs(e.ns.GetDrops()) do if d.time > 0 then drops = drops + 1 end end
+local drops = 0 for _, d in ipairs(e.ns.GetDrops()) do if d.time > 0 and not d.bought then drops = drops + 1 end end
 local h = e.history.Summary() local own = 0 for _, c in ipairs(h.chars) do own = own + c.drops end
 return tostring(sum == e.plan.seconds) .. " " .. tostring(stay) .. " " .. tostring(drops == own and h.recent <= drops)
 """)
