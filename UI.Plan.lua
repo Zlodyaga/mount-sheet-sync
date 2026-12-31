@@ -45,6 +45,7 @@ local function matrix(items)
   -- A run already begun takes what is left of it: the raid the player stands in must not drop out of a short evening.
   local run = ns.GetDB().runOpen
   local began = type(run) == "table" and start and run.inst == start.inst and run.owner == ns.GetPlayer().key and tonumber(run.start)
+  began = began and began + (tonumber(run.away) or 0)   -- the time out of the game is not the raid's
   for _,t in ipairs(items) do
     local here, fits = isHere(start,t)
     if here and fits and began and t.seconds then

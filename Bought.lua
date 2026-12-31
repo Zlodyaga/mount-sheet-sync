@@ -1,10 +1,8 @@
 -- Маунты списка, которые не выпали, а приобретены: куплены, подарены, получены иначе (3.3.0, просьба игрока). На «Выпавших» они стоят
 -- со своим днём и персонажем, но в удачу, в «Историю» и гильдии как выпавшие не идут.
 -- db.bought[номер маунта] = { n - попыток к этому дню, time, char, owner, row, was - прежняя запись db.drops }.
--- db.brought[номер маунта] = когда его предмет появился в сумках без свежего убийства: почта, банк, обмен, покупка.
+-- db.brought[номер маунта] = когда его предмет появился в сумках, хотя босса за сутки не убивали: почта, банк, обмен, покупка.
 local _, ns = ...
-
-local DAY = 86400
 
 local function Table(key)
   local db = ns.GetDB()
@@ -18,41 +16,19 @@ function ns.BoughtOf(mountID)
   return type(b) == "table" and b or nil
 end
 
---- Предмет маунта появился в сумках, а убийств у персонажа давно не было (OnBagsChanged).
+--- Предмет маунта появился в сумках, а босса, с которого он падает, этот персонаж за сутки не убивал (MountSheetSync.lua, OnMountItem).
 function ns.BroughtIn(mountID)
   Table("brought")[tostring(mountID)] = time()
 end
 
---- Убивал ли этот персонаж за сутки того, с кого маунт падает (rows - его строки «Попыток»): добычу могли забрать не сразу.
-function ns.KilledToday(rows)
-  local M, kills, from, me = ns.Match, ns.GetDB().kills, time() - DAY, ns.GetPlayer().key
-  local known = M.KnownIds(MountSheetSyncSheet or {})
-  for i = #kills, 1, -1 do
-    local rec = kills[i]
-    if (tonumber(rec.time) or 0) < from then
-      return false
-    end
-    if rec.charKey == me and not rec.again and rec.kind ~= "mount" then
-      for _, e in ipairs(rows) do
-        if M.Gives(e.raw or e, rec, M.RecordName(rec), known) then
-          return true
-        end
-      end
-    end
-  end
-  return false
-end
-
---- Изучен маунт списка (drop - ns.DropInfo): выпал он или приобретён? Без единой попытки - приобретён; с попытками - если предмет
---- пришёл со стороны (чёрный рынок, почта), а босса за сутки не убивали. Ошиблись - игрок поправит щелчком (ns.SetBought).
+--- Изучен маунт списка (drop - ns.DropInfo): выпал он или приобретён? Без единой попытки и без убитого сегодня босса - приобретён; с
+--- попытками - если предмет пришёл со стороны. Решает день, когда предмет попал в сумки: убит босс после этого или нет, уже не важно.
+--- Ошиблись - игрок поправит щелчком (ns.SetBought).
 function ns.IsBought(mountID, drop)
   local key = tostring(mountID)
   local brought = Table("brought")[key]
   ns.GetDB().brought[key] = nil
-  if ns.BoughtOf(mountID) or (tonumber(drop.n) or 0) == 0 then
-    return true
-  end
-  return brought ~= nil and not drop.killed
+  return brought ~= nil or ns.BoughtOf(mountID) ~= nil or (tonumber(drop.n) or 0) == 0 and not drop.killed
 end
 
 function ns.NoteBought(mountID, drop, stamp, player)
@@ -61,16 +37,17 @@ function ns.NoteBought(mountID, drop, stamp, player)
     or { n = tonumber(drop.n) or 0, time = stamp, char = player.name, owner = player.key, row = drop.row }
 end
 
---- Один раз: в «Историю» из старого журнала попали и подарки - маунты без единой попытки (History.lua, H.Init).
+--- Один раз, приобретённое до 3.3.0: в «Историю» из старого журнала попали и маунты без единой попытки (History.lua, H.Init), а те, что туда
+--- не попали, известны только по записи журнала - с нею пропали бы их день и персонаж.
 function ns.TidyDrops()
   local db = ns.GetDB()
-  local rows = not db.boughtTidy and ns.GetDrops()
+  local rows = db.boughtTidy ~= 2 and ns.GetDrops()   -- 1 (true) - альфа 3.3.0 перенесла не всё
   if not rows then
     return
   end
-  db.boughtTidy = true
+  db.boughtTidy = 2
   for _, d in ipairs(rows) do
-    if d.bought and type(db.drops) == "table" and db.drops[tostring(d.id)] then
+    if d.bought and d.time > 0 and not ns.BoughtOf(d.id) then
       ns.SetBought(d, true)
     end
   end
@@ -90,7 +67,8 @@ function ns.SetBought(d, on)
     bought[key] = nil
     if (tonumber(b.time) or 0) > 0 then   -- собранный до аддона возвращается к «собранным раньше» сам
       ns.History.Drop(db, d.id, b.time, b.owner, b.char)
-      drops[key] = b.was or { n = b.n, time = b.time, char = b.char, owner = b.owner, row = b.row }
+      drops[key] = b.was or { time = b.time, char = b.char, owner = b.owner, row = b.row }
+      drops[key].n = drops[key].n or b.n   -- без числа (запись из старого журнала) его снова сочли бы приобретённым
     end
   end
   for _, rec in ipairs(db.kills) do   -- программа пишет лист «Выпавшие маунты» по этой записи, если ещё не прочла её

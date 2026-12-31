@@ -27,11 +27,6 @@ local function IsAttempt(m, rec, recName, known)
   if rec.again or rec.kind == "manual" and m.kind ~= "world" and m.kind ~= "rare" then
     return false
   end
-  -- добыча с рара: у двух строк одной зоны название одно, а существа не все общие (Харандар)
-  local npc = m.npcs and rec.kind == "world" and tonumber(tostring(rec.id):match("^D%-.*%-(%d+)%-%d+$"))
-  if npc and ns.RowHasNpc(m, npc) == false then
-    return false
-  end
   return Gives(m, rec, recName, known)
 end
 
@@ -755,11 +750,16 @@ function ns.GetDrops()
   end
   local kills = db.kills or {}
   local known = KnownIds(data)
-  local out, seen, byRow = {}, {}, {}
+  local out, seen, byRow, rowsOf = {}, {}, {}, {}
   for _, list in ipairs({ data.had or {}, data.mounts }) do
     for _, m in ipairs(list) do
       if type(m) == "table" then
-        byRow[ns.AttemptKey(m)] = m
+        local key, id = ns.AttemptKey(m), tonumber(m.id)
+        if id and not byRow[key] then
+          rowsOf[id] = rowsOf[id] or {}
+          table.insert(rowsOf[id], m)
+        end
+        byRow[key] = m
       end
     end
   end
@@ -774,47 +774,59 @@ function ns.GetDrops()
       out[#out].old = bought and out[#out].time == 0 or nil
     end
   end
+  -- У маунта бывает две строки (Малигос и сундук Окулуса): с какой он выпал - кого этот персонаж убил за час до него (last - последняя
+  -- запись журнала до выпадения), иначе та, где больше попыток. nil - строка одна.
+  local function RowOf(id, when, whose, last)
+    local best, most, late = nil, 0, 0
+    for _, m in ipairs(rowsOf[id] and #rowsOf[id] > 1 and rowsOf[id] or {}) do
+      local key, n = ns.AttemptKey(m), tonumber(m.p) and CountNow(m, data, kills, known) or 0
+      local at = 0
+      for j = last, n > 0 and math.max(1, last - 49) or last + 1, -1 do
+        local k = kills[j]
+        if (k.charKey == whose or k.char == whose) and not k.again and Fits(m, k, RecordName(k), known) then
+          at = tonumber(k.time) or 0
+          break
+        end
+      end
+      at = at > when - 3600 and at or 0
+      if n > 0 and (at > late or at == late and (n > most or n == most and best and key < best)) then best, most, late = key, n, at end
+    end
+    return best
+  end
   for id, d in pairs(type(db.bought) == "table" and db.bought or {}) do
     if type(d) == "table" then
       Add(tonumber(id), d.n, d.time, d.char, d.row, true)
     end
   end
   for id, d in pairs(type(db.drops) == "table" and db.drops or {}) do
-    if type(d) == "table" then
-      Add(tonumber(id), d.n, d.time, d.char, d.row)
+    id = tonumber(id)
+    if type(d) == "table" and byId[id] then
+      local row, when, last = d.row, tonumber(d.time) or 0, #kills
+      if not row then   -- запомнен до 3.3.0
+        while last > 0 and (tonumber(kills[last].time) or 0) > when do last = last - 1 end
+        row = RowOf(id, when, d.owner or d.char, last)
+      end
+      Add(id, d.n, when, d.char, row)
     end
   end
   for i = #kills, 1, -1 do
     local rec = kills[i]
     local id = rec.kind == "mount" and tonumber(rec.mountID) or 0
     if byId[id] and not seen[id] then
-      local best, most, last = nil, 0, 0   -- у маунта бывает две строки (Малигос и сундук Окулуса): кого убили перед ним, иначе - где больше попыток
-      for key, m in pairs(byRow) do
-        local n = (tonumber(m.id) == id or m == byId[id]) and tonumber(m.p) and CountNow(m, data, kills, known) or 0
-        local at = 0
-        for j = i - 1, n > 0 and math.max(1, i - 50) or i, -1 do
-          local k = kills[j]
-          if k.charKey == rec.charKey and not k.again and Fits(m, k, RecordName(k), known) then
-            at = tonumber(k.time) or 0
-            break
-          end
-        end
-        at = at > (tonumber(rec.time) or 0) - 3600 and at or 0
-        if n > 0 and (at > last or at == last and (n > most or n == most and best and key < best)) then best, most, last = key, n, at end
-      end
-      Add(id, nil, rec.time, rec.char, best)
+      Add(id, nil, rec.time, rec.char, RowOf(id, tonumber(rec.time) or 0, rec.charKey, i - 1))
     end
   end
   -- собранное раньше, чем аддон начал запоминать выпадения (data.had, программа 2.10.2): без даты и персонажа,
   -- попытки — сколько записано в таблице, а где там 0 — с какой попытки выпал по Rarity (если он включён)
   local finds = ns.RarityFinds and ns.RarityFinds() or {}
   local names, top = {}, {}
+  local function Kept(m) return CountNow(m, data, {}, known) end   -- число таблицы или правка, которой в ней ещё нет; убийства после выпадения - не его
   for _, d in ipairs(out) do
     names[d.name] = true
   end
   for _, m in ipairs(type(data.had) == "table" and data.had or {}) do   -- из двух строк маунта - та, где больше попыток
     local name = type(m) == "table" and MountName(m)
-    if name and (not top[name] or (tonumber(m.n) or 0) > (tonumber(top[name].n) or 0)) then top[name] = m end
+    if name and (not top[name] or Kept(m) > Kept(top[name])) then top[name] = m end
   end
   for _, m in ipairs(type(data.had) == "table" and data.had or {}) do
     local p = type(m) == "table" and tonumber(m.p)
@@ -825,7 +837,7 @@ function ns.GetDrops()
         seen[id] = true
       end
       names[name] = true
-      local n = tonumber(m.n) or 0
+      local n = Kept(m)
       local rarity = n == 0 and id and finds[id] or nil
       out[#out + 1] = { id = id, name = name, boss = ns.Shown(m, "boss"), p = p, n = rarity or n, sure = rarity and true or nil, time = 0, old = true, rarity = rarity and true or nil,
         group = DropGroup(m) }

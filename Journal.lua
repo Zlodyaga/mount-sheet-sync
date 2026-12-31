@@ -292,6 +292,13 @@ ns.Journal = {
         dropped = dropped or savedIds[rec.id or ""] or false
         if ns.FoldLocal then ns.FoldLocal(rec) end   -- числа в открытом вопросе о попытках
         ns.History.Kill(db, rec, -1)
+        -- Убийство из сохранений игры, найденное при этой отметке, не считалось вторым (hand). Отметки больше нет - считается оно само.
+        for _, k in ipairs(db.kills) do
+          if k.hand and k.charKey == rec.charKey and k.weekEnd == rec.weekEnd and ns.SameKill(k, k.charKey) ~= "hand" then
+            k.hand = nil
+            ns.History.Kill(db, k)
+          end
+        end
         RebuildIndex()
         ns.Changed()
         return true

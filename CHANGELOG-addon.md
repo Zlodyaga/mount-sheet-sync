@@ -43,7 +43,9 @@ The addon and the Windows program are released separately; the program's changes
 - `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Remaining": no extra attempt.
 - Without the companion app: an attempt number you have corrected stays when an earlier mark by hand is taken back.
 - Two mounts of one boss no longer swap places in the "All characters" grid.
-- A mount taken from the bank or the mail within ten minutes after switching "Not farming" or correcting an attempt number is no longer announced as a drop.
+- A mount out of the bank, the mail or the Black Market is announced as a drop only if this character has killed its boss within a day. Any kill in the last ten minutes used to be enough - and loot taken later than that was not announced at all.
+- A boss marked by hand, then found in the game's saves: taking the mark back no longer takes the real kill out of the week's number and "History".
+- A renamed character is called by the new name in "History" too.
 - A boss whose name the game hides in the first of its two messages and tells in the second is no longer lost.
 - Run times: hours outside the game are no longer part of a run left inside a raid, and a run broken off halfway is counted ten minutes after leaving, not at the next change of zone. A run you delete leaves "Min." at once.
 - Dates are written in the order of your language: 12/28 in American English, 28/12 in European English, French, Spanish and Portuguese, 28.12 in German and Russian.
@@ -68,7 +70,7 @@ The addon and the Windows program are released separately; the program's changes
 - Run times: a difficulty the game names late, or one switched inside before the first boss, goes with the run.
 - Rares of the warfronts: the first loot counts even when the game says nothing about another rare.
 - "All characters": Shift + mouse wheel over the table moves along the characters.
-- World map: spawn points shared by several rares name all of them; on a map with entrances only, the button says so.
+- World map: spawn points shared by several rares name all of them; on a map with entrances only, a click on the button shows or hides them at once.
 - On a square minimap the button stays under the cursor while you drag it.
 - "From Rarity" names the mounts it skips (two bosses, one number) with their numbers.
 - "Left to collect" in the drop alert counts mounts, not rows. The preview of "Farm the same as" shows the difficulty and what is switched on.

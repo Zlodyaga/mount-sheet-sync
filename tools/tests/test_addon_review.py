@@ -38,7 +38,7 @@ C_MountJournal.GetMountInfoByID = function(id)
   return unpack(r, 1, 13)
 end
 local mounts = MountSheetSyncSheet.mounts
-MountSheetSyncSheet.mounts = { { id = 999041, mount = "Маунт из банка", boss = "Босс", p = 0.01, n = 3, kind = "raid" } }
+MountSheetSyncSheet.mounts = { { id = 999041, mount = "Маунт из банка", boss = "Босс", p = 0.01, n = 3, kind = "raid", names = { "босс" } } }
 MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
 SHOWN = 0
 local show = ns.ShowDrop

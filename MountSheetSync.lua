@@ -955,10 +955,9 @@ end
 ---------------------------------------------------------------------------
 -- Маунт в сумке (3.0.13): предмет маунта со строки «Попыток» попал в сумки — оповещение сразу, а не когда игрок
 -- его изучит (NEW_MOUNT_ADDED приходит только тогда; Rarity тоже смотрит сумки). Сумки сравниваются с прошлым
--- осмотром: что лежало при входе в игру — не новое. Выпадение — только если этот персонаж недавно убивал или
--- открывал добычу (BAG_RECENT): предмет из банка или почты — не оно.
+-- осмотром: что лежало при входе в игру — не новое. Выпадение — если этот персонаж за сутки убил того, с кого маунт падает
+-- (drop.killed, Alert.lua); иначе предмет принесли: почта, банк, чёрный рынок (ns.BroughtIn, Bought.lua).
 ---------------------------------------------------------------------------
-local BAG_RECENT = 10 * 60
 local bagMounts            -- itemID → номер маунта: предметы маунтов в сумках на прошлом осмотре (nil — ещё не смотрели)
 local mountOfItem = {}     -- itemID → номер маунта или false (GetMountFromItem — один раз на предмет)
 
@@ -990,20 +989,27 @@ local function BagMountItems()
   return found
 end
 
--- Этот персонаж недавно убивал босса или рара или открывал добычу. Маунт, сброс, отметка «Не фармлю» и правка числа попыток —
--- не убийства: после них маунт из банка или почты оповещали бы как выпавший.
-local function RecentlyKilled(player, stamp)
-  local notKill = { mount = true, reset = true, plan = true, attempts = true }
-  for i = #db.kills, 1, -1 do
-    local rec = db.kills[i]
-    if (tonumber(rec.time) or 0) < stamp - BAG_RECENT then
-      return false
-    end
-    if rec.charKey == player.key and not notKill[rec.kind] and not rec.again then   -- again - вписано по списку сохранений, добычи не было
-      return true
-    end
+-- Предмет маунта попал в сумки. asked — спрашиваем второй раз: убийство без имени находит только скан сохранений (killScanUntil), до него
+-- о боссе ничего не известно.
+local function OnMountItem(mountID, stamp, player, asked)
+  local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
+  local name, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(mountID)
+  name = Clean(name)
+  if not name or collected or type(noted) == "table" and noted.bag or ns.BoughtOf(mountID) then
+    return
   end
-  return false
+  local drop = ns.DropInfo(mountID)
+  if not drop then
+    return   -- не из списка
+  end
+  if drop.killed then
+    AnnounceDrop(mountID, name, drop, stamp, player, true)
+    Changed()
+  elseif not asked and GetTime() <= killScanUntil then
+    C_Timer.After(killScanUntil - GetTime() + 1, function() SafeCall(OnMountItem, mountID, stamp, player, true) end)
+  else
+    ns.BroughtIn(mountID)
+  end
 end
 
 local function OnBagsChanged()
@@ -1019,19 +1025,8 @@ local function OnBagsChanged()
   local player = GetPlayer()
   local stamp = time()
   for itemID, mountID in pairs(now) do
-    local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
-    if not before[itemID] and not (type(noted) == "table" and noted.bag) and not ns.BoughtOf(mountID) and player.name then
-      local name, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(mountID)
-      name = Clean(name)
-      if name and not collected and not RecentlyKilled(player, stamp) then
-        ns.BroughtIn(mountID)
-      elseif name and not collected then
-        local drop = ns.DropInfo and select(2, pcall(ns.DropInfo, mountID))
-        if type(drop) == "table" and (tonumber(drop.n) or 0) > 0 then   -- ни одной попытки - не с босса; посчитают позже - скажет OnMountAdded
-          AnnounceDrop(mountID, name, drop, stamp, player, true)
-          Changed()
-        end
-      end
+    if not before[itemID] and player.name then
+      SafeCall(OnMountItem, mountID, stamp, player)
     end
   end
 end
@@ -1534,12 +1529,14 @@ SlashCmdList["MOUNTSHEETSYNC"] = function(msg)
     end
   elseif cmd == "quiet" then
     ns.SetQuiet(not db.quiet)
+    ns.SettingsChanged()
     Print(db.quiet and L.quiet_on or L.quiet_off)
   elseif cmd == "clear" then
     ns.ClearLog()
   elseif cmd == "minimap" then
     local shown = ns.ToggleMinimapButton and ns.ToggleMinimapButton(({ on = "on", off = "off" })[rest:lower()])
     if shown ~= nil then
+      ns.SettingsChanged()
       Print(shown and L.minimap_shown or L.minimap_hidden)
     end
   elseif cmd == "settings" or cmd == "options" or cmd == "config" or cmd == "настройки" then

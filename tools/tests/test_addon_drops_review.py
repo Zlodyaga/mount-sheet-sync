@@ -94,19 +94,22 @@ db.kills = {}
 db.drops = {}
 ns.scanned = true
 Fire("BAG_UPDATE_DELAYED")
-function kill(again) db.kills[#db.kills+1] = { id = "K"..#db.kills, boss = "Другой босс", char = MOCK.name, charKey = ns.GetPlayer().key, kind = "raid", difficultyID = 16,
+function kill(again, boss) db.kills[#db.kills+1] = { id = "K"..#db.kills, boss = boss or "Другой босс", char = MOCK.name, charKey = ns.GetPlayer().key, kind = "raid", difficultyID = 16,
   time = MOCK.now - 5, weekEnd = ns.WeekEnd(), again = again } end
-kill(true)
+kill(true, "Наш босс")
 BAG[0][1] = 500202 Fire("BAG_UPDATE_DELAYED")
 restored = #SHOWN
 BAG[0][1] = nil Fire("BAG_UPDATE_DELAYED")
 kill()
 BAG[0][2] = 500201 Fire("BAG_UPDATE_DELAYED")
+BAG[0][1] = 500202 Fire("BAG_UPDATE_DELAYED")
 none = #SHOWN
+BAG[0][1] = nil Fire("BAG_UPDATE_DELAYED")
+kill(nil, "Наш босс")
 BAG[0][1] = 500202 Fire("BAG_UPDATE_DELAYED")
 real_one = SHOWN[1]
 """)
 check("a kill written down from the list of saved instances gives no drop", ev("restored") == 0, list(ev("SHOWN").values()))
-check("a mount without a single attempt out of the bank after another boss is no drop", ev("none") == 0)
+check("after another boss a mount out of the bank or the mail is no drop, with attempts or without", ev("none") == 0)
 check("...a real one still is", ev("real_one") == "Маунт 999202" and ev("#SHOWN") == 1, list(ev("SHOWN").values()))
 env.finish()

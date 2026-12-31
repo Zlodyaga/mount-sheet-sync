@@ -462,7 +462,7 @@ C_MountJournal.GetMountInfoByID = function() return "Known" end
 out[6] = tostring(n.ScanCollection()) .. "/" .. tostring(listed())
 return table.concat(out, " ")
 """)
-check("collected, but the game does not tell its name, or not all the numbers yet: never back in the list", got == "1 1/false 1 1/Known nil/false nil/false", got)
+check("collected, but the game does not tell its name, or not all the numbers yet: never back in the list", got == "nil 1/false 1 1/Known nil/false nil/false", got)
 L = fresh()
 got = L.execute("""
 local ns, db, name = MSS_NS, MountSheetSyncDB, nil

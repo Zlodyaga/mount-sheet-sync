@@ -554,6 +554,14 @@ local function AddMounts(root, mapID, entries)
   end)
 end
 
+local function ToggleEntrances()
+  local db = ns.GetDB()
+  if db then
+    db.mapEntrances = not ns.EntrancesShown() or nil
+  end
+  Refresh()
+end
+
 local function OnClick(self)
   local mapID = MapID()
   local entries = ns.RouteEntries(mapID)
@@ -561,19 +569,15 @@ local function OnClick(self)
   if #entries == 0 and #pins == 0 then
     return
   end
+  if #entries == 0 then   -- кроме входов, выбирать не из чего
+    ToggleEntrances()
+    return
+  end
   if #pins > 0 then
-    -- на карте есть входы из «Осталось»: всегда список — входы отдельной галочкой (общей для всех карт), потом маунты
+    -- входы из «Осталось» и маунты: список, входы - первой галочкой (общей для всех карт)
     MenuUtil.CreateContextMenu(self, function(_, root)
-      root:CreateTitle(#entries > 0 and L.map_routes_title or "Mount Sheet Sync")
-      root:CreateCheckbox(L.map_gates, function()
-        return ns.EntrancesShown()
-      end, function()
-        local db = ns.GetDB()
-        if db then
-          db.mapEntrances = not ns.EntrancesShown() or nil
-        end
-        Refresh()
-      end)
+      root:CreateTitle(L.map_routes_title)
+      root:CreateCheckbox(L.map_gates, ns.EntrancesShown, ToggleEntrances)
       AddMounts(root, mapID, entries)
     end)
     return

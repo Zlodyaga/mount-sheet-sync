@@ -228,11 +228,13 @@ function ns.ScanCollection(pause, last)
   end
   local names, got, mounts = {}, {}, {}
   local seen, had, gaps = {}, {}, false
-  local called = {}   -- названия прошлого чтения: игра знает, что маунт собран, раньше, чем как он называется
-  for _, m in ipairs(type(db.collection) == "table" and type(db.collection.mounts) == "table" and db.collection.mounts or {}) do
+  local locale = GetLocale and GetLocale() or nil
+  -- названия прошлого чтения (на том же языке): игра знает, что маунт собран, раньше, чем как он называется
+  local called, old = {}, type(db.collection) == "table" and db.collection or {}
+  for _, m in ipairs(old.locale == locale and type(old.mounts) == "table" and old.mounts or {}) do
     if type(m) == "table" and m.id then called[m.id] = m.name end
   end
-  for _, id in ipairs(type(db.collection) == "table" and type(db.collection.ids) == "table" and db.collection.ids or {}) do
+  for _, id in ipairs(type(old.ids) == "table" and old.ids or {}) do
     had[id] = true
   end
   local before = learned
@@ -246,9 +248,9 @@ function ns.ScanCollection(pause, last)
     id = Num(id)
     if id and not seen[id] then
       seen[id] = true
-      local name, _, _, _, _, sourceType, _, isFactionSpecific, faction, _, isCollected = journal.GetMountInfoByID(id)
+      local title, _, _, _, _, sourceType, _, isFactionSpecific, faction, _, isCollected = journal.GetMountInfoByID(id)
       local collected = not issecretvalue(isCollected) and isCollected == true
-      name = Text(name) or collected and called[id] or nil
+      local name = Text(title) or collected and called[id] or nil
       if collected then
         got[#got + 1] = id
         names[#names + 1] = name   -- без названия - только номер
@@ -263,6 +265,7 @@ function ns.ScanCollection(pause, last)
       if had[id] and not collected and (not name or issecretvalue(isCollected) or isCollected == nil) then
         gaps = true   -- собранный раньше маунт, а игра о нём пока молчит
       end
+      gaps = gaps or collected and not name and not issecretvalue(title)   -- собран, а как называется, ещё не сказала
     end
   end
   for id in pairs(had) do
@@ -271,10 +274,10 @@ function ns.ScanCollection(pause, last)
   if #mounts == 0 or gaps and not last then
     return nil   -- игра ещё не отдала журнал: прочитанное раньше не стираем (3.3.0)
   end
-  local before = type(db.collection) == "table" and type(db.collection.ids) == "table" and #db.collection.ids or -1
+  local before = type(old.ids) == "table" and #old.ids or -1
   db.collection = {
     updated = time(),
-    locale = GetLocale and GetLocale() or nil,   -- язык названий (программа берёт их для таблицы на этом языке)
+    locale = locale,   -- язык названий (программа берёт их для таблицы на этом языке)
     journal = #ids,
     collected = #got,
     names = names,

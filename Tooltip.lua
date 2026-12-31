@@ -59,9 +59,9 @@ end
 -- Подсказка юнита
 ---------------------------------------------------------------------------
 -- /mss tip — в чат, почему подсказка о боссе появилась или нет (проверка в игре; не сохраняется).
-local function Debug(text)
+local function Debug(text, ...)
   if ns.tipDebug and DEFAULT_CHAT_FRAME then
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Mount Sheet Sync|r tooltip: " .. text)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Mount Sheet Sync|r tooltip: " .. string.format(text, ...))
   end
 end
 
@@ -146,7 +146,7 @@ local function OnUnitTooltip(tooltip, data)
   end
   local fits = not Secret(class) and (class == "rare" or class == "rareelite" or (class == "worldboss" and not inside))
   if not fits then
-    Debug(string.format("«%s» is not a rare or a world boss (%s) — no hint", plain, Secret(class) and "secret" or tostring(class)))
+    Debug("«%s» is not a rare or a world boss (%s) — no hint", plain, Secret(class) and "secret" or tostring(class))
     return
   end
   -- номер существа: у тёзок (три завоевателя Зандалари) маунты разные, по имени их не различить
@@ -158,11 +158,11 @@ local function OnUnitTooltip(tooltip, data)
   local hint = ns.BossHintLines(plain, nil, "world", npc)
   if #hint == 0 then
     local data0 = MountSheetSyncSheet
-    Debug(string.format("«%s» — no uncollected mount with a chance (list from the sheet: %s)", plain,
-      type(data0) == "table" and type(data0.mounts) == "table" and (#data0.mounts .. " rows") or "none"))
+    Debug("«%s» — no uncollected mount with a chance (list from the sheet: %s)", plain,
+      type(data0) == "table" and type(data0.mounts) == "table" and (#data0.mounts .. " rows") or "none")
     return
   end
-  Debug(string.format("«%s» — %d lines", plain, #hint))
+  Debug("«%s» — %d lines", plain, #hint)
   for _, line in ipairs(hint) do
     tooltip:AddLine(line, 1, 1, 1, true)
   end
@@ -173,7 +173,7 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tooltip, data)
     local ok, err = pcall(OnUnitTooltip, tooltip, data)
     if not ok then
-      Debug("error: " .. tostring(err))
+      Debug("error: %s", tostring(err))
     end
   end)
 end

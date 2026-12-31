@@ -209,20 +209,24 @@ function ns.ShowDrop(info)
   return true
 end
 
--- Один маунт у двух боссов (Синий дракон: Малигос и сундук Окулуса) — счёт у каждого свой: маунт выпал с того, кого убили последним.
+-- С кого маунт мог выпасть: кого из его строк этот персонаж убил последним за сутки (добычу забирают и не сразу). У Синего дракона строк
+-- две (Малигос и сундук Окулуса), и счёт у каждой свой. nil — никого: предмет купили, подарили, достали из банка.
 local function LastKilled(rows)
-  local M, kills = ns.Match, ns.GetDB().kills
-  local known, best, at, me = M.KnownIds(MountSheetSyncSheet), nil, time() - 3600, ns.GetPlayer().key
-  for _, e in ipairs(rows) do
-    for i = #kills, math.max(1, #kills - 50), -1 do
-      local rec = kills[i]
-      -- убийство этого персонажа и настоящее: восстановленное по списку сохранений (again) добычи не давало
-      if rec.charKey == me and not rec.again and (tonumber(rec.time) or 0) > at and M.Gives(e.raw or e, rec, M.RecordName(rec), known) then
-        best, at = e, tonumber(rec.time)
+  local M, kills, from, me = ns.Match, ns.GetDB().kills, time() - 86400, ns.GetPlayer().key
+  local known = M.KnownIds(MountSheetSyncSheet or {})
+  for i = #kills, 1, -1 do
+    local rec = kills[i]
+    if (tonumber(rec.time) or 0) < from then
+      return nil
+    end
+    if rec.charKey == me and not rec.again and rec.kind ~= "mount" then   -- again — вписано по списку сохранений, добычи не было
+      for _, e in ipairs(rows) do
+        if M.Gives(e.raw or e, rec, M.RecordName(rec), known) then
+          return e
+        end
       end
     end
   end
-  return best
 end
 
 -- Маунтов в списке: у одного бывает две строки (два босса).
@@ -252,8 +256,9 @@ function ns.DropInfo(mountID)
       rows[#rows + 1] = e
     end
   end
-  local e = #rows > 1 and LastKilled(rows) or rows[1]
-  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list), row = ns.AttemptKey(e.raw or e), killed = ns.KilledToday(rows) } or nil
+  local killed = LastKilled(rows)
+  local e = killed or rows[1]
+  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list), row = ns.AttemptKey(e.raw or e), killed = killed ~= nil } or nil
 end
 
 --- /mss drop — оповещение с выдуманным выпадением: посмотреть и послушать, ничего не записывается.

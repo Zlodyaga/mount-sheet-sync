@@ -669,6 +669,13 @@ end
 
 ns.ToggleSettings = UI.ToggleSettings
 
+--- Настройку поменяла команда (/mss quiet, /mss minimap): открытое окно настроек показывает то же.
+function ns.SettingsChanged()
+  if settingsFrame and settingsFrame:IsShown() then
+    RefreshSettings()
+  end
+end
+
 local rosterFrame
 
 -- Смена языка: все надписи заново, окно перерисовать.

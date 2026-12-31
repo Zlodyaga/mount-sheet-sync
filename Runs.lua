@@ -128,7 +128,7 @@ local function SetDiff(db, run, diff)
     run.need, n = MountBosses(run.inst, diff)
     if n == 0 then
       db.runOpen = nil
-      db.runEnter = { owner = run.owner, map = run.map, start = run.start }
+      db.runEnter = { owner = run.owner, map = run.map, start = run.start + (tonumber(run.away) or 0) }   -- время вне игры - не время захода
     end
   end
 end

@@ -289,9 +289,9 @@ SHOWN = {}
 ns.ShowDrop = function(info) SHOWN[#SHOWN + 1] = info.name; return realShow(info) end
 DROPS.bagOld = MountSheetSyncSheet.mounts
 MountSheetSyncSheet.mounts = {
-  { id = 999031, mount = "Маунт из сумки", boss = "Босс сумки", p = 0.01, n = 7, kind = "raid", sheet = "Рейды" },
-  { id = 999032, mount = "Маунт из банка", boss = "Другой босс", p = 0.01, n = 3, kind = "raid", sheet = "Рейды" },
-  { id = 999033, mount = "Маунт с почты", boss = "Третий босс", p = 0.01, n = 5, kind = "raid", sheet = "Рейды" },
+  { id = 999031, mount = "Маунт из сумки", boss = "Босс сумки", p = 0.01, n = 7, kind = "raid", sheet = "Рейды", names = { "босс сумки" } },
+  { id = 999032, mount = "Маунт из банка", boss = "Другой босс", p = 0.01, n = 3, kind = "raid", sheet = "Рейды", names = { "другой босс" } },
+  { id = 999033, mount = "Маунт с почты", boss = "Третий босс", p = 0.01, n = 5, kind = "raid", sheet = "Рейды", names = { "третий босс" } },
 }
 MountSheetSyncSheet.generated = MountSheetSyncSheet.generated + 1
 MountSheetSyncDB.drops = nil

@@ -537,7 +537,8 @@ function UI.Tour()
   local d=Example()
   d.planView=P.PlanView(d.plan,{},function() return 0 end,function() end)
   build()
-  S.demo=d
+  S.demo,S.tourChar=d,S.selectedChar
+  if key=="left" then S.selectedChar=nil end   -- "All characters" with a single one listed is his own list; the example has more: it would be the grid
   S.shownList,S.shownChars=nil,nil
   UI.Refresh()
   local steps={}
@@ -552,7 +553,7 @@ end
 
 function UI.TourStop()
   if not S.demo then return end
-  S.demo=nil
+  S.demo,S.selectedChar,S.tourChar=nil,S.tourChar,nil
   tour.cover:Hide()
   tour.f:Hide()
   S.shownList,S.shownChars=nil,nil

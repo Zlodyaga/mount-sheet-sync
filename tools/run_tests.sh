@@ -111,6 +111,7 @@ run test_addon_each_file.py
 run test_addon_each_file2.py
 run test_addon_each_file3.py
 run test_addon_each_file4.py
+run test_addon_each_file5.py
 run test_addon_killed_line.py
 run test_addon_closed.py
 run test_addon_bought.py

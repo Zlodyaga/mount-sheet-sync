@@ -206,8 +206,8 @@ function H.Summary(week)
   local s={week=week,lang=lang,untilTime=now+60,chars={},kills=0,secs=0,runs=0,drops=0,
     mounts={},current=0,recent=0,unknown=0,best=0,since=h.since,
     nodrops=(h.drops or 0)==0,avg=(h.secs or 0)>0 and (h.drops or 0)>0 and h.secs/h.drops or nil}
-  local rows,classes={},{}
-  for _,c in pairs(db.chars or {}) do if c.guid then classes[c.guid]=c.classFile end end
+  local rows,people={},{}
+  for _,c in pairs(db.chars or {}) do if c.guid then people[c.guid]=c end end
   if not week then merge(rows,h.total) end
   for w,list in pairs(h.weeks) do
     if not week or w==week then merge(rows,list) end
@@ -215,7 +215,8 @@ function H.Summary(week)
   end
   for key,r in pairs(rows) do
     if r.kills+r.runs+r.drops>0 then
-      r.class=classes[key]
+      local c=people[key]
+      if c then r.class,r.name=c.classFile,c.name or r.name end   -- renamed since it was counted: the name of today
       s.chars[#s.chars+1]=r
       for _,k in ipairs({"kills","secs","runs","drops"}) do s[k]=s[k]+r[k] end
     end

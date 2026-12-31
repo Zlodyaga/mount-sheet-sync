@@ -304,6 +304,11 @@ local function Gives(m, rec, recName, known)
   if m.lfr and tonumber(rec.difficultyID) == 17 then
     return tonumber(rec.encounterID) == m.lfr
   end
+  -- добыча с рара: у двух строк одной зоны название одно, а существа не все общие (Харандар)
+  local npc = m.npcs and rec.kind == "world" and tonumber(tostring(rec.id):match("^D%-.*%-(%d+)%-%d+$"))
+  if npc and ns.RowHasNpc(m, npc) == false then
+    return false
+  end
   return Fits(m, rec, recName, known)
 end
 
