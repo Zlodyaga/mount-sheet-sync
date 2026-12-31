@@ -8,6 +8,7 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - Raids with separate Normal / Heroic / Mythic saves: the difficulties already killed this week are remembered for a row you no longer farm too. Farmed again in the game, it does not offer them once more.
 - Farming ordinary creatures (4 mounts, group "Mob farming"): every kill is an attempt; until now one in 15 minutes was. Needs addon 3.3.0.
 - Two mounts from the rares of Harandar: a rare that has only one of them no longer counts for both.
+- "Dropped Mounts": a mount that was bought or given says "Acquired" instead of a boss, without a chance. Needs addon 3.3.0.
 - Timewalking kills count as attempts for seven mounts that drop there, and Raid Finder kills for G.M.O.D.; the weekly mark is not touched.
 - A formula of your own drawn down below the last row stays when new mounts are added to the sheet: the program no longer writes into columns that are not its own.
 - Your own columns, formulas and notes in the spreadsheet are safer: a column such as "Farm with a friend" is no longer taken for ours, the weekly reset and kills do not write over a formula, a new character's column does not cover notes to the right.

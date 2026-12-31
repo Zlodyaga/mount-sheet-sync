@@ -936,7 +936,10 @@ local function OnMountAdded(mountID, tries)
     local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
     if type(noted) == "table" and noted.bag then
       noted.bag = nil   -- оповестили, когда предмет попал в сумку (OnBagsChanged); теперь изучен — второй раз не нужно
-    elseif (tonumber(drop.n) or 0) > 0 then   -- ни одной попытки — маунт не с босса (чёрный рынок, подарок): не «выпал»
+    elseif ns.IsBought(mountID, drop) then   -- чёрный рынок, подарок: не «выпал» (Bought.lua)
+      rec.bought = true
+      ns.NoteBought(mountID, drop, rec.time, player)
+    else
       -- памятка для вкладки «Выпавшие»: с какой попытки, когда и кому (журнал могут очистить, а это останется)
       AnnounceDrop(mountID, name, drop, rec.time, player)
     end
@@ -1011,10 +1014,12 @@ local function OnBagsChanged()
   local stamp = time()
   for itemID, mountID in pairs(now) do
     local noted = type(db.drops) == "table" and db.drops[tostring(mountID)]
-    if not before[itemID] and not (type(noted) == "table" and noted.bag) and player.name then
+    if not before[itemID] and not (type(noted) == "table" and noted.bag) and not ns.BoughtOf(mountID) and player.name then
       local name, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(mountID)
       name = Clean(name)
-      if name and not collected and RecentlyKilled(player, stamp) then
+      if name and not collected and not RecentlyKilled(player, stamp) then
+        ns.BroughtIn(mountID)
+      elseif name and not collected then
         local drop = ns.DropInfo and select(2, pcall(ns.DropInfo, mountID))
         if type(drop) == "table" and (tonumber(drop.n) or 0) > 0 then   -- ни одной попытки - не с босса; посчитают позже - скажет OnMountAdded
           AnnounceDrop(mountID, name, drop, stamp, player, true)
@@ -1605,6 +1610,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     C_Timer.After(3, RequestLockouts)
     C_Timer.After(6, function() ns.ListsAhead() end)       -- если за это время игра назвала сброс или пришли сохранения
     C_Timer.After(8, function() SafeCall(LoginNote) end)   -- после сохранений: список уже учитывает их
+    C_Timer.After(9, function() SafeCall(ns.TidyDrops) end)
     C_Timer.After(10, function() SafeCall(ns.RarityHint or function() end) end)   -- один раз: можно взять попытки из Rarity
     C_Timer.After(12, function() SafeCall(ns.HolidayNote or function() end) end)   -- идёт праздник с маунтом (Holidays.lua)
   elseif event == "ENCOUNTER_END" then

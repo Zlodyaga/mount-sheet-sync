@@ -82,6 +82,8 @@ local function Example()
     if i%3==1 then
       drops[#drops+1]={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=math.ceil(n/2),p=p,sure=true,
         time=now-i*9*86400,char=names[i%#names+1],group=ns.DropGroup(m)}
+    elseif i==9 then   -- bought or given, not dropped
+      drops[#drops+1]={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=0,p=p,bought=true,time=now-50*86400,char=names[2],group=ns.DropGroup(m)}
     elseif i==2 then   -- collected before the addon: behind the grey line
       earlier={id=m.id,name=ns.Shown(m,"mount"),boss=ns.Shown(m,"boss"),n=0,p=p,old=true,time=0,group=ns.DropGroup(m)}
     end
@@ -138,11 +140,12 @@ local function Example()
   local chars={}
   for i,name in ipairs(names) do
     chars[i]={name=name,class=CLASSES[i],kills=61-i*9,runs=24-i*4,secs=(24-i*4)*520,drops=0}
-    for _,d in ipairs(drops) do if d.char==name then chars[i].drops=chars[i].drops+1 end end
+    for _,d in ipairs(drops) do if d.char==name and not d.bought then chars[i].drops=chars[i].drops+1 end end
   end
   local week,month,dated,unknown,last=0,0,0,0,0   -- the same drops as on "Dropped"
   for _,d in ipairs(drops) do
-    if d.time>0 then dated,last=dated+1,math.max(last,d.time) else unknown=unknown+1 end
+    if d.bought then   -- no drop
+    elseif d.time>0 then dated,last=dated+1,math.max(last,d.time) else unknown=unknown+1 end
     if d.time>now-30*86400 then month=month+1 end
     if d.time>now-7*86400 then week=week+1 end
   end

@@ -92,13 +92,18 @@ function H.Run(db,r,sign)
   end
 end
 
-function H.Drop(db,id,t,key,name)
+-- The drop noted for this mount is no longer counted: it is noted anew, or was no drop at all (ns.SetBought).
+function H.Undrop(db,id)
   local old=db.drops[tostring(id)]
   if old and tonumber(old.time) and old.time>0 then
     local v=counted(db,"drops",old.time,old.owner,old.char)
     v.drops=math.max(0,v.drops-1)
     timed(db,old.time,"drops",-1)
   end
+end
+
+function H.Drop(db,id,t,key,name)
+  H.Undrop(db,id)
   local v=bucket(db,t,key,name)
   v.drops=v.drops+1
   timed(db,t,"drops",1)
@@ -170,7 +175,7 @@ function H.Init(db)
   for i=#db.kills,1,-1 do
     local r=db.kills[i]
     local id=r.kind=="mount" and tonumber(r.mountID)
-    if id and farmed[id] and (tonumber(r.time) or 0)>0 and not db.drops[tostring(id)] then
+    if id and farmed[id] and not r.bought and (tonumber(r.time) or 0)>0 and not db.drops[tostring(id)] then
       db.drops[tostring(id)]={time=r.time,char=r.char,owner=r.charKey}
     end
   end
@@ -219,7 +224,7 @@ function H.Summary(week)
   local days,last,names={},{},{}
   for _,m in ipairs(ns.GetDrops() or {}) do
     names[m.id]=m.name
-    if m.time<=0 then s.unknown=s.unknown+1 end
+    if m.time<=0 and not m.bought then s.unknown=s.unknown+1 end
   end
   for id,d in pairs(db.drops or {}) do
     local t=tonumber(d.time) or 0

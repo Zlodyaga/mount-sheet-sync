@@ -77,6 +77,7 @@ UI.Load.lua
 UI.Settings.lua
 UI.Minimap.lua
 Alert.lua
+Bought.lua
 Tooltip.lua
 Import.lua
 Holidays.lua

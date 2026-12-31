@@ -668,7 +668,7 @@ local dropCols
 
 -- Собран до аддона, и о нём известно только имя: ни даты, ни попыток.
 function UI.DroppedBefore(d)
-  return d.old and not (tonumber(d.n) and d.n > 0) or false
+  return d.old and not d.bought and not (tonumber(d.n) and d.n > 0) or false
 end
 
 function UI.DropsView(rows)
@@ -704,21 +704,25 @@ function UI.DropsView(rows)
   local function Row(d)
     -- без дыр в списке: подсказка идёт до первого nil
     local tip = { Safe(d.name), Safe(d.boss) }
-    if d.char then
+    if d.bought then
+      tip[2] = L.drops_bought .. (d.char and ": " .. Safe(d.char) or "")
+      tip[3] = L.drops_bought_tip
+      tip[4] = d.n and d.n > 0 and string.format(L.drops_bought_n, d.n, Safe(d.boss)) or nil
+    elseif d.char then
       tip[#tip + 1] = string.format(L.drops_who, Safe(d.char))   -- кому выпал (раньше — столбец «Персонаж»)
     end
     if d.rarity then
       tip[#tip + 1] = "|cff8c8c8c" .. L.drops_rarity .. "|r"
     end
-    return { cols = cols, icon = ns.MountIcon(d.id), mountID = KnownMount(d.id),
+    return { cols = cols, icon = ns.MountIcon(d.id), mountID = KnownMount(d.id), drop = d.id and d or nil,
       tip = tip, values = {
         mount = "|cffc9a0ff" .. Safe(d.name) .. "|r",
-        boss = Safe(d.boss),
+        boss = d.bought and Grey(L.drops_bought) or Safe(d.boss),
         n = d.n and d.n > 0 and tostring(d.n) or "-",
-        chance = ns.FormatDropChance(d.p) or "",
+        chance = d.bought and "-" or ns.FormatDropChance(d.p) or "",
         when = d.time and d.time > 0 and ns.FullDate(d.time) or (d.old and "|cff8c8c8c" .. L.drops_earlier .. "|r" or "-"),
         -- шанс за все попытки к выпадению (как «Шанс за все попытки» на листе «Выпавшие маунты»): 1 - (1 - p)^n
-        total = d.n and d.n > 0 and tonumber(d.p) and "|cff" .. ChanceColor(d.n, d.p) .. ns.FormatChance(d.n, d.p) .. "|r" or "-",
+        total = not d.bought and d.n and d.n > 0 and tonumber(d.p) and "|cff" .. ChanceColor(d.n, d.p) .. ns.FormatChance(d.n, d.p) .. "|r" or "-",
       } }
   end
   -- собранное до аддона, о чём известно только имя, — свёрнуто внизу раздела; нет ничего другого — раскрыто

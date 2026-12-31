@@ -7795,6 +7795,13 @@
    "fr": "Dernière mise à mort",
    "pt": "Última morte"
   },
+  "Приобретён": {
+   "de": "Erworben",
+   "en": "Acquired",
+   "es": "Adquirida",
+   "fr": "Acquise",
+   "pt": "Adquirida"
+  },
   "Проверь доступность": {
    "de": "Verfügbarkeit prüfen",
    "en": "Check availability",

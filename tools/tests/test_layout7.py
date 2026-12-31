@@ -104,6 +104,10 @@ check("the same mount again (a repeated record): no second row", len(sheet(h2, "
 h3 = handle(h2["sheets"], [dict(KILL, id="M-3", boss="Смотритель Зерета", mount="Смотритель Зерета", mountID=1587, char="Мирна", time=STAMP + 86400)])
 rows = sheet(h3, "Выпавшие маунты")["rows"]
 check("another mount: the next row", len(rows) == 3 and rows[2][:4] == ["2026-11-17", "Смотритель Зерета", "Тюремщик", 5] and abs(rows[2][4] - 0.049) < 0.0001, rows)
+h6 = handle(up["sheets"], [dict(KILL, bought=True)])
+rows = sheet(h6, "Выпавшие маунты")["rows"]
+check("a mount bought or given (addon 3.3.0): «Приобретён» instead of the boss, no chance; collected as before",
+      len(rows) == 2 and rows[1] == ["2026-11-16", "Отмщение", "Приобретён", 36, ""] and sheet(h6, "Рейды")["rows"][1][0] == "Да", rows)
 
 # the player changed the sheet's columns: the program does not write into them
 changed = json.loads(json.dumps(up["sheets"]))

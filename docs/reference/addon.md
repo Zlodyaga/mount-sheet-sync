@@ -37,6 +37,7 @@
 | `UI.Settings.lua` | Окно настроек (язык, галочки, вид сетки, кнопки) и «Сведения для отчёта об ошибке» |
 | `UI.Minimap.lua` | Кнопка у миникарты, Data Broker, Addon Compartment |
 | `Alert.lua` | Оповещение о выпавшем маунте (`ns.ShowDrop`, `/mss drop`) |
+| `Bought.lua` | «Приобретён»: маунт куплен или подарен, а не выпал (`ns.IsBought`, `ns.SetBought`, `db.bought`; 3.3.0) |
 | `Import.lua` | Попытки из Rarity (`ns.RarityPlan`, `/mss rarity`) |
 | `Runs.lua` | Время захода по заходам игрока (`ns.RunAverage`, `db.runs`) |
 | `SelfTest.lua` | Проверка вживую (`/mss test`, `ns.SelfTest`): вкладки, подсказки, меню, инструкция, «План», настройки, окно поиска групп; отчёт — `ns.ShowCheck` |
@@ -229,6 +230,15 @@ Freesound, лицензия CC0: «cartoon_wink_magic_sparkle» (MLaudio, 511485
 записи журнала `kind = "mount"` (выпавшие до 3.0.7; попытки — `CountNow`). Маунты без случайного шанса (p = 1) сюда не идут.
 Галочка `settings_alert_rarity` (`db.alertRarity`, по умолчанию выкл.): при включённом Rarity панель оповещения не показывается
 (строка в чат и запись в `db.drops` остаются). `ns.UI` — таблица окна, открыта для проверок.
+
+**«Приобретён» (3.3.0, `Bought.lua`)** - маунт списка куплен, подарен, получен иначе. Решает `OnMountAdded` > `ns.IsBought(mountID, drop)`:
+без единой попытки - приобретён; с попытками - если его предмет появился в сумках без свежего убийства (`ns.BroughtIn`, `db.brought`:
+почта, банк, чёрный рынок) и за сутки этот персонаж не убивал того, с кого он падает (`ns.KilledToday`, `drop.killed`). Откуда маунт
+неизвестно, а попытки есть - выпал, как раньше. Хранится в `db.bought[mountID] = { n, time, char, owner, row, was }`, не в `db.drops`:
+ни оповещения, ни «Истории», ни гильдии, ни `ns.DropLuck` (`sure` пуст). Строка `ns.GetDrops` - с `bought`: вместо босса
+`L.drops_bought`, шанс и «За все» - «-», день и персонаж те же; в шапке свой счёт (`L.drops_bought_head`). Правый щелчок -
+`ns.SetBought(d, on)`: туда и обратно (прежняя запись `db.drops` хранится в `was`), «История» пересчитывается (`H.Undrop` / `H.Drop`),
+запись журнала получает `bought`. `ns.TidyDrops` - один раз (`db.boughtTidy`): подарки, попавшие из старого журнала в `db.drops`.
 
 ## Чат
 

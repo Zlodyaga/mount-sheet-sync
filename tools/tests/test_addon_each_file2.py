@@ -191,7 +191,7 @@ for _, a in ipairs(ns.GetAttemptsList()) do
   if a.id and a.n == 0 and a.kind == "raid" then
     C_MountJournal.GetMountInfoByID = function(i) return a.name, nil, nil, nil, nil, nil, nil, nil, nil, nil, i == a.id end
     Fire("NEW_MOUNT_ADDED", a.id)
-    for _, d in ipairs(ns.GetDrops()) do if d.id == a.id then return "dropped" end end
+    for _, d in ipairs(ns.GetDrops()) do if d.id == a.id and not d.bought then return "dropped" end end
     return "no"
   end
 end
@@ -289,12 +289,12 @@ check("\"All characters\", this one left the list, one other stays: the other is
 got = L.execute("""
 local e = MSS_NS.UI.private.TourExample()
 local got, dated, old, first = {}, 0, 0, nil
-for _, d in ipairs(e.ns.GetDrops()) do got[d.id] = true if d.time > 0 then dated = dated + 1 first = math.min(first or d.time, d.time) else old = old + 1 end end
+for _, d in ipairs(e.ns.GetDrops()) do got[d.id] = true if d.bought then gift = (gift or 0) + 1 elseif d.time > 0 then dated = dated + 1 first = math.min(first or d.time, d.time) else old = old + 1 end end
 for _, s in ipairs(e.plan.order) do if got[s.item.id] then return "in the plan: " .. s.mounts[1] end end
 local s = e.history.Summary()
-return tostring(math.abs(s.avg - s.secs / dated) < 1) .. " " .. tostring(s.unknown == old) .. " " .. tostring(s.since < first) .. " " .. #e.plan.order
+return tostring(math.abs(s.avg - s.secs / dated) < 1) .. " " .. tostring(s.unknown == old) .. " " .. tostring(s.since < first) .. " " .. #e.plan.order .. " " .. gift
 """)
-check("the example of the guide: its history is of its drops, its plan of what has not dropped", got == "true true true 4", got)
+check("the example of the guide: its history is of its drops, its plan of what has not dropped, one mount is a gift", got == "true true true 4 1", got)
 words = L.execute("""
 local out = {}
 for lang, w in pairs(MSS_NS.LIST_WORDS) do out[#out + 1] = tostring(w.roster_program ~= nil and not w.roster_program:find("Google")) end

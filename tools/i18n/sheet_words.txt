@@ -516,6 +516,13 @@ fr: Montures obtenues
 es: Monturas obtenidas
 pt: Montarias obtidas
 
+@ Приобретён
+en: Acquired
+de: Erworben
+fr: Acquise
+es: Adquirida
+pt: Adquirida
+
 @ Дата
 en: Date
 de: Datum

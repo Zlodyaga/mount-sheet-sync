@@ -20,6 +20,8 @@ namespace MountSheetSync
         public const string RareSheet = "Редкие монстры";
         /// <summary>Памятка: какие маунты выпали (вид таблицы 7). Строки дописывает SheetLogic.AddDropRow (при записи маунта и из CollectionSync.ImportDrops).</summary>
         public const string DropsSheet = "Выпавшие маунты";
+        /// <summary>На листе DropsSheet вместо босса: маунт не выпал, а куплен или подарен (аддон 3.3.0, запись bought).</summary>
+        public const string Bought = "Приобретён";
         public const string LastKill = "Последнее убийство";
         public const string SummarySheet = "Сводка";
         public const string MetadataKey = "mountSheetSync";

@@ -27,9 +27,11 @@ function UI.DropTabs(rows)
     UI.Refresh(true)
   end)
   if rows and #rows>0 then
-    local before=0
-    for _,d in ipairs(rows) do if UI.DroppedBefore(d) then before=before+1 end end
-    D.text(f,422,6,398+D.A+D.B,string.format(L.drops_head,#rows-before)..(before>0 and "   —   "..string.format(L.drops_before,before) or ""),"Dim",nil,"RIGHT")
+    local before,bought=0,0
+    for _,d in ipairs(rows) do
+      if d.bought then bought=bought+1 elseif UI.DroppedBefore(d) then before=before+1 end
+    end
+    D.text(f,422,6,398+D.A+D.B,string.format(L.drops_head,#rows-before-bought)..(bought>0 and "   —   "..string.format(L.drops_bought_head,bought) or "")..(before>0 and "   —   "..string.format(L.drops_before,before) or ""),"Dim",nil,"RIGHT")
   end
   return f
 end

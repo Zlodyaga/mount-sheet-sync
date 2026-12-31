@@ -253,7 +253,7 @@ function ns.DropInfo(mountID)
     end
   end
   local e = #rows > 1 and LastKilled(rows) or rows[1]
-  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list), row = ns.AttemptKey(e.raw or e) } or nil
+  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list), row = ns.AttemptKey(e.raw or e), killed = ns.KilledToday(rows) } or nil
 end
 
 --- /mss drop — оповещение с выдуманным выпадением: посмотреть и послушать, ничего не записывается.

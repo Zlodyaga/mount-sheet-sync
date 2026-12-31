@@ -107,6 +107,16 @@ local function ShowRowMenu(button)
     end)
     return
   end
+  local d = button.elem and button.elem.drop
+  if d and not S.demo and MenuUtil and MenuUtil.CreateContextMenu then
+    MenuUtil.CreateContextMenu(button, function(owner, root)
+      root:CreateTitle(Safe(d.name))
+      root:CreateButton(d.bought and L.menu_fell or L.menu_bought, function()
+        ns.SetBought(d, not d.bought)
+      end)
+    end)
+    return
+  end
   local again = button.elem and button.elem.again
   if again and MenuUtil and MenuUtil.CreateContextMenu then
     MenuUtil.CreateContextMenu(button, function(owner, root)
@@ -361,6 +371,9 @@ local function ShowRowTooltip(button, event)
       help[#help + 1] = L.tip_row_menu
     elseif elem.again then
       help[#help + 1] = L.tip_row_again
+    end
+    if elem.drop then
+      help[#help + 1] = elem.drop.bought and L.tip_drop_fell or L.tip_drop_bought
     end
     if elem.attempt then
       help[#help + 1] = L.tip_attempts_edit

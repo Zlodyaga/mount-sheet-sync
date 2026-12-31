@@ -760,12 +760,20 @@ function ns.GetDrops()
       end
     end
   end
-  local function Add(id, n, when, char, row)   -- row: с какой строки выпал, когда у маунта их две
+  local function Add(id, n, when, char, row, bought)   -- row: с какой строки выпал, когда у маунта их две; bought: не выпал, а приобретён (Bought.lua)
     local m = row and byRow[row] or byId[id]
     if m and not seen[id] then
       seen[id] = true
-      out[#out + 1] = { id = id, name = MountName(m), boss = ns.Shown(m, "boss"), p = tonumber(m.p),
-        n = tonumber(n) or CountNow(m, data, kills, known), sure = tonumber(n) and true or nil, time = tonumber(when) or 0, char = char, group = DropGroup(m) }
+      local tries = tonumber(n) or CountNow(m, data, kills, known)
+      bought = bought or not tonumber(n) and tries == 0   -- из старого журнала и без единой попытки — подарок или покупка
+      out[#out + 1] = { id = id, name = MountName(m), boss = ns.Shown(m, "boss"), p = tonumber(m.p), n = tries, sure = tonumber(n) and not bought or nil,
+        time = tonumber(when) or 0, char = char, group = DropGroup(m), row = row, bought = bought or nil }
+      out[#out].old = bought and out[#out].time == 0 or nil
+    end
+  end
+  for id, d in pairs(type(db.bought) == "table" and db.bought or {}) do
+    if type(d) == "table" then
+      Add(tonumber(id), d.n, d.time, d.char, d.row, true)
     end
   end
   for id, d in pairs(type(db.drops) == "table" and db.drops or {}) do
@@ -791,9 +799,7 @@ function ns.GetDrops()
         at = at > (tonumber(rec.time) or 0) - 3600 and at or 0
         if n > 0 and (at > last or at == last and (n > most or n == most and best and key < best)) then best, most, last = key, n, at end
       end
-      if best then   -- без единой попытки — подарок или покупка, как в OnMountAdded
-        Add(id, nil, rec.time, rec.char, best)
-      end
+      Add(id, nil, rec.time, rec.char, best)
     end
   end
   -- собранное раньше, чем аддон начал запоминать выпадения (data.had, программа 2.10.2): без даты и персонажа,

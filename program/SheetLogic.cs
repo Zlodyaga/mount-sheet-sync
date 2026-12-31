@@ -570,7 +570,9 @@ namespace MountSheetSync
             }
             if (dropMount != null && dropP > 0)   // только маунт со случайной добычей: не награда за достижение или седло
             {
-                AddDropRow(book, Number(J.Get(kill, "time")), dropMount, dropBoss, dropAttempts, dropP, null);
+                // аддон 3.3.0: маунт не выпал, а приобретён (куплен, подарен) — вместо босса это слово, и шанса нет
+                bool bought = Truthy(J.Get(kill, "bought"));
+                AddDropRow(book, Number(J.Get(kill, "time")), dropMount, bought ? SheetBuilder.Bought : dropBoss, dropAttempts, bought ? 0 : dropP, null);
             }
             if (cells.Any(c => (bool)((Dictionary<string, object>)c)["changed"]))
             {

@@ -146,6 +146,9 @@ local function targets(all, tick)
   for id,d in pairs(type(db.drops) == "table" and db.drops or {}) do   -- in the bags, not learned yet: nobody needs it any more
     if type(d) == "table" and d.bag and time()-(tonumber(d.time) or 0) < 43200 and tonumber(id) then got[tonumber(id)] = true end
   end
+  for id in pairs(type(db.bought) == "table" and db.bought or {}) do   -- "acquired": learned, or marked while in the bags
+    if tonumber(id) then got[tonumber(id)] = true end
+  end
   for _,m in ipairs(data.mounts or {}) do
     local p = tonumber(m.p)
     if p and p > 0 and p <= 1 then
