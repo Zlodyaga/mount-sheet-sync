@@ -413,8 +413,26 @@ function ns.DungeonCycle(item)
   if item.kind ~= "dungeon" or item.src == "reward" or item.ach then
     return nil
   end
-  local diff = tostring(item.diff or "")
+  local diff = ns.DiffWords(item)
   return diff:find("^Normal") and "repeat" or diff:find("^Heroic") and "daily" or nil
+end
+
+-- Рейд или подземелье: этот босс в журнале уже есть, но под именем на другом языке - язык игры сменили после убийства (3.3.0).
+-- Только строки с одним боем: у строки с двумя боссами это могли быть разные. Сложность уже сверена - Fits о ней не спрашиваем ({}).
+function ns.SameKill(rec, key)
+  local day = ns.LockoutDay(rec.kind, rec.difficultyID, rec.time)
+  for _, k in ipairs(ns.GetDB().kills) do
+    if k.charKey == key and k.weekEnd == rec.weekEnd and k.kind == rec.kind and k.boss ~= rec.boss and not k.coin
+      and (tonumber(k.difficultyID) or 0) == (tonumber(rec.difficultyID) or 0) and ns.LockoutDay(k.kind, k.difficultyID, k.time) == day then
+      for _, row in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
+        if type(row.e) == "table" and #row.e == 1 and not row.any and not row.amb
+          and ns.Match.Fits(row, k, ns.Match.RecordName(k), {}) and ns.Match.Fits(row, rec, ns.Match.RecordName(rec), {}) then
+          return true
+        end
+      end
+    end
+  end
+  return false
 end
 
 -- Номер игрового дня записи: героическое подземелье можно убить каждый день, и сохранение игры сегодняшнего дня - новое

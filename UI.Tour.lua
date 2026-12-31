@@ -99,7 +99,7 @@ local function Example()
       seconds=secs,runs=runs,none=1-tries[m][2],drops={}}
   end
   local order,legs={},{420,390,810,560}
-  for i,v in ipairs({{4,1},{5,1},{1,2},{6,2}}) do
+  for i,v in ipairs({{3,1},{5,1},{8,2},{6,2}}) do
     if items[v[1]] then order[#order+1]=stop(items[v[1]],names[v[2]],v[2]==1,({300,330,480,420})[i],i%2==1 and 3 or 0) end
   end
 
@@ -137,8 +137,9 @@ local function Example()
     chars[i]={name=name,class=CLASSES[i],kills=61-i*9,runs=24-i*4,secs=(24-i*4)*520,drops=0}
     for _,d in ipairs(drops) do if d.char==name then chars[i].drops=chars[i].drops+1 end end
   end
-  local week,month=0,0   -- the same drops as on "Dropped"
+  local week,month,dated,unknown,last=0,0,0,0,0   -- the same drops as on "Dropped"
   for _,d in ipairs(drops) do
+    if d.time>0 then dated,last=dated+1,math.max(last,d.time) else unknown=unknown+1 end
     if d.time>now-30*86400 then month=month+1 end
     if d.time>now-7*86400 then week=week+1 end
   end
@@ -175,8 +176,8 @@ local function Example()
     history={
       Last=none,
       Summary=function()
-        return {chars=chars,current=week,recent=month,runs=60,secs=31200,avg=7800,unknown=0,since=now-60*86400,best=2,
-          day=ns.History.Date(now-9*86400)}
+        return {chars=chars,current=week,recent=month,runs=60,secs=31200,avg=31200/math.max(1,dated),unknown=unknown,since=now-120*86400,best=1,
+          day=ns.History.Date(last)}
       end,
     },
   }

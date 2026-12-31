@@ -160,6 +160,7 @@ local function ShowGridMenu(button)
   MenuUtil.CreateContextMenu(button, function(owner, root)
     root:CreateTitle(ns.Shown(item, "boss") or "?")
     root:CreateTitle(L.menu_farm_title)
+    if root.SetScrollMode and #order > 20 then root:SetScrollMode(400) end
     for _, o in ipairs(order) do
       local name = o.c.name
       root:CreateCheckbox(o.c.colored, function()

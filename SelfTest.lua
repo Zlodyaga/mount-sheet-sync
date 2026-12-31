@@ -190,13 +190,14 @@ local function menu(name)
     local e=row.elem or {}
     local kind=e.stop and "stop" or e.gridItem and "grid" or e.forget and "record" or e.attempt and "attempt" or e.listKey and "character"
       or e.entry and not e.entry.done and "row"
-    local typing=kind=="attempt" and _G.MountSheetSyncAttemptsFrame and _G.MountSheetSyncAttemptsFrame:IsShown()   -- игрок правит число
-    if kind and not tried[kind] and not typing then
+    local edit=_G.MountSheetSyncAttemptsFrame
+    local typing=edit and edit:IsShown()   -- игрок правит число: ни строк попыток, ни закрывать его окошко
+    if kind and not tried[kind] and not (typing and kind=="attempt") then
       local ok,why=pcall(row:GetScript("OnClick"),row,"RightButton")
       if not ok then wrong=wrong or tostring(why) end
       if manager:GetOpenMenu() then n,tried[kind]=n+1,true manager:CloseMenus() end
-      local edit=_G.MountSheetSyncAttemptsFrame   -- без замеров заходов вместо меню — сразу окошко числа
-      if edit and edit:IsShown() then n,tried[kind]=n+1,true edit:Hide() end
+      edit=_G.MountSheetSyncAttemptsFrame   -- без замеров заходов вместо меню — сразу окошко числа
+      if not typing and edit and edit:IsShown() then n,tried[kind]=n+1,true edit:Hide() end
       if not ok then tried[kind]=true end
     end
   end

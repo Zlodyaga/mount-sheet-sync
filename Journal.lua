@@ -33,6 +33,11 @@ local function IsWeekKill(rec, finish)
   return finish ~= nil and rec.weekEnd == finish and BOSS_KINDS[rec.kind] and not rec.coin
 end
 
+-- Лимит не трогает и отметку рукой: без неё скан сохранений посчитал бы того же босса ещё раз (3.3.0).
+local function KeepsWeek(rec, finish)
+  return IsWeekKill(rec, finish) or finish ~= nil and rec.weekEnd == finish and rec.kind == "manual"
+end
+
 local function WeekKey(rec, difficultyID)
   difficultyID = tonumber(difficultyID or rec.difficultyID) or 0
   return table.concat({ tostring(rec.charKey), rec.kind, tostring(difficultyID), tostring(rec.boss) }, "|")
@@ -113,7 +118,7 @@ local function Prune()
         if t >= now - MAX_AGE then
           kept[#kept + 1] = rec
           seenCount = seenCount + 1
-          if weekCount < UNSEEN_MAX and IsWeekKill(rec, finish) then
+          if weekCount < UNSEEN_MAX and KeepsWeek(rec, finish) then
             week[rec] = true
             weekCount = weekCount + 1
           end

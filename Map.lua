@@ -272,8 +272,18 @@ local function GateEnter(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:SetText(tostring(self.pin.place or "?"), 1, 0.82, 0)
   GameTooltip:AddLine(L.map_gates_left, 0.8, 0.8, 0.8, true)
-  for _, row in ipairs(self.pin.rows) do
-    GameTooltip:AddLine(row, 1, 1, 1, true)
+  local function rows(pin)
+    for _, row in ipairs(pin.rows) do
+      GameTooltip:AddLine(row, 1, 1, 1, true)
+    end
+  end
+  rows(self.pin)
+  for _, gate in ipairs(gates) do   -- значок под этим (Окулус и Око Вечности): курсор стоит и на нём
+    if gate ~= self and gate:IsShown() and gate:IsMouseOver() then
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine(tostring(gate.pin.place or "?"), 1, 0.82, 0)
+      rows(gate.pin)
+    end
   end
   GameTooltip:Show()
 end
@@ -611,12 +621,7 @@ local function Create()
     local mapID = MapID()
     local routes, gates = #ns.RouteEntries(mapID) > 0, #ns.EntrancePins(mapID) > 0
     GameTooltip:SetText(routes and L.map_routes_title or L.map_gates, 1, 0.82, 0, 1, true)
-    if routes then
-      GameTooltip:AddLine(L.map_routes_tip, 1, 1, 1, true)
-    end
-    if gates then
-      GameTooltip:AddLine(L.map_gates_tip, 1, 1, 1, true)
-    end
+    GameTooltip:AddLine(routes and gates and L.map_both_tip or routes and L.map_routes_tip or L.map_gates_tip, 1, 1, 1, true)
     GameTooltip:Show()
   end)
   button:SetScript("OnLeave", function()

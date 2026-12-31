@@ -101,15 +101,14 @@ function ns.ScanFronts()
       end
       seen[mount] = taken and now or nil
       asked[c] = asked[c] or {}
+      local kills = ns.GetDB().kills
+      local last = kills and kills[#kills]
+      local told = type(c.frontTold) == "table" and c.frontTold or {}
+      -- the journal no longer decides about it (FrontTaken)
+      changed = changed or last ~= nil and (tonumber(last.time) or 0) > (tonumber(told[mount]) or tonumber(c.frontAt) or 0)
+      c.frontTold, told[mount] = told, now
       asked[c][mount] = true   -- by the rare: one the game is silent about must not hold back the others
     end
-    silent = silent or not (taken or told)
-  end
-  if not silent then   -- else a kill of the journal still counts: nobody has said that its loot is not taken
-    local kills = ns.GetDB().kills
-    local last = kills and kills[#kills]
-    changed = changed or last ~= nil and (tonumber(last.time) or 0) > (tonumber(c.frontAt) or 0)   -- the journal no longer decides about it (FrontTaken)
-    c.frontAt = now
   end
   if changed then ns.rev = (ns.rev or 0) + 1 end
   return changed
@@ -135,7 +134,9 @@ function ns.FrontTaken(mount, key, killed)
   local c = Character(key)
   local at = tonumber(c and type(c.front) == "table" and c.front[tonumber(mount)] or nil)
   if at and key == ns.GetPlayer().key then return true end
-  if not at and killed and killed > (tonumber(c and c.frontAt) or 0) then at = killed end
+  -- frontTold: when the game last spoke of this very rare; frontAt - of all of them, before 3.3.0
+  local told = c and (type(c.frontTold) == "table" and tonumber(c.frontTold[tonumber(mount)]) or tonumber(c.frontAt)) or 0
+  if not at and killed and killed > told then at = killed end
   return at and Current(rare, c, at) or false
 end
 

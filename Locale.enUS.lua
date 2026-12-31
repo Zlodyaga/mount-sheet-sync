@@ -142,6 +142,7 @@ T.enUS = {
   map_routes_ready = "This character can still get its loot",
   map_gates = "Entrances: what is left for this character",
   map_gates_tip = "Click - show or hide the entrances where something is left",
+  map_both_tip = "Click - choose what to show: the entrances where something is left, the routes and spawn points of the rares",
   map_gates_left = "Left here this week:",
   login_left = "%s: %d of %d left this week - for example, %s. /mss for the list",
   login_done = "%s: everything is killed this week",
@@ -800,6 +801,7 @@ T.enUS = {
 }
 
 ns.LIST_WORDS.enUS = {
+  roster_program = "The last change counts, made here or in the app. Unticking deletes no marks in the list.",
   announce_hint = "It is saved when you log out, switch characters or press “Save marks” in the %s window.",
   scan_found = "Found in this week's lockouts: %d — they go to the list too.",
   mount_added = "New mount: %s — it drops off the list once the log is saved.",

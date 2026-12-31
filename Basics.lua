@@ -44,6 +44,7 @@ local function DiffOf(item)
   local diff = tostring(item.diff or "")
   return diff ~= "" and diff or tostring((Known(item) or {}).diff or "")
 end
+ns.DiffWords = DiffOf
 
 local function MapOf(item)
   local same = not item.im and (item.kind == "raid" or item.kind == "dungeon") and Known(item)
@@ -386,12 +387,13 @@ function ns.LevelText(item)
   return string.format(L.level_only, need.from)
 end
 
---- Of rows it is too early for (r.early): from which level the first raid is that one does alone; the second value - how many raids and dungeons.
+--- Of rows it is too early for (r.early): from which level the first raid is that one does alone; the second value - how many bosses of raids and dungeons.
 function ns.FirstLevel(early)
-  local from, count = nil, 0
+  local from, count, seen = nil, 0, {}
   for _, e in ipairs(early or {}) do
     if e.item.kind == "raid" or e.item.kind == "dungeon" then
-      count = count + 1
+      local boss = tostring(e.item.im or e.item.place) .. "|" .. tostring(e.item.je or e.item.boss)   -- two mounts of one boss
+      count, seen[boss] = count + (seen[boss] and 0 or 1), true
       local need = e.item.kind == "raid" and ns.LevelNeed(e.item)
       if need and not need.group then
         from = math.min(from or need.from, need.from)

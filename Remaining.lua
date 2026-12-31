@@ -958,7 +958,8 @@ function ns.PrintRemaining()
   end
   local shown = 0
   for _, entry in ipairs(r.items) do
-    if not entry.done and not entry.repeatable then
+    local group = entry.item.src == "reward" and "reward" or entry.item.group
+    if not entry.done and not entry.repeatable and group ~= "reward" and group ~= "guaranteed" and group ~= "mobs" then   -- то же, что в счёте
       shown = shown + 1
       if shown <= 25 then
         DEFAULT_CHAT_FRAME:AddMessage("   " .. ns.FormatRemaining(entry))

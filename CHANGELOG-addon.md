@@ -68,6 +68,15 @@ The addon and the Windows program are released separately; the program's changes
 - "Left to collect" in the drop alert counts mounts, not rows. The preview of "Farm the same as" shows the difficulty and what is switched on.
 - Lighter: the attempts of a long log with many rares are counted about a third faster, a long plan is put together in shorter steps.
 - Without the companion program the tip of "Save marks" no longer speaks of it.
+- A raid boss killed before the game's language was changed is not counted a second time, and a kill whose number the game hides in one of its two messages is one kill.
+- A mark by hand of this week stays also when the log is full: the save the game shows later is not one more attempt.
+- A collected mount keeps the number of the attempt that gave it when the companion app is no longer there.
+- Run times: you entered on a difficulty without a mount and switched inside - the run is measured from the door.
+- A mount you were given or have bought, without a single attempt, does not come to "Dropped". A number set to nought no longer speaks of bonus rolls.
+- The level-up message counts bosses, not mounts. `/mss left` prints exactly the rows it counts.
+- "Achievements": with one mount left for the saddle its tip says too whether the saddle is earned and where to exchange it.
+- "Who farms" with many characters can be scrolled. Freehold and The Underrot say "M/M+" instead of "M/CM".
+- World map: entrances at the same spot are all named in one tip.
 - /mss left names the difficulties in words; /mss list no longer shows a corrected number as a kill.
 - "Attempts" is sorted by the total chance it shows. Rows with many tries at a small chance stood too high.
 - Run times: minutes outside the game are not part of a run at all, and a run left before a `/reload` still ends by itself.

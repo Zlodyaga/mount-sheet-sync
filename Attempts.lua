@@ -675,6 +675,7 @@ local attemptsStamp, attemptsResult, attemptsAt, attemptsTill
 
 function ns.GetAttemptsList(keep)
   keep = tonumber(keep)
+  local twin = keep and ns.SIDE_TWINS[keep]   -- в списке строка другой фракции: изученный маунт — и её
   local data = AttemptRows()
   if not data then
     return {}
@@ -692,7 +693,7 @@ function ns.GetAttemptsList(keep)
   local out, till = {}, nil
   for _, m in ipairs(data.mounts) do
     local p = type(m) == "table" and tonumber(m.p)
-    if p and p > 0 and p < 1 and ((keep and tonumber(m.id) == keep) or not Collected(m)) then
+    if p and p > 0 and p < 1 and ((keep and (tonumber(m.id) == keep or twin and tonumber(m.id) == twin)) or not Collected(m)) then
       local n = CountNow(m, data, kills, known)
       -- бонусные броски этого маунта в журнале (3.0.7): сколько из попыток — «монетки»
       local coins = 0
@@ -703,7 +704,7 @@ function ns.GetAttemptsList(keep)
       end
       local left, soon = CharactersLeft(m, data, kills, known, weekEnd)
       till = Sooner(till, soon)
-      out[#out + 1] = { name = MountName(m), n = n, p = p, left = left, diff = m.diff, kind = m.kind, boss = ns.Shown(m, "boss"), id = m.id, je = m.je, im = m.im, raw = m, coins = coins }
+      out[#out + 1] = { name = MountName(m), n = n, p = p, left = left, diff = m.diff, kind = m.kind, boss = ns.Shown(m, "boss"), id = m.id, je = m.je, im = m.im, raw = m, coins = math.min(coins, n) }
     end
   end
   table.sort(out, function(a, b)
@@ -774,7 +775,8 @@ function ns.GetDrops()
   end
   for i = #kills, 1, -1 do
     local rec = kills[i]
-    if rec.kind == "mount" and tonumber(rec.mountID) then
+    local m = rec.kind == "mount" and byId[tonumber(rec.mountID) or 0]
+    if m and CountNow(m, data, kills, known) > 0 then   -- без единой попытки — подарок или покупка, как в OnMountAdded
       Add(tonumber(rec.mountID), nil, rec.time, rec.char)
     end
   end

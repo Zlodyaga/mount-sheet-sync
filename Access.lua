@@ -144,10 +144,10 @@ local function NextStep(a)
   for _, s in ipairs(a.steps or {}) do
     if not s.faction or s.faction == faction then
       mine[#mine + 1] = s
-      if QuestDone(s.quest, a.account) then
-        last = #mine
-      elseif QuestInLog(s.quest) then   -- раньше него игра могла ничего не отметить: ведём туда, где игрок сейчас
+      if QuestInLog(s.quest) then   -- раньше него игра могла ничего не отметить: ведём туда, где игрок сейчас
         last = #mine - 1
+      elseif QuestDone(s.quest) then   -- этим персонажем: пройденное другим его цепочку не двигает
+        last = #mine
       end
     end
   end

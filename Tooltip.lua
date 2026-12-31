@@ -221,6 +221,10 @@ local function JournalButton(info)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Mount Sheet Sync")
     journalLines = journalMake and journalMake() or journalLines   -- страница могла стоять открытой долго
+    if #journalLines == 0 then   -- последний маунт уже получен
+      GameTooltip:Hide()
+      return JournalRefresh()
+    end
     for _, line in ipairs(journalLines) do
       GameTooltip:AddLine(line, 1, 1, 1, true)
     end

@@ -355,10 +355,12 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
 
   -- ENCOUNTER_END и BOSS_KILL приходят об одном и том же бое.
   -- Имя скрыто — записать нечего: и повтором такое событие не считаем, второе может назвать босса.
-  local dedupeKey = (encounterID and encounterID > 0) and ("id" .. encounterID)
-    or ("name" .. (boss or "?"))
+  -- Номер скрыт в одном из двух — узнаём по имени.
+  local dedupeKey = (encounterID and encounterID > 0) and ("id" .. encounterID) or "?"
+  local nameKey = "name" .. (boss or "?")
   local now = GetTime()
-  if lastKillAt[dedupeKey] and now - lastKillAt[dedupeKey] < DUPLICATE_WINDOW then
+  local last = lastKillAt[dedupeKey] or (dedupeKey == "?" or lastKillAt[nameKey .. "?"]) and lastKillAt[nameKey]
+  if last and now - last < DUPLICATE_WINDOW then
     return
   end
   for key, at in pairs(lastKillAt) do   -- храним только последнюю минуту
@@ -366,7 +368,10 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
       lastKillAt[key] = nil
     end
   end
-  lastKillAt[dedupeKey] = boss and now or nil
+  if boss then
+    lastKillAt[nameKey] = now
+    lastKillAt[dedupeKey == "?" and nameKey .. "?" or dedupeKey] = now   -- «имя?» — бой без номера: второй с номером — он же
+  end
 
   -- Через несколько секунд перечитаем сохранения подземелий: так босс
   -- попадёт в журнал, даже если имя в событии оказалось скрытым.
@@ -762,7 +767,10 @@ local function ScanLockouts()
           rec.weekEnd = weekEnd or lockEnd
           rec.again = lock and lock.map == ToNumber(instanceID) and lock.size == LockSize(difficultyID)
             and lock.boss[ns.Norm(boss)] or nil
-          local new, again = ns.Journal.AddSaved(rec, others)
+          local new, again
+          if not ns.SameKill(rec, player.key) then
+            new, again = ns.Journal.AddSaved(rec, others)
+          end
           if new and rec.again then
             theirs = theirs + 1
           elseif new then

@@ -139,6 +139,7 @@ T.deDE = {
   map_routes_ready = "Dieser Charakter kann seine Beute noch bekommen",
   map_gates = "Eingänge: was diesem Charakter noch fehlt",
   map_gates_tip = "Klick - Eingänge zeigen oder verbergen, hinter denen noch etwas fehlt",
+  map_both_tip = "Klick - auswählen, was gezeigt wird: Eingänge, wo noch etwas übrig ist, Routen und Erscheinungsorte der seltenen Gegner",
   map_gates_left = "Hier diese Woche noch offen:",
   login_left = "%s: diese Woche noch %d von %d - zum Beispiel %s. Liste: /mss",
   login_done = "%s: diese Woche ist alles getötet",
@@ -795,6 +796,7 @@ T.deDE = {
 }
 
 ns.LIST_WORDS.deDE = {
+  roster_program = "Die letzte Änderung zählt, hier oder im Programm. Der Haken löscht keine Einträge der Liste.",
   announce_hint = "Wird gespeichert, wenn du dich ausloggst, den Charakter wechselst oder im Fenster %s „Markierungen speichern“ drückst.",
   scan_found = "In den Instanzsperren dieser Woche gefunden: %d — sie kommen auch in die Liste.",
   mount_added = "Neues Reittier: %s — es verschwindet aus der Liste, sobald das Protokoll gespeichert ist.",

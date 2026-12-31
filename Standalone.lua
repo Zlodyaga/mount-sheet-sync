@@ -422,11 +422,17 @@ local function FoldOurs(outsideOnly)
 end
 
 -- The program's numbers with the kills it has not counted yet become ours. What the sheet does not have goes on from our own number.
+-- Of a collected mount the number stays: it is the attempt that gave it.
+local function Theirs(m)
+  for _, had in ipairs(source.had or {}) do
+    if had == m then return tonumber(m.n) or 0 end
+  end
+  return ns.CountNow(m, source, db.kills, ns.Match.KnownIds(source))
+end
+
 local function Baseline()
   FoldOurs(true)   -- the whole log is "seen" after it
-  Each(source, function(m)
-    state.attempts[Counter(m)] = ns.CountNow(m, source, db.kills, ns.Match.KnownIds(source))
-  end)
+  Each(source, function(m) state.attempts[Counter(m)] = Theirs(m) end)
 end
 
 local function Compare()
@@ -434,7 +440,7 @@ local function Compare()
   local diff = {}
   Each(source, function(m)
     local ours = state.attempts[Counter(m)]
-    local theirs = ns.CountNow(m, source, db.kills, ns.Match.KnownIds(source))
+    local theirs = Theirs(m)
     if ours and ours ~= theirs then
       diff[#diff+1] = {row=m, ours=ours, theirs=theirs}
     end
@@ -479,7 +485,7 @@ local function Compare()
     FoldOurs()
     for _, d in ipairs(diff) do
       d.ours = state.attempts[Counter(d.row)]
-      d.theirs = ns.CountNow(d.row, source, db.kills, ns.Match.KnownIds(source))
+      d.theirs = Theirs(d.row)
     end
     Refresh()
   end

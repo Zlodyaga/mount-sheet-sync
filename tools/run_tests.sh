@@ -107,6 +107,7 @@ run test_addon_guild_pair.py
 run test_addon_review.py
 run test_addon_rest_review.py
 run test_addon_each_file.py
+run test_addon_each_file2.py
 run test_addon_solo_weeks.py
 run test_addon_group_review.py
 run test_entrances.py

@@ -215,8 +215,8 @@ local PORTION = 200   -- маунтов за кадр при входе
 local learned = 0     -- сколько маунтов выучено за сеанс: пока журнал читают частями, мог прибавиться новый
 
 --- Прочитать журнал маунтов целиком. Возвращает число собранных или nil, если журнала нет.
---- pause (при входе) — отдать кадр игре: маунтов больше полутора тысяч, целиком это рывок.
-function ns.ScanCollection(pause)
+--- pause (при входе) — отдать кадр игре: маунтов больше полутора тысяч, целиком это рывок. last — больше повторять не будут: взять, что есть.
+function ns.ScanCollection(pause, last)
   local db = DB()
   local journal = C_MountJournal
   if not db or not journal or not journal.GetMountIDs or not journal.GetMountInfoByID then
@@ -227,13 +227,16 @@ function ns.ScanCollection(pause)
     return nil
   end
   local names, got, mounts = {}, {}, {}
-  local seen = {}
+  local seen, had, gaps = {}, {}, false
+  for _, id in ipairs(type(db.collection) == "table" and type(db.collection.ids) == "table" and db.collection.ids or {}) do
+    had[id] = true
+  end
   local before = learned
   for i, id in ipairs(ids) do
     if pause and i % PORTION == 0 then
       pause()
       if learned ~= before then   -- маунт выпал, пока читали: заново и сразу
-        return ns.ScanCollection()
+        return ns.ScanCollection(nil, last)
       end
     end
     id = Num(id)
@@ -252,11 +255,12 @@ function ns.ScanCollection(pause)
           side = Num(faction)   -- 0 — Орда, 1 — Альянс
         end
         mounts[#mounts + 1] = { id = id, name = name, type = Num(sourceType), got = collected or nil, faction = side }
+      elseif had[id] then
+        gaps = true   -- собранный маунт, а названия игра пока не говорит
       end
     end
   end
-  local old = type(db.collection) == "table" and db.collection.mounts
-  if #mounts == 0 and type(old) == "table" and #old > 0 then
+  if #mounts == 0 or gaps and not last then
     return nil   -- игра ещё не отдала журнал: прочитанное раньше не стираем (3.3.0)
   end
   local before = type(db.collection) == "table" and type(db.collection.ids) == "table" and #db.collection.ids or -1
@@ -489,7 +493,7 @@ local ReadMounts
 function ReadMounts(tries)
   local job = coroutine.create(ns.ScanCollection)
   local function step()
-    local ok, result = coroutine.resume(job, coroutine.yield)
+    local ok, result = coroutine.resume(job, coroutine.yield, tries <= 1)
     if not ok then
       error(result, 0)
     end

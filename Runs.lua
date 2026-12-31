@@ -120,6 +120,8 @@ local function MountBosses(inst, diff)
   return out, n
 end
 
+local entered   -- вошёл, а на этой сложности идти не за чем: { map, inst, start }. Сменит её внутри — заход от входа (RunsOnKill)
+
 -- Сложность идущего захода стала известна: боссы — только её. Маунтов на ней нет — это не заход за маунтом.
 local function SetDiff(db, run, diff)
   if run.diff ~= diff then
@@ -128,6 +130,7 @@ local function SetDiff(db, run, diff)
     run.need, n = MountBosses(run.inst, diff)
     if n == 0 then
       db.runOpen = nil
+      entered = { map = run.map, inst = run.inst, start = run.start }
     end
   end
 end
@@ -309,6 +312,7 @@ ns.RunsWhere = Where   -- /mss check: в каком подземелье пут�
 local function Begin(db, inst, map, diff, start)
   local player = ns.GetPlayer()
   local need, n = MountBosses(inst, diff)
+  entered = n == 0 and { map = map, inst = inst, start = start } or nil
   if n > 0 then
     db.runOpen = { owner = player.key, inst = inst, map = map, diff = diff, start = start, char = player.name,
                    kills = 0, need = need, got = {}, week = ns.WeekEnd() }
@@ -372,8 +376,11 @@ function ns.RunsOnZone()
     if run then
       Close(db)
     end
-    Begin(db, inst, map, diff, now)
-  elseif run then
+    Begin(db, inst, map, diff, not run and entered and entered.map == map and entered.start or now)
+    return
+  end
+  entered = nil
+  if run then
     run.left = run.left or now
     if now - run.left > RESUME then
       Close(db)
@@ -403,10 +410,17 @@ end
 function ns.RunsOnKill(encounterID, difficultyID, name)
   local db = DB()
   local run = db and type(db.runOpen) == "table" and db.runOpen or nil
+  local diff = not Secret(difficultyID) and tonumber(difficultyID) or nil
+  if db and not run and entered and diff and diff > 0 then
+    local inst, map = Where()
+    if map == entered.map then
+      Begin(db, inst, map, diff, entered.start)
+      run = db.runOpen
+    end
+  end
   if not run or run.left or Secret(encounterID) or not Journal() then
     return
   end
-  local diff = not Secret(difficultyID) and tonumber(difficultyID) or nil
   if not run.diff and diff and diff > 0 then
     SetDiff(db, run, diff)   -- при входе игра сложность не назвала — бой называет
   elseif diff and diff > 0 and run.diff ~= diff and (run.kills or 0) == 0 then

@@ -187,6 +187,9 @@ end
 
 -- Выбранный слева персонаж — его строка из ns.GetAllRemaining(); nil — текущий (или «Все персонажи»).
 local function SelectedEntry(all)
+  if S.selectedChar == ALL_CHARS and #all == 1 and not all[1].current then   -- сетки из одного нет, а убрали нынешнего
+    return all[1]
+  end
   if not S.selectedChar or S.selectedChar == ALL_CHARS then
     return nil
   end

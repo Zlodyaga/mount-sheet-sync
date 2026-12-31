@@ -139,6 +139,7 @@ T.ptBR = {
   map_routes_ready = "Este personagem ainda pode receber o saque dele",
   map_gates = "Entradas: o que falta para este personagem",
   map_gates_tip = "Clique - mostrar ou ocultar as entradas onde ainda falta algo",
+  map_both_tip = "Clique - escolher o que mostrar: as entradas onde ainda resta algo, as rotas e os pontos de aparição dos raros",
   map_gates_left = "Falta aqui nesta semana:",
   login_left = "%s: faltam %d de %d nesta semana - por exemplo, %s. Lista: /mss",
   login_done = "%s: tudo foi morto nesta semana",
@@ -795,6 +796,7 @@ T.ptBR = {
 }
 
 ns.LIST_WORDS.ptBR = {
+  roster_program = "Vale a última mudança, aqui ou no programa. Desmarcar não apaga nada da lista.",
   announce_hint = "É salvo ao sair do jogo, trocar de personagem ou clicar em “Salvar marcas” na janela %s.",
   scan_found = "Encontrado nos bloqueios desta semana: %d — também vão para a lista.",
   mount_added = "Nova montaria: %s — sai da lista quando o registro for salvo.",

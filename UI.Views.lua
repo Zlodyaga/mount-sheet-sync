@@ -632,7 +632,12 @@ local function AchievementsView(rows)
         end
       end
       if #pick == 1 then   -- выбирать не из чего: обычная строка
-        list[#list + 1] = Row(pick[1])
+        local elem = Row(pick[1])
+        table.insert(elem.tip, L.tip_saddle)
+        if pick[1].info and pick[1].info.completed then
+          table.insert(elem.tip, 4, "|cff8cff8c" .. L.ach_done .. "|r")
+        end
+        list[#list + 1] = elem
       elseif #pick > 1 then
         local first = pick[1]
         local shown = Folded("ach_pick", true)

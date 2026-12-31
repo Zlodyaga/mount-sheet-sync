@@ -139,6 +139,7 @@ T.esES = {
   map_routes_ready = "Este personaje aún puede obtener su botín",
   map_gates = "Entradas: lo que le queda a este personaje",
   map_gates_tip = "Clic - mostrar u ocultar las entradas donde queda algo",
+  map_both_tip = "Clic - elegir qué mostrar: las entradas donde queda algo, las rutas y los puntos de aparición de los raros",
   map_gates_left = "Queda aquí esta semana:",
   login_left = "%s: quedan %d de %d esta semana - por ejemplo, %s. Lista: /mss",
   login_done = "%s: esta semana está todo muerto",
@@ -795,6 +796,7 @@ T.esES = {
 }
 
 ns.LIST_WORDS.esES = {
+  roster_program = "Cuenta el último cambio, aquí o en el programa. Desmarcar no borra nada de la lista.",
   announce_hint = "Se guarda al salir del juego, cambiar de personaje o pulsar «Guardar marcas» en la ventana %s.",
   scan_found = "Encontrado en los bloqueos de esta semana: %d — también pasan a la lista.",
   mount_added = "Montura nueva: %s — sale de la lista cuando se guarde el registro.",

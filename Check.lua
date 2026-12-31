@@ -194,7 +194,7 @@ function ns.SelfCheck(load)
       return
     end
     local plan, shared = ns.RarityPlan()
-    add("OK", "rarity", "loaded; %d mounts with more attempts there, %s skipped (several rows)", plan and #plan or 0, tostring(shared or 0))
+    add("OK", "rarity", "loaded; %d mounts with more attempts there, %s skipped (several rows)", plan and #plan or 0, tostring(shared and #shared or 0))
   end)
 
   try("chat", function()

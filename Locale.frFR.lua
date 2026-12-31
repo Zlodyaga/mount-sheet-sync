@@ -139,6 +139,7 @@ T.frFR = {
   map_routes_ready = "Ce personnage peut encore obtenir son butin",
   map_gates = "Entrées : ce qu'il reste à ce personnage",
   map_gates_tip = "Clic - afficher ou masquer les entrées où il reste quelque chose",
+  map_both_tip = "Clic - choisir quoi afficher : les entrées où il reste quelque chose, les trajets et points d'apparition des monstres rares",
   map_gates_left = "Restant ici cette semaine :",
   login_left = "%s : il reste %d sur %d cette semaine - par exemple %s. Liste : /mss",
   login_done = "%s : tout est tué cette semaine",
@@ -795,6 +796,7 @@ T.frFR = {
 }
 
 ns.LIST_WORDS.frFR = {
+  roster_program = "Le dernier changement compte, ici ou dans le programme. Décocher n'efface rien de la liste.",
   announce_hint = "Enregistré quand vous vous déconnectez, changez de personnage ou appuyez sur « Enregistrer les marques » dans la fenêtre %s.",
   scan_found = "Trouvé dans les verrouillages de cette semaine : %d — ils vont aussi dans la liste.",
   mount_added = "Nouvelle monture : %s — elle quitte la liste une fois le journal enregistré.",

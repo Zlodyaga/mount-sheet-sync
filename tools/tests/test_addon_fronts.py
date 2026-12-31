@@ -120,10 +120,10 @@ check("the game does not answer for a moment: what was known stays", g.CHANGED i
 
 L.execute("""
 local c, real = MountSheetSyncDB.chars["Эйра-Ревущий фьорд"], C_QuestLog.IsQuestFlaggedCompleted
-local at = c.frontAt
+local at = c.frontTold[1180]
 Advance(60) C_QuestLog.IsQuestFlaggedCompleted = function() error("not now") end
-MSS_NS.ScanFronts() SILENT = c.frontAt == at
-C_QuestLog.IsQuestFlaggedCompleted = real MSS_NS.ScanFronts() ASKED = c.frontAt == MOCK.now
+MSS_NS.ScanFronts() SILENT = c.frontTold[1180] == at
+C_QuestLog.IsQuestFlaggedCompleted = real MSS_NS.ScanFronts() ASKED = c.frontTold[1180] == MOCK.now
 """)
 check("...and it does not count as asked: a kill the game has said nothing of is still a kill", g.SILENT is True and g.ASKED is True, (g.SILENT, g.ASKED))
 

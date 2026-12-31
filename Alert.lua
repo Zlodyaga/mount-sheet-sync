@@ -247,7 +247,8 @@ function ns.DropInfo(mountID)
   local rows = {}
   for _, e in ipairs(list) do
     -- у другой фракции выпадает двойник (ns.SIDE_TWINS) — строка та же
-    if tonumber(e.id) == tonumber(mountID) or (ns.SIDE_TWINS and ns.SIDE_TWINS[tonumber(mountID) or 0] == tonumber(e.id)) then
+    local id = tonumber(e.id)
+    if id and (id == tonumber(mountID) or ns.SIDE_TWINS[tonumber(mountID) or 0] == id) then
       rows[#rows + 1] = e
     end
   end
