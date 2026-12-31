@@ -190,7 +190,12 @@ BOSSES[41][2] = SECRET n.ScanJournal(true) STAYS = count()
 PLACES[3], BOSSES[43] = { 43, "New" }, { "Five", "Six" } n.ScanJournal(true) MORE = count()
 local names = {} for _, e in ipairs(db.journal.encounters) do names[#names + 1] = e.name end table.sort(names)
 NAMES, AGAIN = table.concat(names, " "), db.journal.tierChecked
-PLACES[3] = nil
+PLACES[1][2], BOSSES[42][2] = SECRET, "Seven" n.ScanJournal(true) HIDDEN = tostring(db.journal.instances[1].name) .. " " .. count()   -- the place is there, its name is not
+db.journal.instances[1].name = nil n.ScanJournal(true) LOST = tostring(db.journal.instances[1].name)
+PLACES[1][2] = "First" n.ScanJournal(true) BACK = tostring(db.journal.instances[1].name)
+db.journal = nil BOSSES[41][2] = "Two" PLACES[1][2] = SECRET n.ScanJournal() ONLY = tostring(db.journal.tierChecked)
+BOSSES[41][2], PLACES[1][2] = SECRET, "First"
+PLACES[3], BOSSES[42][2] = nil, nil
 PLACES[1][1] = SECRET db.journal = nil n.ScanJournal() NEXT = count()
 EJ_GetInstanceByIndex = function() return SECRET end db.journal = nil n.ScanJournal() ALL = count()
 """)
@@ -200,6 +205,9 @@ check("...a guide read in part is read again next time, a whole one is not", g("
 check("...and a part never takes the place of the whole", g("STAYS") == "4/2", g("STAYS"))
 check("...what is new in it is added to what was known, nothing gets lost, and it is read again next time", g("MORE") == "6/3" and g("NAMES") == "Five Four One Six Three Two" and g("AGAIN") is None,
       (g("MORE"), g("NAMES"), g("AGAIN")))
+check("...a place whose name is hidden keeps the name it had; it had none - the name is taken as soon as the game gives it", g("HIDDEN") == "First 7/3" and g("LOST") == "nil" and g("BACK") == "First",
+      (g("HIDDEN"), g("LOST"), g("BACK")))
+check("...a guide with only that name hidden is not a whole one", g("ONLY") == "nil", g("ONLY"))
 check("a hidden place does not hide the next one; everything hidden ends too", g("NEXT") == "1/1" and g("ALL") == "none", (g("NEXT"), g("ALL")))
 
 for e in parts[1:]:

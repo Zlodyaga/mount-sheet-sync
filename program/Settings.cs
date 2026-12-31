@@ -476,7 +476,7 @@ namespace MountSheetSync
         /// </summary>
         public static bool Unfinished(string path, string text)
         {
-            return !Complete(text) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(path)).Duration() < TimeSpan.FromMinutes(2);
+            return (DateTime.UtcNow - File.GetLastWriteTimeUtc(path)).Duration() < TimeSpan.FromMinutes(2) && !Complete(text);
         }
 
         // Все скобки закрыты (в строках и комментариях они не в счёт), и последним стоит значение: «}» или nil.

@@ -499,9 +499,12 @@ local function ShowRoute(elem)
   -- вход, закрытый сюжетом или фазой (Access.lua): сначала — что сделать; «не пройдено» — без метки, но повторный
   -- Ctrl + щелчок в течение минуты ставит её всё равно (номер задания мог устареть)
   local access = ns.AccessCheck and ns.AccessCheck(instance)
-  if access and access.hint ~= "" then
+  local other = elem.plan and elem.closed and not elem.closed.me
+  local gate, at = ns.ACCESS[instance], ns.ENTRANCES[instance]
+  local inZone = gate and gate.zone and at and PlayerInside(at.map)   -- закрыта дорога в зону, а персонаж уже в ней
+  if access and access.hint ~= "" and (other or not inZone) then
     local now = GetTime and GetTime() or 0
-    if elem.plan and elem.closed and not elem.closed.me then
+    if other then
       -- «Вне плана», строка другого персонажа: этому, может быть, и открыто, а сказать надо, как туда попасть тому
       ns.Print(string.format(L.access_how, Safe(elem.tip[1]), access.hint))
       return

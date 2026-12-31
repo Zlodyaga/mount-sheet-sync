@@ -490,7 +490,7 @@ function ns.ScanJournal(force)
         while index <= MANY do
           local instanceID, name, _, _, _, _, _, _, _, _, mapID = EJ_GetInstanceByIndex(index, raid)
           local hidden = issecretvalue(instanceID)
-          partial = partial or hidden
+          partial = partial or hidden or issecretvalue(name) or issecretvalue(mapID)
           instanceID = Num(instanceID)
           if not instanceID and not hidden then
             break
@@ -502,7 +502,7 @@ function ns.ScanJournal(force)
             while e <= MANY do
               local ename, _, journalEncounterID, _, _, _, dungeonEncounterID = EJ_GetEncounterInfoByIndex(e, instanceID)
               local nameless = issecretvalue(ename)
-              partial = partial or nameless
+              partial = partial or nameless or issecretvalue(journalEncounterID) or issecretvalue(dungeonEncounterID)
               if not nameless and not Text(ename) then
                 break
               end
@@ -527,25 +527,34 @@ function ns.ScanJournal(force)
     return 0
   end
   if partial and type(old) == "table" and old.locale == locale and type(old.encounters) == "table" then
-    -- чего игра сейчас не назвала, берём из прочитанного раньше
+    -- чего игра сейчас не назвала, берём из прочитанного раньше: и строки целиком, и скрытые в них имена и номера
     local fresh = false
     local function join(list, before, key)
-      local have = {}
+      local was = {}
       for _, e in ipairs(before) do
-        have[key(e)] = true
+        was[key(e)] = e
       end
       for _, e in ipairs(list) do
-        fresh = fresh or have[key(e)] == nil
-        have[key(e)] = false
+        local known = was[key(e)]
+        fresh = fresh or known == nil
+        if known then
+          was[key(e)] = false
+          for _, field in ipairs({ "name", "map", "id", "j" }) do
+            fresh = fresh or e[field] ~= nil and known[field] == nil
+            if e[field] == nil then
+              e[field] = known[field]
+            end
+          end
+        end
       end
       for _, e in ipairs(before) do
-        if have[key(e)] then
+        if was[key(e)] then
           list[#list + 1] = e
         end
       end
     end
     join(instances, type(old.instances) == "table" and old.instances or {}, function(i) return i.id or 0 end)
-    join(encounters, old.encounters, function(e) return (e.id or 0) .. ":" .. (e.j or 0) end)
+    join(encounters, old.encounters, function(e) return e.j or "id" .. (e.id or 0) end)
     if not fresh then
       return 0   -- ничего нового
     end
