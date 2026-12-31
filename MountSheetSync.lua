@@ -327,9 +327,30 @@ end
 ---------------------------------------------------------------------------
 -- Убийство в бою (ENCOUNTER_END / BOSS_KILL)
 ---------------------------------------------------------------------------
--- Мировой босс уже записан этому персонажу на этой неделе: добыча с него — раз в неделю, повторное убийство не попытка.
--- Отметка вручную — та же попытка. Имя в ней, как и в записи до смены языка игры, может быть на другом языке: сверяем по строке списка (3.3.0).
-local function WorldBossDone(player, rec)
+-- Рейдового босса на этой сложности персонаж на этой неделе уже убил. again - босса убили без него, добычи он ещё не брал; отметка рукой
+-- сложности не знает.
+function ns.RaidBossDone(player, rec)
+  local id, want = tonumber(rec.encounterID) or 0, ns.Norm(rec.boss)
+  for _, k in ipairs(db.kills) do
+    if k.kind == "raid" and k.weekEnd == rec.weekEnd and k.charKey == player.key and k.difficultyID == rec.difficultyID and not k.again then
+      local other = tonumber(k.encounterID) or 0
+      if id > 0 and other > 0 and id == other or (id == 0 or other == 0) and ns.Norm(k.boss) == want then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- Босс уже записан этому персонажу на этой неделе: добыча с мирового и рейдового (на своей сложности) — раз в неделю, повторное убийство, хоть
+-- бы и ради друга, — не попытка. Отметка вручную у мирового — та же попытка. Имя в ней, как и в записи до смены языка игры, может быть на
+-- другом языке: сверяем по строке списка (3.3.0).
+local function BossDone(player, rec)
+  if rec.kind == "raid" then
+    return (rec.difficultyID or 0) > 0 and ns.RaidBossDone(player, rec)
+  elseif rec.kind ~= "world" then
+    return false
+  end
   local M, want = ns.Match, ns.Norm(rec.boss)
   local data = type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {}
   for _, k in ipairs(db.kills) do
@@ -405,7 +426,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   rec.difficulty = DifficultyName(difficultyID)
   rec.daily = ns.DailyMythic(ToNumber(map), difficultyID)
   rec.weekEnd = WeekEnd()
-  if instanceType == "none" and rec.weekEnd and WorldBossDone(player, rec) then
+  if rec.weekEnd and (instanceType == "none" or rec.kind == "raid") and BossDone(player, rec) then
     return
   end
 
@@ -808,7 +829,7 @@ local function ScanLockouts()
       rec.difficultyID = 0
       rec.weekEnd = weekEnd or lockEnd
       local new, again
-      if not WorldBossDone(player, rec) then
+      if not BossDone(player, rec) then
         new, again = ns.Journal.AddSaved(rec)
       end
       if new then

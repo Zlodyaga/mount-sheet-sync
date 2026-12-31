@@ -169,25 +169,28 @@ L = fresh(with_sheet=False)
 L.execute(WORLD + """
 db.plan = { min = 0, all = true }
 UI.Toggle() UI.SelectTab(6)
-local note = ns.L.plan_unseen:match("^[^%%]+")
-function Look(known)   -- the stops of the other character behind the story, and whether the plan asks to log in with it
-  db.personalAccess = known
+db.plan.out = true
+function Look(been, stats)   -- the stops of the other character behind a story; who is named as not having been there yet
+  local c = ns.CharInfo(ALT)
+  c.been, c.stats = been, stats
+  ns.rev = ns.rev + 1
   UI.StartPlan(true)
   for i = 1, 40 do RunTimers() end
-  local got, ask = {}, "-"
+  local got, out = {}, {}
   for _, el in ipairs(S.planView.list) do
     local t = el.stop
     if t and not t.current and (t.inst == 946 or t.inst == 1180) then got[t.inst] = (got[t.inst] or 0) + 1 end
-    if (el.text or ""):find(note, 1, true) then ask = el.tip and el.tip[1] or "?" end
+    if el.closed and el.tip[1]:find("Элтара", 1, true) then out[el.instance] = (out[el.instance] or 0) + 1 end
   end
-  return (got[946] or 0) .. " " .. (got[1180] or 0) .. " " .. ask
+  return (got[946] or 0) .. " " .. (got[1180] or 0) .. ", " .. (out[946] or 0) .. " " .. (out[1180] or 0)
 end
-OUT = { Look(nil), Look({ [ALT] = {} }), Look({ [ALT] = { [946] = true } }) }
+OUT = { Look(), Look(nil, { [12118] = 5 }), Look(nil, { [11957] = 1 }), Look({ [1180] = true }) }
 """)
-check("plan: nobody has looked how far the other character's story is: no Antorus for it, the plan asks to log in once",
-      L.eval("OUT[1]") == "0 0 Элтара", L.eval("OUT[1]"))
-check("...looked and it is closed: neither a stop nor the question", L.eval("OUT[2]") == "0 0 -", L.eval("OUT[2]"))
-check("...open: its three difficulties are there, Ny'alotha is not", L.eval("OUT[3]") == "3 0 -", L.eval("OUT[3]"))
+check("plan: the other character has never been to Antorus and Ny'alotha: no stops, both are named as left out",
+      L.eval("OUT[1]") == "0 0, 2 1", L.eval("OUT[1]"))
+check("...kills in the Raid Finder prove nothing: it carries there anybody", L.eval("OUT[2]") == "0 0, 2 1", L.eval("OUT[2]"))
+check("...a kill on normal: the three difficulties of Antorus are there, Ny'alotha is not", L.eval("OUT[3]") == "3 0, 0 1", L.eval("OUT[3]"))
+check("...a visit to Ny'alotha the addon saw: the other way round", L.eval("OUT[4]") == "0 1, 2 0", L.eval("OUT[4]"))
 L.execute("""
 local function stop(out) return function(el) return el.stop and el.stop.key and el.stop.current and (el.out or false) == out end end
 db.plan.min = 30 UI.StartPlan(true) for i = 1, 40 do RunTimers() end

@@ -176,6 +176,17 @@ function ns.SelfCheck(load)
     add("OK", "statistics", "%d statistics known, first (%s) = %s", ns.STATISTIC_IDS and #ns.STATISTIC_IDS or 0, tostring(id), id and V(GetStatistic(id)) or "-")
   end)
 
+  try("story places", function()   -- места, куда дорогу открывает сюжет: «План» ведёт только туда, где персонаж уже был (Access.lua)
+    local c, been, never = ns.CharInfo(ns.GetPlayer().key), {}, {}
+    for inst, a in pairs(ns.ACCESS) do
+      local list = a.been and (ns.HasBeen(c, inst) and been or never)
+      if list then list[#list + 1] = inst end
+    end
+    table.sort(been)
+    table.sort(never)
+    add("OK", "story places", "been to: %s; never: %s", #been > 0 and table.concat(been, " ") or "-", #never > 0 and table.concat(never, " ") or "-")
+  end)
+
   try("holidays", function()
     if not IsLFGDungeonJoinable then
       add("!!", "holidays", "IsLFGDungeonJoinable missing")

@@ -47,13 +47,6 @@ function ns.FrontSide(map)
   return state <= 2 and "Alliance" or "Horde"
 end
 
-local function Character(key)
-  local db = ns.GetDB()
-  for name, c in pairs(db and type(db.chars) == "table" and db.chars or {}) do
-    if type(c) == "table" and (name == key or c.guid == key) then return c end
-  end
-end
-
 local function Zone(map)
   local db = ns.GetDB()
   db.fronts = type(db.fronts) == "table" and db.fronts or {}
@@ -75,7 +68,7 @@ end
 --- and after its loot; the lists are counted anew only when something has changed.
 function ns.ScanFronts()
   local quest = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
-  local c = quest and Character(ns.GetPlayer().key)
+  local c = quest and ns.CharInfo(ns.GetPlayer().key)
   if not c then return false end
   local now, first = time(), type(c.front) ~= "table"
   local changed, seen, silent = first, first and {} or c.front, false
@@ -123,7 +116,7 @@ end
 --- The same for a kill of the journal, for the marks made by hand.
 function ns.FrontSame(mount, key, at)
   local rare = RARES[tonumber(mount) or 0]
-  return rare and at and Current(rare, Character(key), at) or false
+  return rare and at and Current(rare, ns.CharInfo(key), at) or false
 end
 
 --- Has this character already taken the rare's loot of the cycle? nil - not a warfront rare. killed: when the journal saw the last kill, all there
@@ -131,7 +124,7 @@ end
 function ns.FrontTaken(mount, key, killed)
   local rare = RARES[tonumber(mount) or 0]
   if not rare then return nil end
-  local c = Character(key)
+  local c = ns.CharInfo(key)
   local at = tonumber(c and type(c.front) == "table" and c.front[tonumber(mount)] or nil)
   if at and key == ns.GetPlayer().key then return true end
   -- frontTold: when the game last spoke of this very rare; frontAt - of all of them, before 3.3.0
@@ -146,7 +139,7 @@ end
 function ns.RareFreeIn(item, key, t, now, weekEnd)
   if ns.FrontTaken(item.id, key, t) then return math.huge end
   local rare, c = RARES[tonumber(item.id) or 0], nil
-  if rare and t then c = Character(key) end
+  if rare and t then c = ns.CharInfo(key) end
   if c and c.faction and t <= (tonumber(Zone(rare[1]).free[c.faction]) or 0) then return 0 end
   return t and ns.Match.RareWait(t, item.every, now, weekEnd) or 0
 end
@@ -178,7 +171,7 @@ function ns.FrontNote(mount)
   local rare = RARES[tonumber(mount) or 0]
   local side = rare and ns.FrontSide(rare[1])
   if not side then return nil end
-  local L, c = ns.L, Character(ns.GetPlayer().key)
+  local L, c = ns.L, ns.CharInfo(ns.GetPlayer().key)
   local mine, need = c and c.faction, rare[3] or rare[4]
   if rare[3] == "own" or rare[4] and rare[4] ~= mine then need = rare[3] and mine end
   local text = string.format(L.front_side, L["front_" .. side])

@@ -136,7 +136,7 @@ function ns.GroupGoals(c,guild)
     local gate=inst and ns.AccessCheck(inst)
     if gate and gate.open~=nil then
       if not c.current and not (ns.ACCESS[inst] or {}).account then
-        if not ((db.personalAccess or {})[key] or {})[inst] then return end
+        if not (((db.personalAccess or {})[key] or {})[inst] or ns.HasBeen(ns.CharInfo(key),inst)) then return end
       elseif not gate.open then return end
     end
     local map=m.im or i.map

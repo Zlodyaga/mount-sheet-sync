@@ -955,3 +955,10 @@ de: die Datei des Addons wird von einem anderen Programm benutzt — der Wochenr
 fr: le fichier de l'addon est utilisé par un autre programme — la réinitialisation hebdomadaire attendra
 es: otro programa está usando el archivo del addon: el reinicio semanal esperará
 pt: o arquivo do addon está em uso por outro programa — o reset semanal vai esperar
+
+@ игра ещё записывает этот файл
+en: the game is still writing this file
+de: das Spiel schreibt diese Datei noch
+fr: le jeu est encore en train d'écrire ce fichier
+es: el juego todavía está escribiendo este archivo
+pt: o jogo ainda está gravando este arquivo

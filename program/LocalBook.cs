@@ -333,9 +333,15 @@ namespace MountSheetSync
 
         public static LocalBook Load(string file)
         {
+            string backup = file + ".bak";
             try
             {
-                return Read(file);
+                LocalBook book = Read(file);
+                if (book.entries.Count == 0 && File.Exists(backup))
+                {
+                    throw new FormatException("sheets");   // без единого листа программа данные не пишет: в копии они ещё есть
+                }
+                return book;
             }
             catch (Exception ex)
             {
@@ -343,7 +349,6 @@ namespace MountSheetSync
                 {
                     throw;
                 }
-                string backup = file + ".bak";
                 if (File.Exists(file) && File.Exists(backup))
                 {
                     Log.Write(Tr.L("Файл данных повреждён ({0}), читаю резервную копию.", ex.Message));

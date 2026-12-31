@@ -30,14 +30,19 @@ local function IsAttempt(m, rec, recName, known)
   return Gives(m, rec, recName, known)
 end
 
--- Маунт уже собран (игра знает его ID) — счётчик ему больше не нужен.
+local function Has(mountID)
+  local ok, _, _, _, _, _, _, _, _, _, _, isCollected = pcall(C_MountJournal.GetMountInfoByID, mountID)
+  return ok and not (issecretvalue and issecretvalue(isCollected)) and isCollected == true
+end
+
+-- Маунт уже собран (игра знает его ID) — счётчик ему больше не нужен. Собран двойник другой фракции — это та же строка (ns.SIDE_TWINS).
 local function Collected(m)
   local id = tonumber(m.id)
   if not id or not C_MountJournal or not C_MountJournal.GetMountInfoByID then
     return false
   end
-  local ok, _, _, _, _, _, _, _, _, _, _, isCollected = pcall(C_MountJournal.GetMountInfoByID, id)
-  return ok and isCollected == true
+  local twin = ns.SIDE_TWINS[id]
+  return Has(id) or twin ~= nil and Has(twin)
 end
 
 -- Названия в окне и в чате — на языке, выбранном в аддоне. Совпадает с языком игры — берём у игры по ID;

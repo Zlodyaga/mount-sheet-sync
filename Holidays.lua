@@ -19,13 +19,17 @@ local HOLIDAYS = {
   { lfg = 288, mounts = { 352, 2328 } },        -- Любовная лихорадка: Аптекарь Хаммел
 }
 
+local function Secret(v)
+  return issecretvalue and issecretvalue(v)
+end
+
 local function Missing(ids)
   local out = {}
   local journal = C_MountJournal
   for _, id in ipairs(ids) do
     if journal and journal.GetMountInfoByID then
       local name, _, _, _, _, _, _, _, _, _, collected = journal.GetMountInfoByID(id)
-      if name and not collected then
+      if not Secret(name) and not Secret(collected) and name and not collected then
         out[#out + 1] = name
       end
     end
@@ -44,9 +48,11 @@ function ns.HolidayNow()
     if ok and open then
       local mounts = Missing(h.mounts)
       if #mounts > 0 then
-        local name = GetLFGDungeonInfo and select(1, GetLFGDungeonInfo(h.lfg)) or nil
-        local done = GetLFGDungeonRewards and select(1, GetLFGDungeonRewards(h.lfg)) or false
-        out[#out + 1] = { name = tostring(name or "?"), mounts = mounts, done = done and true or false }
+        local name = GetLFGDungeonInfo and GetLFGDungeonInfo(h.lfg)
+        local done = GetLFGDungeonRewards and GetLFGDungeonRewards(h.lfg)
+        if not Secret(name) and not Secret(done) then
+          out[#out + 1] = { name = tostring(name or "?"), mounts = mounts, done = done and true or false }
+        end
       end
     end
   end

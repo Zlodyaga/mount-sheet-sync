@@ -466,7 +466,7 @@ local function ShowRoute(elem)
       ShowAccessStep(access.step, access.stepInLog)
       return
     end
-    if access.open == nil then
+    if access.open == nil and not access.been then
       ns.Print(string.format(L.access_note, name, access.hint))
     elseif access.after then
       ns.Print(string.format(L.access_note, name, access.after))

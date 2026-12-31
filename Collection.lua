@@ -99,6 +99,16 @@ local function Renamed(db, key)
   return false
 end
 
+--- Запись db.chars по ключу персонажа в списках (GUID, у старых записей «Имя-Сервер»); nil — здесь его нет.
+function ns.CharInfo(key)
+  local db = DB()
+  for name, c in pairs(db and type(db.chars) == "table" and db.chars or {}) do
+    if type(c) == "table" and (c.guid == key or name == key) then
+      return c
+    end
+  end
+end
+
 function ns.RememberCharacter()
   local db = DB()
   if not db then
@@ -227,7 +237,7 @@ function ns.ScanCollection(pause, last)
     return nil
   end
   local names, got, mounts = {}, {}, {}
-  local seen, had, gaps = {}, {}, false
+  local seen, had, gaps, kept = {}, {}, false, {}   -- kept: собран раньше, а сейчас игра о нём ничего не сказала
   local locale = GetLocale and GetLocale() or nil
   -- названия прошлого чтения (на том же языке): игра знает, что маунт собран, раньше, чем как он называется
   local called, old = {}, type(db.collection) == "table" and db.collection or {}
@@ -263,16 +273,31 @@ function ns.ScanCollection(pause, last)
         mounts[#mounts + 1] = { id = id, name = name, type = Num(sourceType), got = collected or nil, faction = side }
       end
       if had[id] and not collected and (not name or issecretvalue(isCollected) or isCollected == nil) then
-        gaps = true   -- собранный раньше маунт, а игра о нём пока молчит
+        gaps, kept[id] = true, true   -- собранный раньше маунт, а игра о нём пока молчит
       end
       gaps = gaps or collected and not name and not issecretvalue(title)   -- собран, а как называется, ещё не сказала
     end
   end
   for id in pairs(had) do
-    gaps = gaps or not seen[id]   -- список номеров пришёл не весь
+    if not seen[id] then
+      gaps, kept[id] = true, true   -- список номеров пришёл не весь
+    end
   end
   if #mounts == 0 or gaps and not last then
     return nil   -- игра ещё не отдала журнал: прочитанное раньше не стираем (3.3.0)
+  end
+  if next(kept) then   -- и в последний раз промолчала: эти маунты остаются собранными, как были
+    for _, m in ipairs(mounts) do
+      if kept[m.id] then m.got, kept[m.id] = true, "row" end
+    end
+    for _, m in ipairs(old.locale == locale and type(old.mounts) == "table" and old.mounts or {}) do
+      if type(m) == "table" and m.id and kept[m.id] == true then
+        mounts[#mounts + 1], kept[m.id], m.got = m, "row", true
+      end
+    end
+    for id in pairs(kept) do
+      got[#got + 1], names[#names + 1] = id, called[id]
+    end
   end
   local before = type(old.ids) == "table" and #old.ids or -1
   db.collection = {
@@ -353,6 +378,7 @@ function ns.ScanStatistics(key)
   local stats, count = {}, 0
   local c = db.chars[key]
   local before = type(c.stats) == "table" and c.stats or {}
+  ns.BeenFromKills(c, StatValue)
   for _, id in ipairs(ids) do
     local n = StatValue(id)
     if n and n > 0 then
@@ -436,6 +462,8 @@ end
 --             encounters = { { id, j, name, i }, … } }              -- dungeonEncounterID, journalEncounterID
 -- По dungeonEncounterID (его же дают ENCOUNTER_END и BOSS_KILL) программа пишет в таблицу имена боссов
 -- и подземелий на языке игры и узнаёт убийства, как бы босс ни назывался.
+local MANY = 200   -- столько мест в одном разделе и боссов в одном месте не бывает: предел на случай, если игра прячет всё подряд
+
 function ns.ScanJournal(force)
   local db = DB()
   if not db or not EJ_GetNumTiers or not EJ_SelectTier or not EJ_GetInstanceByIndex or not EJ_GetEncounterInfoByIndex then
@@ -453,28 +481,33 @@ function ns.ScanJournal(force)
   end
   local tierBefore = EJ_GetCurrentTier and EJ_GetCurrentTier() or nil
   local instances, encounters, seenInstance, seenEncounter = {}, {}, {}, {}
+  local partial = false   -- игра спрятала номер места или имя босса: список на этом не кончается, но прочитан не весь
   local ok = pcall(function()
     for tier = 1, EJ_GetNumTiers() do
       EJ_SelectTier(tier)
       for _, raid in ipairs({ true, false }) do
         local index = 1
-        while true do
+        while index <= MANY do
           local instanceID, name, _, _, _, _, _, _, _, _, mapID = EJ_GetInstanceByIndex(index, raid)
+          local hidden = issecretvalue(instanceID)
+          partial = partial or hidden
           instanceID = Num(instanceID)
-          if not instanceID then
+          if not instanceID and not hidden then
             break
           end
-          if not seenInstance[instanceID] then
+          if instanceID and not seenInstance[instanceID] then
             seenInstance[instanceID] = true
             instances[#instances + 1] = { id = instanceID, name = Text(name), raid = raid or nil, map = Num(mapID), currentRaid = raid and tier == EJ_GetNumTiers() or nil }
             local e = 1
-            while true do
+            while e <= MANY do
               local ename, _, journalEncounterID, _, _, _, dungeonEncounterID = EJ_GetEncounterInfoByIndex(e, instanceID)
-              if not Text(ename) then
+              local nameless = issecretvalue(ename)
+              partial = partial or nameless
+              if not nameless and not Text(ename) then
                 break
               end
               local key = (Num(dungeonEncounterID) or 0) .. ":" .. (Num(journalEncounterID) or 0)
-              if not seenEncounter[key] then
+              if not nameless and not seenEncounter[key] then
                 seenEncounter[key] = true
                 encounters[#encounters + 1] = { id = Num(dungeonEncounterID), j = Num(journalEncounterID),
                                                 name = Text(ename), i = instanceID }
@@ -490,10 +523,12 @@ function ns.ScanJournal(force)
   if tierBefore then
     pcall(EJ_SelectTier, tierBefore)
   end
-  if not ok or #encounters == 0 then
+  if not ok or #encounters == 0 or partial and type(old) == "table" and old.locale == locale and type(old.encounters) == "table"
+      and #old.encounters >= #encounters then   -- прочитанное раньше полнее
     return 0
   end
-  db.journal = { tierChecked=true, locale = locale, build = build, updated = time(), instances = instances, encounters = encounters }
+  -- неполный нужен (без него нет ни мест, ни боссов), но в следующий раз читаем снова (3.3.0)
+  db.journal = { tierChecked = not partial or nil, locale = locale, build = build, updated = time(), instances = instances, encounters = encounters }
   return #encounters
 end
 

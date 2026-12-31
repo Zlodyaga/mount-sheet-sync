@@ -130,14 +130,14 @@ local function instanceOf(item)
   return (item.kind == "raid" or item.kind == "dungeon") and ns.ItemInstance(item) or nil
 end
 
--- Besides the stops: what the plan has to leave out. closed - raids the story keeps shut for this character,
--- unseen - characters whose access nobody has checked yet, rest - mounts without an entrance or an estimate,
+-- Besides the stops: what the plan has to leave out. closed - places behind a story where the character has not been yet (Access.lua:
+-- whether the way is open the game does not say), one row a place for all of them; rest - mounts without an entrance or an estimate,
 -- early - { "name - how many" } raids and dungeons it is too early for (Basics.lua), from - the lowest level that opens one of them,
 -- any - somebody has a raid or a dungeon within reach, done or not,
 -- today - skipped till the daily reset, idle - pinned, but nothing is left there now, other - pins of characters not in this plan.
 local function targets(all, tick)
-  local out, got, chances, access, repeats = {}, {}, {}, {}, {}
-  local skipped = {closed={}, unseen={}, rest={}, today={}, idle={}, other=0, early={}}
+  local out, got, chances, shut, repeats = {}, {}, {}, {}, {}
+  local skipped = {closed={}, rest={}, today={}, idle={}, other=0, early={}}
   local data, db = MountSheetSyncSheet or {}, ns.GetDB()
   local pins, skip = marks("pin"), skips()
   for _,id in ipairs(db.collection and db.collection.ids or {}) do
@@ -157,21 +157,22 @@ local function targets(all, tick)
       if m.id then chances[m.id] = p end
     end
   end
-  local sides, factions = {}, {}
+  local sides, people = {}, {}
   for _,m in ipairs(db.collection and db.collection.mounts or {}) do
     if m.faction and not ns.SIDE_TWINS[m.id] then
       sides[m.id] = m.faction == 0 and "Horde" or "Alliance"
     end
   end
-  for key,info in pairs(db.chars or {}) do factions[info.guid or key] = info.faction end
+  for key,info in pairs(db.chars or {}) do people[info.guid or key] = info end
   local function takesPart(c) return c.current or everyone and c.who.key ~= "?" end
+  local function untried(c, inst) return (ns.ACCESS[inst] or {}).been and not ns.HasBeen(people[c.who.key],inst) end
   local marked = next(pins) or next(skip)
   if marked then
     for _,c in ipairs(all) do
       for _,entry in ipairs(takesPart(c) and c.r.items or {}) do
         -- A run without a lockout is planned for one character: for the one the player has marked.
         local key = entry.repeatable and stopKey(c,entry.item,instanceOf(entry.item))
-        if key and (pins[key] or skip[key]) then
+        if key and (pins[key] or skip[key]) and not untried(c,instanceOf(entry.item)) then
           local run = ns.AttemptKey(entry.item)
           repeats[run] = repeats[run] or c.who.key
         end
@@ -192,7 +193,7 @@ local function targets(all, tick)
       for _,entry in ipairs(c.r.items or {}) do
         if entry.item.sep and entry.item.im then separate[entry.item.im] = entry end
       end
-      local hidden, shut = ns.NotFarmed(c.who.key, tonumber(data.generated)), {}
+      local hidden, info = ns.NotFarmed(c.who.key, tonumber(data.generated)), people[c.who.key] or {}
       local function chance(item)
         local p = tonumber(item.p) or ns.IsSure(item) and 1 or chances[item.id] or chances[item.kind.."|"..ns.Norm(item.mount)]
         return p and p > 0 and p <= 1 and p or nil
@@ -200,18 +201,20 @@ local function targets(all, tick)
       local function leaveOut(item, inst)
         if not ((ns.RunGuess(item) or inst and ns.RunAverage(inst,item.d)) and chance(item)) then
           skipped.rest[#skipped.rest+1] = item
-        elseif c.current then
+        else
           local place, diff = placeOf({item=item})
           local key = place.."|"..diff   -- Antorus: one mount on every difficulty, the other on mythic only
           local t = shut[key]
           if not t then
-            t = {item=item, inst=inst, none=1, mounts={}, bosses={}}
+            t = {item=item, inst=inst, none=1, mounts={}, bosses={}, who={}, had={}}
             shut[key], skipped.closed[#skipped.closed+1] = t,t
           end
-          t.none = t.none*(1-chance(item))
-          t.mounts[#t.mounts+1], t.bosses[#t.bosses+1] = ns.Shown(item,"mount"), ns.Shown(item,"boss")
-        elseif not (ns.ACCESS[inst] or {}).account and not (db.personalAccess and db.personalAccess[c.who.key]) and not shut.unseen then
-          shut.unseen, skipped.unseen[#skipped.unseen+1] = true, P.Safe(c.name)
+          if not t.who[c.who.key] then t.who[c.who.key], t.who[#t.who+1] = true, P.Safe(c.name) end
+          local row = ns.AttemptKey(item)
+          if not t.had[row] then
+            t.had[row], t.none = true, t.none*(1-chance(item))
+            t.mounts[#t.mounts+1], t.bosses[#t.bosses+1] = ns.Shown(item,"mount"), ns.Shown(item,"boss")
+          end
         end
       end
       local function add(item, inst, part, d)
@@ -262,21 +265,13 @@ local function targets(all, tick)
         tick()
         local item = entry.item
         local side = not ns.SIDE_TWINS[item.id] and (item.faction or sides[item.id])
-        local faction = factions[c.who.key]
-        local wanted = (not side or not faction or side == faction) and item.src ~= "reward" and not got[item.id]
+        local wanted = (not side or not info.faction or side == info.faction) and item.src ~= "reward" and not got[item.id]
           and not ns.IsNotFarmed(hidden,item)
         -- No lockout: one character repeats it as well as all of them, so one stop - the first one's.
         local owner = entry.repeatable and repeats[ns.AttemptKey(item)]
         if wanted and not entry.done and not entry.againAt and (not owner or owner == c.who.key) then
           local inst = instanceOf(item)
-          if inst and access[inst] == nil then access[inst] = ns.AccessCheck(inst) or {} end
-          local gate = access[inst]
-          local allowed = not gate or gate.open ~= false
-          if gate and gate.open ~= nil and not c.current and not (ns.ACCESS[inst] or {}).account then
-            local known = db.personalAccess and db.personalAccess[c.who.key]
-            allowed = known and known[inst]
-          end
-          if allowed then
+          if not untried(c,inst) then
             if entry.repeatable then repeats[ns.AttemptKey(item)] = c.who.key end
             if item.sep then
               for i,part in ipairs(ns.PARTS) do
@@ -320,7 +315,6 @@ local function targets(all, tick)
     local list = t.skip and skipped.today or stay
     list[#list+1] = t
   end
-  for _,t in ipairs(skipped.closed) do present[t.inst or 0] = true end
   for _,c in ipairs(all) do
     if takesPart(c) then
       for _,entry in ipairs(c.r.items or {}) do
@@ -329,7 +323,7 @@ local function targets(all, tick)
         for _,part in ipairs({"","N","H","M"}) do
           local key = stopKey(c,item,inst,part)
           local t = present[key]
-          if pins[key] and not t and not (c.current and inst and present[inst]) then
+          if pins[key] and not t and not untried(c,inst) then
             t = {key=key, item=item, part=part ~= "" and part or nil, name=P.Safe(c.name), current=c.current, pin=true, idle=true, bosses={}, mounts={}}
             present[key], skipped.idle[#skipped.idle+1] = t,t
           end
@@ -410,8 +404,8 @@ end
 local function outside(r, items, road, cols, skipped, tick)
   local out, count = {}, 0
   local function put(title, list, format, all)
-    local closed = title == L.plan_closed or nil
     if #list == 0 then return end
+    local closed = title == L.plan_closed or nil
     all = all or #list
     count = count+all
     title = title:find("%%d") and string.format(title,all) or title
@@ -458,10 +452,12 @@ local function outside(r, items, road, cols, skipped, tick)
     end
   end
   put(L.plan_out_time,late,run,all)
-  -- A click on such a row tells the next step of the story (UI.Route.lua).
+  -- A click on such a row tells what opens the way (UI.Route.lua).
   put(L.plan_closed,skipped.closed,function(t)
+    t.name = t.who[1]..(#t.who > 1 and " +"..(#t.who-1) or "")
     local v, tip = cells(t)
-    tip[#tip+1] = L.plan_closed
+    if #t.who > 1 then tip[1] = stopName(t).." - "..table.concat(t.who,", ") end
+    tip[#tip+1] = L.tip_plan_closed
     return v, tip
   end)
   put(L.plan_out_idle,skipped.idle,function(t)
@@ -560,10 +556,6 @@ local function view(r, items, road, tick, skipped, budget)
     note(string.format(L.plan_early,table.concat(skipped.early,", ")))
     notes[#notes].tip = skipped.early
   end
-  if skipped and #skipped.unseen > 0 then
-    note(string.format(L.plan_unseen,table.concat(skipped.unseen,", ")))
-    notes[#notes].tip = skipped.unseen   -- a long list does not fit into the line
-  end
   -- Bosses with an unknown wait or time only pad a plan: say how many mounts were left out, by kind.
   local seen, count = {}, {}
   local function leave(item, name)
@@ -651,14 +643,13 @@ local function daily()
   return dailyAt or "?"
 end
 
--- A quest handed in or an achievement may have opened a door the story kept shut.
+-- "Achievements" is on the screen: the row goes to the earned ones.
 S.story = 0
 local watch = CreateFrame("Frame")
-watch:RegisterEvent("QUEST_TURNED_IN")
 watch:RegisterEvent("ACHIEVEMENT_EARNED")
-watch:SetScript("OnEvent",function(_,event)
+watch:SetScript("OnEvent",function()
   S.story = S.story+1
-  if event == "ACHIEVEMENT_EARNED" then UI.RequestRefresh() end   -- "Achievements" is on the screen: the row goes to the earned ones
+  UI.RequestRefresh()
 end)
 
 -- What the plan was made from: after a kill, a new mount, a new list or a reset it is made again.
@@ -668,7 +659,7 @@ local function stamp()
   for _ in pairs(type(db.drops) == "table" and db.drops or {}) do drops = drops+1 end
   local last, at = kills[#kills], finish()
   local _, skipped = skips()
-  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or "-", ns.HiddenText() or "", S.story, ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
+  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or "-", ns.HiddenText() or "", ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
     tostring(ns.WeekEnd()), daily(), skipped, #(own.ids or {}), drops}, "|")
 end
 

@@ -158,6 +158,12 @@ namespace MountSheetSync
             r["damagedKept"] = File.ReadAllText(file + ".damaged").StartsWith("{ битый", StringComparison.Ordinal);
             healed.SetProperty("after", "1");
             r["backupGood"] = !File.ReadAllText(file + ".bak").StartsWith("{ битый", StringComparison.Ordinal);
+            // целый файл, но без единого листа: сама программа такого не пишет — данные из копии, и следующая запись её не затирает
+            File.WriteAllText(file, "{\"format\":1,\"sheets\":[]}", new UTF8Encoding(false));
+            healed = LocalBook.Load(file);
+            r["emptyHealed"] = healed.Entries.Count > 0;
+            healed.SetProperty("after", "1");
+            r["emptyBackupGood"] = LocalBook.Load(file + ".bak").Entries.Count > 0;
             // дневные копии: одна за сегодня, сколько бы раз ни писали; старше семи — убираются
             string backups = Path.Combine(Path.GetDirectoryName(file), "backups");
             r["dailyToday"] = Directory.GetFiles(backups).Length;
@@ -257,6 +263,44 @@ namespace MountSheetSync
                 }
             }
             r["freeRead"] = busy.ReadAllRecords(new[] { svA, svB }).Count + "|" + busy.Unread.Count;
+            // 2.11.0: игра ещё пишет файл — он пуст или без закрывающей скобки и только что изменён: не прочитан. Давний такой же — повреждён
+            string whole = File.ReadAllText(svB);
+            List<string> partly = new List<string>();
+            foreach (string piece in new[] { "", "\r\nMountSheetSyncDB = {\r\n", whole.Substring(0, whole.Length - 2) + ",\r\n", whole + "\r\n\r\n" })
+            {
+                File.WriteAllText(svB, piece);
+                string fresh = busy.ReadAllRecords(new[] { svA, svB }).Count + "/" + busy.Unread.Count;
+                File.SetLastWriteTimeUtc(svB, DateTime.UtcNow.AddMinutes(-5));
+                partly.Add(fresh + " " + busy.ReadAllRecords(new[] { svA, svB }).Count + "/" + busy.Unread.Count);
+            }
+            r["partRead"] = string.Join("|", partly.ToArray());
+            File.WriteAllText(svB, "");
+            try
+            {
+                busy.SyncAll(new[] { svA, svB });
+                r["partReset"] = "sent";
+            }
+            catch (SyncException ex)
+            {
+                r["partReset"] = ex.Message;
+            }
+            File.WriteAllText(svB, whole);
+
+            // сменилась таблица — список прежней аддону больше не пишется; другие настройки той же таблицы его не трогают
+            SyncWorker worker = new SyncWorker(Path.Combine(args[0], "worker-state.json"));
+            BindingFlags inner = BindingFlags.NonPublic | BindingFlags.Instance;
+            FieldInfo list = typeof(SyncWorker).GetField("sheetLua", inner);
+            List<string> lists = new List<string>();
+            foreach (string id in new[] { "first", "first", "second" })
+            {
+                Settings chosen = new Settings();
+                chosen.Mode = Settings.ModeGoogle;
+                chosen.SpreadsheetId = id;
+                typeof(SyncWorker).GetMethod("UseLedger", inner).Invoke(worker, new object[] { chosen });
+                lists.Add(list.GetValue(worker) == null ? "-" : "+");
+                list.SetValue(worker, "MountSheetSyncSheet = {}");
+            }
+            r["oldList"] = string.Join("", lists.ToArray());
 
             // просьба отметить заново ждёт занятый файл; список отправленного, который заменили на диске, перечитывается
             Settings rs = new Settings();

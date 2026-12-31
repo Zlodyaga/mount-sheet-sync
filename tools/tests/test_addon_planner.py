@@ -58,9 +58,10 @@ local c = ns.GetAllRemaining()[1]
 local a,b = c.r.items[1],c.r.items[2]
 a.item.p,b.item.p = .1,.2
 b.killed = {N=true,H=true}
-ns.ItemInstance = function(it) return it.im==2450 and 67 or 68 end
-ns.AccessCheck = function(i) if i==68 then return {open=false} end end
-ns.RunAverage = function(i) if i~=68 or MEASURED then return 300,1 end end
+-- Stonecore and Mechagon: a story opens the way to both, and the characters have been only in the first
+ns.ItemInstance = function(it) return it.im==2450 and 67 or 1178 end
+for _,saved in pairs(ns.GetDB().chars) do saved.been = {[67]=true} end
+ns.RunAverage = function(i) if i~=1178 or MEASURED then return 300,1 end end
 c.r.items = {a,b,{item={im=123,kind="raid",boss="locked",mount="missing",p=.5}},
   {done=true,item=a.item},{againAt=time()+123,item={kind="rare",boss="waiting",mount="wait",p=.5}},
   {item={kind="rare",boss="ready",mount="rare",p=.03}}}
@@ -79,7 +80,7 @@ check("one shared run with the road in one row: place, bosses, time, chance; the
       and stop.chance=="28%" and stop.min=="~10" and rows[2].route and "2" in rows[1].text and "28%" in rows[1].text, [r.text for r in rows.values()])
 check("bosses with an unknown time are not rows, only counted once", "1" in rows[3].text and not any(r["values"] and r["values"].mount=="rare" for r in rows.values()), rows[3].text)
 check("a closed raid without an estimate is counted with the current ones, not lost", rows[3].text.count("1")==2 and "Рейды - 1" in rows[3].text, rows[3].text)
-# a raid of the plan the story keeps shut: named, clickable (the next step), never a stop
+# a place behind a story where the character has not been: named, clickable (what opens the way), never a stop
 L.execute("""
 local ns=MSS_NS
 GUESSED=ns.RunGuess
@@ -100,7 +101,7 @@ MSS_NS.UI.StartPlan() for i=1,10 do RunTimers() end
 """)
 check("...with own runs instead of an estimate: named too", len([r for r in env.g.ownRows.values() if r.closed])==1)
 shut = [r for r in env.g.shutRows.values() if r.closed]
-check("a raid closed by the story: a grey row with directions, no time, not among the tries", len(shut)==1 and shut[0].route
+check("a place it has never been to: a grey row with directions, no time, not among the tries", len(shut)==1 and shut[0].route
       and "locked" in shut[0]["values"].boss and "50%" in shut[0]["values"].chance and "2" in env.g.shutRows[1].text and "28%" in env.g.shutRows[1].text
       and "Текущие" not in env.g.shutRows[len(env.g.shutRows)].text, [r.text for r in env.g.shutRows.values()])
 tip = list(rows[2].tip.values())

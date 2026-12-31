@@ -10,7 +10,11 @@ ns.ACCESS[journalInstanceID]: что нужно, чтобы дойти до вх
   steps   — шаги цепочки по порядку: { quest, faction, name (английское, если игра не знает названия), map, x, y,
             where (ключ L.access_where_<…>) }; первый невыполненный — следующий шаг: задание в журнале — цель на него,
             иначе метка там, где его выдают (map, x, y), иначе слова «где»;
-  hint    — ключ подсказки в Locales (access_<hint>); без quests/ach — только подсказка, проверки нет;
+  hint    — ключи подсказки в Locales через пробел (access_<hint>); без quests/ach — только подсказка, проверки нет;
+  been    — дорогу сюда (вход, остров или всё дополнение) сюжет открывает каждому персонажу отдельно, и верного признака «открыта»
+            нет: «План» ведёт только того, кто здесь уже был (3.3.0, решение пользователя). Список — счётчики убийств самой игры
+            на сложностях, до которых доходят сами; {} — своего счётчика нет. Остальное — db.chars[…].been (ns.HasBeen);
+  low     — обычная и героическая сложность в журнале — тоже «был» (на максимальном уровне поиск подземелий сюда не водит);
   after   — пометка, когда доступ уже открыт (access_<after>: вход в Ни'алоту в другой фазе зоны — Зидорми).
 Номера и места — с Wowhead (ноябрь 2026): проверить в игре на персонаже без цепочки (docs/TODO.md).
 ]]
@@ -19,16 +23,26 @@ local _, ns = ...
 ns.ACCESS = {
   -- Анторус: «Рука судьбы» (Аргус), каждому персонажу: хотфикс 7.3 сделал общими только задания и вторжения Аргуса,
   -- а телепорт с корабля по-прежнему у каждого свой («на аккаунте» у сборщика — лишь «кто-то на аккаунте сделал»)
-  [946] = { quests = { 47221, 47835, 48506, 48507 }, hint = "argus" },
+  [946] = { quests = { 47221, 47835, 48506, 48507 }, hint = "argus", been = { 11957, 11958, 11959, 11984, 11985, 11986 } },
+  -- Каменные Недра: порталы в Подземье открывают первые два задания зоны (Warcraft Wiki, 16.11.2026). Счётчик игры там только
+  -- у последнего босса, и растёт он в поиске подземелий — не признак
+  [67] = { hint = "deepholm", been = {}, low = true },
+  -- Кул-Тирас и Зандалар: вступление «Битвы за Азерот», у каждого персонажа своё (форум Blizzard, 2022)
+  [1001] = { hint = "bfa", been = { 12752 } },   -- Вольная Гавань
+  [1041] = { hint = "bfa", been = { 12763 } },   -- Гробница королей
+  [1176] = { hint = "bfa", been = { 13372, 13373, 13374, 13380, 13381, 13382 } },   -- Битва за Дазар'алор
+  -- Темные Земли: без вступления в Орибосе нет распорядителя полётов (Blizzard Watch, 10.10.2025)
+  [1182] = { hint = "shadowlands", been = { 14404 } },   -- Смертельная тризна
+  [1183] = { hint = "shadowlands", been = { 14398 } },   -- Чумные каскады
   -- Операция «Мехагон»: на остров пускают после цепочки «The Legend of Mechagon»; достижение «Мехагонская угроза» —
   -- для союзной расы, вход им не закрыт (у сборщика его нет ни у кого) — только пометка
-  [1178] = { hint = "mechagon" },
+  [1178] = { hint = "mechagon", been = { 13620 } },
   -- Подгнилье: у Орды вход открывается сюжетом Зандалара, на максимальном уровне — всем
-  [1022] = { hint = "underrot" },
+  [1022] = { hint = "bfa underrot", been = { 12745 } },
   -- Ни'алота: цепочка «Видения Н'Зота» до «Surfacing Threats» (взять его достаточно); потом вход раз в неделю
   -- в Ульдуме или в долине, другую фазу показывает Зидорми
   [1180] = {
-    quests = { 56376 }, inlog = true, hint = "nyalotha", after = "nyalotha_phase",
+    quests = { 56376 }, inlog = true, hint = "nyalotha", after = "nyalotha_phase", been = { 14136, 14137, 14138 },
     steps = {
       -- самое начало — путь в Назжатар (8.2): «Отправка флота» у каждой фракции своя (номера и порядок — с Wowhead, цепочки
       -- «Welcome to Nazjatar»: Send the Fleet > A Way Home > Essential Empowerment)
@@ -52,30 +66,30 @@ ns.ACCESS = {
   [369] = { hint = "vale_phase" },    -- Осада Оргриммара
   -- Тазавеш: цепочка от трактирщицы Та'релы в Орибосе до «The Veiled Market»; точка полёта потом открыта всем персонажам
   [1194] = {
-    quests = { 63985 }, account = true, hint = "tazavesh",
+    quests = { 63985 }, account = true, hint = "tazavesh", been = { 15168 },
     steps = { { quest = 63985, name = "The Veiled Market", where = "tarela" } },
   },
   -- Гробница Предвечных: Древний транслокатор открывает «The Pilgrimage Ends» (4-я глава кампании 9.2, выдаёт старейшина Ара);
   -- с полётами в Зерет Морте («Unlocking the Secrets») можно долететь и без него
   [1195] = {
-    quests = { 64844 }, ach = { 15514 }, hint = "sepulcher",
+    quests = { 64844 }, ach = { 15514 }, hint = "sepulcher", been = { 15465, 15466, 15467 },
     steps = { { quest = 64844, name = "The Pilgrimage Ends", map = 1970, x = 0.474, y = 0.884 } },
   },
-  -- Святилище Господства: сюжетом не закрыто, вход в Утробе (Десмотарон) — только пометка о дороге
-  [1193] = { hint = "sanctum" },
+  -- Святилище Господства: сам вход сюжетом не закрыт, он в Утробе (Десмотарон) — пометка о дороге
+  [1193] = { hint = "shadowlands sanctum", been = { 15145, 15146, 15147, 15174, 15175, 15176 } },
   -- Освобождение Нижней Шахты: в зону попадают заданием «When Opportunity Explodes» (Рензик в Дорногале, после кампании Каз Алгара)
   [1296] = {
-    quests = { 83137 }, hint = "undermine",
+    quests = { 83137 }, hint = "undermine", been = { 41328, 41329, 41330 },
     steps = { { quest = 83137, name = "When Opportunity Explodes", map = 2339, x = 0.422, y = 0.27 } },
   },
   -- Манагорн Омега: без плаща «Reshii Wraps» не пустят; плащ — кампания К'ареша, глава 3, «The Tabiqa»
   [1302] = {
-    quests = { 84910 }, hint = "karesh",
+    quests = { 84910 }, hint = "karesh", been = { 41662, 41663, 41664 },
     steps = { { quest = 84910, name = "The Tabiqa", map = 2371, x = 0.758, y = 0.342 } },
   },
   -- Амирдрассил: доступ в Изумрудный Сон; «Emerald Welcome» открывает портал в Вальдраккене всем персонажам
   [1207] = {
-    quests = { 76318 }, account = true, hint = "dream",
+    quests = { 76318 }, account = true, hint = "dream", been = { 19368, 19377, 19386 },
     steps = {
       { quest = 75918, name = "Fire Season", map = 2112, x = 0.502, y = 0.53 },
       { quest = 76317, name = "Call of the Dream", map = 2023, x = 0.186, y = 0.518 },
@@ -83,6 +97,80 @@ ns.ACCESS = {
     },
   },
 }
+
+-- Сложности, до которых доходят сами: в поиск рейда, подземелий и путешествий во времени игра переносит и того, кому вход закрыт.
+local ON_FOOT = { [14] = true, [15] = true, [16] = true, [23] = true, [8] = true }
+
+local function Mark(c, inst)
+  c.been = type(c.been) == "table" and c.been or {}
+  if not c.been[inst] then
+    c.been[inst] = true
+    ns.rev = (ns.rev or 0) + 1   -- «План» собирается заново
+  end
+end
+
+--- Был ли персонаж (запись db.chars) внутри сам — тогда и вход ему открыт. Только места с been.
+function ns.HasBeen(c, inst)
+  local a = ns.ACCESS[inst]
+  if type(c) ~= "table" or not a or not a.been then
+    return false
+  end
+  if type(c.been) == "table" and c.been[inst] then
+    return true
+  end
+  for _, id in ipairs(a.been) do   -- персонаж с 3.3.0 ещё не заходил: счётчики, прочитанные раньше
+    if (type(c.stats) == "table" and tonumber(c.stats[id]) or 0) > 0 then
+      return true
+    end
+  end
+  return false
+end
+
+--- Счётчики убийств игры при входе (Collection.lua): где персонаж был ещё до аддона. value(id) — сколько убийств.
+function ns.BeenFromKills(c, value)
+  for inst, a in pairs(ns.ACCESS) do
+    for _, id in ipairs(a.been and not (type(c.been) == "table" and c.been[inst]) and a.been or {}) do
+      if (value(id) or 0) > 0 then
+        Mark(c, inst)
+        break
+      end
+    end
+  end
+end
+
+--- Игрок внутри (Runs.lua). Обычную и героическую сложность подземелья поиск тоже даёт: они — только не в его группе.
+function ns.NoteVisit(inst, diff)
+  local a = ns.ACCESS[inst]
+  local c = a and a.been and ns.CharInfo(ns.GetPlayer().key)
+  if not c then
+    return
+  end
+  local finder = IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)
+  if ON_FOOT[diff] or (diff == 1 or diff == 2) and not finder then
+    Mark(c, inst)
+  end
+end
+
+-- Журнал аддона: где персонажи уже убивали сами до 3.3.0 — тогда заходы не запоминались.
+local function BeenFromLog(db)
+  local byName, people = {}, {}
+  for _, i in ipairs(type(db.journal) == "table" and db.journal.instances or {}) do
+    if i.name and ns.ACCESS[i.id] and ns.ACCESS[i.id].been then
+      byName[i.name] = i.id
+    end
+  end
+  for name, c in pairs(type(db.chars) == "table" and db.chars or {}) do
+    if type(c) == "table" then
+      people[c.guid or name] = c
+    end
+  end
+  for _, rec in ipairs(next(byName) and db.kills or {}) do
+    local inst, c, diff = byName[rec.instance or ""], people[rec.charKey or ""], tonumber(rec.difficultyID)
+    if inst and c and (ON_FOOT[diff] or ns.ACCESS[inst].low and (diff == 1 or diff == 2)) then
+      Mark(c, inst)
+    end
+  end
+end
 
 local function Call(f, ...)
   if not f then
@@ -161,8 +249,9 @@ local function NextStep(a)
   return nil
 end
 
--- Что известно о доступе к входу: nil — ограничений не знаем; иначе { open, hint, step, stepInLog }:
--- open = false — проверка говорит «не пройдено», nil — проверить нечем; step — следующий шаг цепочки.
+-- Что известно о доступе к входу: nil — ограничений не знаем; иначе { open, been, hint, step, stepInLog }:
+-- open = false — проверка говорит «не пройдено», nil — проверить нечем; been — этот персонаж там уже был (пометка о дороге ему не
+-- нужна, а задание, которого игра не помнит, — не помеха); step — следующий шаг цепочки.
 function ns.AccessCheck(instance)
   instance = tonumber(instance) or 0
   local a = ns.ACCESS[instance]
@@ -195,20 +284,31 @@ function ns.AccessCheck(instance)
     db.personalAccess[key] = known
     known[instance] = open and (not a.inlog or QuestDone(a.quests[1], false)) or nil
   end
-  local L = ns.L or {}
-  local text = L["access_" .. a.hint] or ""
+  local been = a.been and ns.HasBeen(ns.CharInfo(ns.GetPlayer().key), instance) or nil
+  if been and open == false then
+    open = true
+  end
+  local L, words = ns.L or {}, {}
+  for key in a.hint:gmatch("%S+") do
+    words[#words + 1] = L["access_" .. key]
+  end
+  local text = table.concat(words, "; ")
   if text:find("%%s") then
     text = string.format(text, AchievementName(a.ach) or "?")
   end
-  local result = { open = open, hint = text, after = a.after and L["access_" .. a.after] or nil }
+  local result = { open = open, been = been, hint = text, after = a.after and L["access_" .. a.after] or nil }
   if open == false then
     result.step, result.stepInLog = NextStep(a)
   end
   return result
 end
 
--- При входе запоминаем общий доступ и подтверждённые личные задания для плана альтов.
+-- При входе запоминаем общий доступ, подтверждённые личные задания (вкладка «Группа») и кто где уже был («План»).
 function ns.RememberAccess()
+  local db = ns.GetDB()
+  if db then
+    BeenFromLog(db)
+  end
   for instance, a in pairs(ns.ACCESS) do
     if a.account or a.quests or a.ach then
       local ok, r = pcall(ns.AccessCheck, instance)

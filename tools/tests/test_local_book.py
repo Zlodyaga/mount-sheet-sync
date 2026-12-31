@@ -44,6 +44,7 @@ check("…a deleted sheet is gone", r["sheetRemoved"] is True)
 check("writers take turns: the second waits for the first, the same thread can enter again", r["secondWaited"] is True and r["secondGotIn"] is True and r["sameThreadAgain"] is True, r)
 check("a damaged file: read from the backup, kept aside as .damaged", r["healedFromBackup"] is True and r["damagedKept"] is True, r)
 check("…and the next write doesn't overwrite the good backup with it", r["backupGood"] is True)
+check("2.11.0: a file without a single sheet is taken for a damaged one too, the good backup stays", r["emptyHealed"] is True and r["emptyBackupGood"] is True, (r["emptyHealed"], r["emptyBackupGood"]))
 check("2.10.1: one dated copy a day in «backups», however many writes", r["dailyToday"] == 1, r["dailyToday"])
 check("…only the last 7 are kept", r["dailyKept"] == 7 and r["dailyOldestGone"] is True, r["dailyKept"])
 check("2.10.2: the daily copies are listed newest first", r["copiesNewestFirst"] is True)
@@ -62,6 +63,10 @@ check("the list of sent kills replaced by an import is read again, a removed one
 check("\"the program is running\" is written again at once when an addon update replaced the file, and only then", r["markReplaced"] == "True|True|True", r["markReplaced"])
 check("a request to mark a character again waits while a game file is held, then it is done", r["replayWaits"] == "True|True" and r["replayDone"] == "False", (r["replayWaits"], r["replayDone"]))
 check("…the week reset waits for it: that file's kills could not be marked again", "сброс недели подождёт" in r["busyReset"], r["busyReset"])
+check("2.11.0: a file the game is still writing (empty, no closing brace, changed just now) counts as unread, an old one is read as it is",
+      r["partRead"] == "1/1 1/0|1/1 1/0|1/1 2/0|2/0 2/0", r["partRead"])
+check("…the week reset waits for it as well", "сброс недели подождёт" in r["partReset"], r["partReset"])
+check("another table: the list of the one before is not written for the addon any more; the same table keeps it", r["oldList"] == "-+-", r["oldList"])
 check("2.10.6: moving the data takes the list of what is sent along; none there - the old one is put aside", r["sentTaken"] == "new" and r["sentDropped"] == "False|new", (r["sentTaken"], r["sentDropped"]))
 check("2.10.7: a new character is added by itself, without a date; not with the setting off, not when unticked in the game; ticked - always",
       r["rosterAuto"] == "Бета||||Гамма", r["rosterAuto"])

@@ -60,9 +60,14 @@ local function Journal()
   return true
 end
 
+-- в поиске рейда этого маунта даёт другой босс, не тот, что в строке (lfr - номер его боя)
+local function OtherBoss(m, diff)
+  return diff == 17 and (m.raw or m).lfr
+end
+
 -- босс строки: бой в путеводителе, а где каталог его не знает — сам маунт
-local function BossKey(m)
-  return tonumber(m.je) or "m" .. tostring(m.id or m.name)
+local function BossKey(m, diff)
+  return not OtherBoss(m, diff) and tonumber(m.je) or "m" .. tostring(m.id or m.name)
 end
 
 
@@ -81,10 +86,11 @@ local function KilledOf(run, encounterID, name)
   end
   local known = match.KnownIds(data)
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
-    local key, row = BossKey(m), m.raw or m
+    local key, row = BossKey(m, run.diff), m.raw or m
     if run.need[key] and not out[key] and ns.ItemInstance(m) == run.inst then
-      local rec = { boss = name or "", encounterID = encounterID, kind = row.kind == "raid" and "raid" or "party" }
-      if match.Fits(row, rec, match.RecordName(rec), known) then
+      local rec = { boss = name or "", encounterID = encounterID, kind = row.kind == "raid" and "raid" or "party",
+                    difficultyID = OtherBoss(m, run.diff) and run.diff or nil }
+      if match.Gives(row, rec, match.RecordName(rec), known) then
         out[key] = true
       end
     end
@@ -111,8 +117,8 @@ end
 local function MountBosses(inst, diff)
   local out, n = {}, 0
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
-    local key = BossKey(m)
-    if not out[key] and ns.ItemInstance(m) == inst and DiffFits({ diff = diff }, (m.raw or m).d) then
+    local key = BossKey(m, diff)
+    if not out[key] and ns.ItemInstance(m) == inst and (OtherBoss(m, diff) or DiffFits({ diff = diff }, (m.raw or m).d)) then
       out[key] = true
       n = n + 1
     end
@@ -181,13 +187,16 @@ end
 -- closed — ему оно здесь не достанется (ns.IsClosed): не обещаем и другую сложность не советуем, а почему - говорим.
 local function Wanted(inst, diff)
   local out, dead, seen, level = {}, DeadRows(diff), {}, ns.CharLevel(ns.GetPlayer().key)
+  local function fits(item)   -- сложности игра так и не назвала: обещаем только то, что падает на любой
+    return DiffFits({ diff = diff }, item.d) and (diff ~= nil or type(item.d) ~= "table" or #item.d == 0)
+  end
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
     local item = m.raw or m
     seen[ns.AttemptKey(item)] = true
     if ns.ItemInstance(m) == inst and not dead[ns.AttemptKey(item)] and not (diff == 17 and TriedInFinder(item)) then
       local other = diff == 17 and item.lfr and select(2, ns.RowByFight(item.lfr))   -- в поиске рейда его даёт другой босс
       out[#out + 1] = { item = item, name = tostring(m.name), boss = other or tostring(m.boss or "?"), p = m.p, n = tonumber(m.n) or 0,
-                        fits = other and true or DiffFits({ diff = diff }, item.d),
+                        fits = other and true or fits(item),
                         closed = ns.IsClosed(item, level) }
     end
   end
@@ -197,7 +206,7 @@ local function Wanted(inst, diff)
       local item, sure = e.item, ns.IsSure(e.item)
       -- сложность не известна — «всегда» не обещаем: на 10 и на 25 маунты разные
       if item.src ~= "reward" and not e.done and not seen[ns.AttemptKey(item)] and (diff or not sure) and ns.ItemInstance(item) == inst then
-        out[#out + 1] = { item = item, name = tostring(ns.Shown(item, "mount")), boss = tostring(ns.Shown(item, "boss")), sure = sure, blind = not sure, n = 0, fits = DiffFits({ diff = diff }, item.d) }
+        out[#out + 1] = { item = item, name = tostring(ns.Shown(item, "mount")), boss = tostring(ns.Shown(item, "boss")), sure = sure, blind = not sure, n = 0, fits = fits(item) }
       end
     end
   end
@@ -367,6 +376,7 @@ local function LaterDiff(db, inst, map, tries, since)
       return
     end
     local run = db.runOpen
+    ns.NoteVisit(inst, diff)
     if diff and type(run) == "table" and run.map == map then
       if run.diff and run.diff ~= diff then   -- вернулся на другую сложность: это уже другой заход
         Close(db)
@@ -401,6 +411,7 @@ function ns.RunsOnZone()
     entered, db.runEnter = nil, nil
   end
   if inst then
+    ns.NoteVisit(inst, diff)
     if diff or not C_Timer then
       EnterNote(db, inst, map, diff, now)
     else

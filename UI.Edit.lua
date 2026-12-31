@@ -53,7 +53,7 @@ local function Create()
 
   box = Skin.EditBox(frame, 90, 24)
   box:SetPoint("BOTTOMLEFT", 20, 18)
-  box:SetMaxLetters(5)   -- больше ста тысяч не принимает ни аддон, ни программа
+  box:SetMaxLetters(6)   -- до ста тысяч: больше не принимает ни аддон, ни программа
   box:SetNumeric(true)
   box:SetScript("OnEnterPressed", Save)
   box:SetScript("OnEscapePressed", function()

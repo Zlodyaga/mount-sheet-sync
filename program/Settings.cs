@@ -470,6 +470,20 @@ namespace MountSheetSync
             }
         }
 
+        /// <summary>
+        /// Файл только что изменён, а закрывающей скобки в конце нет: игра его ещё пишет, и записей в нём видно не все. Старый
+        /// файл без скобки просто повреждён - из него берём, что есть.
+        /// </summary>
+        public static bool Unfinished(string path, string text)
+        {
+            int last = text.Length - 1;
+            while (last >= 0 && char.IsWhiteSpace(text[last]))
+            {
+                last--;
+            }
+            return (last < 0 || text[last] != '}') && (DateTime.UtcNow - File.GetLastWriteTimeUtc(path)).Duration() < TimeSpan.FromMinutes(2);
+        }
+
         public static List<Dictionary<string, object>> ParseRecords(string text)
         {
             List<Dictionary<string, object>> list = new List<Dictionary<string, object>>();

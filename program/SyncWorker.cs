@@ -300,6 +300,7 @@ namespace MountSheetSync
                 sent = new SentLedger(path);
                 sentPath = path;
                 engine = new SyncEngine(settings.Clone(), sent);
+                sheetLua = null;   // список «Осталось» прежней таблицы: аддону его больше не пишем, дождёмся нового
                 return;
             }
             engine.Settings = settings.Clone();

@@ -120,7 +120,6 @@
 "PLAYER_LOGIN": [],
 "PLAYER_LOGOUT": [],
 "PLAYER_TARGET_CHANGED": [],
-"QUEST_TURNED_IN": [["questID", "number"], ["xpReward", "number"], ["moneyReward", "number"]],
 "SUPER_TRACKING_CHANGED": [],
 "UPDATE_INSTANCE_INFO": [],
 "UPDATE_MOUSEOVER_UNIT": [],

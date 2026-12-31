@@ -303,7 +303,12 @@ namespace MountSheetSync
                 List<Dictionary<string, object>> records;
                 try
                 {
-                    records = ReadRecords(f);
+                    string text = SavedVariables.ReadShared(f);
+                    if (SavedVariables.Unfinished(f, text))
+                    {
+                        throw new IOException(Tr._("игра ещё записывает этот файл"));
+                    }
+                    records = SavedVariables.ParseRecords(text);
                     unreadSaid.Remove(f);
                 }
                 catch (Exception ex)

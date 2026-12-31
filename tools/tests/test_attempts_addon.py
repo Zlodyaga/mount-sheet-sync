@@ -102,9 +102,9 @@ def new_game(quiet=False):
     TARGET = { guid = nil, name = nil }
     function GetNumLootItems() return #MOCK.loot end
     function GetLootSourceInfo(slot) return MOCK.loot[slot], 1 end
-    function UnitGUID(u) if u == "target" then return TARGET.guid end if u == "player" then return "Player-1602-0ABCDEF1" end end
+    function UnitGUID(u) if u == "target" then return TARGET.guid end if u == "player" then return ALT and "Player-1602-0ALT" or "Player-1602-0ABCDEF1" end end
     _UnitName = UnitName
-    function UnitName(u) if u == "target" then return TARGET.name end return "Эйра" end
+    function UnitName(u) if u == "target" then return TARGET.name end return ALT or "Эйра" end
     C_MountJournal = { GetMountInfoByID = function(id)
       if id == 1471 then return "Отмщение", 351195, 1, false, true, 0, false, false, nil, false, false, id, false end
     end }
@@ -162,6 +162,10 @@ out = kill(L, g, "Сильвана Ветрокрылая", 16, 2435)
 check("Mythic Sylvanas: «Отмщение мог выпасть: попытка 37 · шанс за все попытки 31,1%» (36 in the sheet + this kill)",
       any("Отмщение" in c and "мог выпасть" in c and "попытка 37" in c and "шанс за все попытки 31,1%" in c for c in out), out)
 out = kill(L, g, "Сильвана Ветрокрылая", 16, 2435)
+check("…the same boss again this week, on the same character: no loot, no attempt, not a word", not out and len(g.MountSheetSyncDB.kills) == 1, out)
+L.execute('ALT = "Кира"')   # an alt that is not in the sheet: its kill counts, the two characters of the sheet stay as they are
+out = kill(L, g, "Сильвана Ветрокрылая", 16, 2435)
+L.execute("ALT = nil")
 check("…the next kill (alt) is attempt 38 — counted locally until the program sends it", any("попытка 38" in c for c in out), out)
 out = kill(L, g, "Сильвана Ветрокрылая", 15, 2435)
 check("Heroic kill: the Mythic-only mount could not drop — no attempt line", not any("мог выпасть" in c for c in out), out)

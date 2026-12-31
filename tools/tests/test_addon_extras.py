@@ -78,6 +78,19 @@ n0 = len(env.chat())
 ns.HolidayNote()
 check("login line turned off: silent", env.chat()[n0:].strip() == "")
 g.MountSheetSyncDB.loginNote = None
+got = L.execute("""
+local ns, get = MSS_NS, C_MountJournal.GetMountInfoByID
+local function with(name, collected)
+  C_MountJournal.GetMountInfoByID = function(id) if id == 219 then return name, 1, 1, false, true, 0, false, false, nil, false, collected end return get(id) end
+  local h = ns.HolidayNow()
+  ns.HolidayNote()
+  return #h .. ":" .. (h[1] and table.concat(h[1].mounts, ",") or "-")
+end
+local out = with(SECRET, false) .. " " .. with("M", SECRET)
+C_MountJournal.GetMountInfoByID = get
+return out
+""")
+check("...a name or a tick the game keeps secret is left out, no error", got == "1:Упырский скакун Всадника 1:Упырский скакун Всадника", got)
 L.execute("""
 local get = C_MountJournal.GetMountInfoByID
 C_MountJournal.GetMountInfoByID = function(id) if id == 219 or id == 2623 then return "M", 1, 1, false, true, 0, false, false, nil, false, true end return get(id) end

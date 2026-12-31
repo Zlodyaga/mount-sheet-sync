@@ -310,6 +310,7 @@ local ns, box, report = MSS_NS, nil, nil
 ns.ToggleWindow() ns.UI.EditAttempts(ns.GetAttemptsList()[1])
 local f = MountSheetSyncAttemptsFrame
 for _, r in ipairs(ALL_REGIONS) do if r._type == "EditBox" and r._parent == f then box = r end end
+LONGEST = box._maxLetters
 box:SetText("777")
 ns.ShowCheck = function(t) report = t end
 SlashCmdList.MOUNTSHEETSYNC("test")
@@ -317,6 +318,7 @@ for _ = 1, 200 do Advance(.1) RunTimers() if report then break end end
 return tostring(f:IsShown()) .. " " .. box:GetText()
 """)
 check("/mss test with the player's editor of attempts open: it stays, and so does its number", got == "true 777", got)
+check("...there is room for the 100000 attempts the addon accepts", L.eval("LONGEST") == 6, L.eval("LONGEST"))
 
 # The third circle: what the fixes of the second one had left
 L = fresh()

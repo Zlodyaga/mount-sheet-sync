@@ -29,6 +29,7 @@ The addon and the Windows program are released separately; the program's changes
 - Entering a raid whose boss this character has already killed this week no longer announces its mount in chat.
 - With a kind hidden on "Remaining", the login line and the minimap tooltip said that a character called "Raids" was not in the list. Now they say what is hidden.
 - "Plan": while the evening's clock runs, the plan and the green "Add 10 min" button follow the time that is left. "Guild" shows the goals of the character you play, never another one's. "History" starts a new week at the reset while it is open.
+- "Plan": a place whose way the story or an introduction opens (Mechagon, Argus, Ny'alotha, the dungeons and raids of Battle for Azeroth and Shadowlands, Amirdrassil, the Stonecore and others) is planned only for a character who has already been there: a kill, or one visit. Until now it could send you where you cannot get in. The others are listed under "Not in the plan" with the reason; Raid Finder and the dungeon finder do not count, the game takes everybody there.
 - "Plan" of several characters begins with the one you are playing. It could come last, with one more login than needed.
 - The header says how many bosses you have killed this week, not how many log records there are.
 - One look for the whole window. What a section also has but does not need now is a grey line with an arrow at its end: "Not farming", "Earned" on "Achievements", "Collected earlier" on "Dropped". "Log" is a table. In "Plan" the result stands above the columns, characters have their class colour and mounts are purple as everywhere.
@@ -39,7 +40,7 @@ The addon and the Windows program are released separately; the program's changes
 - "Attempts": a dash instead of "0/5" where nobody can go for the boss - a mount from ordinary creatures of a raid, a boss none of your characters farms.
 - Blue Drake drops from Malygos and in the Oculus: "Dropped" and the alert now take the attempts of the boss you have just killed, not of the other one.
 - `/mss clear?` or `/mss clear help` shows the help instead of clearing the log. `/mss minimap on` and `off` do what they say.
-- Rarity: the attempts at the Alliance's Grand Black War Mammoth are imported too.
+- Rarity: the attempts at the Alliance's Grand Black War Mammoth are imported too. Once it is learned, its row leaves "Attempts" with the companion app as well.
 - "Attempts" with the companion app: the number of characters who can still go no longer counts characters taken off the list and rows switched off in the game.
 - `/mss add` refuses the second mark of the same boss also for a character taken off the list, for a dungeon you no longer farm and for a kind hidden on "Remaining": no extra attempt.
 - Without the companion app: an attempt number you have corrected stays when an earlier mark by hand is taken back.
@@ -65,9 +66,10 @@ The addon and the Windows program are released separately; the program's changes
 - Attempts from Rarity without the companion app: all the numbers are taken over. Only the last one of them stayed.
 - A world boss or a rare marked by hand and then found in the game's own list of saves, killed or looted is one attempt, not two - also when you typed only a part of the name.
 - Farming ordinary creatures (4 mounts): every kill is an attempt; until now only one in 15 minutes was. "Log" keeps them in one line, "x12". A rare of Harandar that has only one of the zone's two mounts no longer counts for both.
-- A world boss looted twice in a week is one attempt.
+- A world boss looted twice in a week is one attempt. So is a raid boss you have killed again on the same difficulty, for a friend: its loot is once a week.
 - A world boss killed before the game's language was changed is not counted a second time.
-- The collection stays when the game has not loaded the mount journal yet at login; it is read again a little later.
+- The collection stays when the game has not loaded the mount journal yet at login; it is read again a little later. A mount the game still says nothing about after that stays collected.
+- Entering a place whose difficulty the game does not name, the addon no longer promises a mount of one certain difficulty. A Raid Finder run for the G.M.O.D. is timed up to Jaina, who has it there.
 - Run times: a difficulty the game names late, or one switched inside before the first boss, goes with the run.
 - Rares of the warfronts: the first loot counts even when the game says nothing about another rare.
 - "All characters": Shift + mouse wheel over the table moves along the characters.
