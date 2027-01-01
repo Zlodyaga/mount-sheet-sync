@@ -269,7 +269,7 @@ namespace MountSheetSync
                 status.State.ToString(), status.Message, status.Spreadsheet, status.SpreadsheetUrl,
                 status.LastSend.HasValue ? status.LastSend.Value.Ticks.ToString(CultureInfo.InvariantCulture) : "",
                 status.RetryAt.HasValue ? status.RetryAt.Value.Ticks.ToString(CultureInfo.InvariantCulture) : "",
-                status.LastResult, status.Files.ToString(CultureInfo.InvariantCulture),
+                status.LastResult, status.Files.ToString(CultureInfo.InvariantCulture), status.AddonNote,
                 status.LeftAt.HasValue ? status.LeftAt.Value.Ticks.ToString(CultureInfo.InvariantCulture) : "", status.LeftNote,
                 status.Recent.Count.ToString(CultureInfo.InvariantCulture),
                 status.Recent.Count > 0 ? status.Recent[0].When.Ticks.ToString(CultureInfo.InvariantCulture) + status.Recent[0].Text : "",

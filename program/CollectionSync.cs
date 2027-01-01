@@ -179,7 +179,7 @@ namespace MountSheetSync
 
         public bool Changed
         {
-            get { return Marked.Count > 0 || Removed > 0 || Renamed > 0 || IdColumnsAdded.Count > 0 || Unmarked.Count > 0 || Attempts.Count > 0; }
+            get { return Marked.Count > 0 || Removed > 0 || Renamed > 0 || IdColumnsAdded.Count > 0 || Unmarked.Count > 0 || Attempts.Count > 0 || DropsAdded > 0; }
         }
 
         public string Summary()
@@ -473,8 +473,7 @@ namespace MountSheetSync
                     continue;
                 }
                 object[] header = entry.Data[0];
-                int cCollected = SheetLogic.FindCol(header, "собрано", -1);
-                int cMount = SheetLogic.FindCol(header, "маунт", -1);
+                int cCollected = SheetLogic.CollectedCol(entry), cMount = SheetLogic.MountCol(entry);
                 if (cCollected < 0 || cMount < 0)
                 {
                     continue;

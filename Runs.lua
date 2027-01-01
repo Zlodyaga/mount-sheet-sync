@@ -76,7 +76,7 @@ end
 -- до 3.2.0-alpha3 такие заходы не замерялись никогда.
 local function KilledOf(run, encounterID, name)
   local out = {}
-  local e = byEncounter[encounterID]
+  local e = encounterID and byEncounter[encounterID]
   if e and e.i == run.inst and e.j and run.need[e.j] then
     out[e.j] = true
   end
@@ -479,7 +479,7 @@ function ns.RunsOnKill(encounterID, difficultyID, name)
       run = db.runOpen
     end
   end
-  if not run or run.left or Secret(encounterID) or not Journal() then
+  if not run or run.left or not Journal() then
     return
   end
   if not run.diff and diff and diff > 0 then
@@ -491,8 +491,9 @@ function ns.RunsOnKill(encounterID, difficultyID, name)
     return
   end
   local new = false
+  local enc = not Secret(encounterID) and tonumber(encounterID) or nil   -- скрыт или 0 - номера нет, босса узнаём по имени
   run.got = type(run.got) == "table" and run.got or {}
-  for key in pairs(KilledOf(run, tonumber(encounterID) or 0, not Secret(name) and type(name) == "string" and name or nil)) do
+  for key in pairs(KilledOf(run, enc ~= 0 and enc or nil, not Secret(name) and type(name) == "string" and name or nil)) do
     new = new or not run.got[key]
     run.got[key] = true
   end
@@ -608,6 +609,7 @@ local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 frame:RegisterEvent("ENCOUNTER_END")
+frame:RegisterEvent("BOSS_KILL")
 frame:RegisterEvent("PLAYER_LOGOUT")
 frame:SetScript("OnEvent", function(_, event, ...)
   local call = ns.SafeCall or pcall
@@ -616,6 +618,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
     if not Secret(success) and (success == 1 or success == true) then
       call(ns.RunsOnKill, encounterID, difficultyID, name)
     end
+  elseif event == "BOSS_KILL" then   -- о том же бое: в первом событии игра могла скрыть и номер, и имя
+    local encounterID, name = ...
+    call(ns.RunsOnKill, encounterID, select(3, GetInstanceInfo()), name)
   elseif event == "PLAYER_LOGOUT" then
     call(ns.RunsOnLogout)
   else

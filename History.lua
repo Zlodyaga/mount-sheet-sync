@@ -148,7 +148,13 @@ end
 
 function H.Init(db)
   cache=nil
-  if db.history then
+  -- the saves are also edited by hand: a broken drop or a history without its parts would stop everything that counts them
+  db.drops=type(db.drops)=="table" and db.drops or {}
+  for id,d in pairs(db.drops) do
+    if type(d)=="table" then d.time=tonumber(d.time) or 0 else db.drops[id]=nil end
+  end
+  local h=db.history
+  if type(h)=="table" and type(h.weeks)=="table" and type(h.total)=="table" then
     rotate(db.history)
     adopt(db)
     return
@@ -171,7 +177,6 @@ function H.Init(db)
       if ns.SIDE_TWINS[m.id] then farmed[ns.SIDE_TWINS[m.id]]=true end
     end
   end
-  db.drops=type(db.drops)=="table" and db.drops or {}
   for i=#db.kills,1,-1 do
     local r=db.kills[i]
     local id=r.kind=="mount" and tonumber(r.mountID)
@@ -181,7 +186,7 @@ function H.Init(db)
   end
   for _,d in pairs(db.drops) do
     d.owner=d.owner or owners[d.char] or nil
-    if tonumber(d.time) and d.time>0 then
+    if d.time>0 then
       local v=bucket(db,d.time,d.owner,d.char)
       v.drops=v.drops+1
     end
@@ -216,10 +221,15 @@ function H.Summary(week)
   for key,r in pairs(rows) do
     if r.kills+r.runs+r.drops>0 then
       local c=people[key]
-      if c then r.class,r.name=c.classFile,c.name or r.name end   -- renamed since it was counted: the name of today
+      if c then r.class,r.name,r.realm=c.classFile,c.name or r.name,c.realm end   -- renamed since it was counted: the name of today
       s.chars[#s.chars+1]=r
       for _,k in ipairs({"kills","secs","runs","drops"}) do s[k]=s[k]+r[k] end
     end
+  end
+  local same={}
+  for _,r in ipairs(s.chars) do same[r.name]=(same[r.name] or 0)+1 end
+  for _,r in ipairs(s.chars) do
+    if same[r.name]>1 and r.realm then r.name=r.name.."-"..r.realm end   -- namesakes of two realms
   end
   table.sort(s.chars,function(a,b) return a.name<b.name end)
   local days,last,names={},{},{}

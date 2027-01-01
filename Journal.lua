@@ -66,6 +66,22 @@ local function Week()
   return week
 end
 
+-- Файл сохранений правят и руками: дыра в списке или запись не таблицей остановила бы все расчёты, а время текстом - сравнения.
+local function Sound(list)
+  local at, out = {}, {}
+  for i, rec in pairs(list) do
+    if type(i) == "number" and type(rec) == "table" then
+      at[#at + 1] = i
+      rec.time, rec.weekEnd = tonumber(rec.time), tonumber(rec.weekEnd)
+    end
+  end
+  table.sort(at)
+  for n, i in ipairs(at) do
+    out[n] = list[i]
+  end
+  return out
+end
+
 local function RebuildIndex()
   knownIds = {}
   for _, rec in ipairs(db.kills) do
@@ -244,9 +260,7 @@ ns.Journal = {
   -- таблица сохранений (Init): пустой журнал заводится, старое чистится
   Attach = function(saved)
     db = saved
-    if type(db.kills) ~= "table" then
-      db.kills = {}
-    end
+    db.kills = Sound(type(db.kills) == "table" and db.kills or {})
     ns.History.Init(db)
     Week()
     Prune()
@@ -301,6 +315,9 @@ ns.Journal = {
         end
         RebuildIndex()
         ns.Changed()
+        if RequestRaidInfo and rec.charKey == ns.GetPlayer().key then
+          RequestRaidInfo()   -- мирового босса при отметке из сохранений не записывали: если он и правда убит, найдётся сейчас
+        end
         return true
       end
     end

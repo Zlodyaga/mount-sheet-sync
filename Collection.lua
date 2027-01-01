@@ -142,7 +142,8 @@ function ns.RememberCharacter()
     c.faction = Text(UnitFactionGroup("player")) or c.faction   -- "Horde" / "Alliance": строки чужой фракции в «Осталось» не нужны
   end
   if UnitLevel then
-    c.level = Num(UnitLevel("player")) or c.level
+    local level = Num(UnitLevel("player"))
+    c.level = level and level > 0 and level or c.level   -- 0 - игра ещё не знает
   end
   if UnitGUID then
     c.guid = Text(UnitGUID("player")) or c.guid
@@ -504,7 +505,10 @@ function ns.ScanJournal(force)
               local unread = issecretvalue(ename) or issecretvalue(journalEncounterID) or issecretvalue(dungeonEncounterID)
               partial = partial or unread
               if not unread and not Text(ename) then
-                break
+                if not Num(journalEncounterID) and not Num(dungeonEncounterID) then
+                  break
+                end
+                unread, partial = true, true   -- босс есть, а названия игра ещё не дала: за ним могут быть другие
               end
               local key = (Num(dungeonEncounterID) or 0) .. ":" .. (Num(journalEncounterID) or 0)
               if not unread and not seenEncounter[key] then
@@ -590,6 +594,7 @@ local function ScanLater()
 end
 
 local function ScanJournalLater()
+  ns.journalAsked = true   -- /mss check: до этого «путеводитель не прочитан» - ещё не беда
   ns.ScanJournal()
 end
 

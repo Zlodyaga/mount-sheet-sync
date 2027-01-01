@@ -357,6 +357,32 @@ namespace MountSheetSync
             return GameEntry(kind, id.ToString(CultureInfo.InvariantCulture));
         }
 
+        static Dictionary<string, long> mountIds;
+
+        /// <summary>mountID по названию на любом из шести языков; 0 — не знаем или так зовут двух разных маунтов.</summary>
+        public static long MountByName(object cell)
+        {
+            lock (sync)
+            {
+                if (mountIds == null)
+                {
+                    Dictionary<string, long> ids = new Dictionary<string, long>();
+                    foreach (KeyValuePair<string, object> kv in J.Obj(J.Get(Load().Names, "mounts")) ?? new Dictionary<string, object>())
+                    {
+                        long id = MountIndex.IdOf(kv.Key), other;
+                        foreach (object name in (J.Obj(kv.Value) ?? new Dictionary<string, object>()).Values)
+                        {
+                            string key = SheetLogic.Norm(name);
+                            ids[key] = ids.TryGetValue(key, out other) && other != id ? 0 : id;
+                        }
+                    }
+                    mountIds = ids;
+                }
+                long found;
+                return mountIds.TryGetValue(SheetLogic.Norm(cell), out found) ? found : 0;
+            }
+        }
+
         /// <summary>Перевод строки каталога, которой нет в журнале игры (рары, сундуки, зоны, общие строки). Пусто — нет.</summary>
         public static Dictionary<string, string> GameText(string text)
         {
@@ -611,6 +637,8 @@ namespace MountSheetSync
                 return;
             }
             object[] header = entry.Data[0];
+            bool world = entry.Name == SheetBuilder.WorldSheet;
+            HashSet<string> seen = new HashSet<string>();
             List<int> wordCols = new List<int>();
             for (int c = 0; c < header.Length; c++)
             {
@@ -620,6 +648,10 @@ namespace MountSheetSync
                     continue;
                 }
                 string ru = WordToRu(h);
+                if (world && ru != h && (!SheetBuilder.IsWorldColumn(ru) || !seen.Add(ru)))
+                {
+                    continue;   // персонаж с именем-словом («Mount», «Status»): такая колонка листа уже была левее или её здесь не бывает
+                }
                 header[c] = ru;
                 if (WordColumns.Contains(ru))
                 {

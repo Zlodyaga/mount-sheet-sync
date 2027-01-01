@@ -376,6 +376,13 @@ fr: le tableau n'a pas de feuille « {0} » — impossible d'y ajouter des perso
 es: la tabla no tiene la hoja «{0}»: no hay dónde añadir personajes
 pt: a planilha não tem a aba “{0}” — não há onde adicionar personagens
 
+@ на листе «{0}» нет колонки «{1}» — верните ей это название
+en: the “{0}” sheet has no “{1}” column — give the column this name back
+de: das Blatt „{0}“ hat keine Spalte „{1}“ — geben Sie der Spalte diesen Namen zurück
+fr: la feuille « {0} » n'a pas de colonne « {1} » — redonnez ce nom à la colonne
+es: la hoja «{0}» no tiene la columna «{1}»: devuélvele ese nombre
+pt: a aba “{0}” não tem a coluna “{1}” — devolva esse nome à coluna
+
 @ Меняю листы…
 en: Changing the sheets…
 de: Ändere die Blätter…
@@ -480,6 +487,13 @@ de: das Charakterblatt hat keine Spalte „Farme“
 fr: la feuille du personnage n'a pas de colonne « Je farme »
 es: la hoja del personaje no tiene la columna «Farmeo»
 pt: a aba do personagem não tem a coluna “Farmo”
+
+@ на листе персонажа нет колонки «Пытался на этой неделе?»
+en: the character sheet has no “Tried this week?” column
+de: das Charakterblatt hat keine Spalte „Diese Woche versucht?“
+fr: la feuille du personnage n'a pas de colonne « Tenté cette semaine ? »
+es: la hoja del personaje no tiene la columna «¿Intentado esta semana?»
+pt: a aba do personagem não tem a coluna “Tentou nesta semana?”
 
 @ строки «{0}» нет на листах персонажа
 en: there is no “{0}” row on the character's sheets

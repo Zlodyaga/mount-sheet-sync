@@ -93,9 +93,22 @@ namespace MountSheetSync
             return false;
         }
 
+        /// <summary>
+        /// Наша колонка «Мировых боссов» («Собрано?», «Маунт»…), а не персонаж с таким именем: его колонка — правее «Источника», а если игрок
+        /// «Источник» переименовал — правее стольких колонок, сколько их у программы.
+        /// </summary>
+        internal static bool ServiceColumn(object[] header, int c)
+        {
+            return c < SheetBuilder.WorldFirstCharColumn(header) && OwnColumns.Contains(Norm(StripNote(header[c])));
+        }
+
         /// <summary>Колонка персонажа на «Мировых боссах»: по имени из листов или колонка из одних галочек.</summary>
         internal static bool IsCharacterColumn(List<object[]> data, int c, HashSet<string> known)
         {
+            if (data.Count > 0 && ServiceColumn(data[0], c))
+            {
+                return false;
+            }
             string head = Norm(StripNote(Cell(data, 0, c)));
             if (head.Length > 0 && known.Contains(head))
             {
@@ -133,7 +146,12 @@ namespace MountSheetSync
                 return;
             }
             object[] header = data[0];
-            int cStatus = FindCol(header, "пытался", 0);
+            int cStatus = TriedCol(header);
+            if (cStatus < 0)
+            {
+                ctx.NoColumn = true;   // первая колонка вместо неё — может быть, заметки игрока
+                return;
+            }
             int cBoss = FindCol(header, "босс", 4);
             int cDiff = FindCol(header, "сложност|режим", 5);
             int cMount = FindCol(header, "маунт", 3);
@@ -248,7 +266,7 @@ namespace MountSheetSync
             int cChar = -1;
             for (int i = 0; i < header.Length; i++)
             {
-                if (charKeys.Contains(Norm(StripNote(header[i]))))
+                if (charKeys.Contains(Norm(StripNote(header[i]))) && !ServiceColumn(header, i))
                 {
                     cChar = i;
                     break;
@@ -270,7 +288,11 @@ namespace MountSheetSync
                 }
                 object current = At(row, cChar);
                 bool changed = false;
-                if (IsNo(current))
+                if (entry.Formulas.Contains(Key(r, cChar)))
+                {
+                    // формулу сюда поставил игрок: строка нашлась, а менять её не нам
+                }
+                else if (IsNo(current))
                 {
                     book.Set(entry, r, cChar, current is bool ? (object)true : Yes);
                     changed = true;
@@ -307,7 +329,7 @@ namespace MountSheetSync
                     continue;
                 }
                 found = true;
-                bool write = cLast >= 0 && !Truthy(J.Get(kill, "again"));
+                bool write = cLast >= 0 && !Truthy(J.Get(kill, "again")) && !entry.Formulas.Contains(Key(r, cLast));
                 if (write)
                 {
                     DateTime when = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(J.Long(kill, "time")).ToLocalTime();

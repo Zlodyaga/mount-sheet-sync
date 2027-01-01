@@ -444,16 +444,24 @@ function ns.DungeonCycle(item)
   return cycle ~= "weekly" and cycle or nil, id
 end
 
+--- true - на этой сложности подземелье сохранения не даёт: босса можно убивать сколько угодно раз.
+function ns.CanRepeat(map, difficultyID)
+  return ResetOf(map, tonumber(difficultyID)) == "repeat"
+end
+
 --- true - эпохальное подземелье этой карты сбрасывается каждый день: пометка записи журнала (daily), самой карты в ней нет.
 function ns.DailyMythic(map, difficultyID)
   return tonumber(difficultyID) == 23 and ResetOf(map, 23) == "daily" or nil
 end
 
---- Две записи об одном боссе, хотя бы имена в них и были на разных языках: обе подходят строке каталога с одним боем.
-function ns.SameBoss(a, b)
+--- Две записи об одном боссе, хотя бы имена в них и были на разных языках: обе подходят строке каталога с одним боем (у строки с двумя
+--- боссами это могли быть разные). known - сложности, с которыми сверяется вторая; первая тогда - отметка рукой, и строки, где сложность
+--- решает всё, не в счёт.
+function ns.SameBoss(a, b, known)
   local M = ns.Match
   for _, row in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
-    if type(row.e) == "table" and #row.e == 1 and not row.any and M.Fits(row, a, M.RecordName(a), {}) and M.Fits(row, b, M.RecordName(b), {}) then
+    if type(row.e) == "table" and #row.e == 1 and not row.any and not (known and (row.amb or row.sep))
+      and M.Fits(row, a, M.RecordName(a), {}) and M.Fits(row, b, M.RecordName(b), known or {}) then
       return true
     end
   end
@@ -461,26 +469,28 @@ function ns.SameBoss(a, b)
 end
 
 -- Рейд или подземелье: этот босс в журнале уже есть, но под именем на другом языке - язык игры сменили после убийства (3.3.0).
--- Только строки с одним боем: у строки с двумя боссами это могли быть разные. Сложность уже сверена - Fits о ней не спрашиваем ({}).
 -- Возвращает "kill"; "hand" - он пока только отмечен рукой: попытку даёт сохранение (в отметке нет сложности), но убийство это одно.
-function ns.SameKill(rec, key)
+-- Отметка идёт в счёт одной записи: вторая сложность того же босса - уже следующее убийство. live - босса убили сейчас, это не "kill".
+function ns.SameKill(rec, key, live)
   local day = ns.LockoutDay(rec.kind, rec.difficultyID, rec.time, rec.daily)
-  local known, marked
+  local marks, used = 0, 0
   for _, k in ipairs(ns.GetDB().kills) do
-    local hand = k.kind == "manual"
-    if k.charKey == key and k.weekEnd == rec.weekEnd and not k.coin and ns.LockoutDay(rec.kind, rec.difficultyID, k.time, rec.daily) == day
-      and (hand or k.kind == rec.kind and k.boss ~= rec.boss and (tonumber(k.difficultyID) or 0) == (tonumber(rec.difficultyID) or 0)) then
-      known = known or ns.Match.KnownIds(type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {})
-      for _, row in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
-        if type(row.e) == "table" and #row.e == 1 and not row.any and not (hand and (row.amb or row.sep))
-          and ns.Match.Fits(row, k, ns.Match.RecordName(k), {}) and ns.Match.Fits(row, rec, ns.Match.RecordName(rec), hand and known or {}) then
-          if not hand then return "kill" end
-          marked = "hand"
+    if k ~= rec and k.charKey == key and k.weekEnd == rec.weekEnd and not k.coin
+      and ns.LockoutDay(rec.kind, rec.difficultyID, k.time, rec.daily) == day then
+      if k.kind == "manual" then
+        if ns.SameBoss(k, rec, ns.Match.KnownIds(type(MountSheetSyncSheet) == "table" and MountSheetSyncSheet or {})) then
+          marks = marks + 1
         end
+      elseif k.kind == rec.kind and (k.hand or not live and k.boss ~= rec.boss) then
+        local same = k.boss == rec.boss or ns.SameBoss(k, rec)
+        if same and not live and k.boss ~= rec.boss and (tonumber(k.difficultyID) or 0) == (tonumber(rec.difficultyID) or 0) then
+          return "kill"
+        end
+        used = used + (same and k.hand and 1 or 0)
       end
     end
   end
-  return marked
+  return marks > used and "hand" or nil
 end
 
 -- Номер игрового дня записи: героическое подземелье (и эпохальное с пометкой daily) можно убить каждый день, и сохранение игры

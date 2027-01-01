@@ -46,7 +46,7 @@ namespace MountSheetSync
                 {
                     object h = world.Data[0][i];
                     string key = Norm(StripNote(h));
-                    if (key.Length == 0)
+                    if (key.Length == 0 || ServiceColumn(world.Data[0], i))
                     {
                         continue;
                     }

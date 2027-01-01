@@ -422,11 +422,11 @@ local function receive(pre,msg,channel,sender)
   local name=full(sender)
   if not name or name==me or (msg~="1:D" and rates[name]==time()) then return end
   if msg=="1:D" and not state.peers[name] then return end
-  local members=roster()
   if msg=="1:D" then rates[name],met[name]=nil,nil state.peers[name]=nil later() return end
-  rates[name]=time()
   local p,k=parse(msg)
-  if not p then return end
+  if not p then return end   -- damaged, or of a kind only newer versions know: the next one in this second still counts
+  rates[name]=time()
+  local members=roster()
   heard[name]=time()
   if not members[name] then request() end   -- not in the list yet, or "offline" there
   -- Whoever writes for the first time may not have heard us: he has just come, or his question got lost.

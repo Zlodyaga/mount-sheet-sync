@@ -82,10 +82,13 @@ local function InstanceLines(instanceID, limit)
   if EJ_GetEncounterInfoByIndex and instanceID then
     local index = 1
     while #lines < limit and index <= 40 do
-      local name = EJ_GetEncounterInfoByIndex(index, instanceID)
-      local hidden = Secret(name)   -- скрыто одно имя - остальные боссы не пропадают
+      local name, _, guideID, _, _, _, fightID = EJ_GetEncounterInfoByIndex(index, instanceID)
+      local hidden = Secret(name)   -- скрыто одно имя или игра его ещё не загрузила - остальные боссы не пропадают
       if not hidden and (type(name) ~= "string" or name == "") then
-        break
+        if not Secret(guideID) and not guideID and not Secret(fightID) and not fightID then
+          break
+        end
+        hidden = true
       end
       local boss = hidden and {} or ns.BossHintLines(name, 6)
       if #boss > 0 then

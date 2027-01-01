@@ -691,7 +691,9 @@ local function InitCharRow(button, elem)
             root:CreateTitle(Safe(e.name))
             UI.FarmMenu(root, e)
             root:CreateButton(L.roster_remove, function()
-              if S.selectedChar == e.name then S.selectedChar = nil end
+              if S.selectedChar == e.name or not S.selectedChar and e.current then
+                S.selectedChar = e.current and ALL_CHARS or nil   -- своего списка больше нет: к остальным
+              end
               ns.SetListed(e.listKey, false)
               ns.Print(string.format(L.roster_removed, Safe(e.name)))
             end)

@@ -30,6 +30,14 @@ namespace MountSheetSync
             }
         }
 
+        public override Dictionary<string, object> Recall(List<object> results)
+        {
+            using (LocalBook.Exclusive(file))
+            {
+                return base.Recall(results);
+            }
+        }
+
         public override CollectionResult SyncCollection(GameSnapshot game, bool force)
         {
             using (LocalBook.Exclusive(file))
@@ -144,11 +152,9 @@ namespace MountSheetSync
                 }
                 Directory.CreateDirectory(dir);
                 File.Copy(file, copy, false);
-                string[] all = Directory.GetFiles(dir, stem + "*" + ext);
-                Array.Sort(all, StringComparer.Ordinal);
-                for (int i = 0; i < all.Length - DailyBackups; i++)
+                foreach (KeyValuePair<string, string> old in DailyCopies(file).Skip(DailyBackups))
                 {
-                    File.Delete(all[i]);
+                    File.Delete(old.Value);   // только наши копии за день: рядом игрок мог положить своё
                 }
             }
             catch (Exception ex)
@@ -234,7 +240,8 @@ namespace MountSheetSync
         /// </summary>
         public static void Restore(string file, string copy)
         {
-            if (Read(copy).Entries.Count == 0)
+            List<SheetEntry> sheets = Read(copy).Entries;
+            if (sheets.Any(e => e.Name.Length == 0) || !sheets.Any(HasMounts))
             {
                 throw new SyncException(Tr._("в копии нет данных"));
             }
@@ -246,6 +253,17 @@ namespace MountSheetSync
                 }
                 File.Copy(copy, file, true);
             }
+        }
+
+        /// <summary>Общий лист, и в нём есть хоть один маунт.</summary>
+        static bool HasMounts(SheetEntry entry)
+        {
+            if (MountIndex.KindOfSheet(entry.Name) == null || entry.Data.Count < 2)
+            {
+                return false;
+            }
+            int cMount = SheetLogic.FindCol(entry.Data[0], "маунт", -1);
+            return cMount >= 0 && entry.Data.Skip(1).Any(row => SheetLogic.CellText(SheetLogic.At(row, cMount)).Length > 0);
         }
 
         /// <summary>Только один пишет в файл: цикл синхронизации, окна и команды из другого процесса.</summary>

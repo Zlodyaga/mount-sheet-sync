@@ -901,7 +901,11 @@ namespace MountSheetSync
         /// <summary>Тестам: задержки повторов (мс) вместо настоящих.</summary>
         public static int RetryScale = 1;
 
-        public static object Send(string method, string url, object body)
+        /// <summary>
+        /// repeat = false — повторять нельзя: после ошибки 5xx неясно, выполнил ли Google запрос, а второй раз он испортит данные.
+        /// Тогда ошибка уходит наверх, и таблицу читают заново. 429 («слишком много запросов») — точно не выполнен.
+        /// </summary>
+        public static object Send(string method, string url, object body, bool repeat = true)
         {
             byte[] data = body == null ? null : FileUtil.Utf8NoBom.GetBytes(Json.Write(body, false));
             bool refreshed = false;
@@ -920,7 +924,7 @@ namespace MountSheetSync
                         SessionCache.Clear();
                         continue;
                     }
-                    bool busy = ex.Code == 429 || ex.Code == 500 || ex.Code == 502 || ex.Code == 503 || ex.Code == 504;
+                    bool busy = ex.Code == 429 || repeat && (ex.Code == 500 || ex.Code == 502 || ex.Code == 503 || ex.Code == 504);
                     if (!busy || attempt >= RetryDelaysMs.Length)
                     {
                         throw;
@@ -1088,7 +1092,17 @@ namespace MountSheetSync
         {
             Dictionary<string, object> body = new Dictionary<string, object>();
             body["requests"] = requests;
-            return J.Obj(GoogleHttp.Send("POST", Base(id) + ":batchUpdate", body)) ?? new Dictionary<string, object>();
+            return J.Obj(GoogleHttp.Send("POST", Base(id) + ":batchUpdate", body, !Shifts(requests))) ?? new Dictionary<string, object>();
+        }
+
+        /// <summary>
+        /// Пакет удаляет или вставляет строки и колонки: выполненный дважды, он заденет соседние. С новым или удаляемым листом это не страшно —
+        /// повтору Google откажет целиком.
+        /// </summary>
+        static bool Shifts(List<object> requests)
+        {
+            HashSet<string> kinds = new HashSet<string>(requests.SelectMany(r => J.Obj(r).Keys));
+            return (kinds.Contains("deleteDimension") || kinds.Contains("insertDimension")) && !kinds.Contains("addSheet") && !kinds.Contains("deleteSheet");
         }
 
         public static Dictionary<string, object> Get(string id, string fields)

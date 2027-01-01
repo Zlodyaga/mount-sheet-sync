@@ -325,6 +325,11 @@ local function DoneColumns(entry)
   end
 end
 
+local function AgainLine(item)
+  local again = ns.NextTry(item)
+  return again and again > 0 and string.format(L.tip_again, ns.FormatDuration(again)) or nil
+end
+
 -- Строка таблицы у персонажа: осталось — со счётчиком попыток, убита — серая, с галочкой.
 local function RemainingRow(entry, menu, stripe, level)
   local item = entry.item
@@ -336,14 +341,13 @@ local function RemainingRow(entry, menu, stripe, level)
   tip[#tip + 1] = ns.OddsText(item, p)
   tip[#tip + 1] = ns.LevelText(item)
   if entry.done then
-    local again = not entry.againAt and not entry.front and ns.NextTry(item)
-    if again and again > 0 then
-      tip[#tip + 1] = string.format(L.tip_again, ns.FormatDuration(again))
-    end
+    local again = not entry.againAt and not entry.front and AgainLine(item) or nil
+    tip[#tip + 1] = again
+    local later = again and { item = item, line = #tip }
     if n and n > 0 then
       tip[#tip + 1] = string.format(L.boss_hint, n, ns.FormatChance(n, p))
     end
-    return WithPlace({ waiting = entry.againAt and entry, cols = DoneColumns(entry), done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
+    return WithPlace({ waiting = entry.againAt and entry, later = later, cols = DoneColumns(entry), done = true, icon = DONE_TEXTURE, mountID = KnownMount(item.id or id), stripe = stripe, tip = tip, values = {
       boss = "|cff8c8c8c" .. ShortBoss(ns.Shown(item, "boss")) .. "|r",
       diff = Grey(ShortDiff(item.diff)),
       level = LevelCell(item),
@@ -520,12 +524,15 @@ local function RemainingView(r, own)
     return "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
       .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r"
   end
-  -- Прошла минута, а список прежний: переписать только время — в шапке и у строк с откатом (3.2.3).
+  -- Прошла минута, а список прежний: переписать только время — в шапке, у строк с откатом (3.2.3) и в подсказках убитых.
   local function Tick()
     S.summaryText:SetText(Summary())
     for _, elem in ipairs(list) do
       if elem.waiting then
         elem.values.status = DoneStatus(elem.waiting)
+      end
+      if elem.later then
+        elem.tip[elem.later.line] = AgainLine(elem.later.item) or elem.tip[elem.later.line]
       end
     end
     S.listBox:ForEachFrame(function(button)

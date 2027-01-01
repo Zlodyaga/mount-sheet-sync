@@ -6,7 +6,8 @@ formulas with ',' in a ru_RU sheet (as Google does) -> errors. State is kept in 
   python3 mock_google.py <port> <state.json out> [<log file>]
 
 Control (test only):
-  POST /__control  {"fail": [503, 429], "expireAccess": true, "revokeRefresh": true, "consent": "deny"|"noscope"|"ok"}
+  POST /__control  {"fail": [503, 429], "expireAccess": true, "revokeRefresh": true, "consent": "deny"|"noscope"|"ok",
+                    "lose": {"end": "/values:batchUpdate", "done": true}}   the connection breaks instead of an answer
   GET  /__state    -> whole model as JSON
 """
 import base64
@@ -14,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import time
@@ -71,6 +73,52 @@ def b64url(data):
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
+# a reference in a formula: «J2», «D2:D», «'Рейды'!A2:A»; text in quotes is left alone
+REF = re.compile(r"""("[^"]*")|(?:((?:'[^']+'|[^\W\d]\w*)!)|(?<![\w!]))([A-Z]{1,3})(\d+)(?::([A-Z]{1,3})(\d*))?(?![\w(])""")
+
+
+def col_number(letters):
+    n = 0
+    for ch in letters:
+        n = n * 26 + ord(ch) - 64
+    return n - 1
+
+
+def col_letters(n):
+    s = ""
+    while n >= 0:
+        s, n = chr(65 + n % 26) + s, n // 26 - 1
+    return s
+
+
+def follow(book, title, columns, at, n):
+    """References follow inserted (n > 0) and deleted (n < 0) columns or rows of a sheet, as they do in Google Sheets."""
+    def move(i, last):
+        if n > 0:
+            return i + n if i >= at else i
+        if at <= i < at - n:                    # the cell itself is gone: a range shrinks to what is left
+            return at - 1 if last else at
+        return i + n if i >= at else i
+
+    for s in book["sheets"]:
+        def one(m):
+            text, prefix, c1, r1, c2, r2 = m.groups()
+            if text or (prefix[:-1].strip("'") if prefix else s["title"]) != title:
+                return m.group(0)
+            a, b = (col_number(c1), col_number(c2) if c2 else None) if columns else (int(r1) - 1, int(r2) - 1 if r2 else None)
+            if n < 0 and at <= a < at - n and (b is None and not c2 or b is not None and b < at - n):
+                return "#REF!"
+            a, b = move(a, False), None if b is None else move(b, True)
+            if columns:
+                c1, c2 = col_letters(a), col_letters(b) if c2 else c2
+            else:
+                r1, r2 = a + 1, b + 1 if r2 else r2
+            return (prefix or "") + c1 + str(r1) + (":" + c2 + str(r2) if c2 else "")
+        for v in s["cells"].values():
+            if "formulaValue" in v:
+                v["formulaValue"] = REF.sub(one, v["formulaValue"])
+
+
 class ApiError(Exception):
     def __init__(self, code, status, message):
         super().__init__(message)
@@ -115,6 +163,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- plumbing
     def reply(self, code, obj=None, headers=None):
+        if self.gone:
+            return self.hang_up()
         body = b"" if obj is None else json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         for k, v in (headers or {}).items():
@@ -125,9 +175,19 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    sent = b""
+    gone = False    # the request was done, its answer is lost (__control "lose")
+
     def body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        return self.rfile.read(n) if n else b""
+        return self.sent
+
+    def hang_up(self):
+        self.gone = False
+        self.close_connection = True
+        try:
+            self.connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
 
     def api_error(self, e):
         self.reply(e.code, {"error": {"code": e.code, "status": e.status, "message": e.message}})
@@ -154,6 +214,8 @@ class Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlsplit(self.path)
         path = u.path
         q = urllib.parse.parse_qs(u.query, keep_blank_values=True)
+        n = int(self.headers.get("Content-Length") or 0)
+        self.sent = self.rfile.read(n) if n else b""   # read even for an error: the rest of it would be taken for the next request
         with LOCK:
             STATE["requests"].append([method, path])
             try:
@@ -173,6 +235,8 @@ class Handler(BaseHTTPRequestHandler):
                         STATE["consent"] = c["consent"]
                     if "failWrites" in c:   # the next N writes answer 503 (reads go through)
                         STATE["failWrites"] = c["failWrites"]
+                    if "lose" in c:         # a write whose answer never comes: {"end": how its path ends, "has": a word in it, "done": was it done}
+                        STATE["lose"] = c["lose"]
                     if "setBook" in c:      # replace a spreadsheet: an older table, marks made by hand
                         STATE["spreadsheets"][c["setBook"]["id"]] = c["setBook"]
                     return self.reply(200, {"ok": True})
@@ -190,6 +254,12 @@ class Handler(BaseHTTPRequestHandler):
                 if STATE.get("failWrites") and method == "POST" and path.endswith("atchUpdate"):
                     STATE["failWrites"] -= 1
                     raise ApiError(503, "UNAVAILABLE", "injected write failure")
+                lose = STATE.get("lose")
+                if lose and path.endswith(lose["end"]) and lose.get("has", "") in self.sent.decode("utf-8"):
+                    STATE["lose"] = None
+                    if not lose["done"]:
+                        return self.hang_up()
+                    self.gone = True
                 if STATE["fail"]:
                     code = STATE["fail"].pop(0)
                     raise ApiError(code, "UNAVAILABLE" if code >= 500 else "RESOURCE_EXHAUSTED", "injected failure")
@@ -348,6 +418,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(book["sheets"]) == 1:
                 raise ApiError(400, "INVALID_ARGUMENT", "You can't remove all the sheets in a document.")
             book["sheets"].remove(s)
+            book["bandings"] = [b for b in book["bandings"] if b["range"]["sheetId"] != x["sheetId"]]
             return {}
         if kind == "updateCells" and "range" in x:
             # formats only, cell by cell (AttemptFormats): check the range and that no values are written
@@ -418,6 +489,7 @@ class Handler(BaseHTTPRequestHandler):
                 cells["%d,%d" % (r, c + n if c >= a else c)] = v
             s["cells"] = cells
             s["cols"] += n
+            follow(book, s["title"], True, a, n)
             for band in book["bandings"]:
                 o = band["range"]
                 if o["sheetId"] != s["sheetId"]:
@@ -446,6 +518,7 @@ class Handler(BaseHTTPRequestHandler):
                     cells["%d,%d" % (r, c - (b - a) if c >= b else c)] = v
                 s["cells"] = cells
                 s["cols"] -= b - a
+                follow(book, s["title"], True, a, a - b)
                 for band in book["bandings"]:
                     o = band["range"]
                     if o["sheetId"] != s["sheetId"]:
@@ -470,6 +543,13 @@ class Handler(BaseHTTPRequestHandler):
                 cells["%d,%d" % (r - (b - a) if r >= b else r, c)] = v
             s["cells"] = cells
             s["rows"] -= b - a
+            follow(book, s["title"], False, a, a - b)
+            for band in book["bandings"]:   # the stripes shrink with the rows
+                o = band["range"]
+                if o["sheetId"] == s["sheetId"]:
+                    o["startRowIndex"] -= max(0, min(o["startRowIndex"], b) - a)
+                    o["endRowIndex"] -= max(0, min(o["endRowIndex"], b) - a)
+            book["bandings"] = [o for o in book["bandings"] if o["range"]["startRowIndex"] < o["range"]["endRowIndex"]]
             book.setdefault("deleted", []).append([s["title"], a, b])
             return {}
         if kind == "addBanding":
@@ -536,6 +616,11 @@ class Handler(BaseHTTPRequestHandler):
                "sheets": [{"properties": {"sheetId": s["sheetId"], "title": s["title"], "index": i, "sheetType": "GRID",
                                           "gridProperties": {"rowCount": s["rows"], "columnCount": s["cols"]}}}
                           for i, s in enumerate(book["sheets"])]}
+        if "bandedRanges" in fields:
+            for s in out["sheets"]:
+                ranges = [b["range"] for b in book["bandings"] if b["range"]["sheetId"] == s["properties"]["sheetId"]]
+                if ranges:
+                    s["bandedRanges"] = [{"range": r} for r in ranges]
         if "developerMetadata" in fields and book["devmeta"]:
             out["developerMetadata"] = book["devmeta"]
         return out

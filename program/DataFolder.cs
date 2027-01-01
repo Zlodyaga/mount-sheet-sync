@@ -11,6 +11,7 @@ namespace MountSheetSync
     static class DataFolder
     {
         public const string PointerName = "data-folder.txt";
+        const string UnfinishedName = "data-folder.unfinished";
 
         public static string DefaultDir
         {
@@ -56,10 +57,11 @@ namespace MountSheetSync
             return string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>В папке уже есть данные программы (тогда их берём как есть, ничего не копируя).</summary>
+        /// <summary>В папке уже есть данные программы (тогда их берём как есть, ничего не копируя). Начатая и сорвавшаяся копия — ещё не данные.</summary>
         public static bool HasData(string dir)
         {
-            return File.Exists(Path.Combine(dir, "settings.json")) || File.Exists(Path.Combine(dir, "local-data.json"));
+            return !File.Exists(Path.Combine(dir, UnfinishedName))
+                && (File.Exists(Path.Combine(dir, "settings.json")) || File.Exists(Path.Combine(dir, "local-data.json")));
         }
 
         /// <summary>
@@ -76,7 +78,10 @@ namespace MountSheetSync
             Directory.CreateDirectory(to);
             if (!HasData(to))
             {
+                string unfinished = Path.Combine(to, UnfinishedName);
+                File.WriteAllText(unfinished, "");   // копирование сорвётся посередине — в следующий раз начнём его заново, а не примем часть за целое
                 Copy(from, to);
+                File.Delete(unfinished);
             }
             Directory.CreateDirectory(DefaultDir);
             if (Same(to, DefaultDir))
@@ -93,9 +98,9 @@ namespace MountSheetSync
         // Файлы программы — по точным именам и только с теми добавками, которые она сама и ставит: игрок мог выбрать папку, где лежит
         // и своё, в том числе похожее, — «local-data-budget.xlsx», «settings.json.old».
         static readonly Regex OurNames = new Regex(
-            @"^((settings|state|stats)\.json(\.tmp)?|google-token\.dat(\.tmp)?|data-folder\.txt|sync\.log(\.old)?"
+            @"^((settings|state|stats)\.json(\.tmp)?|google-token\.dat(\.tmp)?|data-folder\.(txt|unfinished)|sync\.log(\.old)?"
             + @"|local-data\.json(\.tmp|\.bak|\.damaged)?|local-data\.before-import\.json"
-            + @"|sent-ids(-local|-google-[a-z0-9_-]+)?\.txt(\.replay|\.before-import)?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            + @"|sent-ids(-local|-google-[a-z0-9_-]+)?\.txt(\.tmp|\.replay|\.before-import|\.sending(\.tmp)?)?)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         static readonly Regex CopyNames = new Regex(
             @"^(local-data-\d{4}-\d\d-\d\d|before-restore)\.json$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         const string Backups = "backups";
@@ -132,7 +137,7 @@ namespace MountSheetSync
             foreach (string file in Ours(from, OurNames))
             {
                 string name = Path.GetFileName(file);
-                if (name != PointerName)
+                if (name != PointerName && name != UnfinishedName)
                 {
                     File.Copy(file, Path.Combine(to, name), true);
                 }

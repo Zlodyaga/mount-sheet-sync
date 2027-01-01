@@ -123,7 +123,8 @@ function ns.SelfCheck(load)
     local j = type(db.journal) == "table" and db.journal or nil
     local ni = j and type(j.instances) == "table" and #j.instances or 0
     local ne = j and type(j.encounters) == "table" and #j.encounters or 0
-    add(ni > 0 and "OK" or "!!", "journal", "%d instances, %d encounters (needed for runs and boss tooltips)", ni, ne)
+    add(ni > 0 and "OK" or ns.journalAsked and "!!" or "--", "journal", "%d instances, %d encounters (needed for runs and boss tooltips)%s", ni, ne,
+      ni == 0 and not ns.journalAsked and "; not read yet, 12 seconds after login" or "")
   end)
 
   try("runs", function()
@@ -225,7 +226,6 @@ function ns.SelfCheck(load)
       add("--", "warfronts", "C_ContributionCollector or the quest log missing: rares there wait for the daily reset")
       return
     end
-    ns.ScanFronts()
     local taken = {}
     for mount in pairs(ns.FRONT_RARES) do
       if ns.FrontTaken(mount, ns.GetPlayer().key) then taken[#taken + 1] = tostring(C_MountJournal.GetMountInfoByID(mount) or mount) end

@@ -7,7 +7,7 @@
 //   9 — уточнённые шансы выпадения (2.10.5).
 //   10 — маунты, которых ловят и кормят; какое нападение Н'Зота нужно рару (2.10.6).
 //   11 — рары фронтов: добыча раз в цикл фронта, а не в день (2.11.0).
-//   12 — то же с остальной неправдой каталога: откаты, сложность Ульдуара, шанс маунта Мехагона (2.11.0).
+//   12 — то же с остальной неправдой каталога: откаты, сложность Ульдуара, шанс маунта Мехагона; «Недоступно» подземелий в «Сводке» (2.11.0).
 // Колонку «ID в игре» добавляет CollectionSync — ей нужна коллекция из игры.
 
 using System;
@@ -95,6 +95,15 @@ namespace MountSheetSync
             }
             object[] header = e.Data[0];
             return SheetLogic.FindCol(header, "пытался", -1) >= 0 && SheetLogic.FindCol(header, "собрано", -1) < 0;
+        }
+
+        /// <summary>
+        /// Новые строки каталога нужны и листу персонажа, где «Пытался…» переименовали: второй раз их не дописывают. Узнаём его по «Фармлю»;
+        /// пустая отметка — то же, что «Нет».
+        /// </summary>
+        static bool TakesRows(SheetEntry e)
+        {
+            return IsCharacterSheet(e) || e.Data.Count > 0 && SheetLogic.FarmCol(e.Data[0]) >= 0 && SheetLogic.FindCol(e.Data[0], "собрано", -1) < 0;
         }
 
         /// <summary>Буквы колонок «Фармлю» листов «Рейды &lt;Имя&gt;» (для формулы «Осталось попыток»).</summary>
@@ -225,6 +234,10 @@ namespace MountSheetSync
                 {
                     done.Add(Tr.L("уточнённые откаты и сложности ({0})", cells));
                 }
+                if (FixSummary(book, req))
+                {
+                    done.Add(Tr.L("недоступные маунты подземелий на листе «Сводка»"));
+                }
             }
             if ((moved != null || rares != null) && book.GetProperty(CollectionSync.CheckedProperty) != null)
             {
@@ -246,6 +259,33 @@ namespace MountSheetSync
                 Log.Write(Tr.L("Таблица обновлена: {0}.", string.Join("; ", done.ToArray())));
             }
             return true;
+        }
+
+        /// <summary>
+        /// Вид 12: «Сводка» таблиц, созданных с версии 2.9.0, искала недоступные маунты подземелий не в «Статусе»: «Попыток» и «Шанс
+        /// за все попытки» его сдвинули, а буква в формуле осталась. В таблицах старше ссылку сдвинул сам Google, когда колонки
+        /// вставлялись. Не наша формула (или уже что-то нашла) — не трогаем.
+        /// </summary>
+        static bool FixSummary(IStructuredBook book, List<object> req)
+        {
+            SheetEntry summary = SheetLogic.ByName(book, SheetBuilder.SummarySheet), dungeons = SheetLogic.ByName(book, SheetBuilder.DungeonsSheet);
+            int cStatus = dungeons != null && dungeons.Data.Count > 1 ? SheetLogic.FindCol(dungeons.Data[0], "^статус$", -1) : -1;
+            if (summary == null || cStatus < 0 || Updater.IsNewer("2.9.0", book.CreatorApp))
+            {
+                return false;
+            }
+            for (int r = 1; r < summary.Data.Count; r++)
+            {
+                object[] row = summary.Data[r];
+                string name = SheetLogic.CellText(SheetLogic.At(row, 0));
+                if ((name == SheetBuilder.DungeonsSheet || name == book.Lang.SheetName(SheetBuilder.DungeonsSheet))
+                    && summary.Formulas.Contains(SheetLogic.Key(r, 3)) && summary.Formulas.Contains(SheetLogic.Key(r, 4)) && SheetLogic.CellText(SheetLogic.At(row, 4)) == "0")
+                {
+                    req.Add(SheetBuilder.UpdateCells((int)summary.SheetId, r, 3, new List<object[]> { SheetBuilder.SummaryLeft(SheetBuilder.DungeonsSheet, cStatus) }));
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -579,7 +619,12 @@ namespace MountSheetSync
                 for (int r = 1; r < world.Data.Count; r++)
                 {
                     object[] w = world.Data[r];
-                    bool sameId = id > 0 && cWorldId >= 0 && MountIndex.IdOf(w[cWorldId]) == id;
+                    long known = cWorldId >= 0 ? MountIndex.IdOf(w[cWorldId]) : 0;
+                    if (known == 0 && cMount >= 0)
+                    {
+                        known = SheetLang.MountByName(SheetLogic.CellText(w[cMount]));   // нерусская таблица: название — как в её игре
+                    }
+                    bool sameId = id > 0 && known == id;
                     if (remove.Contains(r) || !(sameId || (cMount >= 0 && SheetLogic.Norm(w[cMount]) == SheetLogic.Norm(row[rMount]))))
                     {
                         continue;
@@ -722,7 +767,7 @@ namespace MountSheetSync
             }
             string[] mh = master.Data[0].Select(h => SheetLogic.CellText(h)).ToArray();
             int cStatus = Array.IndexOf(mh, "Статус");
-            if (cStatus < 0)
+            if (cStatus < 0 || Array.IndexOf(mh, "Тип источника") < 0)
             {
                 return null;
             }
@@ -742,7 +787,7 @@ namespace MountSheetSync
             int added = 0;
             foreach (SheetEntry e in book.Entries.ToList())
             {
-                if (SheetLogic.SheetOwner(e.Name, raid ? SheetLogic.RaidPrefix : SheetLogic.DungeonPrefix) == null || !IsCharacterSheet(e))
+                if (SheetLogic.SheetOwner(e.Name, raid ? SheetLogic.RaidPrefix : SheetLogic.DungeonPrefix) == null || !TakesRows(e))
                 {
                     continue;
                 }

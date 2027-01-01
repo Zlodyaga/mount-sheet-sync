@@ -135,6 +135,12 @@ namespace MountSheetSync
         /// <summary>Тот же запрос, что программа шлёт скрипту: ping, status или список убийств.</summary>
         public static Dictionary<string, object> Handle(IBook book, Dictionary<string, object> req)
         {
+            return Handle(book, req, null);
+        }
+
+        /// <summary>beforeWrite получает ответ до того, как он записан в таблицу: не дождавшись её, программа узнает по нему, дошла ли запись (Recall).</summary>
+        public static Dictionary<string, object> Handle(IBook book, Dictionary<string, object> req, Action<List<object>> beforeWrite)
+        {
             string action = J.Str(req, "action");
             if (action == "ping")
             {
@@ -157,20 +163,41 @@ namespace MountSheetSync
             }
             if (!J.Truthy(req, "dryRun"))
             {
+                if (beforeWrite != null)
+                {
+                    beforeWrite(results);
+                }
                 book.Flush();
                 if (reset)
                 {
-                    try
-                    {
-                        book.SetProperty(ResetProperty, UnixNow().ToString(CultureInfo.InvariantCulture));
-                    }
-                    catch (Exception swallowed)
-                    {
-                        Log.Quiet("SheetLogic: remember the week reset", swallowed);
-                        // не страшно: аддон тогда смотрит на сбросы в своём журнале
-                    }
+                    RememberReset(book);
                 }
             }
+            return Reply(results);
+        }
+
+        /// <summary>
+        /// Когда был сброс: об этом узнают аддон и второй компьютер с той же таблицей. Нет связи — ошибка уходит наверх, и сброс
+        /// повторится со следующей отправкой (второй раз он ничего не меняет); Google отказал — остаются сбросы в журнале аддона.
+        /// </summary>
+        static void RememberReset(IBook book)
+        {
+            try
+            {
+                book.SetProperty(ResetProperty, UnixNow().ToString(CultureInfo.InvariantCulture));
+            }
+            catch (GoogleApiException ex)
+            {
+                if (ex.Code == 401 || ex.Code == 429 || ex.Code >= 500)
+                {
+                    throw;
+                }
+                Log.Quiet("SheetLogic: remember the week reset", ex);
+            }
+        }
+
+        static Dictionary<string, object> Reply(List<object> results)
+        {
             Dictionary<string, object> reply = new Dictionary<string, object>();
             reply["ok"] = true;
             reply["version"] = Program.Version;
@@ -191,6 +218,8 @@ namespace MountSheetSync
         {
             public List<object> Cells = new List<object>();
             public List<string> WrongDifficulty = new List<string>();
+            /// <summary>На листе персонажа нет «Пытался…»: писать отметку некуда.</summary>
+            public bool NoColumn;
         }
 
         static Dictionary<string, object> NewOut(Dictionary<string, object> kill)
@@ -312,7 +341,7 @@ namespace MountSheetSync
             }
             else
             {
-                o["message"] = Tr._("такого босса нет на листах персонажа");
+                o["message"] = ctx.NoColumn ? Tr._("на листе персонажа нет колонки «Пытался на этой неделе?»") : Tr._("такого босса нет на листах персонажа");
             }
             return o;
         }
@@ -513,8 +542,7 @@ namespace MountSheetSync
                     continue;
                 }
                 object[] header = data[0];
-                int cCollected = FindCol(header, "собрано", -1);
-                int cMount = FindCol(header, "маунт", -1);
+                int cCollected = CollectedCol(entry), cMount = MountCol(entry);
                 if (cCollected < 0 || cMount < 0)
                 {
                     continue;
@@ -699,11 +727,35 @@ namespace MountSheetSync
 
         static readonly Regex Brackets = new Regex(@"\([^)]*\)|\[[^\]]*\]");
 
-        /// <summary>Маунты, у которых в общих листах «Собрано?» = «Да» (по тексту ячейки «Маунт»).</summary>
+        /// <summary>
+        /// Колонка «Собрано?», которую отмечает программа: на общих листах — и переименованная, на собственном листе игрока — только с точно
+        /// таким названием («Собрано для друга» — его запись). -1 — нет.
+        /// </summary>
+        internal static int CollectedCol(SheetEntry entry)
+        {
+            return OursCol(entry, "собрано", SheetBuilder.Collected);
+        }
+
+        /// <summary>Колонка «Маунт» рядом с ней — по тому же правилу: «Маунт друга» на собственном листе игрока — не наша.</summary>
+        internal static int MountCol(SheetEntry entry)
+        {
+            return OursCol(entry, "маунт", "Маунт");
+        }
+
+        static int OursCol(SheetEntry entry, string pattern, string exact)
+        {
+            return MountIndex.KindOfSheet(entry.Name) != null ? FindCol(entry.Data[0], pattern, -1)
+                : Array.FindIndex(entry.Data[0], h => Norm(h) == Norm(exact));
+        }
+
+        /// <summary>
+        /// Маунты, у которых в общих листах «Собрано?» = «Да» (по тексту ячейки «Маунт»). «Да» на собственном листе игрока («Архив») не в счёт:
+        /// по этому списку строки уходят с листов персонажей.
+        /// </summary>
         public static HashSet<string> CollectedMounts(IBook book)
         {
             HashSet<string> set = new HashSet<string>();
-            foreach (SheetEntry entry in book.Entries)
+            foreach (SheetEntry entry in book.Entries.Where(e => MountIndex.KindOfSheet(e.Name) != null))
             {
                 List<object[]> data = entry.Data;
                 if (data.Count == 0)

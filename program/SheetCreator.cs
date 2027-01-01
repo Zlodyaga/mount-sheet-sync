@@ -375,11 +375,17 @@ namespace MountSheetSync
                 SheetEntry master = book.Entries.FirstOrDefault(e => e.Name == masterName);
                 if (master == null || master.Data.Count == 0)
                 {
-                    throw new SyncException(Tr.F("в таблице нет листа «{0}» — персонажей добавить не к чему", masterName));
+                    throw new SyncException(Tr.F("в таблице нет листа «{0}» — персонажей добавить не к чему", book.Lang.SheetName(masterName)));
                 }
                 string[] header = master.Data[0].Select(v => SheetLogic.CellText(v)).ToArray();
+                // без этих колонок непонятно, какие строки нужны персонажу: его лист вышел бы пустым
+                string missing = (raid ? new[] { "Маунт", "Тип источника", "Статус" } : new[] { "Маунт" }).FirstOrDefault(h => Array.IndexOf(header, h) < 0);
+                if (missing != null)
+                {
+                    throw new SyncException(Tr.F("на листе «{0}» нет колонки «{1}» — верните ей это название", book.Lang.SheetName(masterName), book.Lang.Word(missing)));
+                }
                 int cMount = Array.IndexOf(header, "Маунт");
-                List<object[]> rows = master.Data.Skip(1).Where(r => SheetLogic.CellText(r.Length > cMount && cMount >= 0 ? r[cMount] : "").Length > 0).ToList();
+                List<object[]> rows = master.Data.Skip(1).Where(r => SheetLogic.CellText(r.Length > cMount ? r[cMount] : "").Length > 0).ToList();
                 foreach (string title in wanted)
                 {
                     int index = order.FindLastIndex(n => n.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
@@ -447,7 +453,7 @@ namespace MountSheetSync
             {
                 google.Lang.Outgoing(req);
                 SheetBuilder.LocalizeFormulas(req, google.Locale);
-                GoogleSheets.BatchUpdate(google.Id, req);
+                google.Send(req);
             }
             else
             {

@@ -53,7 +53,7 @@ local function Create()
 
   box = Skin.EditBox(frame, 90, 24)
   box:SetPoint("BOTTOMLEFT", 20, 18)
-  box:SetMaxLetters(6)   -- до ста тысяч: больше не принимает ни аддон, ни программа
+  box:SetMaxLetters(6)
   box:SetNumeric(true)
   box:SetScript("OnEnterPressed", Save)
   box:SetScript("OnEscapePressed", function()
@@ -62,8 +62,9 @@ local function Create()
 
   local save = MakeButton(frame, "button_save_attempts", 120, nil, Save)
   save:SetPoint("LEFT", box, "RIGHT", 10, 0)
-  box:SetScript("OnTextChanged", function(self)   -- пустое поле сохранять нечем
-    local on = tonumber(self:GetText()) ~= nil
+  box:SetScript("OnTextChanged", function(self)   -- пустое поле сохранять нечем, а больше ста тысяч не примет ни аддон, ни программа
+    local n = tonumber(self:GetText())
+    local on = n ~= nil and n <= 100000
     save:SetEnabled(on)
     save:SetAlpha(on and 1 or 0.4)
   end)

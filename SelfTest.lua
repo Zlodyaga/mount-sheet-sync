@@ -323,7 +323,8 @@ local function data()
   for _,m in ipairs(ns.CATALOG.mounts) do
     if m.id then
       n=n+1
-      if not public(C_MountJournal.GetMountInfoByID(m.id)) then unknown[#unknown+1]=(m.soon and "" or "!")..m.id end
+      local name=C_MountJournal.GetMountInfoByID(m.id)
+      if not (issecretvalue and issecretvalue(name)) and not name then unknown[#unknown+1]=(m.soon and "" or "!")..m.id end
     end
   end
   local text=table.concat(unknown,", ")
@@ -473,13 +474,14 @@ function ns.SelfTest()
   if InCombatLockdown and InCombatLockdown() then return ns.Print(L.gr_combat) end
   local open=S.frame and S.frame:IsShown()
   S.testing=true   -- окно откроется без итогов недели и приветствия, страница гильдии не шлёт запрос
+  local count=ns.Count
+  ns.Count=function() end   -- проверка — не использование окна и вкладок
   if not open then ns.ToggleWindow() end
-  if not (S.frame and S.frame:IsShown()) then S.testing=nil return end
+  if not (S.frame and S.frame:IsShown()) then S.testing,ns.Count=nil,count return end
   if S.demo then UI.TourStop() end
   local guild,every,help=UI.GroupProbe.state()
   run={out={},bad=0,blocked={},i=0,at=GetTime(),open=open,tab=ns.GetDB().tab,char=S.selectedChar,history=S.showHistory,
-    guild=guild,every=every,help=help,count=ns.Count,finderWas=PVEFrame and PVEFrame:IsShown(),load=ns.LoadText(),queue=queue()}
-  ns.Count=function() end   -- проверка — не использование вкладок
+    guild=guild,every=every,help=help,count=count,finderWas=PVEFrame and PVEFrame:IsShown(),load=ns.LoadText(),queue=queue()}
   watch=watch or CreateFrame("Frame")
   watch:SetScript("OnEvent",onEvent)
   for _,e in ipairs(EVENTS) do watch:RegisterEvent(e) end

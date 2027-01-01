@@ -509,7 +509,7 @@ namespace MountSheetSync
                 settings.Mode = Settings.ModeGoogle;
                 string sent = AppPaths.SentFileFor(settings);
                 settings.Mode = Settings.ModeLocal;
-                TakeSent(File.Exists(sent) ? File.ReadAllBytes(sent) : null, AppPaths.SentFileFor(settings));
+                TakeSent(File.Exists(sent) ? File.ReadAllBytes(sent) : null, AppPaths.SentFileFor(settings), SendingOf(sent));
             }
             Log.Write(Tr.L("Данные перенесены из таблицы на этот компьютер: {0}", file));
         }
@@ -518,8 +518,17 @@ namespace MountSheetSync
         /// Список отправленного переезжает вместе с данными. Нет его (таблицу вели не отсюда) — прежний список этих данных не
         /// годится: он от других отметок, и убийства, которых в новых данных нет, программа сочла бы отправленными.
         /// </summary>
-        public static void TakeSent(byte[] sent, string target)
+        public static void TakeSent(byte[] sent, string target, byte[] sending = null)
         {
+            // отправка, на которую не пришёл ответ, переезжает вместе со списком: в скопированных данных она видна так же (SyncEngine.FinishSending)
+            if (sent != null && sending != null)
+            {
+                File.WriteAllBytes(target + SentLedger.SendingSuffix, sending);
+            }
+            else
+            {
+                File.Delete(target + SentLedger.SendingSuffix);
+            }
             if (sent != null)
             {
                 File.WriteAllBytes(target, sent);
@@ -529,6 +538,12 @@ namespace MountSheetSync
                 File.Copy(target, target + ".before-import", true);
                 File.Delete(target);
             }
+        }
+
+        static byte[] SendingOf(string sentFile)
+        {
+            string file = sentFile + SentLedger.SendingSuffix;
+            return File.Exists(file) ? File.ReadAllBytes(file) : null;
         }
 
         static int RunExportGoogle()
@@ -564,15 +579,17 @@ namespace MountSheetSync
                 throw new SyncException(Tr._("данных на этом компьютере нет — выгружать нечего"));
             }
             LocalBook local;
-            byte[] sentLocal = null;
+            byte[] sentLocal = null, sendingLocal = null;
             lock (SyncEngine.Gate)
             using (LocalBook.Exclusive(file))
             {
                 local = LocalBook.Load(file);
                 local.ReadOnly = true;   // CopyState обновляет вид прежних данных — только в памяти
-                // список отправленного — на тот же момент: убийство, записанное, пока таблица создаётся, в неё уйдёт само
-                string sentFile = AppPaths.SentFileFor(settings);
+                // список отправленного — этих данных (выгружают и из режима Google) и на тот же момент: убийство, записанное, пока таблица
+                // создаётся, в неё уйдёт само
+                string sentFile = AppPaths.LocalSentFile;
                 sentLocal = File.Exists(sentFile) ? File.ReadAllBytes(sentFile) : null;
+                sendingLocal = SendingOf(sentFile);
             }
             List<CharacterInTable> chars = SheetCreator.TableCharacters(local);
             if (chars.Count == 0)
@@ -601,8 +618,12 @@ namespace MountSheetSync
                 Log.Quiet("ExportToGoogle: keep the date of the data", swallowed);
             }
             // что уже учтено в данных на компьютере, новой таблице заново не шлём (иначе попытки посчитаются дважды)
+            // и список — раньше настроек: не записался — программа остаётся на прежних данных
+            Settings next = settings.Clone();
+            next.Mode = Settings.ModeGoogle;
+            next.SpreadsheetId = sheet.Id;
+            TakeSent(sentLocal, AppPaths.SentFileFor(next), sendingLocal);
             UseNewSheet(settings, sheet);
-            TakeSent(sentLocal, AppPaths.SentFileFor(settings));
             progress(Tr.L("Данные с этого компьютера выгружены в таблицу «{0}»: перенесено ячеек — {1}. Файл на компьютере остался.", sheet.Title, copied));
             return sheet;
         }
@@ -652,7 +673,13 @@ namespace MountSheetSync
                             Log.Write(Tr.L("Попытки: маунта «{0}» со счётчиком нет.", J.Str(w, "mount")));
                             continue;
                         }
-                        row.N = Math.Max(0, Math.Floor(SheetLogic.Number(J.Get(w, "n"))));
+                        double n;
+                        if (!SheetLogic.AttemptCount(J.Get(w, "n"), out n))
+                        {
+                            Log.Write(Tr.L("Попытки: у маунта «{0}» в файле нет числа n.", J.Str(w, "mount")));
+                            continue;
+                        }
+                        row.N = Math.Max(0, Math.Floor(n));
                         changed.Add(row);
                     }
                     int written = AttemptsEdit.Save(book, changed);
@@ -1008,7 +1035,7 @@ namespace MountSheetSync
         {
             if (s != null && s.IsLocal)
             {
-                return Path.Combine(DataDir, "sent-ids-local.txt");
+                return LocalSentFile;
             }
             if (s == null || !s.UseGoogle || string.IsNullOrEmpty(s.SpreadsheetId))
             {
@@ -1020,6 +1047,12 @@ namespace MountSheetSync
                 safe.Append(char.IsLetterOrDigit(c) || c == '-' || c == '_' ? c : '_');
             }
             return Path.Combine(DataDir, "sent-ids-google-" + safe + ".txt");
+        }
+
+        /// <summary>Что уже отмечено в данных «на этом компьютере».</summary>
+        public static string LocalSentFile
+        {
+            get { return Path.Combine(DataDir, "sent-ids-local.txt"); }
         }
 
         /// <summary>Данные режима «на этом компьютере».</summary>

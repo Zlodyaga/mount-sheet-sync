@@ -318,14 +318,17 @@ local function targets(all, tick)
   end
   for _,c in ipairs(all) do
     if takesPart(c) then
-      for _,entry in ipairs(c.r.items or {}) do
-        local item = entry.item
+      local rows = {}
+      for _,entry in ipairs(c.r.items or {}) do rows[#rows+1] = entry.item end
+      for _,item in ipairs(c.r.marked or {}) do rows[#rows+1] = item end   -- the program has the kill already
+      for _,item in ipairs(rows) do
         local inst = instanceOf(item)
-        for _,part in ipairs({"","N","H","M"}) do
+        for i=0,#ns.PARTS do
+          local part = ns.PARTS[i]
           local key = stopKey(c,item,inst,part)
           local t = present[key]
           if pins[key] and not t and not untried(c,inst) then
-            t = {key=key, item=item, part=part ~= "" and part or nil, name=P.Safe(c.name), current=c.current, pin=true, idle=true, bosses={}, mounts={}}
+            t = {key=key, item=item, part=part, name=P.Safe(c.name), current=c.current, pin=true, idle=true, bosses={}, mounts={}}
             present[key], skipped.idle[#skipped.idle+1] = t,t
           end
           if type(t) == "table" then
@@ -338,7 +341,7 @@ local function targets(all, tick)
       end
     else
       for key in pairs(pins) do
-        if key:sub(1,#c.who.key+1) == c.who.key.."|" then skipped.other = skipped.other+1 end
+        if type(key) == "string" and key:sub(1,#c.who.key+1) == c.who.key.."|" then skipped.other = skipped.other+1 end
       end
     end
   end

@@ -150,6 +150,10 @@ namespace MountSheetSync
             }
             outp["structure"] = book.Structure.Cast<object>().ToList();
             outp["writes"] = book.Writes.Cast<object>().ToList();
+            if (J.Truthy(job, "applied"))
+            {
+                outp["applied"] = book.Applied.Cast<object>().ToList();
+            }
             outp["sheets"] = book.Entries.Select(e => (object)new Dictionary<string, object>
             {
                 { "name", e.Name },

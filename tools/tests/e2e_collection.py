@@ -15,6 +15,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import formulas
 import paths
 
 EXE = os.path.abspath(sys.argv[1])
@@ -256,6 +257,8 @@ try:
           and "Сверка с коллекцией: «Собрано?» = «Да»: 1" in out, out[-1200:])
     code, out = run(EXE, "--once")
     check("…and only once per snapshot", "Сверка с коллекцией" not in out, out[-800:])
+    bad = formulas.wrong(state()["spreadsheets"][book["id"]], ("Мирна", "Эйра"))
+    check("every formula points to its own columns after the upgrade", not bad, bad)
 
     # ---------------------------------------------------------------- a new table by 2.1
     write_sv([A, B], [A, B, C, D, E], NOW - 10)

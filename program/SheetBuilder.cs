@@ -91,6 +91,12 @@ namespace MountSheetSync
         };
         static readonly int[] DungeonCharWidths = { 204, 161, 230, 273, 395, 214, 340, 80 };
 
+        /// <summary>Есть ли такая общая колонка на «Мировых боссах» («ID в игре» — если её добавили руками: по ней узнаём маунт).</summary>
+        public static bool IsWorldColumn(string name)
+        {
+            return name == IdColumn || WorldMaster.Contains(name);
+        }
+
         /// <summary>Все колонки, которые заводит сама программа (SheetLogic.FindCol: своя колонка игрока с похожим именем — не она).</summary>
         public static IEnumerable<string> OwnColumns()
         {
@@ -1138,10 +1144,13 @@ namespace MountSheetSync
         {
             int end = start + data.Count;
             AppendRows(req, sheetId, start, data, header.Length);
-            int cTried = Math.Max(SheetLogic.TriedCol(header), 0);
-            req.Add(Validation(sheetId, start, end, cTried, ListRule(new[] { SheetLogic.No, SheetLogic.Yes },
-                new[] { new[] { ChipNoBg, ChipNoFg }, new[] { ChipYesBg, ChipYesFg } })));
-            req.Add(RepeatFormat(sheetId, start, end, cTried, cTried + 1, O("horizontalAlignment", "CENTER"), "userEnteredFormat.horizontalAlignment"));
+            int cTried = SheetLogic.TriedCol(header);
+            if (cTried >= 0)
+            {
+                req.Add(Validation(sheetId, start, end, cTried, ListRule(new[] { SheetLogic.No, SheetLogic.Yes },
+                    new[] { new[] { ChipNoBg, ChipNoFg }, new[] { ChipYesBg, ChipYesFg } })));
+                req.Add(RepeatFormat(sheetId, start, end, cTried, cTried + 1, O("horizontalAlignment", "CENTER"), "userEnteredFormat.horizontalAlignment"));
+            }
             int cFarm = SheetLogic.FarmCol(header);
             if (cFarm >= 0)
             {
@@ -1277,8 +1286,8 @@ namespace MountSheetSync
                 new object[] { "Как отмечается", "Убили босса в игре — программа Mount Sheet Sync сама ставит «Да» на листе персонажа. Выпал маунт — «Собрано?» = «Да». Можно править и вручную.", "", "", "" },
                 new object[] { "", "", "", "", "" },
                 new object[] { "Лист", "Всего строк", "Собрано", "Осталось", "Недоступно" },
-                SummaryRow(RaidsSheet, "M"),
-                SummaryRow(DungeonsSheet, "L"),
+                SummaryRow(RaidsSheet, RaidMaster),
+                SummaryRow(DungeonsSheet, DungeonMaster),
                 new object[] { WorldSheet, new Formula("=COUNTA('" + WorldSheet + "'!D2:D)"),
                     new Formula("=COUNTIF('" + WorldSheet + "'!A2:A, \"Да\")"),
                     new Formula("=COUNTIF('" + WorldSheet + "'!A2:A, \"Нет\")"), 0.0 },
@@ -1341,14 +1350,26 @@ namespace MountSheetSync
                 "fields", "pixelSize")));
         }
 
-        static object[] SummaryRow(string sheet, string statusCol)
+        static object[] SummaryRow(string sheet, string[] header)
         {
             string q = Quote(sheet);
+            object[] left = SummaryLeft(sheet, Array.IndexOf(header, "Статус"));
             return new object[]
             {
                 sheet,
                 new Formula("=COUNTA(" + q + "!D2:D)"),
                 new Formula("=COUNTIF(" + q + "!A2:A, \"Да\")"),
+                left[0],
+                left[1],
+            };
+        }
+
+        /// <summary>«Осталось» и «Недоступно» строки «Сводки» об этом листе. cStatus — где на нём «Статус».</summary>
+        public static object[] SummaryLeft(string sheet, int cStatus)
+        {
+            string q = Quote(sheet), statusCol = ColumnName(cStatus);
+            return new object[]
+            {
                 new Formula("=COUNTIFS(" + q + "!A2:A, \"Нет\", " + q + "!" + statusCol + "2:" + statusCol + ", \"<>Недоступ*\")"),
                 new Formula("=COUNTIFS(" + q + "!A2:A, \"Нет\", " + q + "!" + statusCol + "2:" + statusCol + ", \"Недоступ*\")"),
             };

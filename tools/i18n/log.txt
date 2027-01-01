@@ -193,6 +193,9 @@ en: Could not add the mounts of the new patch to the table: {0}. Will try again 
 @ уточнённые откаты и сложности ({0})
 en: corrected resets and difficulties ({0})
 
+@ недоступные маунты подземелий на листе «Сводка»
+en: dungeon mounts no longer available on the "Summary" sheet
+
 @ счётчик попыток на общих листах ({0})
 en: attempt counter on the main sheets ({0})
 
@@ -507,6 +510,9 @@ en: Attempts: {0}
 @ Попытки: маунта «{0}» со счётчиком нет.
 en: Attempts: there is no mount “{0}” with a counter.
 
+@ Попытки: у маунта «{0}» в файле нет числа n.
+en: Attempts: the file has no number n for the mount “{0}”.
+
 @ Попытки: изменено маунтов — {0}.
 en: Attempts: mounts changed — {0}.
 
@@ -524,3 +530,6 @@ en: Russian catalog texts without English words ({0})
 
 @ лист «Выпавшие маунты»
 en: the “Dropped Mounts” sheet
+
+@ Прошлая отправка дошла до таблицы, хотя ответ не пришёл: второй раз эти убийства не считаю.
+en: The last batch did reach the table, though no answer came: these kills are not counted a second time.

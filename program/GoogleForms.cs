@@ -157,7 +157,7 @@ namespace MountSheetSync
                 string error = null;
                 try
                 {
-                    token = GoogleAuth.SignIn(delegate(string url)
+                    GoogleToken got = GoogleAuth.SignIn(delegate(string url)
                     {
                         lastUrl = url;
                         UiStyle.RunOnUi(this, delegate { OpenBrowser(url); });
@@ -170,7 +170,8 @@ namespace MountSheetSync
                             UiStyle.BringToFront(this);
                         });
                     });
-                    GoogleSession.Set(token);
+                    GoogleSession.Set(got);
+                    token = got;   // вход — это и сохранённый ключ: без него программа осталась бы без доступа
                 }
                 catch (SyncException ex)
                 {

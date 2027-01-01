@@ -92,6 +92,7 @@ run test_layout11.py
 run test_layout12.py
 run test_arrivals.py
 run test_own_data.py
+run test_program_each_file.py
 run test_realms.py
 run test_encounters.py
 run test_routes_from_probe.py
@@ -113,6 +114,7 @@ run test_addon_each_file3.py
 run test_addon_each_file4.py
 run test_addon_each_file5.py
 run test_addon_each_file6.py
+run test_addon_each_file7.py
 run test_addon_been.py
 run test_addon_killed_line.py
 run test_addon_closed.py
@@ -130,6 +132,7 @@ run test_bump.py
 run test_release_plan.py
 run e2e_google.py "$EXE"
 run e2e_week.py "$EXE"
+run e2e_lost_answers.py "$EXE" "$F/MountSheetSync-2.1-test.exe"
 run e2e_collection.py "$EXE" "$F/MountSheetSync-2.0-test.exe"
 run e2e_chars.py "$EXE" "$F/MountSheetSync-2.1-test.exe"
 run e2e_script.py "$EXE"

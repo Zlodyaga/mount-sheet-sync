@@ -231,6 +231,21 @@ local function RefreshChars(all, sel)
   S.charBox:SetDataProvider(CreateDataProvider(elems), ScrollBoxConstants.RetainScrollPosition)
 end
 
+-- Персонаж, которым играют, убран из списка: у программы его строки остались, но слева его уже нет - и здесь тоже, как без программы.
+local hiddenOwn = { state = "nochar" }
+local function OwnList(all)
+  local own = ns.GetRemaining()
+  local here = own.state ~= "ok"
+  for _, c in ipairs(all) do
+    here = here or c.current
+  end
+  if here then
+    return own
+  end
+  hiddenOwn.name = own.name
+  return hiddenOwn
+end
+
 -- Списки перестраиваются, только когда поменялись их данные (кэши Remaining.lua отдают ту же таблицу):
 -- шапка раз в 30 с, новая запись или открытие окна без изменений не трогают кадры.
 function UI.Refresh()
@@ -242,7 +257,6 @@ function UI.Refresh()
   local all = ns.GetAllRemaining()
   local sel = SelectedEntry(all)
   RefreshChars(all, sel)
-  local own = ns.GetRemaining()
   local showAll = S.selectedChar == ALL_CHARS and #all > 1
 
   local tab = S.frame.selectedTab
@@ -272,7 +286,7 @@ function UI.Refresh()
     key = "all|" .. tostring(rows) .. "|" .. tostring(db.gridView) .. "|" .. tostring(db.showOff)
     build = function() return GridView(rows, all) end
   elseif tab == TAB_LEFT then
-    local r = sel and sel.r or own
+    local r = sel and sel.r or OwnList(all)
     key = "left|" .. tostring(r) .. "|" .. tostring(all) .. "|" .. tostring(S.foldRev) .. "|" .. tostring(db.showKilled)   -- all: на кого быть похожим, решает и чужой список
     build = function()
       local view = RemainingView(r, not sel)

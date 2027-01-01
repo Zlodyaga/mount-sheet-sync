@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import formulas
 import paths
 
 EXE = os.path.abspath(sys.argv[1])
@@ -186,6 +187,8 @@ try:
     code, out = set_chars([{"name": "Эйра", "raids": True, "dungeons": False, "world": True},
                            {"name": "Элтара", "raids": True, "dungeons": True, "world": True},
                            {"name": "Мирна", "raids": True, "dungeons": False, "world": True}])
+    bad = formulas.wrong(book, ("Эйра", "Элтара", "Мирна"))
+    check("every formula points to its own columns after the upgrade and the changes", not bad, bad)
     check("same list again: nothing to do", code == 0 and "без изменений" in out, out[-400:])
 
     # ---------------------------------------------------------------- a fresh 2.2 table

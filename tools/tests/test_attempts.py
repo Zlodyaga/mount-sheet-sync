@@ -161,6 +161,11 @@ reqs = mv["applied"][0] if mv["applied"] else []
 check("layout 5: the rare's row leaves «Мировые боссы»", len(sheets_after["Мировые боссы"]) == rows_before
       and any("deleteDimension" in r for r in reqs), mv["structure"])
 check("…a new sheet «Редкие монстры» in the same batch", any("addSheet" in r and r["addSheet"]["properties"]["title"] == "Редкие монстры" for r in reqs), mv["structure"])
+german = json.loads(json.dumps(moved))
+[s for s in german if s["name"] == "Мировые боссы"][0]["rows"][-1][wh.index("Маунт")] = "Drache der Vier Winde"
+de = {s["name"]: s["rows"] for s in run({"catalog": None, "sheets": german, "mode": "upgrade", "lang": "de", "properties": {"layout": "4"}})["sheets"]}
+check("…a table in German: the mount is known by its German name too", len(de["Мировые боссы"]) == rows_before and de["Редкие монстры"][1][3] == "Drache der Vier Winde"
+      and de["Редкие монстры"][1][9] == 4, (len(de["Мировые боссы"]), rows_before, de["Редкие монстры"][:2]))
 rh = sheets_after["Редкие монстры"][0]
 check("…the row keeps its attempts, the header has «Последнее убийство»",
       sheets_after["Редкие монстры"][1][rh.index("Попыток")] == 4 and "Последнее убийство" in rh, sheets_after["Редкие монстры"][:2])
@@ -291,7 +296,7 @@ def handle(sheets, kills):
 out, s1 = handle(SHEETS, [kill(1, "Сильвана Ветрокрылая", "raid", 16)])
 res = out["reply"]["results"][0]
 check("Mythic Sylvanas: «Да» on Эйра's sheet and attempt 1 of «Отмщение» (p = 1%)", res["status"] == "marked"
-      and res.get("attempts") == [{"mount": "Отмщение", "n": 1, "p": 0.01, "sheet": "Рейды", "row": 2}], res)
+      and res.get("attempts") == [{"mount": "Отмщение", "was": 0, "n": 1, "p": 0.01, "sheet": "Рейды", "row": 2}], res)
 check("…written as a number into «Попыток»", {"sheet": "Рейды", "row": 2, "col": 16, "value": 1} in out["writes"], out["writes"])
 out, s2 = handle(s1, [kill(2, "Сильвана Ветрокрылая", "raid", 16), kill(3, "Сильвана Ветрокрылая", "raid", 15),
                       kill(4, "Девятка", "raid", 16), kill(5, "Сильвана Ветрокрылая", "raid", 16, again=True),
@@ -305,7 +310,7 @@ check("a manual mark (no difficulty) counts only world bosses", "attempts" not i
 out, s3 = handle(s2, [kill(7, "Скади Безжалостный", "party", 2), kill(8, "Галеон", "world", 0),
                       kill(9, "Сильвана Ветрокрылая", "raid", 16, weekEnd=NOW - 3600)])
 rr = out["reply"]["results"]
-check("Heroic Skadi: «Синий протодракон» attempt 1 (~1%)", rr[0].get("attempts") == [{"mount": "Синий протодракон", "n": 1, "p": 0.01, "sheet": "Подземелья", "row": 2}], rr[0])
+check("Heroic Skadi: «Синий протодракон» attempt 1 (~1%)", rr[0].get("attempts") == [{"mount": "Синий протодракон", "was": 0, "n": 1, "p": 0.01, "sheet": "Подземелья", "row": 2}], rr[0])
 s2tw = json.loads(json.dumps(s2))
 dung = next(s for s in s2tw if s["name"] == "Подземелья")["rows"]
 dung[1][next(i for i, h in enumerate(dung[0]) if str(h).lower() == "id в игре")] = 264   # the fixture has another mount's number there

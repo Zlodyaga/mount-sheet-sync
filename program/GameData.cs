@@ -470,6 +470,8 @@ namespace MountSheetSync
         public string Realm = "";
         public string Class = "";
         public string ClassFile = "";
+        /// <summary>Номер персонажа в игре (UnitGUID): после платной смены имени он тот же. "" — неизвестен.</summary>
+        public string Guid = "";
         public int Level;
         public long Seen;
         /// <summary>Галочка в окне аддона «Персонажи в списке» и когда её тронули (аддон 3.2.4+); null — не трогали.</summary>
@@ -506,6 +508,8 @@ namespace MountSheetSync
         /// <summary>sourceType журнала: 1 — добыча, 0 — неизвестно (данные аддона 2.0.0 — только добыча).</summary>
         public int Type;
         public bool Collected;
+        /// <summary>Время снимка коллекции, из которого взяты название и источник.</summary>
+        public long NamedAt;
     }
 
     /// <summary>Бой из журнала приключений (аддон 2.4+).</summary>
@@ -657,6 +661,7 @@ namespace MountSheetSync
                     }
                     // аддон 2.1+: весь журнал (mounts); 2.0.0: только добыча (drops)
                     bool full = J.Get(col, "mounts") != null;
+                    long updated = J.Long(col, "updated");
                     foreach (object o in Items(J.Get(col, full ? "mounts" : "drops")))
                     {
                         Dictionary<string, object> d = J.Obj(o);
@@ -670,17 +675,24 @@ namespace MountSheetSync
                         {
                             continue;
                         }
+                        string from = J.Str(d, "from").Trim();
                         GameDrop drop;
-                        if (!drops.TryGetValue(id, out drop))
+                        bool first = !drops.TryGetValue(id, out drop);
+                        if (first)
                         {
                             drop = new GameDrop();
                             drop.Id = id;
-                            drop.Name = name;
                             drops[id] = drop;
                         }
-                        if (drop.From.Length == 0)
+                        if (first || updated > drop.NamedAt)
                         {
-                            drop.From = J.Str(d, "from").Trim();
+                            drop.Name = name;   // язык — как у самого свежего снимка (CollectionLocale)
+                            drop.NamedAt = updated;
+                            drop.From = from.Length > 0 ? from : drop.From;
+                        }
+                        else if (drop.From.Length == 0)
+                        {
+                            drop.From = from;
                         }
                         int type = full ? (int)J.Long(d, "type") : 1;
                         if (drop.Type == 0)
@@ -693,7 +705,6 @@ namespace MountSheetSync
                             snap.CollectedIds.Add(id);
                         }
                     }
-                    long updated = J.Long(col, "updated");
                     if (updated > snap.CollectionUpdated)
                     {
                         snap.CollectionUpdated = updated;
@@ -837,6 +848,7 @@ namespace MountSheetSync
                 }
                 ch.Class = J.Str(c, "class").Trim();
                 ch.ClassFile = J.Str(c, "classFile").Trim();
+                ch.Guid = J.Str(c, "guid").Trim();
                 ch.Level = (int)J.Long(c, "level");
                 ch.Seen = J.Long(c, "seen");
                 ch.StatsAt = J.Long(c, "statsAt");
@@ -899,6 +911,12 @@ namespace MountSheetSync
                 // тот же персонаж, но без сервера в записи
                 if (chars.Values.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)
                     && (realm.Length == 0 || string.Equals(c.Realm, realm, StringComparison.OrdinalIgnoreCase))))
+                {
+                    continue;
+                }
+                // он же под прежним именем: после смены имени старое осталось только в журнале
+                string guid = J.Str(r, "charKey");
+                if (guid.Length > 0 && chars.Values.Any(c => c.Guid == guid))
                 {
                     continue;
                 }

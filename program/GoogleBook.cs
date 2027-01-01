@@ -38,6 +38,9 @@ namespace MountSheetSync
         /// <summary>Загруженную таблицу — и на следующие вызовы (один проход цикла, SyncEngine.BeginSession).</summary>
         public bool KeepBook;
 
+        /// <summary>Получает ответ до записи в таблицу (SyncEngine.RememberSending).</summary>
+        public Action<List<object>> BeforeWrite;
+
         protected abstract IStructuredBook Load();
 
         /// <summary>Загрузка для пробы: она ничего не записывает.</summary>
@@ -72,7 +75,7 @@ namespace MountSheetSync
                     Upgrade(book);
                     RemoveCollected(book);   // «Да» поставили руками — список «Осталось» уже без этих строк
                 }
-                resp = SheetLogic.Handle(book, request);
+                resp = SheetLogic.Handle(book, request, BeforeWrite);
                 if (!dry)
                 {
                     RemoveCollected(book);   // новые маунты из этой отправки
@@ -95,6 +98,15 @@ namespace MountSheetSync
             return resp;
         }
 
+        /// <summary>Ответ на отправку, которого не дождались: дошла ли она до таблицы (SheetLogic.Recall). null — нет.</summary>
+        public virtual Dictionary<string, object> Recall(List<object> results)
+        {
+            IStructuredBook book = Book();
+            Dictionary<string, object> resp = SheetLogic.Recall(book, results);
+            book.Lang.Response(resp);
+            return resp;
+        }
+
         /// <summary>Таблица прошлой версии — к нынешнему виду. Ошибка здесь не мешает отправке записей.</summary>
         public static void Upgrade(IStructuredBook book)
         {
@@ -105,6 +117,20 @@ namespace MountSheetSync
             catch (SyncException ex)
             {
                 Log.Write(Tr.L("Обновить вид таблицы не получилось: {0}. Попробую в следующий раз.", ex.Message));
+                Reread(book);
+            }
+        }
+
+        /// <summary>
+        /// Запись не удалась, а работать дальше: выполнил ли её Google — неизвестно, и копия в памяти могла разойтись с таблицей. По ней
+        /// отметки ушли бы не в те строки, а повторное удаление убрало бы чужую. Файл на компьютере пишется целиком — ему это не нужно.
+        /// </summary>
+        static void Reread(IStructuredBook book)
+        {
+            GoogleBook google = book as GoogleBook;
+            if (google != null)
+            {
+                google.Read();
             }
         }
 
@@ -118,6 +144,7 @@ namespace MountSheetSync
             catch (SyncException ex)
             {
                 Log.Write(Tr.L("Добавить в таблицу маунты нового обновления не получилось: {0}. Попробую в следующий раз.", ex.Message));
+                Reread(book);
             }
         }
 
@@ -131,6 +158,7 @@ namespace MountSheetSync
             catch (SyncException ex)
             {
                 Log.Write(Tr.L("Убрать строки собранных маунтов с листов персонажей не получилось: {0}. Попробую в следующий раз.", ex.Message));
+                Reread(book);
             }
         }
 
@@ -209,6 +237,7 @@ namespace MountSheetSync
         public int WriteCalls;
 
         bool inSync = true;
+        Bands bands = new Bands();
 
         /// <summary>
         /// Таблица в памяти совпадает с Google: всё записано, запись не сорвалась и не было правок вида (Apply),
@@ -245,18 +274,32 @@ namespace MountSheetSync
         public static GoogleBook Load(string spreadsheetId)
         {
             GoogleBook b = new GoogleBook(spreadsheetId);
+            b.Read();
+            return b;
+        }
+
+        /// <summary>Вся таблица — в память. Второй раз — после сбоя записи, когда неясно, что в таблице теперь.</summary>
+        public void Read()
+        {
+            inSync = false;
+            pending.Clear();
+            entries.Clear();
+            realNames.Clear();
+            properties.Clear();
+            bands = new Bands();
+            creatorApp = "";
             // только простые пути через точку: их понимает и маска полей Sheets API, и параметр fields
-            Dictionary<string, object> meta = GoogleSheets.Get(spreadsheetId,
+            Dictionary<string, object> meta = GoogleSheets.Get(id,
                 "properties.title,properties.locale,spreadsheetUrl,sheets.properties.sheetId,sheets.properties.title,"
-                + "sheets.properties.sheetType,sheets.properties.gridProperties.columnCount,"
+                + "sheets.properties.sheetType,sheets.properties.gridProperties.columnCount,sheets.bandedRanges.range,"
                 + "developerMetadata.metadataId,developerMetadata.metadataKey,developerMetadata.metadataValue");
-            b.title = J.Str(J.Obj(J.Get(meta, "properties")), "title");
-            b.locale = J.Str(J.Obj(J.Get(meta, "properties")), "locale");
-            b.url = J.Str(meta, "spreadsheetUrl");
+            title = J.Str(J.Obj(J.Get(meta, "properties")), "title");
+            locale = J.Str(J.Obj(J.Get(meta, "properties")), "locale");
+            url = J.Str(meta, "spreadsheetUrl");
             string metaLang = null;
-            if (b.url.Length == 0)
+            if (url.Length == 0)
             {
-                b.url = "https://docs.google.com/spreadsheets/d/" + spreadsheetId + "/edit";
+                url = "https://docs.google.com/spreadsheets/d/" + id + "/edit";
             }
             foreach (object o in J.Arr(J.Get(meta, "developerMetadata")))
             {
@@ -264,15 +307,20 @@ namespace MountSheetSync
                 string key = J.Str(m, "metadataKey");
                 if (key.StartsWith(PropertyPrefix, StringComparison.Ordinal))
                 {
-                    b.properties[key.Substring(PropertyPrefix.Length)] =
-                        new KeyValuePair<long, string>(J.Long(m, "metadataId"), J.Str(m, "metadataValue"));
+                    // повтор запроса после ошибки Google мог создать свойство дважды: всегда берём одно и то же, последнее
+                    string name = key.Substring(PropertyPrefix.Length);
+                    KeyValuePair<long, string> other;
+                    if (!properties.TryGetValue(name, out other) || J.Long(m, "metadataId") > other.Key)
+                    {
+                        properties[name] = new KeyValuePair<long, string>(J.Long(m, "metadataId"), J.Str(m, "metadataValue"));
+                    }
                 }
                 else if (key == SheetBuilder.MetadataKey)
                 {
                     try
                     {
                         Dictionary<string, object> mark = Json.Parse(J.Str(m, "metadataValue")) as Dictionary<string, object>;
-                        b.creatorApp = J.Str(mark, "app");
+                        creatorApp = J.Str(mark, "app");
                         if (J.Get(mark, "lang") != null)
                         {
                             metaLang = J.Str(mark, "lang");
@@ -295,34 +343,39 @@ namespace MountSheetSync
                 e.Name = J.Str(p, "title");
                 e.SheetId = J.Long(p, "sheetId");
                 e.GridColumns = (int)J.Long(J.Obj(J.Get(p, "gridProperties")), "columnCount");
-                b.entries.Add(e);
+                entries.Add(e);
+                foreach (object band in J.Arr(J.Get(J.Obj(o), "bandedRanges")))
+                {
+                    bands.Add(e.SheetId, J.Obj(J.Get(J.Obj(band), "range")));
+                }
             }
-            if (b.entries.Count == 0)
+            if (entries.Count == 0)
             {
-                b.lang = SheetLang.Detect(metaLang, new string[0]);
-                return b;
+                lang = SheetLang.Detect(metaLang, new string[0]);
+                inSync = true;
+                return;
             }
-            List<string> ranges = b.entries.Select(e => A1Sheet(e.Name)).ToList();
-            List<object> values = GoogleSheets.BatchGetValues(spreadsheetId, ranges, "UNFORMATTED_VALUE");
-            List<object> formulas = GoogleSheets.BatchGetValues(spreadsheetId, ranges, "FORMULA");
-            for (int i = 0; i < b.entries.Count; i++)
+            List<string> ranges = entries.Select(e => A1Sheet(e.Name)).ToList();
+            List<object> values = GoogleSheets.BatchGetValues(id, ranges, "UNFORMATTED_VALUE");
+            List<object> formulas = GoogleSheets.BatchGetValues(id, ranges, "FORMULA");
+            for (int i = 0; i < entries.Count; i++)
             {
                 List<object> rows = i < values.Count ? J.Arr(J.Get(J.Obj(values[i]), "values")) : new List<object>();
                 List<object> frows = i < formulas.Count ? J.Arr(J.Get(J.Obj(formulas[i]), "values")) : new List<object>();
-                Fill(b.entries[i], rows, frows);
+                Fill(entries[i], rows, frows);
             }
-            b.lang = SheetLang.Detect(metaLang, b.entries.Select(e => e.Name));
-            if (!b.lang.IsRussian)
+            lang = SheetLang.Detect(metaLang, entries.Select(e => e.Name));
+            if (!lang.IsRussian)
             {
                 // внутри программы таблица «русская»: названия листов, заголовки и значения списков
-                foreach (SheetEntry e in b.entries)
+                foreach (SheetEntry e in entries)
                 {
-                    b.realNames[e] = e.Name;
-                    e.Name = b.lang.SheetNameToRu(e.Name);
-                    b.lang.ToRussian(e);
+                    realNames[e] = e.Name;
+                    e.Name = lang.SheetNameToRu(e.Name);
+                    lang.ToRussian(e);
                 }
             }
-            return b;
+            inSync = true;
         }
 
         static void Fill(SheetEntry e, List<object> rows, List<object> frows)
@@ -400,6 +453,21 @@ namespace MountSheetSync
             WriteCalls++;
         }
 
+        /// <summary>
+        /// Пакет правок вида. Пока ответа нет, копия в памяти под вопросом (Reusable); после Apply она под вопросом и с ответом —
+        /// правит её вызывающий.
+        /// </summary>
+        public Dictionary<string, object> Send(List<object> requests)
+        {
+            Bands after;
+            List<object> req = bands.Fit(requests, out after);
+            inSync = false;
+            Dictionary<string, object> resp = GoogleSheets.BatchUpdate(id, req);
+            bands = after;
+            WriteCalls++;
+            return resp;
+        }
+
         public void AppendColumn(SheetEntry entry, List<object> values, bool hidden)
         {
             Flush();
@@ -407,10 +475,8 @@ namespace MountSheetSync
             int grid = entry.GridColumns > 0 ? entry.GridColumns : col;
             List<object> req = SheetBuilder.AppendColumnRequests((int)entry.SheetId, col, grid, values, hidden);
             lang.Outgoing(req);
-            inSync = false;
-            GoogleSheets.BatchUpdate(id, req);
+            Send(req);
             inSync = true;
-            WriteCalls++;
             if (col >= grid)
             {
                 entry.GridColumns = col + 1;
@@ -424,16 +490,20 @@ namespace MountSheetSync
             List<object> req = new List<object>();
             foreach (KeyValuePair<SheetEntry, List<int>> kv in rows)
             {
+                if (kv.Value.Where(r => r >= 1).Distinct().Count() >= kv.Key.Data.Count - 1)
+                {
+                    // собран последний маунт листа, а пустые строки внизу игрок убрал: все строки под закреплённой шапкой Google
+                    // удалить не даёт и отказал бы всему пакету — собранное не уходило бы ни с одного листа
+                    req.Add(SheetBuilder.O("appendDimension", SheetBuilder.O("sheetId", kv.Key.SheetId, "dimension", "ROWS", "length", 1)));
+                }
                 req.AddRange(BookEdit.DeleteRequests(kv.Key, kv.Value));
             }
             if (req.Count == 0)
             {
                 return;
             }
-            inSync = false;
-            GoogleSheets.BatchUpdate(id, req);
+            Send(req);
             inSync = true;
-            WriteCalls++;
             foreach (KeyValuePair<SheetEntry, List<int>> kv in rows)
             {
                 BookEdit.DeleteRows(kv.Key, kv.Value);
@@ -454,9 +524,7 @@ namespace MountSheetSync
             {
                 return;
             }
-            inSync = false;   // вид таблицы менялся — память за ним не следит
-            Dictionary<string, object> resp = GoogleSheets.BatchUpdate(id, req);
-            WriteCalls++;
+            Dictionary<string, object> resp = Send(req);
             if (propertyKey != null)
             {
                 RememberProperty(propertyKey, propertyValue, resp);
@@ -514,8 +582,11 @@ namespace MountSheetSync
 
         public void SetProperty(string key, string value)
         {
+            bool was = inSync;
+            inSync = false;   // без ответа неясно, появилось ли свойство в таблице
             Dictionary<string, object> resp = GoogleSheets.BatchUpdate(id, new List<object> { PropertyRequest(key, value) });
             RememberProperty(key, value, resp);
+            inSync = was;
         }
     }
 }

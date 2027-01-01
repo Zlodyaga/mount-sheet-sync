@@ -219,8 +219,9 @@ end
 -- программа не перенесла в таблицу убийство с прошлой недели.
 local function WeekEnd()
   local seconds = SecondsUntilReset()
-  if not seconds then
-    return nil
+  if not seconds then   -- игра молчит (экран загрузки): неделя та же, что уже известна, пока не кончилась; без неё все сохранения сошли бы за новые убийства
+    local finish = db and type(db.week) == "table" and tonumber(db.week.finish)
+    return finish and finish > time() and finish or nil
   end
   return RoundTime(time() + seconds)
 end
@@ -238,10 +239,12 @@ local function GetPlayer()
   local name = Clean(UnitName("player"))
   local realm = Clean(GetRealmName())
   local guid = UnitGUID and Clean(UnitGUID("player"))
+  local own = string.format("%s-%s", name or "?", realm or "?")
+  local known = not guid and db and type(db.chars) == "table" and db.chars[own]   -- номер сейчас не назван: он записан с прошлых входов
   return {
     name = name,
     realm = realm,
-    key = guid or string.format("%s-%s", name or "?", realm or "?"),
+    key = guid or type(known) == "table" and known.guid or own,
   }
 end
 ns.GetPlayer = GetPlayer
@@ -376,16 +379,29 @@ end
 
 local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   encounterID = ToNumber(encounterID)
-  local boss = Clean(encounterName)
+  if encounterID == 0 then   -- номера у боя нет: узнаём по имени
+    encounterID = nil
+  end
+  local boss, player = Clean(encounterName), GetPlayer()
 
   -- ENCOUNTER_END и BOSS_KILL приходят об одном и том же бое.
-  -- Имя скрыто — записать нечего: и повтором такое событие не считаем, второе может назвать босса.
+  -- Имя босса или персонажа скрыто — записать нечего: и повтором такое событие не считаем, второе может их назвать.
   -- Номер скрыт в одном из двух — узнаём по имени.
-  local dedupeKey = (encounterID and encounterID > 0) and ("id" .. encounterID) or "?"
+  local dedupeKey = encounterID and ("id" .. encounterID) or "?"
   local nameKey = "name" .. (boss or "?")
   local now = GetTime()
   local last = lastKillAt[dedupeKey] or (dedupeKey == "?" or lastKillAt[nameKey .. "?"]) and lastKillAt[nameKey]
   if last and now - last < DUPLICATE_WINDOW then
+    -- Номер назвало только второе событие: по нему узнают тёзок и то, чья это добыча в поиске рейда (ГМЖС там даёт Джайна).
+    local rec = ns.unnumbered
+    if rec and encounterID and rec.boss == boss then
+      ns.unnumbered = nil
+      ns.LocalShift(rec)
+      rec.encounterID = encounterID
+      ns.LocalShift(rec, 1)
+      ns.rev = (ns.rev or 0) + 1
+      ns.Changed()
+    end
     return
   end
   for key, at in pairs(lastKillAt) do   -- храним только последнюю минуту
@@ -393,7 +409,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
       lastKillAt[key] = nil
     end
   end
-  if boss then
+  if boss and player.name then
     lastKillAt[nameKey] = now
     lastKillAt[dedupeKey == "?" and nameKey .. "?" or dedupeKey] = now   -- «имя?» — бой без номера: второй с номером — он же
   end
@@ -405,7 +421,6 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
     C_Timer.After(5, RequestLockouts)
   end
 
-  local player = GetPlayer()
   if not boss or not player.name then
     return
   end
@@ -421,7 +436,7 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
 
   local stamp = time()
   local rec = BaseRecord(player, stamp)
-  rec.id = string.format("K-%s-%d-%d", player.key, encounterID or 0, stamp)
+  rec.id = encounterID and string.format("K-%s-%d-%d", player.key, encounterID, stamp) or ns.Journal.NewId("K", player.key, stamp)
   rec.boss = boss
   rec.encounterID = encounterID
   rec.instance = Clean(instanceName)
@@ -434,8 +449,13 @@ local function OnBossKilled(encounterID, encounterName, difficultyID, groupSize)
   if rec.weekEnd and (instanceType == "none" or rec.kind == "raid") and BossDone(player, rec) then
     return
   end
+  -- Отмечен рукой, а потом убит: убийство одно, как и у найденного в сохранениях (ScanLockouts). Где сохранения нет, это уже следующее.
+  if rec.kind == "raid" or rec.kind == "party" and not ns.CanRepeat(ToNumber(map), difficultyID) then
+    rec.hand = ns.SameKill(rec, player.key, true) == "hand" or nil
+  end
 
   if AddRecord(rec) then
+    ns.unnumbered = not encounterID and rec or nil
     Announce(rec)
   end
 end
@@ -1669,6 +1689,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     end
     ns.ListsAhead()
     C_Timer.After(3, RequestLockouts)
+    C_Timer.After(4, function() if not bagMounts then SafeCall(OnBagsChanged) end end)   -- что лежит в сумках, должно быть известно до первой добычи
     C_Timer.After(6, function() ns.ListsAhead() end)       -- если за это время игра назвала сброс или пришли сохранения
     C_Timer.After(8, function() SafeCall(LoginNote) end)   -- после сохранений: список уже учитывает их
     C_Timer.After(9, function() SafeCall(ns.TidyDrops) end)

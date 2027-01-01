@@ -18,6 +18,7 @@ import time
 import urllib.request
 import urllib.error
 import urllib.parse
+import formulas
 import paths
 
 EXE = os.path.abspath(sys.argv[1])
@@ -218,6 +219,8 @@ try:
     check("character sheet skips collected mounts", find_row(eira, 3, "Пепел Ал'ара") is None and find_row(eira, 3, "Отмщение") is not None)
     world = sheet_cells(book, "Мировые боссы")
     check("world bosses: a checkbox column per character", world[0].get(12) == "Мирна" and world[0].get(13) == "Эйра" and world[1].get(12) is False)
+    bad = formulas.wrong(book, ("Мирна", "Эйра"))
+    check("every formula points to its own columns", not bad, bad)
     check("raid «left» formula counts both characters", "'Рейды Мирна'" in raids[1][8] and "'Рейды Эйра'" in raids[1][8], raids[1].get(8))
     check("program marker in developer metadata", any(m["metadataKey"] == "mountSheetSync" for m in book["devmeta"]))
     st = json.load(open(os.path.join(DATA, "settings.json"), encoding="utf-8-sig"))

@@ -591,10 +591,7 @@ namespace MountSheetSync
             }
             Settings s = working.Clone();
             s.WowPath = wow;
-            if (LocalMode)
-            {
-                s.Mode = Settings.ModeLocal;
-            }
+            s.Mode = LocalMode ? Settings.ModeLocal : Settings.ModeGoogle;   // выбранное в окне могли ещё не сохранить
             using (CharactersForm f = new CharactersForm(s, add))
             {
                 if (f.ShowDialog(this) != DialogResult.OK)

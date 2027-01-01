@@ -455,7 +455,9 @@ namespace MountSheetSync
     static class SavedVariables
     {
         // Каждая запись — плоская таблица Lua: { ["id"] = "...", ["boss"] = "...", ["time"] = 123, ... }
-        static readonly Regex RecordPattern = new Regex(@"\{([^{}]*)\}", RegexOptions.CultureInvariant);
+        // Скобки внутри строки («Босс {10%}» — название, вписанное игроком) запись не кончают; строка — в пределах одной строчки файла,
+        // как их пишет игра: лишняя кавычка в повреждённом файле не склеит соседние записи.
+        static readonly Regex RecordPattern = new Regex(@"\{((?>[^{}""]+|""(?:[^""\\\r\n]|\\[\s\S])*"")*)\}", RegexOptions.CultureInvariant);
         static readonly Regex PairPattern = new Regex(
             @"\[""([^""\\]+)""\]\s*=\s*(""(?:[^""\\]|\\.)*""|-?[0-9]+(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?|true|false)",
             RegexOptions.CultureInvariant);
@@ -678,6 +680,14 @@ namespace MountSheetSync
                 Load();
             }
         }
+
+        /// <summary>Что пишется в таблицу прямо сейчас (SyncEngine.RememberSending). null — список только в памяти.</summary>
+        public string SendingFile
+        {
+            get { return path == null ? null : path + SendingSuffix; }
+        }
+
+        public const string SendingSuffix = ".sending";
 
         string stamp;
 

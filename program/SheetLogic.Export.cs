@@ -18,7 +18,45 @@ namespace MountSheetSync
         }
 
         /// <summary>
-        /// Скопировать состояние из from в to: строки ищутся по маунту, боссу и сложности на листах с тем же именем.
+        /// Для каждой строки нового листа — строка прежнего (-1 — нет). Обычно узнаём по маунту, боссу и сложности. Клиент на другом языке
+        /// называет маунта и босса иначе: оставшиеся — по mountID и сложности, по порядку, если их поровну (у маунта бывает два источника).
+        /// </summary>
+        static int[] SameRows(List<object[]> from, List<object[]> to)
+        {
+            Func<List<object[]>, int, string> byName = (d, r) =>
+                RowKey(d[r], FindCol(d[0], "маунт", -1), FindCol(d[0], "босс", -1), FindCol(d[0], "сложност|режим", -1));
+            Func<List<object[]>, int, string> byId = (d, r) =>
+            {
+                int cId = FindCol(d[0], "^id в игре$", -1), cDiff = FindCol(d[0], "сложност|режим", -1);
+                long id = cId >= 0 ? MountIndex.IdOf(At(d[r], cId)) : 0;
+                id = id > 0 ? id : SheetLang.MountByName(At(d[r], FindCol(d[0], "маунт", -1)));
+                return id > 0 ? id + "|" + (cDiff >= 0 ? Norm(At(d[r], cDiff)) : "") : "";
+            };
+            int[] same = Enumerable.Repeat(-1, to.Count).ToArray();
+            Dictionary<string, int> rows = new Dictionary<string, int>();
+            for (int r = from.Count - 1; r > 0; r--)
+            {
+                rows[byName(from, r)] = r;
+            }
+            for (int r = 1; r < to.Count; r++)
+            {
+                int sr;
+                same[r] = rows.TryGetValue(byName(to, r), out sr) ? sr : -1;
+            }
+            ILookup<string, int> left = Enumerable.Range(1, from.Count - 1).Except(same).ToLookup(r => byId(from, r));
+            foreach (IGrouping<string, int> g in Enumerable.Range(1, to.Count - 1).Where(r => same[r] < 0).GroupBy(r => byId(to, r)).ToList())
+            {
+                int[] want = g.ToArray(), have = left[g.Key].ToArray();
+                for (int i = 0; g.Key.Length > 0 && want.Length == have.Length && i < want.Length; i++)
+                {
+                    same[want[i]] = have[i];
+                }
+            }
+            return same;
+        }
+
+        /// <summary>
+        /// Скопировать состояние из from в to: строки ищутся по маунту, боссу и сложности (SameRows) на листах с тем же именем.
         /// characters — имена персонажей (их колонки на «Мировых боссах» и «Редких монстрах» — тоже состояние).
         /// from прежнего вида сначала обновляется: в новой таблице сложности и названия уже нынешние. Возвращает число
         /// изменённых ячеек; Flush — за вызывающим.
@@ -44,9 +82,7 @@ namespace MountSheetSync
                     structured.AppendColumn(dest, new object[] { PartsColumn }.Concat(Enumerable.Repeat((object)"", dest.Data.Count - 1)).ToList(), true);
                 }
                 object[] dh = dest.Data[0];
-                int dMount = FindCol(dh, "маунт", -1), dBoss = FindCol(dh, "босс", -1), dDiff = FindCol(dh, "сложност|режим", -1);
-                int sMount = FindCol(sh, "маунт", -1), sBoss = FindCol(sh, "босс", -1), sDiff = FindCol(sh, "сложност|режим", -1);
-                if (dMount < 0 || dBoss < 0 || sMount < 0 || sBoss < 0)
+                if (new[] { dh, sh }.Any(h => FindCol(h, "маунт", -1) < 0 || FindCol(h, "босс", -1) < 0))
                 {
                     continue;
                 }
@@ -69,6 +105,13 @@ namespace MountSheetSync
                         continue;
                     }
                     int sc = Array.FindIndex(sh, x => Norm(StripNote(x)) == head);
+                    if (sc >= 0 && dest.Name == WorldSheet && names.Contains(head))
+                    {
+                        // персонажа зовут как нашу колонку («Собрано»): его галочка и «Собрано?» — не одно и то же
+                        bool service = ServiceColumn(dh, c);
+                        sc = Enumerable.Range(0, sh.Length).Where(i => Norm(StripNote(sh[i])) == head && ServiceColumn(sh, i) == service)
+                            .DefaultIfEmpty(-1).First();
+                    }
                     if (sc >= 0)
                     {
                         pairs.Add(new KeyValuePair<int, int>(c, sc));
@@ -78,19 +121,11 @@ namespace MountSheetSync
                 {
                     continue;
                 }
-                Dictionary<string, int> rows = new Dictionary<string, int>();
-                for (int r = 1; r < src.Data.Count; r++)
-                {
-                    string key = RowKey(src.Data[r], sMount, sBoss, sDiff);
-                    if (!rows.ContainsKey(key))
-                    {
-                        rows[key] = r;
-                    }
-                }
+                int[] same = SameRows(src.Data, dest.Data);
                 for (int r = 1; r < dest.Data.Count; r++)
                 {
-                    int sr;
-                    if (!rows.TryGetValue(RowKey(dest.Data[r], dMount, dBoss, dDiff), out sr))
+                    int sr = same[r];
+                    if (sr < 0)
                     {
                         continue;
                     }

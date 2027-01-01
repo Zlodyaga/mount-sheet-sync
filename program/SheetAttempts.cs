@@ -115,14 +115,15 @@ namespace MountSheetSync
             if (value is double)
             {
                 n = (double)value;
-                return !double.IsNaN(n);
+                return !double.IsNaN(n) && !double.IsInfinity(n);
             }
             string s = value as string;
             if (s == null || s.Trim().Length == 0)
             {
                 return false;
             }
-            return double.TryParse(s.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out n);
+            return double.TryParse(s.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out n)
+                && !double.IsNaN(n) && !double.IsInfinity(n);   // «NaN» и «Infinity» — тоже текст числа
         }
 
         /// <summary>Общие листы, на которых убийство этого вида считается попыткой.</summary>
@@ -144,8 +145,8 @@ namespace MountSheetSync
         }
 
         /// <summary>
-        /// Убийство → +1 в «Попыток» у несобранных маунтов этого босса (сложность подходит). Повтор той же записи
-        /// (связь оборвалась уже после записи в таблицу) прибавил бы ещё одну — число всегда можно поправить руками.
+        /// Убийство → +1 в «Попыток» у несобранных маунтов этого босса (сложность подходит). Повтор той же записи прибавил бы ещё
+        /// одну, поэтому отправка, на которую не пришёл ответ, сначала сверяется с таблицей (Recall).
         /// </summary>
         static void CountAttempts(IBook book, Dictionary<string, object> kill, string kind, List<string> names, Dictionary<string, object> o)
         {
@@ -163,6 +164,70 @@ namespace MountSheetSync
             {
                 o["attempts"] = counted;
             }
+        }
+
+        /// <summary>
+        /// Ответа на прошлую отправку не было: связь оборвалась или компьютер выключился сразу после записи. results — что она
+        /// записывала (Handle, beforeWrite). Дошла до таблицы — тот же ответ, что потерялся; нет — null, и записи уходят ещё раз.
+        /// Видно по «Попыток» её строк: там уже новое число или ещё прежнее.
+        /// </summary>
+        public static Dictionary<string, object> Recall(IBook book, List<object> results)
+        {
+            Dictionary<string, double[]> cells = new Dictionary<string, double[]>(StringComparer.Ordinal);
+            Dictionary<string, Dictionary<string, object>> first = new Dictionary<string, Dictionary<string, object>>(StringComparer.Ordinal);
+            foreach (object o in results)
+            {
+                foreach (object ao in J.Arr(J.Get(J.Obj(o), "attempts")))
+                {
+                    Dictionary<string, object> a = J.Obj(ao);
+                    string key = J.Str(a, "sheet") + "\n" + J.Str(a, "row");
+                    double[] was;
+                    if (!cells.TryGetValue(key, out was))
+                    {
+                        cells[key] = was = new[] { Number(J.Get(a, "was")), 0 };
+                        first[key] = a;
+                    }
+                    was[1] = Number(J.Get(a, "n"));   // два убийства одной строки в одной отправке — важно последнее число
+                }
+            }
+            int written = 0, not = 0;
+            foreach (KeyValuePair<string, double[]> kv in cells)
+            {
+                double now;
+                if (AttemptsNow(book, first[kv.Key], out now))
+                {
+                    written += now == kv.Value[1] ? 1 : 0;
+                    not += now == kv.Value[0] ? 1 : 0;
+                }
+            }
+            if (written <= not)
+            {
+                return null;
+            }
+            if (results.Any(o => J.Str(J.Obj(o), "status") == "reset"))
+            {
+                RememberReset(book);
+            }
+            return Reply(results);
+        }
+
+        /// <summary>«Попыток» этой строки сейчас. Строки могли сдвинуться: маунт на месте другой — ищем его по названию.</summary>
+        static bool AttemptsNow(IBook book, Dictionary<string, object> a, out double n)
+        {
+            n = 0;
+            SheetEntry entry = ByName(book, J.Str(a, "sheet"));
+            if (entry == null || entry.Data.Count < 2)
+            {
+                return false;
+            }
+            int cAttempts = FindCol(entry.Data[0], AttemptsPattern, -1), cMount = FindCol(entry.Data[0], "маунт", 3);
+            string mount = J.Str(a, "mount");
+            int r = (int)Number(J.Get(a, "row")) - 1;
+            if (r < 1 || r >= entry.Data.Count || CellText(At(entry.Data[r], cMount)) != mount)
+            {
+                r = Enumerable.Range(1, entry.Data.Count - 1).FirstOrDefault(i => CellText(At(entry.Data[i], cMount)) == mount);
+            }
+            return r > 0 && cAttempts >= 0 && AttemptCount(At(entry.Data[r], cAttempts), out n);
         }
 
         /// <summary>
@@ -284,9 +349,10 @@ namespace MountSheetSync
                 {
                     continue;
                 }
+                Dictionary<string, object> a = new Dictionary<string, object>();
+                a["was"] = n;
                 n = Math.Max(0, Math.Floor(n)) + KillCount(kill);
                 book.Set(entry, r, cAttempts, n);
-                Dictionary<string, object> a = new Dictionary<string, object>();
                 a["mount"] = CellText(At(row, cMount));
                 a["n"] = n;
                 a["p"] = cDrop >= 0 ? DropChance(At(row, cDrop)) : 0.0;

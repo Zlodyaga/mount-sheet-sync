@@ -140,6 +140,24 @@ for lang in ("en", "de", "fr", "es", "pt"):
     tips = [(i, got[i][TIP][:70]) for i, (k, row) in now.items() if got[i][TIP] != text(row[TIP]) or CYRILLIC.search(got[i][TIP])]
     check(lang + ": the cells and the tips are corrected and translated", not wrong and not left and not tips, (wrong, left, tips))
 
+# «Сводка»: tables made by 2.9.0 and later looked for the dungeon mounts no longer available in the wrong column
+LEFT, GONE = '=COUNTIFS(%s!A2:A, "%s", %s!N2:N, "<>%s*")', '=COUNTIFS(%s!A2:A, "%s", %s!N2:N, "%s*")'
+
+
+def summary(creator, gone=0, formulas=((2, 1), (2, 2), (2, 3), (2, 4)), lang=None):
+    name = "Dungeons" if lang else "Подземелья"
+    rows = [["Лист", "Всего строк", "Собрано", "Осталось", "Недоступно"], ["Рейды", 92, 0, 79, 13], [name, 68, 1, 67, gone]]
+    out = run(sheets() + [{"name": "Сводка", "rows": rows, "formulas": [list(x) for x in formulas]}], "11", creator=creator, applied=True, lang=lang)
+    return [(r["updateCells"]["start"]["rowIndex"], r["updateCells"]["start"]["columnIndex"], [v["userEnteredValue"]["formulaValue"] for v in r["updateCells"]["rows"][0]["values"]])
+            for batch in out["applied"] for r in batch if "updateCells" in r and "COUNTIFS" in json.dumps(r)]
+
+
+want = [(2, 3, [f % ("'Подземелья'", "Нет", "'Подземелья'", "Недоступ") for f in (LEFT, GONE)])]
+said = [summary("2.9.0"), summary("2.11.0"), summary("2.10.7", lang="en")]
+check("«Сводка»: the dungeon mounts no longer available are looked for in «Статус»", said == [want] * 3, said)
+said = [summary("2.8.0"), summary(""), summary("2.10.7", gone=5), summary("2.10.7", formulas=((2, 1), (2, 3)))]
+check("...not in older tables (Google moved the letter itself), nor where it works or the player has written his own", said == [[]] * 4, said)
+
 ok = sum(c for _, c in checks)
 print("\n%d/%d checks passed" % (ok, len(checks)))
 sys.exit(ok != len(checks))

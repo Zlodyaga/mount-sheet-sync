@@ -200,21 +200,23 @@ namespace MountSheetSync
 
         ISheetService Service()
         {
-            if (!sessionOpen)
+            if (sessionOpen && session != null && sessionFor == Settings)
             {
-                return Settings.CreateService();
+                return session;
             }
-            if (session == null || sessionFor != Settings)
+            ISheetService made = Settings.CreateService();
+            BookSheetService own = made as BookSheetService;
+            if (own != null)
             {
-                session = Settings.CreateService();
+                own.KeepBook = sessionOpen;
+                own.BeforeWrite = RememberSending;
+            }
+            if (sessionOpen)
+            {
+                session = made;
                 sessionFor = Settings;
-                BookSheetService own = session as BookSheetService;
-                if (own != null)
-                {
-                    own.KeepBook = true;
-                }
             }
-            return session;
+            return made;
         }
 
         /// <summary>Данные, которые ведёт программа (Settings.HasOwnBook), в рамках этого прохода.</summary>
@@ -561,6 +563,7 @@ namespace MountSheetSync
             {
                 records.Add(extra);
             }
+            FinishSending(records, sum);
             HashSet<string> replay = ReadReplay(Settings);
             foreach (string name in sum.AddedCharacters)
             {
@@ -600,14 +603,6 @@ namespace MountSheetSync
                 sum.NothingToSend = true;
                 return sum;
             }
-            HashSet<string> mountIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (Dictionary<string, object> r in pending)
-            {
-                if (IsMount(r))
-                {
-                    mountIds.Add(Id(r));
-                }
-            }
             // сброс и повторные отметки — одним запросом
             int size = IsReset(pending[0]) ? pending.Count : BatchSize;
             for (int i = 0; i < pending.Count; i += size)
@@ -616,19 +611,7 @@ namespace MountSheetSync
                 Dictionary<string, object> payload = Request("kills");
                 payload["client"] = "exe-" + Program.Version;
                 payload["kills"] = batch;
-                Dictionary<string, object> resp = Service().Call(payload);
-                List<object> results = J.Arr(J.Get(resp, "results"));
-                Report(results, sum, mountIds, Settings.IsLocal);
-                long now = Epoch.Now;
-                foreach (object o in results)
-                {
-                    string id = J.Str(J.Obj(o), "id");
-                    if (id.Length > 0)
-                    {
-                        sent.Mark(id, now);
-                    }
-                }
-                sent.Save();
+                Accept(J.Arr(J.Get(Service().Call(payload), "results")), records, sum);
                 sum.SentRecords += batch.Count;
             }
             DropReplay();
@@ -643,6 +626,96 @@ namespace MountSheetSync
             }
             sent.Save();
             return sum;
+        }
+
+        /// <summary>Таблица приняла записи: сообщить о них, запомнить номера.</summary>
+        void Accept(List<object> results, List<Dictionary<string, object>> records, SyncSummary sum)
+        {
+            Report(results, sum, new HashSet<string>(records.Where(r => IsMount(r)).Select(r => Id(r)), StringComparer.Ordinal), Settings.IsLocal);
+            long now = Epoch.Now;
+            foreach (object o in results)
+            {
+                string id = J.Str(J.Obj(o), "id");
+                if (id.Length > 0)
+                {
+                    sent.Mark(id, now);
+                }
+            }
+            sent.Save();
+            ForgetSending();
+        }
+
+        // Между записью в таблицу и списком отправленного программа может не дождаться ответа: связь оборвалась, компьютер выключился.
+        // Повтор тех же убийств прибавил бы попытки второй раз, поэтому до записи ответ таблицы ложится в файл рядом со списком, а
+        // следующий проход сначала смотрит, есть ли эти попытки в таблице (SheetLogic.Recall). Без попыток повтор ничего не меняет.
+        void RememberSending(List<object> results)
+        {
+            string file = sent.SendingFile;
+            if (file == null)
+            {
+                return;
+            }
+            if (!results.Any(o => J.Arr(J.Get(J.Obj(o), "attempts")).Count > 0))
+            {
+                ForgetSending();
+                return;
+            }
+            try
+            {
+                FileUtil.WriteAtomic(file, Json.Write(results, false));
+            }
+            catch (IOException ex)
+            {
+                throw new SyncException(ex.Message);   // диск полон: и список отправленного не сохранился бы
+            }
+        }
+
+        void FinishSending(List<Dictionary<string, object>> records, SyncSummary sum)
+        {
+            string file = sent.SendingFile;
+            BookSheetService own = Service() as BookSheetService;
+            if (file == null || own == null || !File.Exists(file))
+            {
+                return;
+            }
+            List<object> results;
+            try
+            {
+                results = J.Arr(Json.Parse(File.ReadAllText(file, Encoding.UTF8)));
+            }
+            catch (IOException ex)
+            {
+                throw new SyncException(ex.Message);   // занят: без него те же убийства могли бы посчитаться дважды
+            }
+            catch (FormatException)
+            {
+                results = new List<object>();
+            }
+            if (results.Any(o => !sent.Contains(J.Str(J.Obj(o), "id"))))
+            {
+                Dictionary<string, object> resp = own.Recall(results);
+                if (resp != null)
+                {
+                    Log.Write(Tr.L("Прошлая отправка дошла до таблицы, хотя ответ не пришёл: второй раз эти убийства не считаю."));
+                    Accept(J.Arr(J.Get(resp, "results")), records, sum);
+                }
+            }
+            ForgetSending();
+        }
+
+        void ForgetSending()
+        {
+            try
+            {
+                if (sent.SendingFile != null)
+                {
+                    File.Delete(sent.SendingFile);
+                }
+            }
+            catch (IOException ex)
+            {
+                Log.Quiet("SyncEngine: forget the last batch", ex);   // номера уже в списке: в следующий раз файл только удалится
+            }
         }
 
         List<string> AddNewCharacters(IList<string> files)

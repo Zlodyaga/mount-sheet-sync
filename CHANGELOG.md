@@ -23,6 +23,17 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 - Uninstalling with the settings deletes only the program's own files from a data folder you have chosen. Until now it deleted that whole folder, with everything else in it.
 - A save file the game is still writing is read a little later: the weekly reset no longer passes over the kills in it. Another spreadsheet chosen - the addon is not given the list of the one before. A data file left without any sheets or rows is restored from its backup copy.
 - "Characters…" removes only what it has shown you, not a sheet another computer has added in the meantime; "Attempts…" adds the kills counted while its window was open. A text column of your own on "World Bosses" is no longer listed as a character.
+- A kill is not counted twice when the connection breaks, Google's answer does not come or the PC is switched off in the middle of sending: before sending again, the program looks whether the attempts are already in the table. The same for data kept on this computer.
+- After an answer that did not come the spreadsheet is read anew. Until now the program could take away the row of another mount when a collected one left a character's sheet. What deletes or inserts rows is never sent twice after an error of Google.
+- "Summary": dungeon mounts nobody can get any more are counted as "Not available". In spreadsheets made by 2.9.0 or later they stood in "Left"; existing ones are corrected.
+- An older spreadsheet gets its new look and new mounts also where you have coloured a sheet in stripes yourself or cleared its last rows. Google refused the whole change there, every time.
+- The last mount of a character's sheet leaves it too once it is collected. With no empty row below, Google refused, and nothing left any sheet.
+- Your own sheets: "Collected?" is marked only in a column with exactly that name next to "Mount"; rows are deleted from the program's own sheets only.
+- A character named like a column of ours ("Mount", "Status"), a renamed character and a sheet without its "Tried..." column no longer confuse the program. A missing column is named in the error.
+- "Export to a Google spreadsheet" works after the game's language was changed: mounts are found by their number. Kills already sent are not counted again in the new table.
+- A copy of the data folder broken off halfway is made anew instead of taking a part of it for the whole. "Restore data of a day" offers no copy without mounts.
+- A spreadsheet in another language: a rare that moves to "Rare Monsters" is known by its name in any of the six languages.
+
 
 ## 2.10.7
 - The last change of the list of characters counts, made here or in the addon (3.2.4): a character removed in "Characters…" comes back when you tick it in the game later, one unticked in the game is not added again by itself. With a Google spreadsheet the addon shows such a character, its sheets are still added by you.

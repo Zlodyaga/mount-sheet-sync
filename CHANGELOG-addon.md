@@ -4,15 +4,15 @@ The addon and the Windows program are released separately; the program's changes
 
 ## 3.3.0
 - New players: the first window names a first target and shows the way there. It begins with Sartharion, whose mount always drops if you leave the three drakes alone; then come short raids of the old expansions, always one whose mount you do not have.
-- Levels: the addon knows from which level a raid or a dungeon can be done alone. What it is too early for leaves the list of that character ("Level too low" at the end of the section), its numbers and the plan, and comes back when it has grown up; the table of all characters shows the level it needs. The levels are the game's own.
+- Levels: the addon knows from which level a raid or a dungeon can be done alone. What it is too early for leaves the list of that character ("Level too low" at the end of the section), its numbers and the plan, and comes back when it has grown up; the table of all characters shows the level it needs. The addon works it out from the levels the game gives its creatures there.
 - Entering an old raid or dungeon on a difficulty where its mount cannot drop, the addon says which one is needed and how to change it. Special conditions are said too, such as no help from the Keepers for Mimiron's Head; an orange "!" before the name marks them in the lists.
 - "Not available now: N", a quiet line at the end of the dungeons on "Remaining": mounts nobody can get today, with the reason in the tooltip. Those are the two hawkstriders of Magisters' Terrace and Windrunner Spire while their mythic mode is closed (they have left the season's keystones), and the Blue Drake of the Oculus above level 30 (the random heroic it needs is closed then). They are not in the week's number, in the plan or in the grid, and come back by themselves.
 - "Killed: N", a line at the end of each section with the bosses already killed this week: when a friend needs help, Ctrl-click shows the way to the entrance. Off at first, the tick is in the settings, "Display".
 - Conditions and farming tips checked against the game: Nightbane needs five crystals collected against the clock and then five minutes to the spirit of Medivh (the tip names the places); Aerial Unit R-21/X is not "always" but 20% for each player, and only in the hard mode - the tooltip says how to begin it. Its attempts are not counted: an ordinary fight looks the same to the addon.
 - How often a dungeon opens again is the game's own rule now: heroic ones from Shadowlands on have no save and can be repeated at once, mythic ones of the season's keystones open every day. A keystone run is an attempt, but does not close the row: it has no save either.
 - "Remaining": raids that need a group have a section of their own. A click on the place shows the way, without Ctrl. The tooltip tells the chance of one try, how often you can try and when again, and names difficulties in your language.
-- "Plan": "Start" shows the way to the first place. Mounts that always drop are in the plan now: the drakes of Sartharion, the Bronze Drake, Aerial Unit R-21/X.
-- "Plan": right-click a row to pin it - that run stays in the plan and the rest fits around it - or to skip it until the daily reset. "Remaining" and the spreadsheet stay as they are. A green button on top says what 10 minutes more would give and adds them with a click. "Not in the plan" at the bottom opens to show what was left out and why. A mount that has just dropped no longer keeps your other characters in the plan.
+- "Plan": "Start" shows the way to the first place. Mounts that always drop are in the plan now: the drakes of Sartharion, the Bronze Drake.
+- "Plan": right-click a row to pin it - that run stays in the plan and the rest fits around it - or to skip it until the daily reset. "Remaining" and the spreadsheet stay as they are. A green button on top offers 10, 20 or 30 more minutes, the first of them that raises the chance, says what they would give and adds them with a click. "Not in the plan" at the bottom opens to show what was left out and why. A mount that has just dropped no longer keeps your other characters in the plan.
 - The window opens faster the first time and after each kill: the lists of all characters are made ready beforehand, one character a frame, out of combat - and in half the time.
 - "History": your best and your worst luck, compared by the chance over all attempts, not by their number.
 - "Dropped": a mount you bought or were given says "Acquired", with its day and character, and does not count as a drop - not for luck, "History" or the guild. The addon goes by the attempts and by how the item came into your bags; a right click on the row corrects it either way.
@@ -28,7 +28,7 @@ The addon and the Windows program are released separately; the program's changes
 - An old raid cleared on normal closes the row of its heroic-only mount until the reset (Invincible, Life-Binder's Handmaiden): both difficulties share one save.
 - Entering a raid whose boss this character has already killed this week no longer announces its mount in chat.
 - With a kind hidden on "Remaining", the login line and the minimap tooltip said that a character called "Raids" was not in the list. Now they say what is hidden.
-- "Plan": while the evening's clock runs, the plan and the green "Add 10 min" button follow the time that is left. "Guild" shows the goals of the character you play, never another one's. "History" starts a new week at the reset while it is open.
+- "Plan": while the evening's clock runs, the plan and its green button follow the time that is left. "Guild" shows the goals of the character you play, never another one's. "History" starts a new week at the reset while it is open.
 - "Plan": a place whose way the story or an introduction opens (Mechagon, Argus, Ny'alotha, the dungeons and raids of Battle for Azeroth and Shadowlands, Amirdrassil, the Throne of Thunder, the Stonecore and others) is planned only for a character who has already been there: a kill, or one visit. Until now it could send you where you cannot get in. The others are listed under "Not in the plan" with the reason; Raid Finder and the dungeon finder do not count, the game takes everybody there.
 - The way to the Throne of Thunder and to Nalak goes through the portal: first to your faction's camp in the Townlong Steppes, and once you are on the Isle of Thunder, on to the entrance by itself. The pin used to stand on the isle, where you cannot fly.
 - "Plan" of several characters begins with the one you are playing. It could come last, with one more login than needed.
@@ -84,7 +84,7 @@ The addon and the Windows program are released separately; the program's changes
 - A mark by hand of this week stays also when the log is full: the save the game shows later is not one more attempt.
 - A collected mount keeps the number of the attempt that gave it when the companion app is no longer there.
 - Run times: you entered on a difficulty without a mount and switched inside - the run is measured from the door, also after a `/reload`.
-- A mount you were given or have bought, without a single attempt, does not come to "Dropped". A number set to nought no longer speaks of bonus rolls.
+- A number of attempts set to nought no longer speaks of bonus rolls.
 - The level-up message counts bosses, not mounts. `/mss left` prints exactly the rows it counts.
 - "Achievements": with one mount left for the saddle its tip says too whether the saddle is earned and where to exchange it.
 - "Who farms" with many characters can be scrolled. Freehold and The Underrot say "M/M+" instead of "M/CM".
@@ -107,6 +107,16 @@ The addon and the Windows program are released separately; the program's changes
 - The line about the mounts of the raid you are in is said once: not again after a `/reload` or at the border of two zones inside when you have been there for more than ten minutes.
 - A mark by hand with a misspelt boss says so also for a character taken off the list and while the companion app has not given a list yet. Times under a minute are "1 min", not "0 min".
 - "Log": after clearing marks the companion app has already seen, the button at the bottom no longer calls you to send them.
+- A boss marked by hand and killed afterwards is one kill of the week as well, wherever the game saves it. Two bosses killed in the same second are two kills.
+- Right after a loading screen the game may not tell when the week ends: kills the addon already has are not recorded a second time then.
+- Raid Finder: the G.M.O.D. counts as an attempt also when the game gives the fight's number only in the second of its two messages. A run is timed when it hides the boss's name or number in one of them.
+- What lies in your bags is known a few seconds after login, so a mount item that was there before is not announced as a drop.
+- "Plan": a pinned run keeps only the bosses still alive, also those the companion app has already put into the table.
+- "History" tells characters of the same name on two realms apart. Broken lines in the save file no longer stop it, nor the log.
+- Your character taken off the list opens "All characters" instead of a list it no longer has. An attempt number over 100,000 cannot be saved.
+- "Again in ..." on "Remaining" follows the clock while the window stays open.
+- Adventure Guide: a boss whose name the game has not loaded yet no longer hides the mounts of the bosses after it.
+
 
 ## 3.2.4
 - A character that logged in for the first time while the companion app was off is shown at once. Until now the lists had only the characters the app knew, and the new one was missing even while you played it.

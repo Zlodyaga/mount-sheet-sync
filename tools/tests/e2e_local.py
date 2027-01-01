@@ -4,6 +4,7 @@ table from mock_google.py is copied over (--import-local) without counting its k
 
   python3 e2e_local.py <MountSheetSync.exe>
 """
+import glob
 import json
 import os
 import re
@@ -512,6 +513,16 @@ try:
     check("…the new table has the kills and the attempts of this computer: nothing lost, nothing counted twice",
           code == 0 and "Да" in row_of(sheet(G, "Рейды Эйра"), "Сильвана Ветрокрылая") and "Да" in row_of(sheet(G, "Рейды Эйра"), "Тюремщик")
           and attempts(G, "Сильвана Ветрокрылая") == 1, (out[-300:], attempts(G, "Сильвана Ветрокрылая")))
+    # out of the Google mode too: the data is this computer's, and so is the list of what it already has
+    run(G, "--storage", "google", env=GENV)
+    ledgers = set(glob.glob(os.path.join(G, "sent-ids-google-*.txt")))
+    for f in ledgers:
+        open(f, "a").write("only-in-the-other-table 1\n")
+    code, out = run(G, "--export-google", env=GENV)
+    new = [open(f, "rb").read() for f in set(glob.glob(os.path.join(G, "sent-ids-google-*.txt"))) - ledgers]
+    check("…exported while the program works with another table: its list of sent kills does not come along",
+          code == 0 and new == [open(os.path.join(G, "sent-ids-local.txt"), "rb").read()], (out[-300:], new))
+    run(G, "--storage", "local", env=GENV)
     N2 = new_data("nolocal")
     code, out = run(N2, "--export-google", env=GENV)
     check("…without data on this computer there is nothing to export", code == 1 and "выгружать нечего" in out, out[-300:])
