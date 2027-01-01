@@ -266,3 +266,8 @@
 2749	Echo of Aln'sharan
 3045	Soulfire Pegasus
 3079	Radiant Core Drake
+1493	Forsworn Aquilon
+1449	Lord of the Corpseflies
+1487	Summer Wilderling
+803	Mastercraft Gravewing
+1584	Colossal Plaguespew Mawrat

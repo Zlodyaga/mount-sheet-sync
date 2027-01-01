@@ -12,6 +12,8 @@ ROOT = os.path.join(paths.HOSTS, "..", "..")
 CATALOG = json.load(open(os.path.join(ROOT, "program", "catalog.json"), encoding="utf-8"))
 RENAMED = json.load(open(os.path.join(ROOT, "tools", "i18n", "sheet_renamed.json"), encoding="utf-8"))
 FRIENDLY = {682, 802, 1201, 1258, 1307, 1311, 1324, 1329, 1414, 1507, 1511, 2749}
+SHADOWLANDS = {803, 1449, 1487, 1493, 1584}   # layout 13: five more that were missing
+NEW = FRIENDLY | SHADOWLANDS
 TMP = tempfile.mkdtemp(prefix="mss-l10-")
 checks = []
 
@@ -42,13 +44,14 @@ def row(r, tip=None, attempts=0):
 
 
 # a sheet of the program before: no friendly ones, the old tips; the player has removed one rare (Alunira) himself
-before = [r for r in cat["rows"] if r[8] not in FRIENDLY and r[8] != 2176]
+before = [r for r in cat["rows"] if r[8] not in NEW and r[8] != 2176]
 sheet = [RARE] + [row(r, old_tip.get(r[5]), 7 if r[8] == 1297 else 0) for r in before]
 up = run({"sheets": [{"name": "Редкие монстры", "rows": sheet}], "mode": "upgrade", "properties": {"layout": "9"}})
 rows = [s for s in up["sheets"] if s["name"] == "Редкие монстры"][0]["rows"][1:]
 ids = [int(r[12]) for r in rows]
 check("the upgrade ran to the current layout", up["changed"] is True and up["properties"].get("layout") == paths.LAYOUT, up["properties"])
-check("the twelve are in the catalog and come below the old rows, once each", set(ids[len(before):]) == FRIENDLY and len(ids) == len(before) + 12, ids[len(before):])
+check("the twelve and the five of layout 13 are in the catalog and come below the old rows, once each",
+      set(ids[len(before):]) == NEW and len(ids) == len(before) + 17, ids[len(before):])
 check("...a rare the player has removed does not come back", 2176 not in ids)
 serpent = rows[ids.index(1311)]
 check("the serpent: a sure mount, no attempts to count, the assault named", serpent[8] == "Гарантированно" and "враждебные кланы" in serpent[7], serpent)

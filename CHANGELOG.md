@@ -4,6 +4,7 @@ The tray program (GitHub releases). The addon has its own list from 2.8.0 on: [C
 
 ## 2.11.0
 - Rares of Arathi Highlands and Darkshore (10 mounts): the table says "once per warfront cycle" instead of "daily", and the tips follow. Existing tables change by themselves (layout 12), in any language; what you have written there yourself stays.
+- Five mounts from rares of the Shadowlands that were missing: Lord of the Corpseflies, Mastercraft Gravewing, Forsworn Aquilon and Summer Wilderling (Korthia, each for one covenant), Colossal Plaguespew Mawrat (Zereth Mortis). Existing tables get the rows by themselves (layout 13). The chances are not published, 3% is an estimate.
 - Mounts of patch 12.2 (Soulfire Pegasus, Radiant Core Drake) are in the catalog and join your table by themselves once your game has them: on "Raids" / "Dungeons" and on every character's sheet. A row you delete does not come back.
 - Raids with separate Normal / Heroic / Mythic saves: the difficulties already killed this week are remembered for a row you no longer farm too. Farmed again in the game, it does not offer them once more.
 - Farming ordinary creatures (4 mounts, group "Mob farming"): every kill is an attempt; until now one in 15 minutes was. Needs addon 3.3.0.

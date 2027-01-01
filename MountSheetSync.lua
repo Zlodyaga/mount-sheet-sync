@@ -563,6 +563,42 @@ local function RecentlyRecorded(player, boss, stamp, npc, mount, real)
   return false
 end
 
+-- Добыча рара взята: запись в журнал и строка попытки. mob — обычный моб, которого фармят пачками.
+function ns.AddRare(player, stamp, npc, name, mob)
+  local rec = BaseRecord(player, stamp)
+  rec.id = string.format("D-%s-%s-%d", player.key, npc, stamp)
+  rec.boss = name
+  rec.kind = "world"
+  rec.difficultyID = 0
+  rec.weekEnd = WeekEnd()
+  if not AddRecord(rec) then
+    return false
+  end
+  ns.mobs = mob and rec or nil
+  Announce(rec)
+  return true
+end
+
+--- Рар, у которого нечего обыскивать (Shadowlands.lua): что добыча на сегодня взята, сказала сама игра. true — записано.
+function ns.RareTaken(npc)
+  local name, mount = ns.RareRowForNpc(npc)
+  local player, stamp = GetPlayer(), time()
+  if not name or not player.name or ns.OtherCovenant(mount, player.key) or RecentlyRecorded(player, name, stamp, npc, tonumber(mount)) then
+    return false
+  end
+  for i = #db.kills, 1, -1 do
+    local rec = db.kills[i]
+    local t = tonumber(rec.time) or 0
+    if t < stamp - 86400 then
+      break
+    end
+    if rec.charKey == player.key and rec.boss == name and ns.Match.RareWait(t, "daily", stamp) > 0 then
+      return false   -- сегодняшняя добыча уже в журнале: труп всё-таки открылся раньше или был /reload
+    end
+  end
+  return ns.AddRare(player, stamp, npc, name)
+end
+
 local function OnLootReady()
   if not GetNumLootItems or not GetLootSourceInfo or not ns.RareRow then
     return
@@ -590,20 +626,12 @@ local function OnLootReady()
       lootedGuids[guid] = true   -- только рары со строкой: трупов обычных монстров за вечер — тысячи
     end
     local stamp = time()
-    local spent = ours and ns.FrontLoot(mount)   -- добыча рара фронта в этом цикле уже взята: маунт выпасть не мог, это не попытка
+    -- маунт выпасть не мог, это не попытка: добыча рара фронта в этом цикле уже взята или маунт - для другого ковенанта
+    local spent = ours and (ns.FrontLoot(mount) or ns.OtherCovenant(mount, player.key))
     local mob = ours and ns.IsMobs(mount)   -- фарм обычных мобов: отката нет, каждый труп - попытка
     if ours and not spent and player.name and not (mob and ns.AnotherMob(player.key, name, stamp))
         and (mob or not RecentlyRecorded(player, name, stamp, byNpc and npc, tonumber(mount), byNpc and Clean(NameOfGuid(guid)))) then
-      local rec = BaseRecord(player, stamp)
-      rec.id = string.format("D-%s-%s-%d", player.key, npc, stamp)
-      rec.boss = name
-      rec.kind = "world"
-      rec.difficultyID = 0
-      rec.weekEnd = WeekEnd()
-      if AddRecord(rec) then
-        ns.mobs = mob and rec or nil
-        Announce(rec)
-      end
+      ns.AddRare(player, stamp, npc, name, mob)
     end
   end
 end

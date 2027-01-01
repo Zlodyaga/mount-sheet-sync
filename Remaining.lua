@@ -190,6 +190,8 @@ local function OtherSide(item, key)
   local id = tonumber(item.id) or 0
   if ns.SIDE_TWINS[id] then
     return false
+  elseif ns.COVENANT_MOUNTS[id] then   -- маунт чужого ковенанта — то же, что чужой фракции (Shadowlands.lua)
+    return ns.OtherCovenant(id, key)
   end
   local mount = type(item.mount) == "string" and item.mount or ""
   local front = ns.FRONT_RARES[id]   -- рар фронта, который даёт добычу только одной стороне (в названии маунта её нет)
@@ -383,7 +385,8 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
       local front = wait == math.huge or nil   -- добыча этого цикла фронта взята, а когда следующий, игра не говорит (Warfronts.lua)
       local againAt = wait > 0 and not front and now + wait or nil
       till = Sooner(till, againAt)
-      items[#items + 1] = { item = item, done = wait > 0, by = by, againAt = againAt, front = front }
+      local own = ns.OwnCovenant(item.id, player.key) or nil   -- условие «только своему ковенанту» у этого персонажа выполнено
+      items[#items + 1] = { item = item, done = wait > 0, by = by, againAt = againAt, front = front, own = own }
       if wait <= 0 and counts then
         left = left + 1
       end

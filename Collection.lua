@@ -109,6 +109,11 @@ function ns.CharInfo(key)
   end
 end
 
+-- Всё, от чего у персонажа зависят списки «Осталось»: изменилось — собрать их заново.
+local function Who(c)
+  return table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid), tostring(c.level), tostring(c.covenant) }, "|")
+end
+
 function ns.RememberCharacter()
   local db = DB()
   if not db then
@@ -130,7 +135,7 @@ function ns.RememberCharacter()
   if new then c.since = time() end              -- первый вход: он новее, чем последний список программы (Standalone.lua)
   if c.askFarm and not c.since then c.since = tonumber(c.seen) end   -- впервые вошёл с 3.2.3
   if new and others then c.askFarm = true end   -- «Осталось» спросит, как кто его фармить (FarmCopy.lua)
-  local before = table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid), tostring(c.level) }, "|")
+  local before = Who(c)
   c.name = name
   c.realm = realm
   if UnitClass then
@@ -148,10 +153,11 @@ function ns.RememberCharacter()
   if UnitGUID then
     c.guid = Text(UnitGUID("player")) or c.guid
   end
+  c.covenant = ns.Covenant() or c.covenant   -- у раров Кортии маунт падает только своему ковенанту (Shadowlands.lua)
   c.seen = time()
-  if before ~= table.concat({ tostring(c.name), tostring(c.classFile), tostring(c.faction), tostring(c.guid), tostring(c.level) }, "|") then
+  if before ~= Who(c) then
     ns.ListTouched()
-    ns.rev = (ns.rev or 0) + 1   -- фракция, класс и номер персонажа — в списках «Осталось»: собрать их заново
+    ns.rev = (ns.rev or 0) + 1
   end
   db.chars[key] = c
   Prune(db.chars)

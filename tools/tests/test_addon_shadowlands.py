@@ -1,0 +1,121 @@
+"""Rares of the Shadowlands (Shadowlands.lua): four mounts of Korthia are for one covenant each, and two rares have no corpse to open - the hidden
+quest of the day tells that the loot is taken. The list is the addon's own, without the program: the rows of the catalog as they are.
+
+    python3 test_addon_shadowlands.py
+"""
+from addon_env import start
+
+KYRIAN, VENTHYR, NIGHTFAE, NECROLORD = 1493, 803, 1487, 1449
+FOUR, RHUV = (KYRIAN, VENTHYR, NIGHTFAE, NECROLORD), 1584
+env = start(with_sheet=False)
+L, g, ns, check = env.L, env.g, env.ns, env.check
+L.execute("""
+DAY, MAP, FLAG = 86400, 1670, {}
+ASKED = 0
+C_QuestLog = { IsQuestFlaggedCompleted = function(id) if id == 64320 or id == 65706 then ASKED = ASKED + 1 end return FLAG[id] == true end }
+C_Map = { GetBestMapForUnit = function() return MAP end }
+C_DateAndTime.GetSecondsUntilDailyReset = function() return DAY - MOCK.now % DAY end
+UnitLevel = function() return 80 end
+local db = MountSheetSyncDB
+ALT = "Элтара-Ревущий фьорд"
+for _, c in pairs(db.chars) do c.level = 80 end
+db.kills = {}
+MSS_NS.rev = MSS_NS.rev + 1 MSS_NS.ListTouched()
+-- the row of the mount in the list of this character: false - none
+function Of(name, id)
+  for _, c in ipairs(MSS_NS.GetAllRemaining()) do
+    if c.name == name then
+      for _, e in ipairs(c.r.items) do if e.item.id == id then return e end end
+    end
+  end
+  return false
+end
+function Loot(npc) LOOT = (LOOT or 0) + 1 local guid = "Creature-0-1-1-1-" .. npc .. "-" .. LOOT
+  GetNumLootItems = function() return 1 end GetLootSourceInfo = function() return guid, 1 end Fire("LOOT_READY") end
+function Kills(boss) local n = 0 for _, k in ipairs(MountSheetSyncDB.kills) do if k.boss == boss then n = n + 1 end end return n end
+-- a look of the watch: the game's five seconds later
+function Wait() Advance(5) RunTimers() end
+function Go(map) MAP = map Fire("ZONE_CHANGED_NEW_AREA") Wait() end
+""")
+ME, ALT = "Эйра", "Элтара"
+
+
+def rows(name):
+    return [i for i in FOUR if g.Of(name, i)]
+
+
+# ---- the covenant
+check("the covenant is not known: all four rows are there", rows(ME) == list(FOUR) and rows(ALT) == list(FOUR), (rows(ME), rows(ALT)))
+rule = ns.DropRule(g.Of(ME, NECROLORD).item)
+check("...each with its condition in words", "«Некролорды»" in rule, rule)
+L.execute("COVENANT = 2 Fire('COVENANT_CHOSEN', 2) Wait()")
+check("a Venthyr sees only the mount of the Venthyr", rows(ME) == [VENTHYR], rows(ME))
+check("...and the rare anyone can loot", g.Of(ME, RHUV) is not False)
+L.execute("""
+MSS_NS.UI.Toggle() for _ = 1, 10 do RunTimers() end
+-- the orange condition of the mount's row, for the character of the game and for the other one: false - the row has none
+function Rule(who, mount)
+  MSS_NS.UI.SelectChar(who) for _ = 1, 20 do RunTimers() end
+  for _, e in ipairs(MSS_NS.UI.state.listBox._data) do if e.tip and e.tip[1] == mount then return e.ruleTip or false end end
+  return "no row"
+end
+""")
+check("the condition is met for this character: no warning in its row; the other one's row keeps it",
+      g.Rule(None, "Танатокрыл искусной работы") is False and "Некролорды" in str(g.Rule(ALT, "Повелитель трупных мух")),
+      (g.Rule(None, "Танатокрыл искусной работы"), g.Rule(ALT, "Повелитель трупных мух")))
+L.execute("MSS_NS.UI.Toggle() for _ = 1, 10 do RunTimers() end")
+check("the other character has not been asked: nothing is hidden from it", rows(ALT) == list(FOUR), rows(ALT))
+L.execute("local c = MountSheetSyncDB.chars['Элтара-Ревущий фьорд'] c.covenant = 4 MSS_NS.rev = MSS_NS.rev + 1 MSS_NS.ListTouched()")
+check("it is a Necrolord, as the game told last time: one row", rows(ALT) == [NECROLORD], rows(ALT))
+grid = {}
+summary = ns.GetSummary()
+for i in range(1, len(summary) + 1):
+    if summary[i].id in FOUR or (summary[i].item and summary[i].item.id in FOUR):
+        grid[summary[i].id or summary[i].item.id] = sorted(dict(summary[i].names or {}).values())
+check("'All characters': each mount only with the character that can get it", grid.get(VENTHYR) == [ME] and grid.get(NECROLORD) == [ALT] and KYRIAN not in grid, grid)
+left = {m.id: m.left for m in [ns.GetAttemptsList()[i] for i in range(1, len(ns.GetAttemptsList()) + 1)] if m.id in FOUR}
+check("'Attempts': all four are there, whoever can get them", sorted(left) == sorted(FOUR), left)
+
+L.execute("Loot(180042)")
+check("a Venthyr opens the corpse of the Necrolords' rare: no attempt", g.Kills("Мясокрыл") == 0)
+L.execute("Loot(179985)")
+check("its own one is an attempt", g.Kills("Стигийский крушитель камня") == 1)
+check("...and the row waits for the next day", g.Of(ME, VENTHYR).done is True)
+L.execute("COVENANT = 0 Fire('COVENANT_CHOSEN', 0) Wait()")
+check("the game says nothing: what was known stays", rows(ME) == [VENTHYR], rows(ME))
+L.execute("COVENANT = 3 Fire('COVENANT_CHOSEN', 3) Wait()")
+check("another covenant chosen: its row instead", rows(ME) == [NIGHTFAE], rows(ME))
+
+# ---- the Wilderling: no corpse, the hidden quest
+WILD, RIDER = "Сбежавший чащобник", "Рхув Гибельный Проглот"
+L.execute("ASKED = 0 for _ = 1, 10 do Wait() end")
+check("outside the two zones nothing is watched", g.ASKED == 0, g.ASKED)
+L.execute("Go(1961) Wait()")
+check("in Korthia, nothing done: no attempt", g.Kills(WILD) == 0 and g.ASKED == 2, (g.Kills(WILD), g.ASKED))
+L.execute("CHAT = {} FLAG[64320] = true Wait() Wait() Wait()")
+check("the quest has become done: one attempt, said in the chat", g.Kills(WILD) == 1 and "Чащобник" in env.chat().title(), (g.Kills(WILD), env.chat()))
+check("...the row is done for today", g.Of(ME, NIGHTFAE).done is True)
+L.execute("Go(1670) Go(1961) Wait()")
+check("back in the zone with the quest done: nothing new", g.Kills(WILD) == 1)
+L.execute("FLAG[64320] = false Wait() FLAG[64320] = true Wait()")
+check("the game mixes up within the day: still one", g.Kills(WILD) == 1, g.Kills(WILD))
+L.execute("Advance(DAY) FLAG[64320] = nil Wait() FLAG[64320] = true Wait()")
+check("the next day it counts again", g.Kills(WILD) == 2, g.Kills(WILD))
+L.execute("Go(1670) Advance(DAY) FLAG[64320] = true Go(1961) Wait()")
+check("done before the first look (the addon was off): no guess", g.Kills(WILD) == 2, g.Kills(WILD))
+L.execute("FLAG[64320] = nil COVENANT = 1 Fire('COVENANT_CHOSEN', 1) Wait() FLAG[64320] = true Wait()")
+check("a Kyrian helps in the ride: no attempt, the mount is not for it", g.Kills(WILD) == 2, g.Kills(WILD))
+
+# ---- Rhuv: a corpse only when there is something in it
+L.execute("Go(1970) FLAG[65706] = true Wait()")
+check("Rhuv killed, no corpse to open: an attempt", g.Kills(RIDER) == 1, g.Kills(RIDER))
+L.execute("Loot(182120)")
+check("...and the corpse opened after that is the same one", g.Kills(RIDER) == 1, g.Kills(RIDER))
+L.execute("Advance(DAY) FLAG[65706] = nil Wait() Loot(182120) Advance(1200) FLAG[65706] = true Wait()")
+check("the corpse first, the quest later: one attempt too", g.Kills(RIDER) == 2, g.Kills(RIDER))
+L.execute("Advance(DAY) FLAG[65706] = nil Wait() C_QuestLog.IsQuestFlaggedCompleted = function() return nil end Wait() C_QuestLog.IsQuestFlaggedCompleted = function(id) return FLAG[id] == true end")
+L.execute("FLAG[65706] = true Wait()")
+check("the game was silent for a moment: the attempt is not lost", g.Kills(RIDER) == 3, g.Kills(RIDER))
+info = ns.ShadowlandsInfo()
+check("/mss check names the covenant and both quests", "Кирии" in info and "65706 done today" in info and "64320 done today" in info and "watching" in info, info)
+env.finish()

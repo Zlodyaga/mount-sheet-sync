@@ -241,6 +241,10 @@ function ns.SelfCheck(load)
       tostring(ns.FrontSide(62)), V(collector(118)), #taken > 0 and table.concat(taken, ", ") or "none")
   end)
 
+  try("shadowlands", function()
+    add(ns.Covenant() and "OK" or "--", "shadowlands", "%s", ns.ShadowlandsInfo())
+  end)
+
   try("tooltips", function()
     local t = TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
     add(t and "OK" or "!!", "tooltips", "TooltipDataProcessor %s", t and "present" or "missing")

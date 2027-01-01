@@ -109,6 +109,12 @@
    "es": "Hipogrifo olvidado hace tiempo",
    "pt": "Hipogrifo Esquecido"
   },
+  "Дикий раскалыватель миров": {
+   "de": "Wilder Weltenknacker",
+   "fr": "Craquemonde sauvage",
+   "es": "Partemundos salvaje",
+   "pt": "Quebra-mundo Selvagem"
+  },
   "Дормус Погонщик Верблюдов": {
    "de": "Dormus der Kameltreiber",
    "fr": "Dormus le Collectionneur de dromadaires",
@@ -265,6 +271,12 @@
    "es": "Basura del Gallagio",
    "pt": "Entulho do Gallagio"
   },
+  "Мясокрыл": {
+   "de": "Fleischschwinge",
+   "fr": "Ptérocarne",
+   "es": "Alacarne",
+   "pt": "Carnala"
+  },
   "Надзиратель Крикс": {
    "de": "Aufseher Krix",
    "fr": "Surveillant Krix",
@@ -415,6 +427,12 @@
    "es": "Alarroña",
    "pt": "Ferrujão"
   },
+  "Рхув Гибельный Проглот": {
+   "de": "Rhuv, Verschlinger des Ruins",
+   "fr": "Rhuv, Goinfre des ruines",
+   "es": "Rhuv, Tragarruina",
+   "pt": "Rhuv, Devorador da Ruína"
+  },
   "Рыцарь-капитан Алдрин": {
    "de": "Kürassier Aldrin",
    "fr": "Chevalier-capitaine Aldrin",
@@ -426,6 +444,12 @@
    "fr": "Sabrielle l'Ostéoclaste",
    "es": "Sabriel la Rajahuesos",
    "pt": "Sabriel, a Cutilóssea"
+  },
+  "Сбежавший чащобник": {
+   "de": "Entkommener Wildling",
+   "fr": "Lycodrac en fuite",
+   "es": "Salvajizo huido",
+   "pt": "Silvestrito Fugido"
   },
   "Сильфида": {
    "de": "Schlickhaut",
@@ -468,6 +492,12 @@
    "fr": "Sthaarbs",
    "es": "Sthaarbs",
    "pt": "Sthaarbs"
+  },
+  "Стигийский крушитель камня": {
+   "de": "Stygischer Steinzermalmer",
+   "fr": "Brisepierre stygien",
+   "es": "Machacarrocas estigio",
+   "pt": "Esmaga-pedras Estígio"
   },
   "Стимулирующий реагент Мрачных Минеров": {
    "de": "Fällmittel der Düsternisverschmolzenen",

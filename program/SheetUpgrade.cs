@@ -19,11 +19,14 @@ namespace MountSheetSync
 {
     static class SheetUpgrade
     {
-        public const int Current = 12;
+        public const int Current = 13;
         public const string Property = "layout";
 
         /// <summary>Вид 10 (2.10.6): маунты, которых не выбивают, а ловят, кормят или фотографируют (FRIENDLY в rare_rows.py).</summary>
         static readonly long[] Friendly = { 682, 802, 1201, 1258, 1307, 1311, 1324, 1329, 1414, 1507, 1511, 2749 };
+
+        /// <summary>Вид 13 (2.11.0): пять маунтов с раров Темных Земель, которых не было в каталоге (SHADOWLANDS в rare_rows.py).</summary>
+        static readonly long[] Shadowlands = { 803, 1449, 1487, 1493, 1584 };
 
         /// <summary>Вид 11: рары Нагорья Арати и Тёмных берегов — добыча раз в цикл фронта (FRONTS в rare_rows.py, Warfronts.lua аддона).</summary>
         static readonly HashSet<long> FrontRares = new HashSet<long> { 1173, 1174, 1180, 1182, 1183, 1185, 1199, 1200, 1203, 1205 };
@@ -208,18 +211,19 @@ namespace MountSheetSync
                     done.Add(Tr.L("формат шанса без ложных 0 % и 100 % ({0})", sheets));
                 }
             }
-            if (layout >= 6 && layout < 10)
+            if (layout >= 6 && layout < 13)
             {
                 foreach (Action a in memory)
                 {
                     a();
                 }
                 memory.Clear();
-                string friendly = AddRares(book, req, memory, Friendly);   // только новые: убранное игроком не возвращаем
-                if (friendly != null)
+                // только новые: убранное игроком не возвращаем
+                string later = AddRares(book, req, memory, layout < 10 ? Friendly.Concat(Shadowlands).ToArray() : Shadowlands);
+                if (later != null)
                 {
-                    rares = friendly;
-                    done.Add(friendly);
+                    rares = later;
+                    done.Add(later);
                 }
             }
             if (layout < 12)   // 11 был только в альфе 2.11.0: шаги повторять можно, а советы с тех пор уточнились

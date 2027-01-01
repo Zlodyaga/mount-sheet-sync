@@ -59,7 +59,7 @@ for lang in ("ruRU", "enUS", "deDE", "frFR", "esES", "ptBR"):
         if now == was and lang != "enUS" or "%" in now or lang == "ruRU" and re.search("[A-Za-z]", now):
             bad.setdefault(lang, []).append(line)
     rules = str(L.eval("""(function() local out = {} for _, m in ipairs(n.CATALOG.items) do local r = n.DropRule(m) if r then out[#out + 1] = r end end return #out .. ": " .. table.concat(out, " ") end)()"""))
-    if "%s" in rules or "%%" in rules or "nil" in rules or not rules.startswith("11:"):
+    if "%s" in rules or "%%" in rules or "nil" in rules or not rules.startswith("15:"):
         bad.setdefault(lang, []).append(rules)
 check("difficulties and conditions are in the language of the addon, in all six", not bad, bad)
 L.execute("n.SetLanguage('ruRU') settle()")

@@ -409,6 +409,9 @@ C_Timer = { After = function(sec, fn)
   end
   TIMERS[#TIMERS + 1] = fn
 end }
+-- Ковенант персонажа (Темные Земли): 0 - не выбран.
+COVENANT = 0
+C_Covenants = { GetActiveCovenantID = function() return COVENANT end }
 -- За чем следит сама игра (список заданий справа): только достижения. Отказ и предел - в test_addon_track.py.
 Enum = Enum or {}
 Enum.ContentTrackingType = { Appearance = 0, Mount = 1, Achievement = 2, Decor = 3 }

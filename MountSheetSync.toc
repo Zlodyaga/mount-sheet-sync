@@ -49,6 +49,7 @@ Tips.lua
 GroupMaps.lua
 Access.lua
 Warfronts.lua
+Shadowlands.lua
 Collection.lua
 Match.lua
 Catalog.lua

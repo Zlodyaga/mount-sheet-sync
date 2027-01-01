@@ -1620,6 +1620,14 @@
    "pt": "Planador de Tazavesh",
    "ru": "Тазавешский техноглайдер"
   },
+  "1449": {
+   "de": "Herr der Leichenfliegen",
+   "en": "Lord of the Corpseflies",
+   "es": "Señor de los moscadáveres",
+   "fr": "Seigneur des mouches nécrophages",
+   "pt": "Senhor dos Moscadáveres",
+   "ru": "Повелитель трупных мух"
+  },
   "1471": {
    "de": "Rache",
    "en": "Vengeance",
@@ -1635,6 +1643,22 @@
    "fr": "Mécaplaneur de maître de cartel",
    "pt": "Planador do Mestre do Cartel",
    "ru": "Техноглайдер главы картеля"
+  },
+  "1487": {
+   "de": "Sommerwildling",
+   "en": "Summer Wilderling",
+   "es": "Salvajizo estival",
+   "fr": "Lycodrac estival",
+   "pt": "Silvestrito de Verão",
+   "ru": "Летний чащобник"
+  },
+  "1493": {
+   "de": "Aquilon der Verschmähten",
+   "en": "Forsworn Aquilon",
+   "es": "Aquilon abjurante",
+   "fr": "Aquilon désavoué",
+   "pt": "Áquilon Perjuro",
+   "ru": "Аквилон раскольников"
   },
   "1500": {
    "de": "Sanktumdämmerstreitross",
@@ -1747,6 +1771,14 @@
    "fr": "Rat de l’Antre peau-ombreuse colossal",
    "pt": "Rato-da-gorja Courúmbreo Colossal",
    "ru": "Громадная темношкурая крыса Утробы"
+  },
+  "1584": {
+   "de": "Riesige Seuchenschlundratte",
+   "en": "Colossal Plaguespew Mawrat",
+   "es": "Pesterrata de Las Fauces colosal",
+   "fr": "Rat de l’Antre crache-peste colossal",
+   "pt": "Rato-da-gorja Empestilado Colossal",
+   "ru": "Громадная чумная крыса Утробы"
   },
   "1587": {
    "de": "Zerethaufseher",
@@ -3043,6 +3075,14 @@
    "fr": "Hippogriffe oublié depuis longtemps",
    "pt": "Hipogrifo Esquecido",
    "ru": "Давно брошенный гиппогриф"
+  },
+  "803": {
+   "de": "Meisterhafte Grabschwinge",
+   "en": "Mastercraft Gravewing",
+   "es": "Alatumba magistral",
+   "fr": "Tombaile ouvragée",
+   "pt": "Mestre Artífice Tumulasa",
+   "ru": "Танатокрыл искусной работы"
   },
   "846": {
    "de": "Leyfederhippogryph",
@@ -5007,6 +5047,12 @@
    "fr": "Hippogriffe oublié depuis longtemps",
    "pt": "Hipogrifo Esquecido"
   },
+  "Дикий раскалыватель миров": {
+   "de": "Wilder Weltenknacker",
+   "es": "Partemundos salvaje",
+   "fr": "Craquemonde sauvage",
+   "pt": "Quebra-mundo Selvagem"
+  },
   "Дормус Погонщик Верблюдов": {
    "de": "Dormus der Kameltreiber",
    "es": "Dormus el Camellero",
@@ -5199,6 +5245,12 @@
    "fr": "Détritus du Gallagio",
    "pt": "Entulho do Gallagio"
   },
+  "Мясокрыл": {
+   "de": "Fleischschwinge",
+   "es": "Alacarne",
+   "fr": "Ptérocarne",
+   "pt": "Carnala"
+  },
   "Надзиратель Крикс": {
    "de": "Aufseher Krix",
    "es": "Sobrestante Krix",
@@ -5367,6 +5419,12 @@
    "fr": "Rouille-Plume",
    "pt": "Ferrujão"
   },
+  "Рхув Гибельный Проглот": {
+   "de": "Rhuv, Verschlinger des Ruins",
+   "es": "Rhuv, Tragarruina",
+   "fr": "Rhuv, Goinfre des ruines",
+   "pt": "Rhuv, Devorador da Ruína"
+  },
   "Рыцарь-капитан Алдрин": {
    "de": "Kürassier Aldrin",
    "es": "Capitán caballero Aldrin",
@@ -5378,6 +5436,12 @@
    "es": "Sabriel la Rajahuesos",
    "fr": "Sabrielle l'Ostéoclaste",
    "pt": "Sabriel, a Cutilóssea"
+  },
+  "Сбежавший чащобник": {
+   "de": "Entkommener Wildling",
+   "es": "Salvajizo huido",
+   "fr": "Lycodrac en fuite",
+   "pt": "Silvestrito Fugido"
   },
   "Сильфида": {
    "de": "Schlickhaut",
@@ -5426,6 +5490,12 @@
    "es": "Antigua contrarreloj de Zul'Aman",
    "fr": "Ancienne course contre la montre à Zul'Aman",
    "pt": "Antiga corrida contra o tempo em Zul'Aman"
+  },
+  "Стигийский крушитель камня": {
+   "de": "Stygischer Steinzermalmer",
+   "es": "Machacarrocas estigio",
+   "fr": "Brisepierre stygien",
+   "pt": "Esmaga-pedras Estígio"
   },
   "Стимулирующий реагент Мрачных Минеров": {
    "de": "Fällmittel der Düsternisverschmolzenen",

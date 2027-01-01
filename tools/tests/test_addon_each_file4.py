@@ -281,7 +281,9 @@ L.execute(MOUNTS + """
 db.history = nil db.kills = {} db.drops = {}
 ns.History.Init(db)
 local list = {}
-for _, m in ipairs(ns.GetAttemptsList()) do if m.id and m.id ~= 247 and #list < 7 then list[#list + 1] = m end end
+for _, m in ipairs(ns.GetAttemptsList()) do   -- the same chance for all: then the fewest attempts are the luckiest
+  if m.id and m.id ~= 247 and #list < 7 and (not list[1] or m.p == list[1].p) then list[#list + 1] = m end
+end
 local owner = { key = ME.key, name = ME.name }
 for i, m in ipairs(list) do
   ns.History.Drop(db, m.id, time() - i * 60, ME.key, ME.name)
@@ -298,11 +300,14 @@ local names = 0
 for i, m in ipairs(list) do if texts[m.name] then names = names + 1 end end
 OUT = tostring(shown) .. " " .. names .. " " .. tostring(texts[ns.L.hist_fast] or false) .. " " .. tostring(texts[ns.L.hist_long] or false)
 FAST, LONG = nil, nil
-for t in pairs(texts) do if t:find(list[1].name, 1, true) and t ~= list[1].name then FAST = t end if t:find(list[7].name, 1, true) and t ~= list[7].name then LONG = t end end
+for t in pairs(texts) do   -- the name alone is among the seven names too
+  if t:find(list[1].name, 1, true) and t:find("10", 1, true) then FAST = t end
+  if t:find(list[7].name, 1, true) and t:find("70", 1, true) then LONG = t end
+end
 S.weekly.copy._scripts.OnClick(S.weekly.copy) RunTimers()
 TEXT = S.weekly.box:GetText()
 local all = true for _, m in ipairs(list) do all = all and TEXT:find(m.name, 1, true) ~= nil end
-COPY = all and TEXT:find(" 7 ", 1, true) ~= nil and FAST:find("10", 1, true) ~= nil and LONG:find("70", 1, true) ~= nil
+COPY = all and TEXT:find(" 7 ", 1, true) ~= nil and FAST ~= nil and LONG ~= nil
 """)
 check("the weekly report with seven mounts: all of them by name, the luckiest and the longest", L.eval("OUT") == "true 7 true true" and L.eval("COPY"), L.eval("OUT"))
 

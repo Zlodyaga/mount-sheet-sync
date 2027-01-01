@@ -172,6 +172,10 @@ function ns.DropRule(item)
   if OutOfSeason(item) then
     return L.cond_closed, true
   end
+  local covenant = ns.COVENANT_MOUNTS[tonumber(item.id) or 0]
+  if covenant then
+    return string.format(L.cond_covenant, L["covenant_" .. covenant])   -- Shadowlands.lua
+  end
   local rule = RuleOf(item)
   if not rule then
     return nil

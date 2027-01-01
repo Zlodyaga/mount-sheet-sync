@@ -66,6 +66,7 @@ run test_addon_plan_marks.py
 run test_addon_clock.py
 run test_addon_door.py
 run test_addon_track.py
+run test_addon_shadowlands.py
 run test_addon_plan_review.py
 run test_addon_ahead.py
 run test_addon_repeat.py
@@ -95,6 +96,7 @@ run test_layout9.py
 run test_layout10.py
 run test_layout11.py
 run test_layout12.py
+run test_layout13.py
 run test_arrivals.py
 run test_own_data.py
 run test_program_each_file.py

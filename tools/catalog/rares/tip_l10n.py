@@ -330,6 +330,44 @@ FIXED = {
         "fr": "Il faut l'invoquer : cinq joueurs actionnent les cinq leviers (Inconspicuous Lever) des {z:2214} en 10 secondes environ ; il apparaît au lac une minute plus tard.",
         "es": "Hay que invocarlo: cinco jugadores accionan las cinco palancas (Inconspicuous Lever) de {z:2214} en unos 10 segundos; aparece en el lago un minuto después.",
         "pt": "É preciso invocá-lo: cinco jogadores puxam as cinco alavancas (Inconspicuous Lever) de {z:2214} em cerca de 10 segundos; ele aparece no lago um minuto depois."},
+    "An item that starts a quest drops; the mount is its reward.": {
+        "de": "Es fällt ein Gegenstand, der eine Quest startet; das Reittier ist die Belohnung.",
+        "fr": "Le butin est un objet qui lance une quête ; la monture en est la récompense.",
+        "es": "Cae un objeto que inicia una misión; la montura es la recompensa.",
+        "pt": "Cai um item que inicia uma missão; a montaria é a recompensa."},
+    "An egg drops: the mount hatches from it in three days.": {
+        "de": "Es fällt ein Ei: Nach drei Tagen schlüpft daraus das Reittier.",
+        "fr": "Le butin est un œuf : la monture en sort au bout de trois jours.",
+        "es": "Cae un huevo: a los tres días sale de él la montura.",
+        "pt": "Cai um ovo: em três dias a montaria sai dele."},
+    "Do not kill it: weaken it, mount it and hold on, the loot comes into your bags by itself.": {
+        "de": "Nicht töten: schwächen, aufsteigen und oben bleiben, die Beute landet von selbst in den Taschen.",
+        "fr": "Ne le tuez pas : affaiblissez-le, montez dessus et tenez bon, le butin arrive tout seul dans vos sacs.",
+        "es": "No hay que matarlo: debilítalo, móntalo y aguanta, el botín llega solo a las bolsas.",
+        "pt": "Não é para matar: enfraqueça-o, monte nele e aguente firme, o saque vai sozinho para as bolsas."},
+    "Comes together with Iska, Outrider of Ruin: now and then, after other rares of the zone are killed.": {
+        "de": "Erscheint zusammen mit {n:Iska, Outrider of Ruin}: ab und zu, nachdem andere seltene Gegner der Zone getötet wurden.",
+        "fr": "Apparaît avec {n:Iska, Outrider of Ruin} : de temps en temps, après la mort d'autres monstres rares de la zone.",
+        "es": "Aparece junto con {n:Iska, Outrider of Ruin}: de vez en cuando, después de matar a otros raros de la zona.",
+        "pt": "Aparece junto com {n:Iska, Outrider of Ruin}: de vez em quando, depois que outros raros da zona são mortos."},
+    "The mount drops from it, not from its rider: loot it at once, the corpse is soon gone.": {
+        "de": "Das Reittier fällt bei ihm selbst, nicht beim Reiter: sofort plündern, die Leiche verschwindet bald.",
+        "fr": "La monture tombe sur lui, pas sur son cavalier : fouillez-le tout de suite, le corps disparaît vite.",
+        "es": "La montura cae de él, no de su jinete: despójalo enseguida, el cadáver desaparece pronto.",
+        "pt": "A montaria cai dele, não do cavaleiro: saqueie na hora, o corpo some logo."},
+    "The chance is not published, this is an estimate.": {
+        "de": "Die Chance ist nicht veröffentlicht, das ist eine Schätzung.",
+        "fr": "La probabilité n'est pas publiée, c'est une estimation.",
+        "es": "La probabilidad no se ha publicado, es una estimación.",
+        "pt": "A chance não foi divulgada, é uma estimativa."},
+}
+
+# the covenants, as the game calls them (table Covenant)
+COVENANTS = {
+    "Kyrian": {"de": "Kyrianer", "fr": "Kyrians", "es": "Kyrianos", "pt": "Kyrianos"},
+    "Venthyr": {"de": "Venthyr", "fr": "Venthyrs", "es": "Venthyr", "pt": "Venthyr"},
+    "Night Fae": {"de": "Nachtfae", "fr": "Faë nocturnes", "es": "Sílfides nocturnas", "pt": "Feérios Noturnos"},
+    "Necrolord": {"de": "Nekrolords", "fr": "Nécro-seigneurs", "es": "Necroseñores", "pt": "Necrolordes"},
 }
 
 # sentences with a number, a zone or creature names in them
@@ -345,6 +383,16 @@ TEMPLATES = [
         "fr": "Rare : {zone}, pendant les assauts de N'Zoth ; butin une fois par jour et par personnage.",
         "es": "Raro: {zone}, durante los asaltos de N'Zoth; botín una vez al día por personaje.",
         "pt": "Raro: {zone}, durante os ataques de N'Zoth; saque uma vez por dia por personagem."}),
+    (r"For the (?P<covenant>.+?) covenant only: others can neither start the event nor get the mount, but they can help in the fight\.", {
+        "de": "Nur für den Pakt „{covenant}“: Andere können weder das Ereignis starten noch das Reittier bekommen, aber im Kampf helfen.",
+        "fr": "Réservé à la congrégation « {covenant} » : les autres ne peuvent ni lancer l'évènement ni obtenir la monture, mais ils peuvent aider au combat.",
+        "es": "Solo para la curia «{covenant}»: los demás no pueden iniciar el evento ni conseguir la montura, pero sí ayudar en el combate.",
+        "pt": "Só para o pacto \"{covenant}\": os outros não podem iniciar o evento nem ganhar a montaria, mas podem ajudar na luta."}),
+    (r"The event begins at (?P<x>[\d.]+), (?P<y>[\d.]+): escort your ally to the rare\.", {
+        "de": "Das Ereignis beginnt bei {x}, {y}: Begleite deinen Verbündeten zum seltenen Gegner.",
+        "fr": "L'évènement commence au point {x}, {y} : escortez votre allié jusqu'au monstre rare.",
+        "es": "El evento empieza en {x}, {y}: escolta a tu aliado hasta el raro.",
+        "pt": "O evento começa em {x}, {y}: escolte seu aliado até o raro."}),
     (r"Alliance: (?P<a>.+?), Horde: (?P<h>.+?)\.", {
         "de": "Allianz: {a}, Horde: {h}.", "fr": "Alliance : {a}, Horde : {h}.",
         "es": "Alianza: {a}, Horda: {h}.", "pt": "Aliança: {a}, Horda: {h}."}),
@@ -408,6 +456,8 @@ class Tips:
                 for k, v in m.groupdict().items():
                     if k == "zone":
                         parts[k] = self.zone(v, lang)
+                    elif k == "covenant":
+                        parts[k] = COVENANTS[v][lang]
                     elif k in NAMES:
                         parts[k] = ", ".join(self.creature(x.strip(), lang) for x in v.split(", "))
                     else:

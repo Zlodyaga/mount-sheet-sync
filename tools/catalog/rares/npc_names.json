@@ -982,5 +982,53 @@
   "es": "Aln'sharan",
   "ru": "Альн'ашаран",
   "pt": "Aln'sharan"
+ },
+ "182120": {
+  "en": "Rhuv, Gorger of Ruin",
+  "fr": "Rhuv, Goinfre des ruines",
+  "de": "Rhuv, Verschlinger des Ruins",
+  "es": "Rhuv, Tragarruina",
+  "ru": "Рхув Гибельный Проглот",
+  "pt": "Rhuv, Devorador da Ruína"
+ },
+ "180042": {
+  "en": "Fleshwing",
+  "fr": "Ptérocarne",
+  "de": "Fleischschwinge",
+  "es": "Alacarne",
+  "ru": "Мясокрыл",
+  "pt": "Carnala"
+ },
+ "179985": {
+  "en": "Stygian Stonecrusher",
+  "fr": "Brisepierre stygien",
+  "de": "Stygischer Steinzermalmer",
+  "es": "Machacarrocas estigio",
+  "ru": "Стигийский крушитель камня",
+  "pt": "Esmaga-pedras Estígio"
+ },
+ "180032": {
+  "en": "Wild Worldcracker",
+  "fr": "Craquemonde sauvage",
+  "de": "Wilder Weltenknacker",
+  "es": "Partemundos salvaje",
+  "ru": "Дикий раскалыватель миров",
+  "pt": "Quebra-mundo Selvagem"
+ },
+ "180014": {
+  "en": "Escaped Wilderling",
+  "fr": "Lycodrac en fuite",
+  "de": "Entkommener Wildling",
+  "es": "Salvajizo huido",
+  "ru": "Сбежавший чащобник",
+  "pt": "Silvestrito Fugido"
+ },
+ "182114": {
+  "en": "Iska, Outrider of Ruin",
+  "fr": "Iska, Voltige de ruine",
+  "de": "Iska, Vorreiter des Ruins",
+  "es": "Iska, Escolta de la Ruina",
+  "ru": "Иска Гибельный Всадник",
+  "pt": "Iska, Pioneiro da Ruína"
  }
 }

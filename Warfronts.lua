@@ -38,6 +38,7 @@ local function Read(f, ...)
   if not ok or issecretvalue and issecretvalue(value) then return nil end
   return value
 end
+ns.Read = Read   -- Shadowlands.lua asks the same way
 
 --- The side that holds the zone now, nil while the game does not say.
 function ns.FrontSide(map)

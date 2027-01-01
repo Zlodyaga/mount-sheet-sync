@@ -387,6 +387,40 @@ OUTSIDE = [
 for mid, npcs, exp, ui, chance, ru, en in OUTSIDE:
     special(mid, exp, ui, names[str(npcs[0])]["ru"], {l: names[str(npcs[0])][l] for l in LANGS}, "Ежедневно", ru, en, npcs,
             chance=round(chance, 4))
+
+# 01.01.2027: five mounts of Shadowlands rares found by comparing the catalog with the game's Mount table (source "Drop"); four of them - and the way
+# they drop - are for members of one covenant only (the same table; warcraft.wiki.gg). Nobody has published the chances. Korthia: Wowhead counts the loot of
+# everybody, so its 856 of 104997, 728 of 42232 and 1104 of 132477 are too low. A "Legend of the Animaswell" drops to the very characters who can get the
+# mount, for certain once a week (5646, 4393 and 8728 of them): 0.15, 0.17 and 0.13 mounts a week, at four or five kills a week - about 3 % each; the
+# Wilderling leaves no corpse to count and is taken as the other three. Rhuv: guides and players say 3-5 %; Wowhead's 311 of 1232 are only the corpses that
+# could be opened at all. Points: HandyNotes (Shadowlands), warcraft.wiki.gg.
+COVENANTS = {1: ("Кирии", "Kyrian"), 2: ("Вентиры", "Venthyr"), 3: ("Ночной народец", "Night Fae"), 4: ("Некролорды", "Necrolord")}
+QUEST = ("Падает предмет, с которого начинается задание; маунт - награда за него.", "An item that starts a quest drops; the mount is its reward.")
+SHADOWLANDS = [   # mount, creature, covenant, zone, point, what else there is to know
+    (1449, 180042, 4, 1961, (59.9, 43.8), ("Падает яйцо: через три дня из него вылупится маунт.", "An egg drops: the mount hatches from it in three days.")),
+    (803, 179985, 2, 1961, (46.5, 79.6), QUEST),
+    (1493, 180032, 1, 1961, (47.1, 35.5), (
+        "Событие начинается в точке 56.9, 32.4: проводи союзника до рара. " + QUEST[0],
+        "The event begins at 56.9, 32.4: escort your ally to the rare. " + QUEST[1])),
+    (1487, 180014, 3, 1961, (33.2, 39.4), (
+        "Добивать его не нужно: ослабь, сядь верхом и удержись, добыча сама попадёт в сумки. " + QUEST[0],
+        "Do not kill it: weaken it, mount it and hold on, the loot comes into your bags by itself. " + QUEST[1])),
+    (1584, 182120, None, 1970, (63.2, 26), (
+        "Появляется вместе с Иской Гибельным Всадником - изредка, после убийств других раров зоны. "
+        "Маунт падает с него, а не со всадника: обыщи сразу, труп быстро исчезает.",
+        "Comes together with Iska, Outrider of Ruin: now and then, after other rares of the zone are killed. "
+        "The mount drops from it, not from its rider: loot it at once, the corpse is soon gone.")),
+]
+for mid, npc, cov, ui, xy, (ru, en) in SHADOWLANDS:
+    who_ru = who_en = ""
+    if cov:
+        who_ru = "Только для ковенанта «%s»: другие не могут ни начать событие, ни получить маунта, но могут помочь в бою. " % COVENANTS[cov][0]
+        who_en = "For the %s covenant only: others can neither start the event nor get the mount, but they can help in the fight. " % COVENANTS[cov][1]
+    special(mid, "Shadowlands", ui, names[str(npc)]["ru"], {l: names[str(npc)][l] for l in LANGS}, "Ежедневно",
+            "Рар: %s, точка %s, %s. %s%s Лут раз в день на персонажа. Шанс не объявлен, это оценка." % (uimap["ru"][ui], num(xy[0]), num(xy[1]), who_ru, ru),
+            "A rare in %s, at %s, %s. %s%s Loot once a day per character. The chance is not published, this is an estimate."
+            % (uimap["en"][ui], num(xy[0]), num(xy[1]), who_en, en), [npc], chance=0.03, xy=xy)
+
 # The Coiled Isle (Midnight): two mounts from any of its rares, a very rare drop
 COILED = sorted({257863, 257906, 263456, 268049, 261142, 255088, 255087, 265237, 268090,
                  255927, 256631, 258920, 261109, 265262, 258916})

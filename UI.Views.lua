@@ -391,7 +391,7 @@ local function RemainingRow(entry, menu, stripe, level)
   if entry.repeatable then
     tip[#tip + 1] = ns.RepeatText(item)
   end
-  return WithPlace({ cols = LeftColumns(), icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, repeats = entry.repeatable, tip = tip, entry = menu and entry or nil, values = {
+  local elem = WithPlace({ cols = LeftColumns(), icon = ns.MountIcon(item.id or id), mountID = KnownMount(item.id or id), stripe = stripe, repeats = entry.repeatable, tip = tip, entry = menu and entry or nil, values = {
     boss = ShortBoss(ns.Shown(item, "boss")),
     diff = diff,
     level = LevelCell(item, level),
@@ -400,6 +400,10 @@ local function RemainingRow(entry, menu, stripe, level)
     n = n and n > 0 and tostring(n) or "|cff8c8c8c-|r",
     chance = chance,
   } }, item)
+  if entry.own then
+    elem.ruleTip = nil   -- предупреждать не о чем
+  end
+  return elem
 end
 
 -- Вкладка «Осталось» у персонажа: строки «Нет» из таблицы, убитые после обновления списка — с галочкой внизу группы.
