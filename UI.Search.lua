@@ -45,10 +45,16 @@ end
 
 --- Не нашлось: маунт не для этих персонажей (lists - их списки) или он на другой вкладке.
 function P.NotFound(lists)
-  for _, r in ipairs(lists or {}) do
-    for _, item in ipairs(r.others or {}) do
-      if P.Found(item) then
-        return string.format(L.search_other, ns.Shown(item, "mount"))
+  local got = ns.OwnedMounts()
+  for _, item in ipairs(lists and ns.CATALOG and ns.CATALOG.items or {}) do
+    if not got[item.id] and P.Found(item) then
+      local free = false
+      for _, r in ipairs(lists) do
+        free = free or not ns.OtherSide(item, r.key)
+      end
+      if not free then   -- ковенант нужен такой-то - так и сказать
+        local name = ns.Shown(item, "mount")
+        return ns.COVENANT_MOUNTS[item.id] and name .. ": " .. ns.DropRule(item) or string.format(L.search_other, name)
       end
     end
   end

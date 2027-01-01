@@ -53,6 +53,10 @@ end
 local watched, before, waiting
 local After
 
+local function Map()   -- nil: the game does not know it at the moment
+  return tonumber(Read(C_Map and C_Map.GetBestMapForUnit, "player"))
+end
+
 -- The hidden quest of the zone. It has just become done: an attempt.
 local function Ask()
   local done = Done(watched)
@@ -74,8 +78,8 @@ local function Look()
   if watched then
     Ask()   -- before the map: the character may have left right after the event
   end
-  local map = tonumber(Read(C_Map and C_Map.GetBestMapForUnit, "player"))
-  local lost = not map and not IsInInstance()   -- the game does not know the map for a moment: that is not another zone
+  local map = Map()
+  local lost = not map and not IsInInstance()   -- outdoors there is always one: wait for it, this is not another zone
   if not lost and WATCH[map or 0] ~= watched then
     watched, before = WATCH[map or 0], nil
     if watched then
@@ -104,13 +108,12 @@ frame:SetScript("OnEvent", function()
   After(EVERY)
 end)
 
---- An item of this mount has come into the bags: ask the hidden quest of its rare now. Returns till when (GetTime) it may still say so, 0 - no need to wait.
-function ns.RareSoon(mount)
-  if not watched or watched.mount ~= mount then
-    return 0
+--- An item of this mount has come into the bags in the zone of its rare: that is the loot of the day, even if the hidden quest says so a moment later.
+function ns.RareLoot(mount)
+  local w = watched or WATCH[Map() or 0]
+  if w and w.mount == mount then
+    ns.RareTaken(w.npc)
   end
-  Ask()
-  return GetTime() + EVERY
 end
 
 --- What has dropped is not the mount yet: say what comes next. bags - the items of mounts in the bags.

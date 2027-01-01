@@ -85,6 +85,18 @@ check("…and the open window's button says «Start» again", L.eval("said") == 
 L.execute("press(S.planGo) press(S.planGo) press(S.planHold) Advance(11*3600) ui.StartPlan() wait() night=look() Advance(2*3600) ui.StartPlan() wait()")
 check("a pause is kept for hours, the next day it is forgotten", L.eval("night").startswith("Остановить/Продолжить/") and L.eval("look()").startswith("Начать/-/") and L.eval("db.plan.rest") is None, (L.eval("night"), L.eval("look()")))
 
+# ---------------------------------------------------------------- pinned stops that do not fit: the missing minutes are right at any moment
+L.execute("""
+if db.plan.finish or db.plan.rest then press(S.planGo) end
+press(S.planChips[3]) press(S.planGo)
+for _,e in ipairs(S.planView.list) do if e.stop and not e.out then ui.PlanMark("pin",e.stop.key,true) PIN=e.stop.key break end end wait()
+Advance(3600-299) ui.PlanCheck() wait() ui.PlanCheck() wait() early=S.planView.list[2].more
+Advance(269) ui.PlanCheck() wait() late=S.planView.list[2].more text=S.planView.list[1].text
+ui.StartPlan(true) wait() anew=S.planView.list[2].more
+ui.PlanMark("pin",PIN,false) wait() press(S.planGo)
+""")
+check("five minutes before the end and half a minute before it: the offer to add time follows the clock", L.eval("late") == L.eval("anew") and (L.eval("late") or 0) > (L.eval("early") or 99), (L.eval("early"), L.eval("late"), L.eval("anew"), L.eval("text")))
+
 # ---------------------------------------------------------------- the example of the «?» and a hidden button
 L.execute("press(S.planGo) was=db.plan.finish S.help:GetScript('OnClick')(S.help) wait() S.planHold:GetScript('OnClick')(S.planHold) same=db.plan.finish==was ui.TourStop() wait()")
 check("the example does not stop the clock", L.eval("same"))

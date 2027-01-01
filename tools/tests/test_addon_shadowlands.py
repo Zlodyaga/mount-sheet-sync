@@ -164,11 +164,17 @@ function Learn(id) OWNED[id] = true Fire("NEW_MOUNT_ADDED", id) RunTimers() end
 function Tries(id) for _, a in ipairs(ns.GetAttemptsList()) do if a.id == id then return a.n end end end
 function Dropped(id) for _, d in ipairs(ns.GetDrops()) do if d.id == id then return d.bought and "bought" or "dropped " .. tostring(d.n) end end return "no" end
 Put(1) FLAG = {} COVENANT = 3 Fire("COVENANT_CHOSEN", 3) Go(1961) Wait() tries = Tries(1487)
-CHAT = {} Put(1, 187281) early = #SHOWN FLAG[64320] = true Wait()
+CHAT = {} Put(1, 187281) early = #SHOWN said = table.concat(CHAT, "\\n") kills = Real("Сбежавший чащобник") FLAG[64320] = true Wait() Wait()
 """)
-check("the saddle comes a moment before the game notes the loot of the day: waited for, then the notice with this attempt counted",
-      g.early == 0 and len(g.SHOWN) == 1 and g.SHOWN[1].endswith(" %d" % (g.tries + 1)) and g.Dropped(1487) == "dropped %d" % (g.tries + 1), (g.early, g.tries, list(g.SHOWN.values()), g.Dropped(1487)))
-check("...and what to do with it", "начинается задание" in env.chat(), env.chat())
+check("the saddle comes a moment before the game notes the loot of the day: the notice at once, with this attempt counted",
+      g.early == 1 and g.SHOWN[1].endswith(" %d" % (g.tries + 1)) and g.Dropped(1487) == "dropped %d" % (g.tries + 1), (g.early, g.tries, list(g.SHOWN.values()), g.Dropped(1487)))
+check("...and the hidden quest after it adds no second one", len(g.SHOWN) == 1 and g.Real(WILD) == g.kills and g.Tries(1487) == g.tries + 1, (list(g.SHOWN.values()), g.Real(WILD), g.kills))
+check("...and what to do with it", "начинается задание" in g.said, g.said)
+L.execute("""MountSheetSyncDB.drops["1487"] = nil Put(1) tries = Tries(1487)
+Advance(DAY - 3600) C_DateAndTime.GetSecondsUntilDailyReset = function() return DAY / 2 end FLAG[64320] = nil Wait() Put(1, 187281) FLAG[64320] = true Wait()""")
+check("yesterday's attempt is less than a day old: today's is counted in the notice all the same", len(g.SHOWN) == 2 and g.SHOWN[2].endswith(" %d" % (g.tries + 1)) and g.Tries(1487) == g.tries + 1,
+      (g.tries, list(g.SHOWN.values()), g.Tries(1487)))
+L.execute("table.remove(SHOWN) C_DateAndTime.GetSecondsUntilDailyReset = function() return DAY - MOCK.now % DAY end")
 L.execute("CHAT = {} Put(1, 186492) RunTimers() Learn(1487)")
 check("the mount itself, for the quest: no second notice, not bought", len(g.SHOWN) == 1 and g.Dropped(1487).startswith("dropped"), (list(g.SHOWN.values()), g.Dropped(1487)))
 

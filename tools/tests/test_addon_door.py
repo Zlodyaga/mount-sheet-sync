@@ -236,6 +236,17 @@ check("…three quarters of an hour in the raid are no time away either", words(
 L.execute('Stand(118, .5, .5, 3000) Look(2) Advance(1900) RunTimers() Stand(118, .5, .5, 20) Look(3)')
 check("…and after half an hour elsewhere it speaks again", words() is not None)
 
+L.execute('''Stand(118, .5, .5, 200) FLIES = true Look(2) FIGHT = true Look(5) Advance(60) RunTimers() FIGHT = false AT.x = 0.5 + 120 / 5000 SEEN = nil
+Look() SEEN = Door() for i = 1, 3 do AT.x = AT.x - 40 / 5000 Look() SEEN = SEEN or Door() end FLIES = false''')
+check("a minute of fighting on the way does not turn a flight past into hovering", g.SEEN is None, words())
+
+L.execute('Stand(118, .5, .5, 30) Look(2) REFUSE = true')
+g.Press()
+L.execute('Look(6) failed = Words() GROUP = true LEADER = false Look(2)')
+check("the game refused, then another one leads the group: no advice to change it oneself", "правой кнопкой" in g.failed and "правой кнопкой" not in words() and "только лидер" in words(), (g.failed, words()))
+L.execute('REFUSE = false GROUP = false Look(2) MSS_NS.SetLanguage("enUS") Look() english = Words() MSS_NS.SetLanguage("ruRU") Look()')
+check("another language: the open window follows at its next look", "Wrong difficulty" in g.english and "heroic, 25 players" in g.english and "Не та сложность" in words(), (g.english, words()))
+
 L.execute('PINS = {} AT = { map = 999 } Look(3)')
 check("no place on the map: no window, no error", words() is None and "not known" in ns.DoorInfo()[0], ns.DoorInfo())
 env.finish()

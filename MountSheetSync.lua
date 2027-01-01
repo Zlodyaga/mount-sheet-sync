@@ -1103,21 +1103,22 @@ local function OnMountItem(mountID, stamp, player, asked, last)
   if collected and (not asked or noted) or type(noted) == "table" and noted.bag or ns.BoughtOf(mountID) then
     return true
   end
-  local till = math.max(killScanUntil, asked and asked.till or ns.RareSoon(mountID))
+  if not asked then
+    ns.RareLoot(mountID)
+  end
   local drop = ns.DropInfo(mountID, asked)
   if not drop then
     return true   -- не из списка
   end
   name = Clean(name) or drop.name   -- игра назовёт его позже, а предмет во второй раз новым не будет
-  drop.till = till
-  local wait = not last and GetTime() <= till
+  local wait = not last and GetTime() <= killScanUntil
   if drop.killed or ns.COVENANT_MOUNTS[mountID] and not wait then   -- маунта ковенанта принести неоткуда (Shadowlands.lua)
     AnnounceDrop(mountID, name, drop, stamp, player, true)
     ns.MountLater(mountID, name, bagMounts)
     Changed()
   elseif wait then
     if not asked then
-      ns.AskLater(till + 1, function(final) return OnMountItem(mountID, stamp, player, drop, final) end, mountID)
+      ns.AskLater(killScanUntil + 1, function(final) return OnMountItem(mountID, stamp, player, drop, final) end, mountID)
     end
     return
   else

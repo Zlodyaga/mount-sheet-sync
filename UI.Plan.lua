@@ -594,7 +594,7 @@ local function view(r, items, road, tick, skipped, budget)
     if count[kind] then parts[#parts+1] = L[kind].." - "..count[kind] end
   end
   if #parts > 0 then note(string.format(L.plan_rest,table.concat(parts,", "))) end
-  return compose({top=list,out=out,count=left,notes=notes,cols=cols,empty=#r.order == 0,unwanted=skipped and skipped.unwanted})
+  return compose({top=list,out=out,count=left,notes=notes,cols=cols,empty=#r.order == 0,over=r.over,unwanted=skipped and skipped.unwanted})
 end
 
 P.PlanView = view   -- for the example of the tour
@@ -703,7 +703,9 @@ local function stamp()
   for _ in pairs(type(db.drops) == "table" and db.drops or {}) do drops = drops+1 end
   local last, at = kills[#kills], finish()
   local _, skipped = skips()
-  return table.concat({tostring(at and at <= time()), at and math.ceil((at-time())/300) or paused() or "-", ns.HiddenText() or "", ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
+  local made = S.planView and S.planView.parts
+  local step = made and made.over and 60 or 300   -- pinned stops do not fit: the minutes that are missing have to be right
+  return table.concat({tostring(at and at <= time()), at and math.ceil((at-time())/step) or paused() or "-", ns.HiddenText() or "", ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
     tostring(ns.WeekEnd()), daily(), skipped, #(own.ids or {}), drops}, "|")
 end
 

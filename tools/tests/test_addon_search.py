@@ -138,13 +138,20 @@ check("the French ligature in either case", L.eval("ns.Norm('ŒIL')") == L.eval(
 L.execute("""
 for _,c in pairs(db.chars) do c.faction="Horde" c.covenant=3 end
 ns.rev=ns.rev+1 ns.ListTouched() ui.SelectTab(1) ui.SelectChar(nil) wait()
-typed("мясокрыл") mine=line("здесь его получить некому") plainNone=line("Ничего не нашлось")
-ui.SelectChar(P.ALL_CHARS) wait() typed("мясокрыл") grid=line("здесь его получить некому")
+typed("мясокрыл") mine=line("Некролорды") plainNone=line("Ничего не нашлось")
+for _,i in ipairs(ns.CATALOG.items) do if i.src~="reward" and not ns.COVENANT_MOUNTS[i.id] and ns.OtherSide(i,ns.GetPlayer().key) then side=i break end end
+typed(ns.Shown(side,"boss")) faction=line("здесь его получить некому")
+ui.SelectChar(P.ALL_CHARS) wait() typed("мясокрыл") grid=line("Некролорды")
 for _,c in pairs(db.chars) do if c.name=="Элтара" then c.covenant=4 end end ns.rev=ns.rev+1 ns.ListTouched() ui.Refresh() wait() one=found()
 typed("вжжжух") nothing=line("Ничего не нашлось")
+db.collection=type(db.collection)=="table" and db.collection or {} local ids=db.collection.ids db.collection.ids={1449}
+for _,c in pairs(db.chars) do c.covenant=3 end ns.rev=ns.rev+1 ns.ListTouched() ui.Refresh() wait() typed("мясокрыл") have=line("Ничего не нашлось")
+db.collection.ids=ids ns.rev=ns.rev+1 ns.ListTouched()
 ui.SelectChar(nil) typed("") wait()
 """)
-check("the rare of another covenant: the list says that nobody here can get it, and does not send the player to other tabs", L.eval("mine~=nil and mine.text:find('Повелитель трупных мух',1,true)~=nil and plainNone==nil"),
+check("the rare of another covenant: the list names the covenant it takes, and does not send the player to other tabs", L.eval("mine~=nil and mine.text:find('Повелитель трупных мух',1,true)~=nil and plainNone==nil"),
       (L.eval("mine and mine.text"), L.eval("plainNone and plainNone.text")))
+check("…of the other faction: nobody here can get it", L.eval("faction~=nil"), L.eval("side and side.mount"))
 check("…the same above all characters; with one of that covenant the row is there", L.eval("grid~=nil and one==1 and nothing~=nil"), (L.eval("grid and grid.text"), L.eval("one")))
+check("…one that is collected already is on «Dropped», as before", L.eval("have~=nil"))
 env.finish()

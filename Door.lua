@@ -21,7 +21,7 @@ local L, Skin = ns.L, ns.Skin
 local WIDTH = 440
 local NEAR, GOAL = 150, 350   -- yards
 local FAST = 90               -- yards a second: nobody flies faster, so far from a door there is no need to look often
-local HOVER = 5               -- slower than this in the air is hovering
+local HOVER = 5               -- slower than this in the air is hovering, if the last look was just now (beside a door it was: one a second)
 local HUSH = 30 * 60
 local ANSWER, DONE = 4, 3     -- seconds: how long the game may take to change it, how long "done" stays
 local NAMES = 2
@@ -208,7 +208,7 @@ end
 local found = {}
 local function Offer(inst)
   local id, can = Chosen(ns.DIFFS[Places()[inst].map]), CanChange()
-  local stamp = table.concat({ tostring(id), ns.rev, ns.listRev, tostring(can), math.floor(GetTime() / 30) }, "|")
+  local stamp = table.concat({ tostring(id), ns.rev, ns.listRev, tostring(can), ns.CurrentLanguage(), math.floor(GetTime() / 30) }, "|")
   local known = found[inst]
   if not known or known.stamp ~= stamp then
     known = { stamp = stamp, offer = Find(inst) }
@@ -287,7 +287,7 @@ Draw = function()
   else
     lines[1] = string.format(o.some and L.door_some or L.door_none, ns.DiffNow(o.from) or "?")
     lines[2] = string.format(L.door_need, ns.DiffNow(o.to), "|cffffd24a" .. o.list .. "|r")
-    lines[3] = state == "failed" and "|cffff9a4d" .. L.door_failed .. "|r" or not o.can and L.door_leader or nil
+    lines[3] = not o.can and L.door_leader or state == "failed" and "|cffff9a4d" .. L.door_failed .. "|r" or nil
   end
   local width = math.max(WIDTH, math.ceil(f.titleText:GetStringWidth()) + 80)
   f:SetWidth(width)
@@ -391,7 +391,7 @@ Look = function()
     After(5)
     return
   end
-  local hovers = last and last.continent == continent and (x - last.x) ^ 2 + (y - last.y) ^ 2 < (HOVER * (now - last.at)) ^ 2
+  local hovers = last and last.continent == continent and now - last.at < 3 and (x - last.x) ^ 2 + (y - last.y) ^ 2 < (HOVER * (now - last.at)) ^ 2
   last = { continent = continent, x = x, y = y, at = now }
   local ground = hovers or not IsFlying("player")
   local near, far = {}, nil
