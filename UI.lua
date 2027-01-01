@@ -180,6 +180,11 @@ local function FillBrokerTooltip(tooltip)
   tooltip:AddLine("Mount Sheet Sync")
   local db = ns.GetDB()
   if db then
+    local rest, at = ns.PlanClock()
+    if rest then
+      tooltip:AddLine(not at and string.format(L.tip_plan_paused, math.ceil(rest / 60)) or rest == 0 and string.format(L.tip_plan_over, date("%H:%M", at))
+        or string.format(L.tip_plan_left, math.ceil(rest / 60), date("%H:%M", at)), 1, 0.82, 0)
+    end
     local left = ns.GetRemaining and ns.GetRemaining()
     if left and left.state == "ok" then
       tooltip:AddLine(string.format(L.tip_left, left.left, left.total) .. ns.HiddenNote(), 1, 1, 1)

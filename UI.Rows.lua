@@ -769,7 +769,7 @@ end
 -- Нижняя кнопка красная, когда есть что отправить — и на странице нет своей красной: двух сразу не бывает, действие страницы важнее.
 function UI.SyncLook()
   local key = P.TAB_KEYS[S.frame.selectedTab]
-  local own = key == "group" or key == "plan" and S.planGo:IsShown() and not S.planGo.quiet or key == "log" and not S.addButton.quiet
+  local own = key == "group" or key == "plan" and (S.planGo:IsShown() and not S.planGo.quiet or S.planHold:IsShown() and not S.planHold.quiet) or key == "log" and not S.addButton.quiet
   Skin.Quiet(S.syncButton, own or not ns.Journal.Unsent())
 end
 

@@ -2,7 +2,7 @@
 
   python3 test_release_plan.py
 """
-import os, shutil, subprocess, tempfile
+import os, re, shutil, subprocess, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -17,6 +17,10 @@ def check(name, cond, extra=None):
 # on Windows a bare «bash» may be WSL's: it gets neither Windows paths nor the environment — take Git's bash
 GIT_BASH = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Git", "bin", "bash.exe")
 BASH = GIT_BASH if os.name == "nt" and os.path.exists(GIT_BASH) else "bash"
+# CurseForge draws a list with one empty line between its items "loose": every dot on a line of its own (seen by the player in alpha 2)
+for name in ("CHANGELOG-addon.md", "CHANGELOG.md"):
+    text = open(os.path.join(ROOT, name), encoding="utf-8").read().replace("\r\n", "\n")
+    check(name + ": no empty line inside a list", not re.search(r"\n[-*] [^\n]*(\n +[^\n]+)*\n\n+ *[-*] ", text))
 # a test build of the addon names itself (release.yml, "Mark a test build"): the line it changes is there, once
 flow = open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8").read()
 step = flow.split("  addon:")[-1].split("- name: Mark a test build")[1].split("run: |")[1].split("- uses:")[0]

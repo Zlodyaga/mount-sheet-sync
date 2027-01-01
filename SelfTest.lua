@@ -486,6 +486,27 @@ local function planMarks()
   run.marks=nil
   UI.StartPlan()
 end
+-- The evening's clock: started, paused and gone on with, on a copy as well; the minutes on the button at the minimap follow.
+local function planClock()
+  local db=ns.GetDB()
+  local was,seen=db.plan,{}
+  db.plan=copy(was)
+  db.plan.finish,db.plan.rest,db.plan.paused=nil,nil,nil
+  local ok,why=pcall(function()
+    for i,press in ipairs({UI.PlanGo,UI.PlanPause,UI.PlanPause}) do
+      press()
+      local left,at=ns.PlanClock()
+      local box=S.planBadge
+      seen[i]=left and string.format("%s%s",box and box:IsShown() and public(box.text:GetText()) or "no number",at and "" or " paused") or "no clock"
+    end
+  end)
+  db.plan=was
+  UI.PlanBadge()
+  UI.StartPlan(true)
+  if not ok then error(why,0) end
+  if seen[1]=="no clock" then return add("--","plan clock","no limit is chosen, nothing to count") end
+  add(seen[1]==seen[3] and seen[2]==seen[1].." paused" and not seen[1]:find("number") and "OK" or "!!","plan clock","%s",table.concat(seen,", "))
+end
 local function next_()
   if not run then return end
   if not S.frame:IsShown() then
@@ -505,7 +526,10 @@ local function queue()
   for _,v in ipairs(VIEWS) do
     if v[1]=="plan" then todo("plan",planReady) end
     todo("view "..v[1],function() view(v) end)
-    if v[1]=="plan" then todo("plan marks",planMarks) end
+    if v[1]=="plan" then
+      todo("plan marks",planMarks)
+      todo("plan clock",planClock)
+    end
     todo("guide "..v[1],function() guide(v[1]) end)
   end
   todo("settings",settings)

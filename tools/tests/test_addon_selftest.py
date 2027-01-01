@@ -91,6 +91,8 @@ g.test()
 check("open settings stay open, on their page", L.eval("MountSheetSyncSettingsFrame:IsShown() and S.settingsPage == 3"))
 L.execute("ns.ToggleSettings()")
 
+check("the evening's clock is tried on a copy: minutes, paused, minutes again", "[OK] plan clock: 60, 60 paused, 60" in report and L.eval("db.plan.finish==nil and db.plan.rest==nil") and g.MSS_NS.PlanClock() is None,
+      [x for x in lines if "plan" in x])
 # the search: what the player typed stays, the test tries its own words
 L.execute("""
 ns.UI.Toggle() ns.UI.SelectTab(1) S.search:SetText("дракон") S.search.tell() RunTimers()

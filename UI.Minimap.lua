@@ -5,7 +5,7 @@ Mount Sheet Sync — кнопка у миникарты
 
 local _, ns = ...
 local UI = ns.UI
-local P = UI.private
+local S, P = UI.state, UI.private
 local ADDON_NAME, ICON, L, FillBrokerTooltip = P.ADDON_NAME, P.ICON, P.L, P.FillBrokerTooltip
 
 ---------------------------------------------------------------------------
@@ -151,6 +151,48 @@ end
 
 CreateMinimapButton()
 
+-- «План» идёт — на кнопке минуты до конца (3.3.0): последние пять - оранжевые, вышли - красный 0, на паузе - серые. Отсчёта нет — нет и числа.
+-- Будит себя сама, раз в минуту и только пока идёт отсчёт.
+local LAST = 5 * 60
+local wake = 0
+function UI.PlanBadge()
+  wake = wake + 1
+  local b, box, mine = minimapButton, S.planBadge, wake
+  if not b then
+    return
+  end
+  local left, at, over = ns.PlanClock()
+  if not left then
+    if box then
+      box:Hide()
+    end
+    return
+  end
+  if not box then
+    box = CreateFrame("Frame", nil, b)
+    box:SetFrameLevel(b:GetFrameLevel() + 2)
+    box:SetHeight(15)
+    box:SetPoint("BOTTOM", 0, -5)
+    P.Skin.Fill(box, "Pill", P.Skin.COLOR.goldLine, 0, 0)
+    P.Skin.Fill(box, "Pill", { 0.05, 0.045, 0.04 }, 1, 1)
+    box.text = box:CreateFontString(nil, "OVERLAY", "MSSFontSmall")
+    box.text:SetPoint("CENTER")
+    S.planBadge = box
+  end
+  local color = not at and { 0.65, 0.65, 0.65 } or left == 0 and { 1, 0.35, 0.3 } or left <= LAST and { 1, 0.6, 0.3 } or { 1, 0.93, 0.78 }
+  box.text:SetText(tostring(math.ceil(left / 60)))
+  box.text:SetTextColor(color[1], color[2], color[3])
+  box:SetWidth(math.max(18, box.text:GetStringWidth() + 10))
+  box:Show()
+  if at then
+    C_Timer.After(left > 0 and (left - 1) % 60 + 1 or math.max(1, over - time()), function()
+      if mine == wake then
+        UI.PlanBadge()
+      end
+    end)
+  end
+end
+
 -- После загрузки сохранений: место кнопки и «спрятана ли она» (/mss minimap).
 function ns.SetupMinimapButton()
   if not minimapButton then
@@ -159,6 +201,7 @@ function ns.SetupMinimapButton()
   local settings = MinimapSettings()
   minimapButton:SetShown(not (settings and settings.hide))
   PlaceMinimapButton()
+  UI.PlanBadge()
 end
 
 -- /mss minimap: спрятать или вернуть кнопку у миникарты.

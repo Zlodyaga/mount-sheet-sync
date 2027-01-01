@@ -601,7 +601,8 @@ P.PlanView = view   -- for the example of the tour
 
 -- The evening's clock: from "Start" (or the first click for directions) the plan fits into what is left, also after a kill
 -- and on another character (the saved settings are common to the account). Half an hour after the end it is forgotten.
-local FORGET = 1800
+-- "Pause" keeps what is left (plan.rest) until "Continue" or a click for directions; the next day it is forgotten too.
+local FORGET, PAUSE = 1800, 12*3600
 local clock = {}
 local function finish()
   local plan = ns.GetDB().plan
@@ -609,23 +610,46 @@ local function finish()
   if at and time() >= at+FORGET then plan.finish = nil return end
   return at
 end
-local function save(at)
+local function paused()
+  local plan = ns.GetDB().plan
+  local rest = type(plan) == "table" and minutes > 0 and tonumber(plan.rest) or nil
+  if rest and time() >= (tonumber(plan.paused) or 0)+PAUSE then plan.rest, plan.paused = nil, nil return end
+  return rest
+end
+local function save(at, rest)
   local plan = saved()
-  plan.min, plan.all, plan.finish = minutes, everyone or nil, minutes > 0 and at or nil
+  if minutes == 0 then at, rest = nil, nil end
+  plan.min, plan.all, plan.finish = minutes, everyone or nil, at
+  plan.rest, plan.paused = rest, rest and time() or nil
   if clock.update then clock.update() end
+  UI.PlanBadge()
 end
 function UI.PlanGo()
   if S.demo or minutes == 0 or finish() then return end
-  save(time()+minutes*60)
+  save(time()+(paused() or minutes*60))
+end
+function UI.PlanPause()
+  local at, rest = finish(), paused()
+  if S.demo or not rest and not (at and at-time() >= 60) then return end
+  save(rest and time()+rest or nil, not rest and at-time() or nil)
+  UI.StartPlan(true)
+  UI.Refresh()
+end
+
+--- The clock for the button at the minimap: seconds left (0 - over), when it ends (nil - paused) and when it is forgotten. nil - no clock.
+function ns.PlanClock()
+  local at, rest = finish(), paused()
+  if at then return math.max(0,at-time()), at, at+FORGET end
+  return rest
 end
 
 -- A click on "Add 10 min": the evening gets longer; one that is over goes on from this moment.
 function UI.PlanMore(extra)
   if S.demo then return end
-  local at = finish()
+  local at, rest = finish(), paused()
   if at and at-time() < 60 then at = time()+extra*60
-  else minutes, at = minutes+extra, at and at+extra*60 end
-  save(at)
+  else minutes, at, rest = minutes+extra, at and at+extra*60, rest and rest+extra*60 end
+  save(at,rest)
   if clock.chips then clock.chips() end
   S.listBox:ScrollToBegin()
   UI.StartPlan(true)
@@ -679,7 +703,7 @@ local function stamp()
   for _ in pairs(type(db.drops) == "table" and db.drops or {}) do drops = drops+1 end
   local last, at = kills[#kills], finish()
   local _, skipped = skips()
-  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or "-", ns.HiddenText() or "", ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
+  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or paused() or "-", ns.HiddenText() or "", ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
     tostring(ns.WeekEnd()), daily(), skipped, #(own.ids or {}), drops}, "|")
 end
 
@@ -700,7 +724,7 @@ function UI.StartPlan(keep)
     if n%60 == 0 then coroutine.yield() end
   end
   local at = finish()
-  local budget = at and at-time() or minutes > 0 and minutes*60 or nil
+  local budget = at and at-time() or paused() or minutes > 0 and minutes*60 or nil
   local job = coroutine.create(function()
     if at and budget < 60 then
       return {plan=true, list={{band=true, text=GOLD..string.format(L.plan_over,date("%H:%M",at)).."|r"},
@@ -793,12 +817,12 @@ function UI.PlanButtons()
     updates[#updates+1],P.relabel[#P.relabel+1] = update,update
     b:SetScript("OnClick",function()
       -- A new time while the clock runs counts from now; without the clock (or after its end) it waits for the start.
-      local at = finish()
+      local at, rest = finish(), paused()
       if type(v)=="number" then
         minutes=v
-        at = at and at > time() and time()+v*60 or nil
+        at, rest = at and at > time() and time()+v*60 or nil, rest and v*60
       else everyone=v=="plan_all" end
-      save(at)
+      save(at,rest)
       clock.chips()
       S.listBox:ScrollToBegin()
       UI.StartPlan(true)
@@ -807,24 +831,36 @@ function UI.PlanButtons()
   end
   local go = Skin.Button(S.planBar,90,24)   -- the main thing to do here, not one more filter
   go:SetPoint("RIGHT",-4,0)
+  local hold = Skin.Button(S.planBar,64,24)
+  hold:SetPoint("RIGHT",go,"LEFT",-6,0)
+  hold:SetScript("OnClick",function() UI.PlanPause() end)
   local label = S.planBar:CreateFontString(nil,"OVERLAY","MSSFontGold")
-  label:SetPoint("RIGHT",go,"LEFT",-8,0)
-  S.planGo, S.planUntil = go, label
+  S.planGo, S.planHold, S.planUntil = go, hold, label
   function clock.update()
-    local at = finish()
+    local at, rest = finish(), paused()
     go:SetShown(minutes > 0)
-    go:SetText(at and L.plan_stop or L.plan_start)
+    go:SetText((at or rest) and L.plan_stop or L.plan_start)
+    hold:SetShown(rest ~= nil or at ~= nil and at-time() >= 60)
+    hold:SetText(rest and L.plan_resume or L.plan_pause)
+    Skin.Quiet(hold,not rest)   -- before the width: the red one has a larger font
+    hold:SetWidth(math.max(64,hold:GetFontString():GetStringWidth()+22))
     -- red while there is a route to start on; a plan still being made keeps the look it had
     local v = S.planView and S.planView.parts
     if v then clock.empty = v.empty end
-    Skin.Quiet(go,at ~= nil or clock.empty or false)
+    Skin.Quiet(go,at ~= nil or rest ~= nil or clock.empty or false)
     if S.syncButton then UI.SyncLook() end
     go:SetWidth(math.max(90,go:GetFontString():GetStringWidth()+24))
-    label:SetText(at and string.format(L.plan_until,date("%H:%M",at)) or "")
+    label:SetText(at and string.format(L.plan_until,date("%H:%M",at)) or rest and string.format(L.plan_left,math.ceil(rest/60)) or "")
+    -- a narrow window: the buttons come first, the time is on the button at the minimap too
+    local room = S.fullWidth-36-16-go:GetWidth()-(hold:IsShown() and hold:GetWidth()+6 or 0)
+    for _,b in ipairs(S.planChips) do room = room-b:GetWidth()-6 end
+    label:SetShown(label:GetStringWidth() <= room)
+    label:SetPoint("RIGHT",hold:IsShown() and hold or go,"LEFT",-8,0)
   end
   clock.update()
   P.relabel[#P.relabel+1] = clock.update
   P.AttachTooltip(go,"plan_clock","tip_plan_clock")
+  P.AttachTooltip(hold,"plan_pause","tip_plan_pause")
   -- "Start" also leads: the way to the first place, or whom to log in on.
   local function lead()
     for _,e in ipairs(S.planView and S.planView.list or {}) do
@@ -836,7 +872,7 @@ function UI.PlanButtons()
     end
   end
   go:SetScript("OnClick",function()
-    if finish() then save(nil) else UI.PlanGo() lead() end
+    if finish() or paused() then save(nil) else UI.PlanGo() lead() end
     UI.StartPlan(true)
     UI.Refresh()
   end)

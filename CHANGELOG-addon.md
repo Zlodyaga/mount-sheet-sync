@@ -17,6 +17,7 @@ The addon and the Windows program are released separately; the program's changes
 - How often a dungeon opens again is the game's own rule now: heroic ones from Shadowlands on have no save and can be repeated at once, mythic ones of the season's keystones open every day. A keystone run is an attempt, but does not close the row: it has no save either.
 - "Remaining": raids that need a group have a section of their own. A click on the place shows the way, without Ctrl. The tooltip tells the chance of one try, how often you can try and when again, and names difficulties in your language.
 - "Plan": "Start" shows the way to the first place. Mounts that always drop are in the plan now: the drakes of Sartharion, the Bronze Drake.
+- "Plan": "Pause" keeps the time that is left until you press "Continue", for a break or a dungeon with friends. While the timer runs, the minutes left are on the button at the minimap: the last five in orange, grey on pause.
 - "Plan": right-click a row to pin it - that run stays in the plan and the rest fits around it - or to skip it until the daily reset. "Remaining" and the spreadsheet stay as they are. A green button on top offers 10, 20 or 30 more minutes, the first of them that raises the chance, says what they would give and adds them with a click. "Not in the plan" at the bottom opens to show what was left out and why. A mount that has just dropped no longer keeps your other characters in the plan.
 - The window opens faster the first time and after each kill: the lists of all characters are made ready beforehand, one character a frame, out of combat - and in half the time.
 - When the companion app has not run for weeks and the log is full of kills it has not seen, choosing another character is about six times faster than before, and entering a raid twice as fast.
@@ -66,11 +67,9 @@ The addon and the Windows program are released separately; the program's changes
 - "Farming tips" in the settings works in the open window at once.
 - Timewalking kills count as attempts for the mounts that drop there: Deathcharger's Reins, Swift White Hawkstrider, Blue Proto-Drake, Vitreous Stone Drake, Drake of the North Wind, Pureblood Fire Hawk, Flametalon of Alysrazor, Mimiron's Head. Raid Finder kills count where the mount drops there too: Abyss Worm, Antoran Charhound, Sanctum Gloomcharger - and the G.M.O.D., which in Raid Finder comes from Jaina, not from Mekkatorque (on normal, heroic and mythic it is his, as before). The weekly or daily row stays as it was: those saves are separate. The line at the entrance of Raid Finder and the Adventure Guide say so too.
 - `/mss test` also tries the tooltips and the right-click menus of every tab, "Pin" and "Skip" of the plan (on a copy of your marks), the settings and the smaller windows, the pictures and the maps. `/mss check` says how much time the addon takes, as the game itself counts it.
-
 - "Plan" uses up the time you give it: about one evening in ten had room for one more run. The raid you are standing in stays in the plan - no road to it, and only what is left of the run counts. A click on a run of another character also says who has to go there, and the list no longer blinks when you choose another time.
 - "Dropped" with the companion app: a mount that dropped before 3.2.3 keeps its day, character and attempt. As soon as the app had taken it off the list it went to "Collected earlier". The tab also says how many mounts have dropped.
 - The drop notice: a long name no longer runs into the attempts, and the second of two mounts waits for the first. A mount without a single attempt taken out of the bank or the mail shortly after a kill is no longer called a drop.
-
 - Attempts from Rarity without the companion app: all the numbers are taken over. Only the last one of them stayed.
 - A world boss or a rare marked by hand and then found in the game's own list of saves, killed or looted is one attempt, not two - also when you typed only a part of the name.
 - Farming ordinary creatures (4 mounts): every kill is an attempt; until now only one in 15 minutes was. "Log" keeps them in one line, "x12". A rare of Harandar that has only one of the zone's two mounts no longer counts for both.
@@ -123,7 +122,6 @@ The addon and the Windows program are released separately; the program's changes
 - Your character taken off the list opens "All characters" instead of a list it no longer has. An attempt number over 100,000 cannot be saved.
 - "Again in ..." on "Remaining" follows the clock while the window stays open.
 - Adventure Guide: a boss whose name the game has not loaded yet no longer hides the mounts of the bosses after it.
-
 
 ## 3.2.4
 - A character that logged in for the first time while the companion app was off is shown at once. Until now the lists had only the characters the app knew, and the new one was missing even while you played it.
