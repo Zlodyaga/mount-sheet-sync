@@ -90,6 +90,8 @@ namespace MountSheetSync
             int width = e.Data[0].Length;
             List<object> col = new List<object> { "Новая", new SheetBuilder.Formula("=1+1") };
             c.AppendColumn(e, col, true);
+            r["columnWaits"] = Sheet(LocalBook.Load(file), "Рейды Эйра").Data[0].Length == width && !c.Reusable;
+            c.Flush();
             SheetEntry saved = Sheet(LocalBook.Load(file), "Рейды Эйра");
             r["columnSaved"] = SheetLogic.CellText(saved.Data[0][width]);
             r["formulaCellEmpty"] = SheetLogic.CellText(saved.Data[1][width]) == "" && saved.Formulas.Contains(SheetLogic.Key(1, width));

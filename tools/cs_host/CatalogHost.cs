@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 
 namespace MountSheetSync
@@ -20,11 +21,11 @@ namespace MountSheetSync
             {
                 if (!SheetLogic.SetAttemptsFor(book, args[1], args[2], 168, 12)) throw new Exception(args[1]);
                 SheetLogic.ProcessKill(book, SheetBuilder.O("id", "off", "kind", "plan", "char", "Example",
-                    "mount", args[1], "boss", args[2], "diff", args[3], "list", "raid", "farm", false), "test");
+                    "mount", args[1], "boss", args[2], "diff", args[3], "list", "raid", "farm", false), "test", new List<object>());
                 SheetLogic.ProcessKill(book, SheetBuilder.O("id", "got", "kind", "mount", "char", "Example",
-                    "boss", args[4], "mount", args[4], "mountID", 473.0), "test");
+                    "boss", args[4], "mount", args[4], "mountID", 473.0), "test", new List<object>());
                 SheetLogic.ProcessKill(book, SheetBuilder.O("id", "reward", "kind", "mount", "char", "Example",
-                    "boss", args[5], "mount", args[5], "mountID", 307.0), "test");
+                    "boss", args[5], "mount", args[5], "mountID", 307.0), "test", new List<object>());
                 book.Flush();
                 book = LocalBook.Load(args[0]);
             }

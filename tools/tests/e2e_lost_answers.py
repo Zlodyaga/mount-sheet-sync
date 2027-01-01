@@ -93,19 +93,19 @@ def lua(v):
 
 CHARS = {n + "-Ревущий фьорд": {"name": n, "realm": "Ревущий фьорд", "class": c, "classFile": f, "level": 90, "seen": NOW}
          for n, c, f in (("Эйра", "Охотница", "HUNTER"), ("Мирна", "Жрица", "PRIEST"))}
-kills = []
+kills, drops, moment = [], {}, [NOW]
 
 
-def kill(boss, diff, place):
-    kills.append({"id": "K%d" % (len(kills) + 1), "time": NOW - 3000 + 60 * len(kills), "char": "Эйра", "realm": "Ревущий фьорд", "charKey": "Player-1-A",
-                  "source": "encounter", "boss": boss, "kind": "raid", "difficultyID": diff, "weekEnd": NOW + 3 * 86400, "instance": place})
+def kill(boss, diff, place, **more):
+    kills.append(dict({"id": "K%d" % (len(kills) + 1), "time": NOW - 3000 + 60 * len(kills), "char": "Эйра", "realm": "Ревущий фьорд", "charKey": "Player-1-A",
+                       "source": "encounter", "boss": boss, "kind": "raid", "difficultyID": diff, "weekEnd": NOW + 3 * 86400, "instance": place}, **more))
     save()
 
 
 def save():
     with open(os.path.join(SV, "MountSheetSync.lua"), "w", encoding="utf-8", newline="\r\n") as f:
-        f.write("\nMountSheetSyncDB = " + lua({"version": 1, "chars": CHARS, "kills": kills, "collection": {
-            "updated": NOW, "locale": "ruRU", "journal": 2, "collected": 0, "names": [], "ids": [], "mounts": []}}) + "\n")
+        f.write("\nMountSheetSyncDB = " + lua({"version": 1, "chars": CHARS, "kills": kills, "drops": drops, "collection": {
+            "updated": moment[0], "locale": "ruRU", "journal": 2, "collected": 0, "names": [], "ids": [], "mounts": []}}) + "\n")
 
 
 class Table:
@@ -173,6 +173,29 @@ try:
     out = run("--once")
     check("...the next pass sends it", Table().value("Рейды", "Непобедимый", "Попыток") == 1 and sent() == (["K1", "K2"], 0) and AGAIN not in out,
           (Table().value("Рейды", "Непобедимый", "Попыток"), sent(), out[-600:]))
+
+    # ---------------------------------------------------------------- two kills in one sending, the second needs a new column
+    heads = lambda t: [v.get("stringValue") for k, v in t.sheet("Рейды Эйра")["cells"].items() if k.startswith("0,")]
+    tries = lambda *names: [Table().value("Рейды", n, "Попыток") for n in names]
+    kill("Ал'акир", 4, "Трон Четырех Ветров")
+    kill("Госпожа Сашж'ин", 15, "Гробница Саргераса")
+    kill("Малигос", 4, "Око Вечности", kind="mount", mount="Лазурный дракон", mountID=246, source="mount")
+    control(lose={"end": SID + ":batchUpdate", "has": "N/H/M", "done": True})
+    out = run("--once")
+    check("the connection breaks at a new column: neither kill is half written", "N/H/M" in heads(Table()) and tries("Дракон южного ветра", "Червь бездны") == [0, 0]
+          and "нет связи с Google" in out, (tries("Дракон южного ветра", "Червь бездны"), out[-600:]))
+    control(lose={"end": SID + ":batchUpdate", "has": "Лазурный дракон", "done": False})
+    out = run("--once")
+    t = Table()
+    check("...the next pass: each kill once, one column", tries("Дракон южного ветра", "Червь бездны") == [1, 1] and heads(t).count("N/H/M") == 1
+          and t.value("Рейды Эйра", "Червь бездны", "N/H/M") == "H", (tries("Дракон южного ветра", "Червь бездны"), heads(t), out[-600:]))
+    check("a dropped mount: its row on «Выпавшие маунты» did not get through, the kills of the sending are not counted again",
+          t.value("Рейды", "Лазурный дракон", "Собрано?") == "Да" and t.mounts("Выпавшие маунты") == [] and sent() == ([k["id"] for k in kills], 0), (t.mounts("Выпавшие маунты"), sent()))
+    drops["246"] = {"n": 3, "time": NOW - 600}
+    moment[0] += 60
+    save()
+    out = run("--once")
+    check("...the row comes with the next look at the collection", Table().mounts("Выпавшие маунты") == ["Лазурный дракон"] and tries("Дракон южного ветра", "Червь бездны") == [1, 1], out[-600:])
 
     # ---------------------------------------------------------------- the row of a collected mount goes, and the answer is lost
     t = Table()

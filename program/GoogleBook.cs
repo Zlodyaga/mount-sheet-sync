@@ -230,6 +230,8 @@ namespace MountSheetSync
         readonly Dictionary<SheetEntry, string> realNames = new Dictionary<SheetEntry, string>();
         readonly List<SheetEntry> entries = new List<SheetEntry>();
         readonly List<CellRun.Cell> pending = new List<CellRun.Cell>();
+        /// <summary>Запросы новых колонок, которых в таблице ещё нет (AppendColumn).</summary>
+        readonly List<object> columns = new List<object>();
         readonly Dictionary<string, KeyValuePair<long, string>> properties =
             new Dictionary<string, KeyValuePair<long, string>>(StringComparer.Ordinal);
 
@@ -243,7 +245,7 @@ namespace MountSheetSync
         /// Таблица в памяти совпадает с Google: всё записано, запись не сорвалась и не было правок вида (Apply),
         /// которые здесь не отражаются. Иначе следующему вызову нужна новая загрузка.
         /// </summary>
-        public bool Reusable { get { return inSync && pending.Count == 0; } }
+        public bool Reusable { get { return inSync && pending.Count == 0 && columns.Count == 0; } }
 
         GoogleBook(string id)
         {
@@ -283,6 +285,7 @@ namespace MountSheetSync
         {
             inSync = false;
             pending.Clear();
+            columns.Clear();
             entries.Clear();
             realNames.Clear();
             properties.Clear();
@@ -425,6 +428,14 @@ namespace MountSheetSync
 
         public void Flush()
         {
+            if (columns.Count > 0)
+            {
+                bool was = inSync;
+                List<object> req = new List<object>(columns);
+                columns.Clear();
+                Send(req);
+                inSync = was;
+            }
             if (pending.Count == 0)
             {
                 return;
@@ -468,15 +479,17 @@ namespace MountSheetSync
             return resp;
         }
 
+        /// <summary>
+        /// Новая колонка: в копии — сразу, в таблице — вместе с ячейками (Flush). Раньше она тянула за собой уже разобранные убийства
+        /// того же пакета, и после обрыва связи программа считала их второй раз.
+        /// </summary>
         public void AppendColumn(SheetEntry entry, List<object> values, bool hidden)
         {
-            Flush();
             int col = entry.Data.Count > 0 ? entry.Data[0].Length : 0;
             int grid = entry.GridColumns > 0 ? entry.GridColumns : col;
             List<object> req = SheetBuilder.AppendColumnRequests((int)entry.SheetId, col, grid, values, hidden);
             lang.Outgoing(req);
-            Send(req);
-            inSync = true;
+            columns.AddRange(req);
             if (col >= grid)
             {
                 entry.GridColumns = col + 1;

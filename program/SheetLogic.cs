@@ -150,11 +150,11 @@ namespace MountSheetSync
             {
                 return Status(book);
             }
-            List<object> results = new List<object>();
+            List<object> results = new List<object>(), drops = new List<object>();
             bool reset = false;
             foreach (object o in J.Arr(J.Get(req, "kills")))
             {
-                Dictionary<string, object> res = ProcessKill(book, J.Obj(o), J.Str(req, "client"));
+                Dictionary<string, object> res = ProcessKill(book, J.Obj(o), J.Str(req, "client"), drops);
                 if (J.Str(res, "status") == "reset")
                 {
                     reset = true;
@@ -167,7 +167,8 @@ namespace MountSheetSync
                 {
                     beforeWrite(results);
                 }
-                book.Flush();
+                book.Flush();   // все попытки пакета — одним запросом: дошёл он или нет, видно целиком (Recall)
+                AppendDrops(book, drops);
                 if (reset)
                 {
                     RememberReset(book);
@@ -252,7 +253,7 @@ namespace MountSheetSync
             return Math.Floor((DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds);
         }
 
-        public static Dictionary<string, object> ProcessKill(IBook book, Dictionary<string, object> kill, string client)
+        public static Dictionary<string, object> ProcessKill(IBook book, Dictionary<string, object> kill, string client, List<object> drops)
         {
             Dictionary<string, object> o = NewOut(kill);
             if (kill == null || !Truthy(J.Get(kill, "id")) || !Truthy(J.Get(kill, "boss")) || !Truthy(J.Get(kill, "char")))
@@ -264,7 +265,7 @@ namespace MountSheetSync
             string kind = Truthy(J.Get(kill, "kind")) ? JsString(J.Get(kill, "kind")) : "manual";
             if (kind == "mount")
             {
-                return MarkCollected(book, kill, o);   // собранный маунт остаётся собранным и после сброса недели
+                return MarkCollected(book, kill, o, drops);   // собранный маунт остаётся собранным и после сброса недели
             }
             if (kind == "plan")
             {
@@ -455,7 +456,7 @@ namespace MountSheetSync
         /// Дописать выпавшего маунта на лист «Выпавшие маунты»: дата, маунт, босс, сколько было попыток и шанс за все попытки
         /// на тот момент. Маунт на листе уже есть — ничего (повтор записи). Листа нет или его колонки поменяли — ничего.
         /// Любая ошибка здесь не должна мешать отметке «Собрано?», поэтому она только пишется в журнал. true — строка дописана.
-        /// batch — копить запросы Google сюда (вызывающий отправит их одним пакетом); null — отправить сразу.
+        /// batch — сюда копятся запросы Google: вызывающий отправит их одним пакетом.
         /// </summary>
         public static bool AddDropRow(IBook book, double stamp, string mount, string boss, double attempts, double p, List<object> batch)
         {
@@ -492,12 +493,7 @@ namespace MountSheetSync
                 IStructuredBook structured = book as IStructuredBook;
                 if (structured != null)
                 {
-                    List<object> req = batch ?? new List<object>();
-                    SheetBuilder.AppendDrop(req, (int)entry.SheetId, at, row);
-                    if (batch == null)
-                    {
-                        structured.Apply(req, null, null);
-                    }
+                    SheetBuilder.AppendDrop(batch, (int)entry.SheetId, at, row);
                     entry.Data.Add(row);
                 }
                 else
@@ -521,11 +517,33 @@ namespace MountSheetSync
             }
         }
 
+        /// <summary>Строки «Выпавших маунтов» этого пакета. Не дописались — их добавит сверка с коллекцией (ImportDrops).</summary>
+        static void AppendDrops(IBook book, List<object> drops)
+        {
+            if (drops.Count == 0)
+            {
+                return;
+            }
+            try
+            {
+                ((IStructuredBook)book).Apply(drops, null, null);
+                book.Flush();
+            }
+            catch (Exception ex)
+            {
+                if (ex is OutOfMemoryException)
+                {
+                    throw;
+                }
+                Log.Quiet("AppendDrops: the «Выпавшие маунты» sheet", ex);
+            }
+        }
+
         // ------------------------------------------------------------------
         // Новый маунт → «Собрано?»
         // ------------------------------------------------------------------
 
-        static Dictionary<string, object> MarkCollected(IBook book, Dictionary<string, object> kill, Dictionary<string, object> o)
+        static Dictionary<string, object> MarkCollected(IBook book, Dictionary<string, object> kill, Dictionary<string, object> o, List<object> drops)
         {
             o["kind"] = "mount";
             string name = Truthy(J.Get(kill, "mount")) ? JsString(J.Get(kill, "mount")) : JsString(J.Get(kill, "boss"));
@@ -610,7 +628,7 @@ namespace MountSheetSync
             {
                 // аддон 3.3.0: маунт не выпал, а приобретён (куплен, подарен) — вместо босса это слово, и шанса нет
                 bool bought = Truthy(J.Get(kill, "bought"));
-                AddDropRow(book, Number(J.Get(kill, "time")), dropMount, bought ? SheetBuilder.Bought : dropBoss, dropAttempts, bought ? 0 : dropP, null);
+                AddDropRow(book, Number(J.Get(kill, "time")), dropMount, bought ? SheetBuilder.Bought : dropBoss, dropAttempts, bought ? 0 : dropP, drops);
             }
             if (cells.Any(c => (bool)((Dictionary<string, object>)c)["changed"]))
             {
@@ -1084,7 +1102,6 @@ namespace MountSheetSync
 
         public void AppendColumn(SheetEntry entry, List<object> values, bool hidden)
         {
-            Flush();
             Structure.Add("column " + entry.Name + (hidden ? " hidden" : ""));
             BookEdit.AppendColumn(entry, values);
         }

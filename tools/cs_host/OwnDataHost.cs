@@ -42,17 +42,17 @@ namespace MountSheetSync
             SheetEntry own = Add(b, "Рейды Эйра", head, new object[] { "Да", "x", "Рейд", "Маунт", "Босс", "Mythic", "Нет", true },
                 new object[] { "Да", "x", "Рейд", "Маунт 2", "Босс 2", "Mythic", "Нет", true });
             own.Formulas.Add(SheetLogic.Key(1, 0));
-            SheetLogic.ProcessKill(b, Rec("kind", "reset", "id", "1", "char", "Эйра", "boss", "reset"), "2.11.0");
+            SheetLogic.ProcessKill(b, Rec("kind", "reset", "id", "1", "char", "Эйра", "boss", "reset"), "2.11.0", new List<object>());
             r["resetKeepsFormula"] = own.Data[1][0];
             r["resetClearsMark"] = own.Data[2][0];
             own.Data[1][0] = "Нет";
-            Dictionary<string, object> kill = SheetLogic.ProcessKill(b, Rec("kind", "raid", "id", "2", "char", "Эйра", "boss", "Босс", "difficultyID", 16d), "2.11.0");
+            Dictionary<string, object> kill = SheetLogic.ProcessKill(b, Rec("kind", "raid", "id", "2", "char", "Эйра", "boss", "Босс", "difficultyID", 16d), "2.11.0", new List<object>());
             r["killKeepsFormula"] = own.Data[1][0];
             r["killFound"] = kill["status"];
 
             // своя колонка с похожим именем левее нашей
             SheetEntry farm = Add(b, "Рейды Мирна", new object[] { "Маунт", "Босс", "Фармлю с другом", "Фармлю" }, new object[] { "Маунт", "Босс", true, true });
-            SheetLogic.ProcessKill(b, Rec("kind", "plan", "char", "Мирна", "id", "p", "boss", "Босс", "mount", "Маунт", "farm", false), "2.11.0");
+            SheetLogic.ProcessKill(b, Rec("kind", "plan", "char", "Мирна", "id", "p", "boss", "Босс", "mount", "Маунт", "farm", false), "2.11.0", new List<object>());
             r["farmColumn"] = farm.Data[1][2] + "|" + farm.Data[1][3];
             object[] renamed = { "Маунт", "Фармлю?" };
             r["renamedColumn"] = SheetLogic.FindCol(renamed, "^фармлю", -1);
@@ -87,7 +87,7 @@ namespace MountSheetSync
             SheetEntry us = Add(b, "Рейды Мирна", head, new object[] { "Да", "x", "Рейд", "Маунт", "Босс", "Mythic", "Нет", true });
             foreach (Dictionary<string, object> k in queue)
             {
-                SheetLogic.ProcessKill(b, k, "2.11.0");
+                SheetLogic.ProcessKill(b, k, "2.11.0", new List<object>());
             }
             r["otherRegion"] = queue.Count + "|" + us.Data[1][0] + "|" + (queue.Any(k => J.Str(k, "id") == "us" && k.ContainsKey("again")) ? "again" : "new");
 

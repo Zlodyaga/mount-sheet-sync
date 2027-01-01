@@ -36,6 +36,7 @@ check("…and another copy in memory knows it is stale (What to farm and the syn
 check("a trial run changes nothing on the disk", r["trialValueOnDisk"] == "Да" and r["trialPropertyOnDisk"] == "" and r["trialNotReusable"] is True, r)
 check("the list for the addon says when the data was made (3.2.3 tells a new table by it)", r["born"] == "True|False", r["born"])
 check("properties are saved at once", r["propertySaved"] == "значение", r)
+check("a new column goes into the file together with the kills of its batch, not before them", r["columnWaits"] is True, r)
 check("a new column is saved; a formula stays an empty, marked cell", r["columnSaved"] == "Новая" and r["formulaCellEmpty"] is True, r)
 check("deleting a row is saved, its formula goes with it", r["rowDeleted"] is True and r["formulaGoneWithRow"] is True, r)
 check("sheet requests: a new sheet at its index, format requests skipped", r["addedFirst"] == "Новый", r)

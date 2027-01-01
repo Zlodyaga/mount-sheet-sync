@@ -528,8 +528,7 @@ namespace MountSheetSync
                 }
             }
             BookEdit.AppendColumn(entry, plain);
-            dirty = true;
-            Flush();
+            dirty = true;   // файл пишется один раз за пакет — на Flush вызывающего
         }
 
         public void DeleteRows(Dictionary<SheetEntry, List<int>> rows)

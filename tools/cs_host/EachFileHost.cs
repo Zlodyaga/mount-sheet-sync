@@ -70,7 +70,7 @@ namespace MountSheetSync
             CollectionSync.RemoveCollected(b);
             r["archive"] = nova.Data.Count - 1;
             archive.Data[1][1] = "Нет";
-            SheetLogic.ProcessKill(b, Rec("id", "m1", "kind", "mount", "char", "Nova", "boss", "Синий дракон", "mount", "Синий дракон", "mountID", 247d), "");
+            SheetLogic.ProcessKill(b, Rec("id", "m1", "kind", "mount", "char", "Nova", "boss", "Синий дракон", "mount", "Синий дракон", "mountID", 247d), "", new List<object>());
             r["collected"] = common.Data[1][1] + "|" + archive.Data[1][1] + "|" + friends.Data[1][1];
             common.Data[1][1] = archive.Data[1][1] = "Нет";
             GameSnapshot game = new GameSnapshot();
@@ -79,7 +79,7 @@ namespace MountSheetSync
             r["compared"] = common.Data[1][1] + "|" + archive.Data[1][1] + "|" + friends.Data[1][1] + "|" + (nova.Data.Count - 1);
 
             SheetEntry mine1 = Add(b, "Друзья", new object[] { "Маунт друга", "Собрано?" }, new object[] { "Синий дракон", "Нет" });
-            SheetLogic.ProcessKill(b, Rec("id", "m2", "kind", "mount", "char", "Nova", "boss", "Синий дракон", "mount", "Синий дракон", "mountID", 247d), "");
+            SheetLogic.ProcessKill(b, Rec("id", "m2", "kind", "mount", "char", "Nova", "boss", "Синий дракон", "mount", "Синий дракон", "mountID", 247d), "", new List<object>());
             CollectionSync.Run(b, game, MountIndex.For(Catalog.Embedded()));
             r["friend"] = mine1.Data[1][1];
 
@@ -123,20 +123,20 @@ namespace MountSheetSync
             b = new MemoryBook();
             SheetEntry world = Add(b, "Мировые боссы", new object[] { "Собрано?", "Маунт", "Босс", "Источник", "Эйра", "Собрано" }, new object[] { "Нет", "Змей", "Ша Злости", "link", false, false });
             world.Formulas.Add(SheetLogic.Key(1, 4));
-            object found = SheetLogic.ProcessKill(b, Rec("id", "1", "char", "Эйра", "kind", "world", "boss", "Ша Злости"), "")["status"];
+            object found = SheetLogic.ProcessKill(b, Rec("id", "1", "char", "Эйра", "kind", "world", "boss", "Ша Злости"), "", new List<object>())["status"];
             r["worldFormula"] = found + "|" + world.Data[1][4];
-            SheetLogic.ProcessKill(b, Rec("id", "2", "char", "Собрано", "kind", "world", "boss", "Ша Злости"), "");
+            SheetLogic.ProcessKill(b, Rec("id", "2", "char", "Собрано", "kind", "world", "boss", "Ша Злости"), "", new List<object>());
             r["wordName"] = world.Data[1][0] + "|" + world.Data[1][5];
             Add(b, "Рейды Собрано", new object[] { "Пытался на этой неделе?" }, new object[] { "Нет" });
             world.Data[1][0] = "Да";
-            SheetLogic.ProcessKill(b, Rec("id", "3", "char", "Собрано", "kind", "reset", "boss", "reset"), "2.11.0");
+            SheetLogic.ProcessKill(b, Rec("id", "3", "char", "Собрано", "kind", "reset", "boss", "reset"), "2.11.0", new List<object>());
             r["wordReset"] = world.Data[1][0] + "|" + world.Data[1][5];
             world.Data[0][3] = "Ссылка";   // и когда игрок переименовал «Источник»
-            SheetLogic.ProcessKill(b, Rec("id", "3b", "char", "Собрано", "kind", "reset", "boss", "reset"), "2.11.0");
+            SheetLogic.ProcessKill(b, Rec("id", "3b", "char", "Собрано", "kind", "reset", "boss", "reset"), "2.11.0", new List<object>());
             r["wordReset2"] = world.Data[1][0];
             SheetEntry rare = Add(b, "Редкие монстры", new object[] { "Маунт", "Босс", "Последнее убийство" }, new object[] { "Аэонакс", "Аэонакс", "своё" });
             rare.Formulas.Add(SheetLogic.Key(1, 2));
-            SheetLogic.ProcessKill(b, Rec("id", "4", "char", "Эйра", "kind", "world", "boss", "Аэонакс", "time", 1700000000d), "");
+            SheetLogic.ProcessKill(b, Rec("id", "4", "char", "Эйра", "kind", "world", "boss", "Аэонакс", "time", 1700000000d), "", new List<object>());
             r["rareFormula"] = rare.Data[1][2];
             SheetLang english = SheetLang.Get("en");
             b = new MemoryBook { Language = english };
@@ -145,14 +145,14 @@ namespace MountSheetSync
             english.ToRussian(world);
             foreach (string name in new[] { "Mount", "Status" })
             {
-                SheetLogic.ProcessKill(b, Rec("id", name, "char", name, "kind", "world", "boss", "Sha of Anger"), "");
+                SheetLogic.ProcessKill(b, Rec("id", name, "char", name, "kind", "world", "boss", "Sha of Anger"), "", new List<object>());
             }
             r["englishName"] = string.Join("|", world.Data[0].Skip(1).Concat(world.Data[1].Skip(4)).Select(v => v.ToString()).ToArray());
 
             // колонку «Пытался…» убрали: первая колонка — заметки игрока
             b = new MemoryBook();
             SheetEntry notes = Add(b, "Рейды Эйра", new object[] { "Заметки", "Рейд", "Маунт", "Босс", "Сложность / режим" }, new object[] { "", "Ульдуар", "Голова Мимирона", "Йогг-Сарон", "25" });
-            Dictionary<string, object> reply = SheetLogic.ProcessKill(b, Rec("id", "1", "char", "Эйра", "kind", "raid", "boss", "Йогг-Сарон", "difficultyID", 14d), "");
+            Dictionary<string, object> reply = SheetLogic.ProcessKill(b, Rec("id", "1", "char", "Эйра", "kind", "raid", "boss", "Йогг-Сарон", "difficultyID", 14d), "", new List<object>());
             r["noColumn"] = notes.Data[1][0] + "|" + reply["status"] + "|" + reply["message"];
 
             // новый маунт обновления игры — и персонажу, у которого «Пытался…» переименована
