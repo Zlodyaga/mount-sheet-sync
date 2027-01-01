@@ -38,7 +38,7 @@ This part is new in 3.2.0, so please report anything odd.
 
 - Click the place in a row: the entrance, the rare or the world boss is pinned. Story-locked entrances lead to the next quest; with [Mapzeroth](https://www.curseforge.com/wow/addons/mapzeroth), through portals and flights.
 - Rare routes on the world map, and a reminder when you enter a raid or dungeon: its mounts from your list on this difficulty.
-- At the door of an old raid or dungeon, a small window if the mount cannot drop on the chosen difficulty: one click changes it.
+- At the door of an old raid or dungeon, a small window if the mount cannot drop on the chosen difficulty: one click changes it. In time, before the first boss locks you to it for the week.
 
 ## Getting started
 
