@@ -90,6 +90,14 @@ scan()
 """)
 check("...another size is the same lockout: not the character's own either", L.eval("tries(bird)") == 0, L.eval("tries(bird)"))
 L.execute("""
+fresh() inside(720, 4)
+PROMPT = { { bird.boss, true } }
+Fire("INSTANCE_LOCK_START") MountSheetSyncDB.lock.size = 4
+SAVED = { { name = "Огненные Просторы", diff = 4, map = 720, bosses = PROMPT } }
+scan()
+""")
+check("...accepted in the version before, which took the sizes apart: the same", L.eval("tries(bird)") == 0, L.eval("tries(bird)"))
+L.execute("""
 fresh() inside(720, 5)
 PROMPT = { { bird.boss, false }, { lord.boss, false } }
 Fire("INSTANCE_LOCK_START")

@@ -280,6 +280,9 @@ local function WithPlace(elem, item)
   -- от чего ещё зависит добыча (Basics.lua): важнее совета, а иногда и говорит то же самое
   local said
   elem.ruleTip, said = ns.DropRule(item.raw or item)
+  if ns.RaidSize(item.raw or item) then   -- 10 и 25 - две строки, а взять за неделю можно одного
+    elem.ruleTip = elem.ruleTip .. "\n" .. L.lock_once
+  end
   elem.farmTip = not said and ns.FarmTip(item.id) or nil
   elem.zoneFor = (ns.ASSAULT_MOUNTS[tonumber(item.id) or 0] or ns.FRONT_RARES[tonumber(item.id) or 0]) and item.id or nil
   elem.instance = ns.ItemInstance(item)

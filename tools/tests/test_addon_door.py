@@ -179,7 +179,7 @@ check("killed with 10: the lockout is one for 25 players too, he is dead there -
 
 # bosses dead on another difficulty of the one lockout
 L.execute('''SAVES = {} GetNumSavedInstances = function() return #SAVES end
-GetSavedInstanceInfo = function(i) local s = SAVES[i] return s.name or "x", i, 86400, s.diff, s.locked ~= false, s.extended, 0, true, 25, "", 12, s.dead or 5, false, s.map or 631 end
+GetSavedInstanceInfo = function(i) local s = SAVES[i] return s.name or "x", i, s.left or 86400, s.diff, s.locked ~= false, s.extended, 0, true, 25, "", 12, s.dead or 5, false, s.map or 631 end
 CHOSEN = { dungeon = 1, raid = 15, old = 5 } Stand(118, .5, .5, 30) Look(2)''')
 check("Icecrown with 10 on heroic, no lockout yet: 25 are needed, and nothing more is said", "Нужна героическая, 25 игроков" in (words() or "") and "сохранение" not in words(), words())
 L.execute('ASKED = {}')
@@ -192,7 +192,7 @@ L.execute('Look(6)')
 was = saved("{ diff = 4 }")
 check("bosses dead on normal: the change is offered, and that the game may put the character back", "Нужна героическая, 25 игроков" in was and "Здесь уже есть сохранение: обычная, 25 игроков." in was, was)
 check("...the same with a lockout that was prolonged", "уже есть сохранение" in saved("{ diff = 4, locked = false, extended = true }"), words())
-for what, lua in (("the lockout is the heroic one already", "{ diff = 6 }"), ("it has run out", "{ diff = 4, locked = false }"), ("nobody is dead in it", "{ diff = 4, dead = 0 }"),
+for what, lua in (("the list is still that of last week, a second after the reset", "{ diff = 4, left = 1 }"), ("the lockout is the heroic one already", "{ diff = 6 }"), ("it has run out", "{ diff = 4, locked = false }"), ("nobody is dead in it", "{ diff = 4, dead = 0 }"),
                   ("it is of another raid", "{ diff = 4, map = 967 }"), ("there is none", "")):
     check("...not when " + what, "Нужна героическая" in saved(lua) and "сохранение" not in words(), words())
 L.execute('SAVES = {} CHOSEN = { dungeon = 1, raid = 14, old = 3 } Look(3)')

@@ -325,14 +325,8 @@ local function HasDiff(d, id)
   return false
 end
 
-local function Closes(item, rec, recName, known)
+local function SameLock(item, rec, recName, known)   -- тот же босс, но маунт строки падает не на этой сложности
   local diff = tonumber(rec.difficultyID) or 0
-  if diff == 8 then   -- у прохождения с ключом сохранения нет: эпохальный режим того же подземелья остаётся открытым (3.3.0)
-    return false
-  end
-  if Fits(item, rec, recName, known) then
-    return true
-  end
   -- таких строк в каталоге четыре: на остальных вторую сверку не делаем
   if diff < 3 or diff > 6 or item.kind ~= "raid" or item.sep or type(item.d) ~= "table" or HasDiff(item.d, diff) then
     return false
@@ -343,6 +337,13 @@ local function Closes(item, rec, recName, known)
     end
   end
   return false
+end
+
+local function Closes(item, rec, recName, known)
+  if tonumber(rec.difficultyID) == 8 then   -- у прохождения с ключом сохранения нет: эпохальный режим того же подземелья остаётся открытым (3.3.0)
+    return false
+  end
+  return Fits(item, rec, recName, known) or SameLock(item, rec, recName, known)
 end
 
 ---------------------------------------------------------------------------
@@ -463,10 +464,13 @@ end
 --- боссами это могли быть разные). known - сложности, с которыми сверяется вторая; первая тогда - отметка рукой, и строки, где сложность
 --- решает всё, не в счёт.
 function ns.SameBoss(a, b, known)
-  local M = ns.Match
+  local function his(row, rec, diffs)
+    local name = RecordName(rec)
+    return Fits(row, rec, name, diffs) or SameLock(row, rec, name, diffs)
+  end
   for _, row in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
     if type(row.e) == "table" and #row.e == 1 and not row.any and not (known and (row.amb or row.sep))
-      and M.Fits(row, a, M.RecordName(a), {}) and M.Fits(row, b, M.RecordName(b), known or {}) then
+      and his(row, a, {}) and his(row, b, known or {}) then
       return true
     end
   end
@@ -476,7 +480,8 @@ end
 -- Рейд или подземелье: этот босс в журнале уже есть, но под именем на другом языке - язык игры сменили после убийства (3.3.0).
 -- Возвращает "kill"; "hand" - он пока только отмечен рукой: попытку даёт сохранение (в отметке нет сложности), но убийство это одно.
 -- Отметка идёт в счёт одной записи: вторая сложность того же босса - уже следующее убийство. live - босса убили сейчас, это не "kill".
-function ns.SameKill(rec, key, live)
+-- others - сложности, под которыми это же сохранение могло быть раньше (MountSheetSync.lua, Others).
+function ns.SameKill(rec, key, live, others)
   local day = ns.LockoutDay(rec.kind, rec.difficultyID, rec.time, rec.daily)
   local marks, used = 0, 0
   for _, k in ipairs(ns.GetDB().kills) do
@@ -488,7 +493,8 @@ function ns.SameKill(rec, key, live)
         end
       elseif k.kind == rec.kind and (k.hand or not live and k.boss ~= rec.boss) then
         local same = k.boss == rec.boss or ns.SameBoss(k, rec)
-        if same and not live and k.boss ~= rec.boss and (tonumber(k.difficultyID) or 0) == (tonumber(rec.difficultyID) or 0) then
+        local diff = tonumber(k.difficultyID) or 0
+        if same and not live and k.boss ~= rec.boss and (diff == (tonumber(rec.difficultyID) or 0) or others and HasDiff(others, diff)) then
           return "kill"
         end
         used = used + (same and k.hand and 1 or 0)

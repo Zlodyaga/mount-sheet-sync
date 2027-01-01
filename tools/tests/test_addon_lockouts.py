@@ -81,6 +81,18 @@ for diff in (3, 4, 5, 6):
 L.execute("dies(lich, 15)")
 check("...a difficulty the raid does not have closes what it always did", L.eval("done(lich)") is True, L.eval("done(lich)"))
 
+# the same boss under the name of another language, on another difficulty of the one lockout
+L.execute('''
+for _, n in ipairs(lord.names) do if n:find("^[%a \']+$") then foreign = n end end
+fresh() inside(3) kill(lord, 3) SAVED = { { name = "Firelands", diff = 4, map = 720, bosses = { { foreign, true } } } } scan()
+''')
+check("the raid switched, and the language of the game too: still one kill", L.eval("#db.kills") == 1 and L.eval("tries(lord)") == 1, (L.eval("foreign"), L.eval("#db.kills"), L.eval("tries(lord)")))
+L.execute('''fresh() inside(14) kill(lord, 14) SAVED = { { name = "Firelands", diff = 15, map = 720, bosses = { { foreign, true } } } } scan()''')
+check("...in a raid with a lockout of its own for each difficulty: two", L.eval("#db.kills") == 2, L.eval("#db.kills"))
+for diff in (3, 6):
+    L.execute('''fresh() s.AddManual(lich.boss) SAVED = { { name = lich.place, diff = %d, map = 631, bosses = { { lich.boss, true } } } } scan()''' % diff)
+    check("marked by hand, then found in the lockout of difficulty %d: one kill of this week" % diff, L.eval("s.CountThisWeek()") == 1, L.eval("s.CountThisWeek()"))
+
 # the list came in the second of the reset: last week's lockouts are not this week's kills
 L.execute("""
 fresh() SAVED = { firelands(5, true, true, { reset = 1 }) } BOSSES = { { world.boss, 1 } }

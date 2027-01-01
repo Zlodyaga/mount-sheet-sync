@@ -475,6 +475,43 @@ namespace MountSheetSync
 
         static void AddRowInfo(IBook book, IEnumerable<Dictionary<string, object>> chars, List<object> mounts)
         {
+            chars = chars.ToList();
+            AddNumbers(book, chars, mounts);
+            foreach (Dictionary<string, object> ch in chars)
+            {
+                CloseOneLock(((List<object>)ch["items"]).Concat(ch.ContainsKey("off") ? (List<object>)ch["off"] : new List<object>()));
+            }
+        }
+
+        /// <summary>
+        /// Старые рейды (10 и 25 игроков), по номеру карты: сохранение на неделю одно на все сложности — MapDifficulty.LockID
+        /// у них один (таблицы игры, 12.1.7).
+        /// </summary>
+        static readonly HashSet<long> OneLock = new HashSet<long>
+        {
+            249, 533, 615, 616, 624, 631, 649, 669, 671, 724, 754, 757, 967, 996, 1008, 1009, 1098
+        };
+
+        /// <summary>
+        /// Босс такого рейда «Да» на одной сложности — до сброса он убит и на остальных: Сартарион на 10 и на 25, Смертокрыл.
+        /// В таблице у второго маунта остаётся «Нет» (попытки на него не было), а в «Осталось» его нет. В аддоне — Closes, Match.lua.
+        /// </summary>
+        static void CloseOneLock(IEnumerable<object> items)
+        {
+            List<Dictionary<string, object>> old = items.Select(o => (Dictionary<string, object>)o)
+                .Where(i => J.Str(i, "kind") == "raid" && OneLock.Contains(J.Long(i, "im"))).ToList();
+            HashSet<string> dead = new HashSet<string>(old.Where(i => J.Truthy(i, "y")).Select(i => J.Long(i, "im") + "|" + Norm(i["boss"])));
+            foreach (Dictionary<string, object> item in old)
+            {
+                if (dead.Contains(J.Long(item, "im") + "|" + Norm(item["boss"])))
+                {
+                    item["y"] = true;
+                }
+            }
+        }
+
+        static void AddNumbers(IBook book, IEnumerable<Dictionary<string, object>> chars, List<object> mounts)
+        {
             Dictionary<string, long> ids = new Dictionary<string, long>();
             HashSet<string> rewards = new HashSet<string>();
             foreach (string name in new[] { RaidPrefix, DungeonPrefix, WorldSheet, RareSheet })

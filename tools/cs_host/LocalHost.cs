@@ -422,6 +422,23 @@ namespace MountSheetSync
             old.SetProperty("skippedCharacters", "Гамма");
             r["rosterUndated"] = roster() + "|" + login("Гамма", null, 0, true) + "|" + login("Гамма", true, 1700000000, false) + "|" + roster();
 
+            // старый рейд: босс «Да» на одной сложности закрыт до сброса и на остальных, в новом сохранения раздельные
+            Func<string, string> closed = delegate(string mount)
+            {
+                LocalBook week = Fresh(Path.Combine(args[0], "locks.json"));
+                SheetEntry own = Sheet(week, "Рейды Эйра");
+                int status = Array.FindIndex(own.Data[0], h => (h + "").ToLowerInvariant().Contains("пытался"));
+                int name = Array.FindIndex(own.Data[0], h => (h + "").ToLowerInvariant().StartsWith("маунт"));
+                foreach (object[] row in own.Data.Skip(1).Where(x => x[name] + "" == mount))
+                {
+                    row[status] = "Да";
+                }
+                CharLeft left = SheetData.Summarize(SheetLogic.Status(week))[0];
+                return string.Join(", ", left.Rows.Where(x => x.Done).Select(x => x.Text.Split('—').Last().Trim())) + ":" + (left.All - left.Total)
+                    + ":" + own.Data.Skip(1).Count(x => x[status] + "" == "Да");
+            };
+            r["oneLock"] = string.Join(" | ", new[] { "Черный дракон", "Пылающий дракон", "Служанка Хранительницы жизни", "Непобедимый", "Инфернал адского пламени" }.Select(closed));
+
             // ни файла, ни копии: понятная ошибка
             string missing = Path.Combine(args[0], "none.json");
             try

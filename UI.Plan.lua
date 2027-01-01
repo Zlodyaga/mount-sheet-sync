@@ -335,6 +335,7 @@ local function targets(all, tick)
   local stay, present = {}, {}
   for _,t in ipairs(out) do
     present[t.key] = true
+    if t.either then present[t.either.key] = true end   -- pinned too: its boss is alive
     local list = t.skip and skipped.today or stay
     list[#list+1] = t
   end

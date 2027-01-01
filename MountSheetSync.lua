@@ -754,17 +754,6 @@ local function LockSize(difficultyID)   -- в старых рейдах сохр
   return difficultyID and difficultyID >= 3 and difficultyID <= 6 and 3 or difficultyID
 end
 
---- Сохранение этого персонажа в старом рейде: на какой оно сложности. Оно там одно, и на другую игра до сброса может не пустить.
-function ns.SavedOn(map)
-  for i = 1, ToNumber(GetNumSavedInstances and GetNumSavedInstances()) or 0 do
-    local _, _, _, difficulty, locked, extended, _, _, _, _, _, dead, _, place = GetSavedInstanceInfo(i)
-    difficulty = ToNumber(difficulty) or 0
-    if (locked or extended) and difficulty >= 3 and difficulty <= 6 and ToNumber(place) == map and (ToNumber(dead) or 1) > 0 then
-      return difficulty
-    end
-  end
-end
-
 -- Старый рейд переключили на другую сложность после убийства: сохранение одно, и убитый босс виден в нём уже под новой.
 -- Прежние - те сложности старых рейдов (3-6), сохранения которых в списке нет: покажет игра два - значит, это и правда два убийства.
 local function Others(place, difficultyID)
@@ -788,6 +777,18 @@ end
 local function Outlived(kind, difficultyID, reset, daily)
   local left = kind == "party" and (difficultyID == 2 or daily) and ns.UntilDaily() or SecondsUntilReset()
   return reset <= 600 and left ~= nil and left > 3600
+end
+
+--- Сохранение этого персонажа в старом рейде: на какой оно сложности. Оно там одно, и на другую игра до сброса может не пустить.
+function ns.SavedOn(map)
+  for i = 1, ToNumber(GetNumSavedInstances and GetNumSavedInstances()) or 0 do
+    local _, _, reset, difficulty, locked, extended, _, _, _, _, _, dead, _, place = GetSavedInstanceInfo(i)
+    difficulty = ToNumber(difficulty) or 0
+    if (locked or extended) and difficulty >= 3 and difficulty <= 6 and ToNumber(place) == map and (ToNumber(dead) or 1) > 0
+      and not Outlived("raid", difficulty, ToNumber(reset) or 0) then
+      return difficulty
+    end
+  end
 end
 
 -- asked — игра ждёт ответа; без этого она только предупреждает, и «Принять» ещё не сохранение.
@@ -872,10 +873,10 @@ local function ScanLockouts()
           rec.difficulty = Clean(difficultyName) or DifficultyName(difficultyID)
           rec.daily = daily
           rec.weekEnd = weekEnd or lockEnd
-          rec.again = lock and lock.map == ToNumber(instanceID) and lock.size == LockSize(difficultyID)
+          rec.again = lock and lock.map == ToNumber(instanceID) and LockSize(lock.size) == LockSize(difficultyID)
             and lock.boss[ns.Norm(boss)] or nil
           local new, again
-          local same = ns.SameKill(rec, player.key)
+          local same = ns.SameKill(rec, player.key, nil, others)
           if same ~= "kill" then
             rec.hand = same == "hand" or nil   -- уже отмечен рукой: убийств этой недели от записи не прибавилось
             new, again = ns.Journal.AddSaved(rec, others)
