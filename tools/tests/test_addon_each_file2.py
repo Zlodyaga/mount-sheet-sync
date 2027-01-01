@@ -337,9 +337,9 @@ GetNumSavedInstances = function() return 1 end
 GetSavedInstanceEncounterInfo = function(_, j) return j == 12 and "Король-лич" or "Boss " .. j, 1106, j == 12 end
 GetSavedInstanceInfo = function() return "ICC", 1, MOCK.untilReset, 3, true, false, 0, true, 10, "Normal", 12, 1, false, 631 end
 Fire("UPDATE_INSTANCE_INFO") RunTimers()
-return #MountSheetSyncDB.kills .. " " .. MSS_NS.CountThisWeek()
+return #MountSheetSyncDB.kills .. " " .. MSS_NS.CountThisWeek() .. " " .. Tries("Король-лич")
 """)
-check("...but a save of another difficulty is not that mark", got == "2 2", got)
+check("...in the lockout of another difficulty: the same kill, an old raid has one lockout for all of them", got == "2 1 0", got)
 L = fresh()
 L.execute(COUNT)
 got = L.execute("""
