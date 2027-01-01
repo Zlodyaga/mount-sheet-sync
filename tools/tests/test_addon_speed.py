@@ -132,4 +132,54 @@ ms = (time.perf_counter() - t0) / 10 * 1000
 check("«Осталось» of all %d characters + «Все персонажи», 90 rares each, 400 records: %.1f ms" % (len(g.MountSheetSyncSheet.chars), ms),
       ms < 25)
 check("…and rare 1, killed by Эйра a minute ago, is done in her list", done is True, done)
+
+# 3.3.0: the program has not run for a month, and the journal holds 1200 kills it has not seen. Each click on a character asked every
+# row about every one of them; now the answer is kept until the journal or the lists change. Counted in Lua steps, not in milliseconds.
+late = start(guard=False, before="""
+local sheet, cat = MountSheetSyncSheet, MSS_NS.CATALOG
+sheet.mounts, sheet.known, sheet.seen, sheet.generated = cat.mounts, cat.known, {}, MOCK.now - 30 * 86400
+for i = 1, 1200 do
+  local m = cat.mounts[i % #cat.mounts + 1]
+  MountSheetSyncDB.kills[i] = { id = "L" .. i, boss = m.boss, char = "Элтара", charKey = "Player-1602-0E1715", kind = m.kind, difficultyID = 16,
+    time = MOCK.now - (1300 - i) * 1800, weekEnd = 1 }
+end
+""")
+check("the rows of the program's list", late.L.eval("#MountSheetSyncSheet.mounts") > 100, late.L.eval("#MountSheetSyncSheet.mounts"))
+late.L.execute("""
+n, data, db = MSS_NS, MountSheetSyncSheet, MountSheetSyncDB
+function Steps(f) local k = 0 debug.sethook(function() k = k + 1 end, "", 100) f() debug.sethook() return k end
+function Count() SUM = 0 for _, m in ipairs(data.mounts) do SUM = SUM + n.CountNow(m, data, db.kills, n.Match.KnownIds(data)) end end
+n.rev = n.rev + 1
+FIRST, WAS = Steps(Count), SUM
+AGAIN, SAME = Steps(Count), SUM
+""")
+check("the kills the program has not seen are looked through once, not at every click (%d > %d hundreds of steps)" % (late.L.eval("FIRST"), late.L.eval("AGAIN")),
+      late.L.eval("AGAIN * 5 < FIRST") and late.L.eval("WAS == SAME and WAS > 300"), late.L.eval("WAS"))
+late.L.execute("""
+local m
+for _, x in ipairs(data.mounts) do if x.kind == "world" then m = x break end end
+function Now() return n.CountNow(m, data, db.kills, n.Match.KnownIds(data)) end
+db.kills[#db.kills + 1] = { id = "L0", boss = m.boss, char = "Эйра", charKey = MOCK.guid, kind = "world", difficultyID = 0, time = MOCK.now, weekEnd = n.WeekEnd() }
+BEFORE = Now()
+n.mobs = db.kills[#db.kills]
+n.AnotherMob(MOCK.guid, m.boss, MOCK.now + 1)
+AFTER = Now()
+""")
+check("…and looked through again when a record has grown in place", late.L.eval("AFTER") == late.L.eval("BEFORE") + 1, (late.L.eval("BEFORE"), late.L.eval("AFTER")))
+late.L.execute("""
+local hers, id, row = {}, nil, nil
+for _, c in ipairs(data.chars) do for _, it in ipairs(c.name == "Эйра" and c.items or {}) do hers[it.mount] = it end end
+for _, x in ipairs(n.GetAttemptsList()) do
+  if not row and x.kind == "raid" and x.left > 1 and x.diff == "Mythic" and hers[x.raw.mount] then id, row = x.id, hers[x.raw.mount] end
+end
+function Left() for _, x in ipairs(n.GetAttemptsList()) do if x.id == id then return x.left end end end
+ALL = Left()
+db.kills[#db.kills + 1] = { id = "L9", boss = row.boss, encounterID = row.e and row.e[1], char = "Эйра", charKey = MOCK.guid, realm = MOCK.realm, kind = "raid", difficultyID = 16, time = MOCK.now, weekEnd = n.WeekEnd() }
+KILLED = Left()
+MOCK.now, MOCK.untilReset = MOCK.now + MOCK.untilReset + 600, 604800 - 600
+NEXT = Left()
+""")
+check("a new week, and nobody has killed anything yet: the boss is open to all again",
+      late.L.eval("KILLED == ALL - 1 and NEXT == ALL"), [late.L.eval(x) for x in ("ALL", "KILLED", "NEXT")])
+env.checks += late.checks
 env.finish()

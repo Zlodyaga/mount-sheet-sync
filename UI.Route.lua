@@ -336,9 +336,12 @@ end
 local function StepInside()
   local route = pendingRoute
   -- игрок поставил свою метку в другом месте: его цель важнее (саму метку у входа игра снимает, когда до неё дошли)
-  local ok, pin = pcall(function() return route and not routeOwn and C_Map.GetUserWaypoint() end)
-  if ok and type(pin) == "table" and type(pin.position) == "table" and (pin.uiMapID ~= route.pin.map
-      or math.abs(pin.position.x - route.pin.x) > 0.01 or math.abs(pin.position.y - route.pin.y) > 0.01) then
+  local ok, moved = pcall(function()   -- в pcall и само сравнение: со скрытыми числами (бой) Lua считать не даёт, а следующей проверки уже не было бы
+    local pin = route and not routeOwn and C_Map.GetUserWaypoint()
+    return pin and pin.position and (pin.uiMapID ~= route.pin.map or math.abs(pin.position.x - route.pin.x) > 0.01
+      or math.abs(pin.position.y - route.pin.y) > 0.01)
+  end)
+  if ok and moved then
     pendingRoute = nil
     return
   end
@@ -374,9 +377,7 @@ local function WatchRoute()
     return
   end
   routeWatcher = CreateFrame("Frame")
-  for _, event in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "SUPER_TRACKING_CHANGED" }) do
-    pcall(routeWatcher.RegisterEvent, routeWatcher, event)
-  end
+  ns.Listen(routeWatcher, "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "SUPER_TRACKING_CHANGED")
   routeWatcher:SetScript("OnEvent", function(_, event)
     local route = pendingRoute
     if not route or routeOwn then

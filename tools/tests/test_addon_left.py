@@ -286,7 +286,7 @@ check("3.0.3: row in columns: boss, short difficulty, mount, place, attempts, ch
 first_row = [f for f in pool(ROW) if f.elem.cols is not None][0]
 check("…a mount icon slot and the columns stay inside the list",
       first_row.iconBack._shown and all(c.x + c.w <= 842 for c in [first_row.elem.cols[i] for i in range(1, len(first_row.elem.cols) + 1)]))
-check("…the header names the columns", [str(c.text._text) for c in head_cells()] == ["Босс", "Слож.", "Маунт", "Где", "Попыток", "Шанс за все"], [str(c.text._text) for c in head_cells()])
+check("…the header names the columns", [str(c.text._text) for c in head_cells()] == ["Босс", "Слож.", "Маунт", "Где (щелчок - путь)", "Попыток", "Шанс за все"], [str(c.text._text) for c in head_cells()])
 raid = rows[rows.index("|cffffd200Рейды|r") + 1: rows.index("|cffffd200Подземелья|r")]
 check("killed rows go to the bottom of their group with a check mark", raid[0].startswith("Сильвана") and "убит, ждёт таблицы" in raid[-1]
       and [f for f in pool(ROW) if row_text(f) == raid[-1]][0].icon._texture == "Interface\\RaidFrame\\ReadyCheck-Ready", raid)
@@ -340,8 +340,9 @@ click_all()
 rows = shown_rows()
 summ = ns.GetSummary()
 week = [summ[i] for i in range(1, len(summ) + 1) if summ[i].kind != "repeat" and not summ[i].idle and not summ[i].offOnly]   # repeatable dungeons and grey rows are not in the count
-check("«Все персонажи»: head line with rows and characters",
-      rows[0] == "|cff8c8c8cЕщё убить на этой неделе: строк %d, попыток %d - персонажей в таблице: %d|r" % (len(week), sum(x.total for x in week), len(allr)), rows[0])
+check("«Все персонажи»: head line with the rows, the attempts and what the signs mean",
+      str(rows[0]).startswith("|cff8c8c8cЕщё убить на этой неделе: строк %d, попыток %d " % (len(week), sum(x.total for x in week)))
+      and "Dot:" in rows[0] and "|t убить" in rows[0] and "—|r убит" in rows[0] and rows[0].endswith("|t не фармит|r"), rows[0])
 check("…grouped by kind", [t for t in rows if t.startswith("|cffffd200")] == ["|cffffd200Рейды|r", "|cffffd200Подземелья|r", "|cffffd200Мировые боссы|r", REPEAT],
       [t for t in rows if t.startswith("|cffffd200")])
 check("…selected on the left with everybody's number; one gold mark in the list", char_rows()[0][2] and char_rows()[0][1] == str(sum(x.total for x in week))
@@ -763,7 +764,7 @@ check("3.0.3: «Попытки» in columns: mount, boss, difficulty, attempts, 
       plain(rows[0]).startswith("Пламенное Крыло Алисразор | Алисразор | N/H | ") and "%" in rows[0] and "/" in plain(rows[0]).split(" | ")[-2]
       and plain(rows[0]).split(" | ")[-1] == "~15", rows[0])
 check("…a chance bar next to the number", pool(ROW)[0].barFill._shown)
-check("…the header", [str(c.text._text) for c in head_cells()] == ["Маунт", "Босс", "Слож.", "Попыток", "Шанс за все", "Осталось", "Мин."], [str(c.text._text) for c in head_cells()])
+check("…the header", [str(c.text._text) for c in head_cells()] == ["Маунт", "Босс", "Слож.", "Попыток", "Шанс за все", "Ещё могут", "Мин."], [str(c.text._text) for c in head_cells()])
 if not SCREEN_LANG:   # sorting and filters: the buttons are found by their Russian labels
     sort_by = {str(c.text._text): c for c in head_cells()}
     for title, down in (("short runs first", False), ("again: long ones first", True)):

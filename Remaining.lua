@@ -462,12 +462,13 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
     local kind = type(item) == "table" and skip[item.kind] and item.src ~= "reward"
     local unwanted = type(item) == "table" and not kind and not ns.Wanted(item) or nil   -- таких игрок не собирает: там же, с пометкой
     if kind or unwanted then
+      local later = unwanted and (ns.IsClosed(item, level) or ns.TooEarly(item, level) and not Did(item)) or nil   -- сейчас всё равно не убить
       for i = #items, items0 + 1, -1 do
-        items[i].unwanted = unwanted
+        items[i].unwanted, items[i].later = unwanted, later
         skipped[#skipped + 1], items[i] = items[i], nil
       end
       for i = #marked, marked0 + 1, -1 do
-        skipped[#skipped + 1], marked[i] = { item = marked[i], done = true, unwanted = unwanted }, nil
+        skipped[#skipped + 1], marked[i] = { item = marked[i], done = true, marked = true, unwanted = unwanted }, nil
       end
       left, total = left0, total0
     end
@@ -875,18 +876,33 @@ function ns.GetSummary()
   for _, row in ipairs(rows) do
     row.who = whoBy
   end
-  local gone, met = 0, {}
-  for _, c in ipairs(all) do
+  summaryFor, summaryResult = all, rows
+  return rows
+end
+
+-- Сколько строк сетки убрали галочки «Какие маунты собираю» - те, что без них были бы видны: кому-то ещё убить, а с настройкой
+-- «никто не фармит» (showOff) - и остальные.
+function ns.GridUnwanted(showOff)
+  local n, met, skip = 0, {}, ns.HiddenKinds()
+  local function add(item)
+    local group, key = ns.GroupOf(item), ns.RowKey(item)
+    if group ~= "reward" and group ~= "guaranteed" and group ~= "mobs" and not met[key] then
+      met[key], n = true, n + 1
+    end
+  end
+  for _, c in ipairs(ns.MovesText() and ns.GetAllRemaining() or {}) do
     for _, e in ipairs(c.r.skipped or {}) do
-      local group = e.unwanted and ns.GroupOf(e.item)
-      if group and group ~= "reward" and group ~= "guaranteed" and group ~= "mobs" and not met[ns.RowKey(e.item)] then
-        met[ns.RowKey(e.item)], gone = true, gone + 1
+      if e.unwanted and (showOff and (e.done or not ns.IsClosed(e.item, c.r.level)) or not e.done and not e.later) then
+        add(e.item)
+      end
+    end
+    for _, it in ipairs(showOff and c.r.off or {}) do
+      if not skip[it.kind] and not ns.Wanted(it) and not ns.IsClosed(it, c.r.level) then
+        add(it)
       end
     end
   end
-  ns.summaryGone = gone   -- сколько строк убрали галочки «Какие маунты собираю»
-  summaryFor, summaryResult = all, rows
-  return rows
+  return n
 end
 
 

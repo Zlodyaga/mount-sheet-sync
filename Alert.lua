@@ -233,12 +233,13 @@ local function LastKilled(rows, till)
   return hit, n
 end
 
--- Маунтов в списке: у одного бывает две строки (два босса).
-local function Mounts(list)
+-- Маунтов в списке: у одного бывает две строки (два босса). dropped - выпавший: его считаем, и если таких игрок не собирает
+-- (его потом вычтет анимация).
+local function Mounts(list, dropped)
   local seen, n = {}, 0
   for _, e in ipairs(list) do
     local id = tonumber(e.id) or e.name or e
-    if not seen[id] and ns.Wanted(e) then   -- «осталось собрать» — из тех, кого игрок собирает
+    if not seen[id] and (ns.Wanted(e) or id == dropped) then   -- «осталось собрать» — из тех, кого игрок собирает
       seen[id], n = true, n + 1
     end
   end
@@ -273,7 +274,7 @@ function ns.DropInfo(mountID, before)
   end
   local killed = LastKilled(rows)
   local e = killed or rows[1]
-  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list), row = ns.AttemptKey(e.raw or e), killed = killed ~= nil, rows = rows, at = time() } or nil
+  return e and { name = e.name, n = e.n, p = e.p, left = Mounts(list, tonumber(e.id)), row = ns.AttemptKey(e.raw or e), killed = killed ~= nil, rows = rows, at = time() } or nil
 end
 
 --- /mss drop — оповещение с выдуманным выпадением: посмотреть и послушать, ничего не записывается.

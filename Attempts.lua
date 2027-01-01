@@ -181,9 +181,46 @@ end
 -- добавка к числу из таблицы, в каком бы порядке ни шли часы. Без seen (старая программа) — по времени: новее списка.
 local function Unseen(data, kills)
   if type(data.seen) == "table" then
-    return KillsWhere(kills, "unseen", data.seen), true
+    return KillsWhere(kills, "unseen", data.seen)
   end
-  return KillsWhere(kills, "after", tonumber(data.generated) or 0), false
+  return KillsWhere(kills, "after", tonumber(data.generated) or 0)
+end
+
+-- Что журнал добавляет строке. Пока программа не запущена, непрочитанных записей бывает две тысячи, а строк - две сотни: записи нужных
+-- видов отбираются раз на выборку (KillsWhere), и ответ помнится, пока журнал и списки (ns.rev) те же - его просит каждый щелчок по персонажу.
+local added = setmetatable({}, { __mode = "k" })
+local function Added(m, list, known)
+  local kinds = KIND_FITS[m.kind]
+  if not kinds or #list == 0 then
+    return 0
+  end
+  local view = added[list]
+  if not view or view.rev ~= ns.rev then
+    view = { rev = ns.rev, kinds = {}, rows = {} }
+    added[list] = view
+  end
+  local n = view.rows[m]
+  if n then
+    return n
+  end
+  local fits = view.kinds[kinds]
+  if not fits then
+    fits = {}
+    view.kinds[kinds] = fits
+    for _, rec in ipairs(list) do
+      if kinds[rec.kind] then
+        fits[#fits + 1] = rec
+      end
+    end
+  end
+  n = 0
+  for _, rec in ipairs(fits) do
+    if IsAttempt(m, rec, RecordName(rec), known) then
+      n = n + math.max(1, math.floor(tonumber(rec.count) or 1))
+    end
+  end
+  view.rows[m] = n
+  return n
 end
 
 local function CountNow(m, data, kills, known)
@@ -210,14 +247,17 @@ local function CountNow(m, data, kills, known)
       edits[key] = nil   -- список новее правки: в нём уже её число
     end
   end
-  -- правка задаёт число на свой момент: после неё — только записи новее правки (и ещё не учтённые таблицей)
-  local list, bySeen = Unseen(data, kills)
-  local kinds = KIND_FITS[m.kind] or {}   -- строк сотня, записей сотни: чужой вид отсеиваем до всякого сравнения (с него начинает и Fits)
-  local after = false   -- в секунду самой правки решает порядок в журнале: записи после неё — новые попытки
+  local list = Unseen(data, kills)
+  if not edited then
+    return n + Added(m, list, known)
+  end
+  -- правка задаёт число на свой момент: после неё - только записи новее правки (и ещё не учтённые таблицей), а в секунду самой правки решает
+  -- порядок в журнале
+  local kinds, after = KIND_FITS[m.kind] or {}, false
   for _, rec in ipairs(list) do
     local t = tonumber(rec.time) or 0
-    after = after or (edited and edit.id ~= nil and rec.id == edit.id)
-    if kinds[rec.kind] and ((bySeen and not edited) or t > generated or (after and t == generated)) and IsAttempt(m, rec, RecordName(rec), known) then
+    after = after or (edit.id ~= nil and rec.id == edit.id)
+    if kinds[rec.kind] and (t > generated or (after and t == generated)) and IsAttempt(m, rec, RecordName(rec), known) then
       n = n + math.max(1, math.floor(tonumber(rec.count) or 1))
     end
   end
@@ -506,6 +546,23 @@ local function MountIndex(data)
   return data._byMount
 end
 
+-- Записи персонажа за эту неделю: в журнале их пара десятков из сотен, а спрашивает каждая строка «Попыток» у каждого персонажа.
+local weekly = setmetatable({}, { __mode = "k" })
+local function ThisWeek(kills, ch, weekEnd)
+  local all = KillsWhere(kills, "by", ch)
+  local week = weekly[all]
+  if not week or week.weekEnd ~= weekEnd then
+    week = { weekEnd = weekEnd }
+    weekly[all] = week
+    for _, rec in ipairs(all) do
+      if rec.weekEnd == weekEnd then
+        week[#week + 1] = rec
+      end
+    end
+  end
+  return week
+end
+
 -- Рано по уровню (Basics.lua): туда этого персонажа пока не считаем — если он там ещё никогда не убивал.
 local function Early(e, kills, known)
   if not ns.TooEarly(e.item, ns.CharLevel(e.key)) then
@@ -562,8 +619,8 @@ local function CharactersLeft(m, data, kills, known, weekEnd)
       if killed and e.item.k and not afterReset then
         AddKilledParts(killed, e.item.k)
       end
-      for _, rec in ipairs(KillsWhere(kills, "by", e.ch)) do
-        if rec.weekEnd == weekEnd and (killed and Fits or Closes)(e.item, rec, RecordName(rec), known) then
+      for _, rec in ipairs(ThisWeek(kills, e.ch, weekEnd)) do
+        if (killed and Fits or Closes)(e.item, rec, RecordName(rec), known) then
           if not killed then
             done = true
             break

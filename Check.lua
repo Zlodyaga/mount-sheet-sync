@@ -189,13 +189,14 @@ function ns.SelfCheck(load)
   end)
 
   try("holidays", function()
-    if not IsLFGDungeonJoinable then
-      add("!!", "holidays", "IsLFGDungeonJoinable missing")
+    local fault = not IsLFGDungeonJoinable and "IsLFGDungeonJoinable missing" or ns.CalendarFault()
+    if fault then
+      add("!!", "holidays", "%s", fault)
       return
     end
     local now, names = ns.HolidayNow and ns.HolidayNow() or {}, {}
     for _, h in ipairs(now) do
-      names[#names + 1] = h.name .. (h.done and " (done today)" or "")
+      names[#names + 1] = h.name .. (h.quest and ": " .. h.quest or "") .. (h.done and " (done today)" or "")
     end
     add("OK", "holidays", "%s", #names > 0 and table.concat(names, ", ") or "no holiday with a missing mount now")
   end)
@@ -263,6 +264,9 @@ function ns.SelfCheck(load)
     add("OK", "mounts collected", "%s", ns.MovesText() and "all but: " .. ns.MovesText() or "all kinds")
   end)
 
+  for event in pairs(ns.refused) do
+    add("!!", "event " .. event, "the game does not know it any more")
+  end
   for _, event in ipairs(EVENTS) do
     local s = seen[event]
     add(s and "OK" or "--", "event " .. event, "%s", s and string.format("%d times, last %s%s", s.n, Ago(s.t), s.info and " (" .. s.info .. ")" or "")

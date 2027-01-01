@@ -182,8 +182,7 @@ function ns.FrontNote(mount)
 end
 
 local frame = CreateFrame("Frame")
-frame:RegisterEvent("PLAYER_LOGIN")
-frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+ns.Listen(frame, "PLAYER_LOGIN", "ZONE_CHANGED_NEW_AREA")
 frame:SetScript("OnEvent", function(_, event)
   C_Timer.After(event == "PLAYER_LOGIN" and 5 or 1, function() pcall(ns.ScanFronts) end)
 end)

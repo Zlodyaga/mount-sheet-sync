@@ -170,9 +170,10 @@ local function LogText(rec, n)
   return "|c" .. (KIND_COLOR[rec.kind] or KIND_COLOR.raid) .. tostring(text) .. "|r"
 end
 
--- Значок из Media в строке текста: name — файл, color — "r:g:b".
-local function MediaIcon(name, color)
-  return "|TInterface\\AddOns\\MountSheetSync\\Media\\" .. name .. ":13:13:0:0:32:32:0:32:0:32:" .. color .. "|t"
+-- Значок из Media в строке текста: name — файл, color — "r:g:b", size - сторона (обычно 13).
+local function MediaIcon(name, color, size)
+  size = size or 13
+  return "|TInterface\\AddOns\\MountSheetSync\\Media\\" .. name .. ":" .. size .. ":" .. size .. ":0:0:32:32:0:32:0:32:" .. color .. "|t"
 end
 
 local function FillBrokerTooltip(tooltip)

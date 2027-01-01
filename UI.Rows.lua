@@ -309,7 +309,7 @@ end
 
 local function ShowRowTooltip(button, event)
   if event == "MODIFIER_STATE_CHANGED" and not button:IsMouseOver() then
-    button:UnregisterEvent(event)   -- строку переиспользовали, а мышь уже не на ней
+    button:UnregisterAllEvents()   -- строку переиспользовали, а мышь уже не на ней
     return
   end
   local elem = button.elem
@@ -384,12 +384,12 @@ local function ShowRowTooltip(button, event)
       end
       if shift and keyName then   -- клавишу зажали ещё до наведения: отпустят - свернуть
         button:SetScript("OnEvent", ShowRowTooltip)
-        button:RegisterEvent("MODIFIER_STATE_CHANGED")
+        ns.Listen(button, "MODIFIER_STATE_CHANGED")
       end
     else
       GameTooltip:AddLine(string.format(L.tip_details, keyName), 0.6, 0.6, 0.6, true)
       button:SetScript("OnEvent", ShowRowTooltip)
-      button:RegisterEvent("MODIFIER_STATE_CHANGED")
+      ns.Listen(button, "MODIFIER_STATE_CHANGED")
     end
   else
     GameTooltip:SetText(L.tip_row_menu, 1, 1, 1)
@@ -402,7 +402,7 @@ end
 
 local function LeaveRow(button)
   button:SetScript("OnUpdate", nil)
-  button:UnregisterEvent("MODIFIER_STATE_CHANGED")
+  button:UnregisterAllEvents()
   LightPlace(button, false)
   HideTooltip()
   if button.elem and button.elem.names then
@@ -414,6 +414,7 @@ end
 local built = setmetatable({}, { __mode = "k" })
 
 local DOT_TEXTURE = Skin.DOT   -- белый круг: красим в цвет класса
+local NONE_COLOR = { 0.54, 0.51, 0.45 }      -- крестик и чёрточка: тише кружков, но видны и на чёрном
 local NONE_TEXTURE = "Interface\\AddOns\\MountSheetSync\\Media\\Close"   -- тот же крестик, что у кнопки закрытия, только тусклый
 
 -- «N H M»: что ещё можно — цветом color, убитое — тёмным.
@@ -423,6 +424,11 @@ local function PartsText(killed, color)
     out[i] = "|c" .. (killed[p] and "ff5f5a4e" or color) .. p .. "|r"
   end
   return table.concat(out, " ")
+end
+
+-- Что значат значки сетки - в строке над ней: новичку иначе не догадаться.
+function P.GridLegend()
+  return string.format(L.grid_legend, P.MediaIcon("Dot", "216:201:143", 10), "|cff8a8273—|r", P.MediaIcon("Close", "138:130:115", 8))
 end
 
 -- Ячейки сетки у строки: кружок цвета класса — надо убить, чёрточка — убит на этой неделе, крестик — строки у
@@ -474,10 +480,10 @@ local function DrawGrid(button, elem)
     elseif c and not (elem.done and elem.done[c.name]) then
       dot:SetSize(8, 8)
       dot:SetTexture(NONE_TEXTURE)
-      dot:SetVertexColor(0.36, 0.33, 0.28)
+      dot:SetVertexColor(unpack(NONE_COLOR))
     else
       dot:SetSize(8, 2)
-      dot:SetColorTexture(0.42, 0.38, 0.32)
+      dot:SetColorTexture(unpack(NONE_COLOR))
       dot:SetVertexColor(1, 1, 1)
     end
     dot:Show()

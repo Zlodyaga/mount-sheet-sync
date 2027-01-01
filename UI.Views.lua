@@ -66,7 +66,7 @@ local function AttemptsColumns()
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts", sort = "n" },
       { key = "chance", w = 50, right = true, bold = true, label = "col_chance", sort = "p", tip = "tip_col_chance", span = CHANCE_BAR_WIDTH + COLUMN_GAP },
       { key = "bar", w = CHANCE_BAR_WIDTH },
-      { key = "left", w = 56, right = true, bold = true, label = "col_left", sort = "left", tip = "tip_col_left" },
+      { key = "left", w = 66, right = true, bold = true, label = "col_can", sort = "left", tip = "tip_col_left" },
       { key = "min", w = 40, right = true, label = "col_min", sort = "min", tip = "tip_col_min" },
     }, S.listWidth)
   end
@@ -82,7 +82,7 @@ local function LeftColumns()
       { key = "boss", flex = 1.15, label = "col_boss", rule = true },
       { key = "diff", w = 46, label = "col_diff", tip = "tip_col_diff" },
       { key = "mount", flex = 1.25, label = "col_mount" },
-      { key = "place", flex = wide and 1 or 0.9, label = "col_where", tip = "tip_col_where" },
+      { key = "place", flex = wide and 1 or 0.9, label = "col_path", tip = "tip_col_where" },
       { key = "n", w = 52, right = true, bold = true, label = "col_attempts" },
       { key = "chance", w = 76, right = true, bold = true, label = "col_chance", tip = "tip_col_chance" },
     }
@@ -306,17 +306,39 @@ local function DoneStatus(entry)
   return Grey(DoneWords(entry))
 end
 
+local ruler
+local function TextWidth(text)
+  ruler = ruler or S.frame:CreateFontString(nil, "OVERLAY", "MSSFontBody")
+  ruler:SetText(text)
+  ruler:Hide()
+  return ruler:GetStringWidth()
+end
+
+-- Имена через запятую: чему не хватило места - числом («Пылающий дракон +1»), а не обрезанным словом. Все - в подсказке строки.
+function P.NamesIn(list, width)
+  local text = Safe(table.concat(list, ", "))
+  for n = #list - 1, 1, -1 do
+    if TextWidth(text) <= width then
+      break
+    end
+    text = Safe(table.concat(list, ", ", 1, n)) .. " |cff8c8c8c+" .. (#list - n) .. "|r"
+  end
+  local name = #list > 1 and list[1] or ""
+  while name ~= "" and TextWidth(text) > width do   -- и одному имени с числом тесно: короче становится имя, число остаётся
+    name = name:gsub("[%z\1-\127\194-\244][\128-\191]*$", ""):gsub("%s+$", "")
+    text = Safe(name) .. "… |cff8c8c8c+" .. (#list - 1) .. "|r"
+  end
+  return text
+end
+
 -- Столбцы убитой строки: сколько места нужно последней ячейке, столько она и займёт. Текстов без времени единицы, меряем раз.
-local ruler, widths = nil, {}
+local widths = {}
 local function DoneColumns(entry)
   local _, done = LeftColumns()
   -- «снова через …» меняется каждую минуту: место - под самый длинный срок
   local text = entry.againAt and (string.format(L.left_again, ns.FormatDuration(86399)):gsub("^%s*—%s*", "")) or DoneWords(entry)
   if (widths[text] or 0) == 0 then   -- 0 — шрифт ещё не готов: в следующий раз измерим снова
-    ruler = ruler or S.frame:CreateFontString(nil, "OVERLAY", "MSSFontBody")
-    ruler:SetText(text)
-    ruler:Hide()
-    widths[text] = ruler:GetStringWidth()
+    widths[text] = TextWidth(text)
   end
   for i, cols in ipairs(done) do
     if i == #done or widths[text] + (entry.againAt and 4 or 0) <= cols[#cols].w then
@@ -395,12 +417,16 @@ local function RemainingView(r, own)
   end
   local list, shown = {}, 0
   -- что этот персонаж не фармит — в том же разделе, свёрнуто: снятое возвращают там же, где сняли
-  local off, skip = {}, ns.HiddenKinds()
+  local off, skip, unwanted = {}, ns.HiddenKinds(), 0   -- unwanted - строки списка, которые убрали галочки «Какие маунты собираю»
   for _, item in ipairs(own and r.off or {}) do
-    if item.src ~= "reward" and (item.kind == "raid" or item.kind == "dungeon") and not skip[item.kind] and ns.Wanted(item) then
-      local kind = ns.GroupOf(item)
-      off[kind] = off[kind] or {}
-      table.insert(off[kind], item)
+    if item.src ~= "reward" and (item.kind == "raid" or item.kind == "dungeon") and not skip[item.kind] then
+      if ns.Wanted(item) then
+        local kind = ns.GroupOf(item)
+        off[kind] = off[kind] or {}
+        table.insert(off[kind], item)
+      else
+        unwanted = unwanted + 1
+      end
     end
   end
   local function OffRow(item)
@@ -508,9 +534,10 @@ local function RemainingView(r, own)
   end
   local hiddenText = ns.HiddenText()
   local from = ns.FirstLevel(r.early)
-  local unwanted = 0
   for _, e in ipairs(r.skipped or {}) do
-    unwanted = unwanted + (e.unwanted and e.item.src ~= "reward" and 1 or 0)
+    if e.unwanted and e.item.src ~= "reward" and (gather or not e.marked) then
+      unwanted = unwanted + 1
+    end
   end
   if r.total == 0 and from then
     table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. string.format(L.left_allearly, from) .. "|r"))
@@ -945,9 +972,9 @@ local function GridView(rows, all)
     list[#list + 1] = Line("|cff8cff8c" .. (ns.HiddenText() and L.left_shown_done or L.all_empty) .. "|r")
   end
   P.AddHiddenLine(list)
-  P.AddMovesLine(list, ns.summaryGone)
+  P.AddMovesLine(list, ns.GridUnwanted(showOff))
   return { list = list, cols = shown > 0 and cols or nil, grid = shown > 0, remaining = true,
-    summary = "|cff8c8c8c" .. string.format(L.all_head, toKill, attempts, #all) .. "|r" }
+    summary = "|cff8c8c8c" .. string.format(L.all_head, toKill, attempts) .. "       " .. P.GridLegend() .. "|r" }
 end
 
 -- Сортировка и фильтры вкладки «Попытки» (запоминаются): db.attemptsView.
@@ -1007,11 +1034,10 @@ end
 -- Вкладка «Попытки»: маунт, босс, сложность, попыток, шанс с полоской, сколько персонажей ещё могут.
 local function AttemptsView(rows, chars)
   if #rows == 0 then
-    return { list = {}, empty = L.attempts_empty, attempts = true }
+    return { list = {}, empty = ns.standalone and L.attempts_all or L.attempts_empty, attempts = true }
   end
   local cols = AttemptsColumns()
-  local mine, unwanted = Collecting(rows)
-  local sorted = AttemptsSorted(mine, AttemptsState())
+  local sorted, unwanted = Collecting(AttemptsSorted(rows, AttemptsState()))   -- не собираемые - из тех, что прошли фильтр
   local list = {}
   for i, m in ipairs(sorted) do
     local count = m.n > 0 and string.format(L.boss_hint, m.n, ns.FormatChance(m.n, m.p)) or L.boss_hint_none

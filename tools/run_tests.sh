@@ -122,6 +122,7 @@ run test_addon_closed.py
 run test_addon_bought.py
 run test_addon_solo_weeks.py
 run test_addon_group_review.py
+run test_addon_patch.py
 run test_entrances.py
 run test_gamedata.py
 run test_collection_sync.py

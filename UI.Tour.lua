@@ -302,7 +302,7 @@ local STEPS={
     column("tour_diff","left","col_diff"),
     column("tour_n","left","col_attempts"),
     column("tour_chance","left","col_chance"),
-    column("tour_who","left","col_left"),
+    column("tour_who","left","col_can"),
     column("tour_min","left","col_min"),
     box("tour_filter","below",P.filterButtons[1],S.hideZeroCheck.Text),
   } end,
@@ -447,6 +447,7 @@ function UI.TourStep(by)
     hole:SetSize(v[3][3],v[3][4])
   end
   local title,body=L[v[1]]:match("^([^\n]+)\n(.*)$")
+  if v[1]=="tour_save" then title=L.button_sync end   -- with a sheet the button is called otherwise
   f.titleText:SetText(title)
   f.body:SetText((body:gsub("\n","\n\n")))
   f.count:SetText(string.format(L.tour_step,i,#tour.steps))

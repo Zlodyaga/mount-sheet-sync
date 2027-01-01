@@ -174,7 +174,7 @@ end
 
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType
   and Enum.TooltipDataType.Unit then
-  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tooltip, data)
+  pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Unit, function(tooltip, data)   -- отказ не должен лишить и Атласа ниже
     local ok, err = pcall(OnUnitTooltip, tooltip, data)
     if not ok then
       Debug("error: %s", tostring(err))

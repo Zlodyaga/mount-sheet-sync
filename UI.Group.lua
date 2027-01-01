@@ -285,8 +285,8 @@ local hooked
 local function finder()
   if InCombatLockdown and InCombatLockdown() then return ns.Print(L.gr_combat) end
   if C_LFGInfo and C_LFGInfo.CanPlayerUseGroupFinder then
-    local can,why=C_LFGInfo.CanPlayerUseGroupFinder()
-    if public(can)==false then return ns.Print(public(why) or L.gr_manual) end
+    local ok,can,why=pcall(C_LFGInfo.CanPlayerUseGroupFinder)
+    if not ok or public(can)==false then return ns.Print(ok and public(why) or L.gr_manual) end
   end
   pcall(PVEFrame_ShowFrame or PVEFrame_ToggleFrame,"GroupFinderFrame",LFGListPVEStub)
   if not (PVEFrame and PVEFrame:IsShown()) then return ns.Print(L.gr_manual) end
@@ -976,7 +976,7 @@ local function listings(f,t)
         elseif not unknown then D.button(row,422+D.B,7,94,not sent and L.gr_join or GOOD[status] and _G[GOOD[status]] or L.gr_sent,not sent and join or nil,sent and "sent" or nil) end
       end
     end
-    if t.m then counts[t.key],counted[t.key]=#rows,updated end
+    counts[t.key],counted[t.key]=#rows,updated
     D.text(f,298,428,510+D.B,string.format(L.gr_updated,date("%H:%M",updated)),"Small")
   end
   if #rows>0 then D.list(f,"results",296,128,518+D.B,292,38,rows,t.key)
@@ -1040,7 +1040,7 @@ function UI.Group(sel,chars)
     local events={"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","LFG_LIST_SEARCH_RESULTS_RECEIVED",
         "LFG_LIST_SEARCH_RESULT_UPDATED","LFG_LIST_APPLICATION_STATUS_UPDATED","LFG_LIST_SEARCH_FAILED","LFG_LIST_AVAILABILITY_UPDATE"}
     f:SetScript("OnShow",function()
-      for _,e in ipairs(events) do f:RegisterEvent(e) end
+      ns.Listen(f,unpack(events))
       -- Back within a minute: the last answer still stands (the game would not search again at once anyway).
       local since=time()-sentAt
       if since>=60 then query,searching,updated,results,counts=nil,nil,nil,{},{}
@@ -1049,7 +1049,7 @@ function UI.Group(sel,chars)
     f:SetScript("OnHide",function()
       for _,e in ipairs(events) do
         -- an answer on its way is still taken; the list of activities may change while the tab is closed
-        if e~="LFG_LIST_AVAILABILITY_UPDATE" and not (searching and (e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" or e=="LFG_LIST_SEARCH_FAILED")) then f:UnregisterEvent(e) end
+        if e~="LFG_LIST_AVAILABILITY_UPDATE" and not (searching and (e=="LFG_LIST_SEARCH_RESULTS_RECEIVED" or e=="LFG_LIST_SEARCH_FAILED")) then pcall(f.UnregisterEvent,f,e) end
       end
       wait,blocked=nil,false
       if S.groupSearch then S.groupSearch.empty() end   -- next time the whole list
@@ -1168,7 +1168,9 @@ function UI.Group(sel,chars)
   if joint then
     rows[1]=function(row)
       if all then D.fill(row,0,0,260+D.A,41,skin.COLOR.activeFill) end
-      D.text(row,6,12,248+D.A,L.gr_everything,"Bold")
+      D.text(row,6,12,220+D.A,L.gr_everything,"Bold")
+      local n=query=="*" and counts[every.key]
+      if n then D.text(row,232+D.A,11,24,n,"Strong",n>0 and D.green or skin.COLOR.control,"RIGHT") end
       row:SetScript("OnClick",function()
         whole=true
         search(every,"Card")

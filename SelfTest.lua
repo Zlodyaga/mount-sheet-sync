@@ -375,7 +375,7 @@ local function finish()
   step("finder end",finderEnd)
   if r.marks then ns.GetDB().plan=r.marks.was end
   if r.settings then settingsBack(r.settings) end
-  for _,e in ipairs(EVENTS) do watch:UnregisterEvent(e) end
+  watch:UnregisterAllEvents()
   ns.Count=r.count
   if S.demo then UI.TourStop() end
   S.selectedChar,S.showHistory=r.char,r.history
@@ -496,7 +496,7 @@ function ns.SelfTest()
     guild=guild,every=every,help=help,count=count,finderWas=PVEFrame and PVEFrame:IsShown(),load=ns.LoadText(),queue=queue()}
   watch=watch or CreateFrame("Frame")
   watch:SetScript("OnEvent",onEvent)
-  for _,e in ipairs(EVENTS) do watch:RegisterEvent(e) end
+  ns.Listen(watch,unpack(EVENTS))
   ns.Print(L.test_start)
   step("finder",finder)
   next_()

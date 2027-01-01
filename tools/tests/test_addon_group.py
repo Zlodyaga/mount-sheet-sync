@@ -79,7 +79,8 @@ MSS_NS.UI.Group({current=true,who={key="X"},r={items={{item={kind="world",id=999
 """)
 for label, code, text in [("the game shows nothing","silent=true find() silent=nil","клавиша I"),
                           ("combat","InCombatLockdown=function() return true end find() InCombatLockdown=nil","В бою"),
-                          ("the game forbids it","allowed=false find() allowed=nil","Level 10")]:
+                          ("the game forbids it","allowed=false find() allowed=nil","Level 10"),
+                          ("the game's answer is an error","CAN=C_LFGInfo.CanPlayerUseGroupFinder C_LFGInfo.CanPlayerUseGroupFinder=function() error('blocked') end find() C_LFGInfo.CanPlayerUseGroupFinder=CAN","клавиша I")]:
     before = len(env.chat())
     lua.execute("PVEFrame:Hide() "+code)
     check("the finder button is never silent: "+label, text in env.chat()[before:], env.chat()[before:])

@@ -4,6 +4,7 @@ loaded, /mss left, the log after "Clear", the line at the entrance for the next 
     python3 test_addon_rest_review.py
 """
 from addon_env import start
+from window_helpers import Window
 
 # without the program
 env = start(with_sheet=False)
@@ -364,5 +365,48 @@ L.execute("HERE = 75 RunTimers() Advance(3) RunTimers()")
 check("the way in two steps: the pin at the cave, inside it the entrance", first == 71 and ev("POI") == 99, (first, ev("POI")))
 L.execute("Way() PIN = UiMapPoint.CreateFromCoordinates(85, 0.4, 0.4) HERE = 75 RunTimers() Advance(3) RunTimers()")
 check("...the player has put a pin of their own elsewhere: it is not replaced", ev("POI") is None and ev("PIN.uiMapID") == 85, (ev("POI"), ev("PIN.uiMapID")))
+# the game hides the coordinates for a while (a fight): the next look still comes
+L.execute("""Way() local own = PIN PIN = { uiMapID = 71, position = { x = SECRET, y = SECRET } }
+HIDDEN = pcall(function() RunTimers() Advance(3) RunTimers() end) PIN = own HERE = 75 Advance(3) RunTimers() Advance(3) RunTimers()""")
+check("...a pin with hidden coordinates does not stop the second step", ev("HIDDEN") is True and ev("POI") == 99, (ev("HIDDEN"), ev("POI")))
+# «Plan»: names that do not fit turn into a number, and the number itself is never what gets cut
+L.execute(r"""
+if not ns.UI.state.frame then ns.UI.Toggle() ns.UI.Toggle() end
+function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+function wide(s) local n = 0 for _ in s:gmatch("[%z\1-\127\194-\244][\128-\191]*") do n = n + 1 end return n * 6 end
+LIST, WRONG = { "Очень длинное название первого маунта", "Пылающий дракон", "Конь" }, {}
+for w = 42, 600, 6 do
+  local said = plain(ns.UI.private.NamesIn(LIST, w))
+  local _, shown = said:gsub(", ", "") shown = shown + 1
+  local hidden = tonumber(said:match("%+(%d+)$")) or 0
+  if wide(said) > w or shown + hidden ~= #LIST or said:find("\239\191\189") then WRONG[#WRONG + 1] = w .. ": " .. said end
+end
+CUT, ALL, ONE = plain(ns.UI.private.NamesIn(LIST, 150)), ns.UI.private.NamesIn(LIST, 600), ns.UI.private.NamesIn({ LIST[1] }, 60)
+""")
+check("names in a narrow column: what is left out is always counted", ev("#WRONG") == 0, [ev("WRONG[%d]" % i) for i in range(1, min(4, ev("#WRONG")) + 1)])
+check("...one long name gets shorter, not the number; a single name is left to the column", str(ev("CUT")).startswith("Очень длинное") and str(ev("CUT")).endswith("… +2")
+      and ev("ALL") == "Очень длинное название первого маунта, Пылающий дракон, Конь" and ev("ONE") == ev("LIST[1]"), (ev("CUT"), ev("ALL"), ev("ONE")))
+# the line about the chance at the bottom of «Attempts»: in a narrow window it is cut, the whole of it is in its tooltip
+w = Window(alone)
+w.tab(2)
+alone.L.execute("""
+function Foot()
+  local hint = MSS_NS.UI.state.footerHint
+  for _, r in ipairs(ALL_REGIONS) do
+    local p = r._type == "Frame" and r._shown and r._scripts.OnEnter and r._points[1]
+    if p and p.rel == hint then
+      r._scripts.OnEnter(r)
+      return hint._text, GameTooltip.lines[1], GameTooltip.lines[2]
+    end
+  end
+  return hint._text
+end
+""")
+words = alone.ns.L
+foot = alone.L.eval("{Foot()}")
+check("«Попытки»: the line at the bottom says what the chance means, its tooltip says it whole", foot[1] == foot[3] == words.attempts_hint and foot[2] == words.col_chance, list(foot.values()))
+w.tab(0)
+foot = alone.L.eval("{Foot()}")
+check("...on the other tabs the line and its tooltip are about the mode", foot[1] != words.attempts_hint and foot[2] == words.mode_local, list(foot.values()))
 env.checks[:0] = alone.checks
 env.finish()

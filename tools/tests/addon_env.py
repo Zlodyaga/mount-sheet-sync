@@ -73,9 +73,10 @@ class Env(object):
         sys.exit(1 if failed else 0)
 
 
-def start(status=None, with_sheet=True, before=None, guard=True):
+def start(status=None, with_sheet=True, before=None, guard=True, game=None):
     """status: the list as the program sends it (default: tools/tests/status_left.json, the fixture workbook's reply);
-    before: Lua run after the files load and before ADDON_LOADED (a journal the login sees, e.g. test_addon_journal.py)."""
+    before: Lua run after the files load and before ADDON_LOADED (a journal the login sees, e.g. test_addon_journal.py);
+    game: Lua run before the addon's files load (a game that differs from the imitation, e.g. test_addon_patch.py)."""
     env = Env()
     if status is None:
         status = json.load(open(os.path.join(HERE, "status_left.json"), encoding="utf-8"))
@@ -127,6 +128,8 @@ MountSheetSyncDB = { version = 1, kills = {}, chars = {
 } }
 RAID_CLASS_COLORS = { HUNTER = { colorStr = "ffaad372" }, MAGE = { colorStr = "ff3fc7eb" } }
 """ % (now, 3 * 86400 + 1800 - now % 600))   # the reset is on the ten minutes, as in the game: the addon rounds it so
+    if game:
+        L.execute(game)
     toc = open(os.path.join(paths.ADDON_DIR, "MountSheetSync.toc"), encoding="utf-8").read().splitlines()
     files = [ln.strip().replace("\\", "/") for ln in toc if ln.strip() and not ln.startswith("#")]
     ns = L.table()

@@ -273,7 +273,7 @@ function G.Sync()
   if not guid then return end
   local guild,sure=identity()
   if guild==tag and owner==guid and me then return end
-  frame:UnregisterEvent("CHAT_MSG_ADDON")
+  pcall(frame.UnregisterEvent,frame,"CHAT_MSG_ADDON")
   pending,state,tag,owner,rates,heard,met=nil,nil,guild,guid,{},{},{}
   me=full(UnitName("player"))
   if not tag then return end
@@ -304,7 +304,7 @@ function G.Sync()
     if state and state.on and not (state[1] or state[2] or state[3] or state[4]) then state.on=false end
     if state and state.on and me then
       C_ChatInfo.RegisterAddonMessagePrefix(prefix)
-      frame:RegisterEvent("CHAT_MSG_ADDON")
+      ns.Listen(frame,"CHAT_MSG_ADDON")
       request()
       queried=time()
       queue("Q",2)
@@ -362,10 +362,10 @@ function G.Save(options)
   if not state[2] then state.search,state.ends=nil,nil end
   if state.on then
     C_ChatInfo.RegisterAddonMessagePrefix(prefix)
-    frame:RegisterEvent("CHAT_MSG_ADDON")
+    ns.Listen(frame,"CHAT_MSG_ADDON")
     if active then queue("S",1) else request() queried=time() queue("Q",1) end
   elseif active then
-    frame:UnregisterEvent("CHAT_MSG_ADDON")
+    pcall(frame.UnregisterEvent,frame,"CHAT_MSG_ADDON")
     state.peers={}
     queue("D",1)
   end
@@ -482,10 +482,7 @@ function G.SearchCount(id)
   end
   return 0
 end
-frame:RegisterEvent("GUILD_ROSTER_UPDATE")
-frame:RegisterEvent("PLAYER_LOGIN")
-frame:RegisterEvent("PLAYER_GUILD_UPDATE")
-frame:RegisterEvent("GROUP_ROSTER_UPDATE")   -- "Invite" turns into "In group"
+ns.Listen(frame,"GUILD_ROSTER_UPDATE","PLAYER_LOGIN","PLAYER_GUILD_UPDATE","GROUP_ROSTER_UPDATE")   -- the last: "Invite" turns into "In group"
 frame:SetScript("OnEvent",function(_,event,...)
   if event=="GUILD_ROSTER_UPDATE" or event=="PLAYER_GUILD_UPDATE" then list=nil end
   if event=="CHAT_MSG_ADDON" then

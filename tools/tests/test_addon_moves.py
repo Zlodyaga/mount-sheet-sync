@@ -52,7 +52,16 @@ check("three ticks in the settings, all on: nothing is kept in the saved variabl
       and all(t.GetChecked(t) for t in ticks.values()) and g.MountSheetSyncDB.hideMoves is None, sorted(ticks))
 L.execute("before=ns.GetRemaining() total,start=before.total,left()")
 check("all kinds are in the list, no line about it at the end", L.eval("all(start,168,69,185,425,515,1250,420,1258,1434) and ns.MovesText()==nil and last().settings==nil"))
-L.execute("gridBefore=#ns.GetSummary()")
+L.execute("""
+function grid() local n,line=0 for _,e in ipairs(ui.private.GridView(ns.GetSummary(),ns.GetAllRemaining()).list) do if e.gridItem then n=n+1 end if e.settings then line=e.text end end return n,line end
+function said(line) return tonumber(tostring(line or ""):match(": (%d+) %(")) or 0 end
+-- everybody: one ground mount nobody farms, one whose boss all have killed
+for _,e in ipairs(ns.GetRemaining().items) do if e.item.id==69 then baron=e.item elseif e.item.id==185 then raven=e.item end end
+for _,c in ipairs(ns.GetAllRemaining()) do ns.AddPlan(raven,"row",false,c.who) end
+ns.Changed() for i=1,20 do RunTimers() end
+gridBefore=grid() db.showOff=true ns.Changed() gridAll=grid() db.showOff=nil ns.Changed()
+total=ns.GetRemaining().total start=left()
+""")
 
 # ---------------------------------------------------------------- only what flies
 tick("ground", False)
@@ -73,13 +82,26 @@ check("...a click on it opens the settings where the ticks are", L.eval("MountSh
 w.click_all()
 rows = [plain(w.row_text(f)) for f in w.pool(22)]
 check("the grid: the same", rows[-1].endswith("(Наземные, Водные). Щелчок - настройки") and not any("Огненный боевой конь" in t or "Сын Галеона" in t for t in rows), rows[-1])
-check("...as many rows fewer as it says", L.eval("gridBefore-#ns.GetSummary()==ns.summaryGone and ns.summaryGone>5"), (L.eval("gridBefore"), L.eval("#ns.GetSummary()"), ns.summaryGone))
-L.execute("db.showOff=true ns.Changed()")
+L.execute("gridNow,gridLine=grid()")
+check("...as many rows fewer as it says", L.eval("gridBefore-gridNow==said(gridLine) and said(gridLine)>3"), (L.eval("gridBefore"), L.eval("gridNow"), L.eval("gridLine")))
+L.execute("db.showOff=true ns.Changed() gridNow,gridLine=grid()")
+check("...also with the rows nobody farms (setting)", L.eval("gridAll>gridBefore and gridAll-gridNow==said(gridLine)"), (L.eval("gridAll"), L.eval("gridNow"), L.eval("gridLine")))
 check("...«nobody farms it» does not bring them back", L.eval("(function() for _,r in ipairs(ns.GetSummary()) do if has({[r.item.id or 0]=true},168,425,420) then return false end end return true end)()"))
 L.execute("db.showOff=nil ns.Changed()")
 names = {t: i for i, t in enumerate(plain(x.GetText(x)) for x in w.tabs)}
 rows = texts(names["Попытки"])
 check("«Attempts»: gone as well, and said at the end", rows[-1].startswith("Не собираю: ") and not any("Огненный боевой конь" in t for t in rows), rows[-1])
+L.execute("""
+view=function(kind) db.attemptsView.kind=kind local v=ui.private.AttemptsView(ns.GetAttemptsList(),1) return #v.list-(v.list[#v.list] and v.list[#v.list].settings and 1 or 0),said(v.list[#v.list] and v.list[#v.list].settings and v.list[#v.list].text) end
+bad={}
+for _,kind in ipairs({"raid","dungeon","world","rare"}) do
+  ns.SetMove("ground",true) ns.SetMove("water",true) local all=view(kind)
+  ns.SetMove("ground",false) ns.SetMove("water",false) local n,out=view(kind)
+  if all-n~=out then bad[#bad+1]=kind..": "..all.."-"..n.." ~= "..out end
+end
+db.attemptsView.kind=nil
+""")
+check("...and with a filter on top only the rows of that kind", L.eval("#bad") == 0, L.eval("table.concat(bad,'; ')"))
 rows = texts(names["Достижения"])
 rewards = L.eval("(function() local n=0 for _,m in ipairs(ns.GetAchievementRows()) do if not ns.Wanted(m) then n=n+1 end end return n end)()")
 check("«Achievements»: the ground ones are gone, the line counts them", rewards > 0 and rows[-1].startswith("Не собираю: %d (" % rewards), (rewards, rows[-1]))
@@ -117,8 +139,13 @@ count = len(env.chat())
 L.execute("ns.AddManual(ns.Shown(item,'boss'))")
 check("a mark by hand knows such a boss", str(L.eval("l.manual_nomatch")) not in env.chat()[count:], env.chat()[count:])
 drop = L.eval("(function() local ok,d=pcall(ns.DropInfo,168) return d end)()")
-check("it drops: the notice knows it, «left to collect» counts only the wanted ones", drop is not None and drop.name is not None and L.eval("""(function()
-  local n,seen=0,{} for _,m in ipairs(ns.GetAttemptsList(168)) do if ns.Wanted(m) and not seen[m.id or m.name] then seen[m.id or m.name]=true n=n+1 end end return n end)()""") == drop.left, drop and drop.left)
+L.execute("""
+wanted=(function() local n,seen=0,{} for _,m in ipairs(ns.GetAttemptsList()) do if ns.Wanted(m) and not seen[m.id or m.name] then seen[m.id or m.name]=true n=n+1 end end return n end)()
+function notice(id) ns.ShowDrop(ns.DropInfo(id)) local f,now=MountSheetSyncAlertFrame,GetTime GetTime=function() return now()+3 end f:GetScript("OnUpdate")(f) GetTime=now f:Hide() return tonumber(tostring(f.left:GetText()):gsub("|c%x%x%x%x%x%x%x%x",""):match(": .-(%d+)")) end
+flies=nil for _,m in ipairs(ns.GetAttemptsList()) do if not flies and m.id and ns.Wanted(m) then flies=m.id end end
+""")
+check("it drops: the notice knows it", drop is not None and drop.name is not None)
+check("...«left to collect» is not made one less by a mount that is not collected, only by one that is", L.eval("notice(168)==wanted and notice(flies)==wanted-1"), (L.eval("wanted"), L.eval("notice(168)"), L.eval("notice(flies)")))
 
 # ---------------------------------------------------------------- Group: a promise can be taken back
 L.execute("""
@@ -148,4 +175,19 @@ for m in ("fly", "ground", "water"):
     tick(m, True)
 check("all ticks back: the same list as at first, nothing kept", L.eval("db.hideMoves==nil and ns.GetRemaining().total==total and ns.MovesText()==nil"), (L.eval("total"), L.eval("ns.GetRemaining().total")))
 check("the tooltip speaks again", L.eval("hint('Галеон')") == 1)
+
+# ---------------------------------------------------------------- what nobody can get today has no row in the grid, so the ticks hide none there
+other = start(with_sheet=False)   # anew: what kind a mount is, the addon remembers for the whole session
+other.L.execute("""
+ns, SHUT = MSS_NS, {}
+for _, e in ipairs(ns.GetRemaining().closed or {}) do SHUT[e.item.id] = true end
+C_MountJournal.GetMountInfoExtraByID = function(id) return 1, "", nil, false, SHUT[id] and 230 or 424 end
+function rows() return #ns.GetSummary() end
+MET = { rows(), #(ns.GetRemaining().closed or {}) }
+ns.SetMove("ground", false)
+MET[3], MET[4], MET[5], MET[6] = rows(), #(ns.GetRemaining().closed or {}), ns.GridUnwanted(true), ns.GridUnwanted(false)
+""")
+met = [other.L.eval("MET[%d]" % i) for i in range(1, 7)]
+check("the grid: rows closed to everybody are not counted among those the ticks have hidden",
+      met[0] == met[2] and met[1] > 0 and met[3:] == [0, 0, 0], met)
 env.finish()

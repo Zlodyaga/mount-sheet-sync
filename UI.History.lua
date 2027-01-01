@@ -66,7 +66,7 @@ function UI.History()
     D.text(f,9,215,817,L.hist_empty,"Dim",nil,"CENTER")
     return
   end
-  local labels={L.hist_week,L.hist_month,L.hist_time,L.hist_avg}
+  local labels={L.hist_week,L.hist_month,L.hist_time_all,L.hist_avg}
   for i,v in ipairs({s.current,s.recent,s.runs>0 and duration(s.secs) or "—",
       s.avg and duration(s.avg) or "—"}) do
     local x=9+(i-1)*206

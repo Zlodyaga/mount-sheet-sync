@@ -166,6 +166,10 @@ local function ApplyChrome(view)
   if view.cols then
     DrawHead(view.cols, view.attempts and AttemptsState() or nil, view.grid)
   end
+  if (view.attempts or false) ~= (S.attemptsFoot or false) then   -- внизу у «Попыток» - что значит их шанс
+    S.attemptsFoot = view.attempts
+    S.frame.ShowProgramState()
+  end
   if view.attempts then
     S.attemptsCount:SetText(view.count and string.format(L.attempts_count, view.count) or "")
     S.rarityButton:SetShown(ns.RarityAvailable and ns.RarityAvailable() or false)
@@ -797,10 +801,14 @@ local function CreateWindow()
     hint:ClearAllPoints()
     hint:SetPoint("LEFT", online and syncButton or warn, "RIGHT", online and 10 or 6, 0)
     hint:SetPoint("RIGHT", gear, "LEFT", -10, 0)
-    hint:SetText(L[online and "window_hint" or ("window_" .. state)] .. (ns.ModeText and " - " .. ns.ModeText() or ""))
+    local chance = online and S.attemptsFoot
+    hint:SetText(chance and L.attempts_hint
+      or L[online and "window_hint" or ("window_" .. state)] .. (ns.ModeText and " - " .. ns.ModeText() or ""))
     warn:SetShown(not online)
-    hover:SetShown(ns.standalone or not online)
-    if ns.standalone then
+    hover:SetShown(chance or ns.standalone or not online)
+    if chance then
+      AttachTooltip(hover, "col_chance", "attempts_hint")   -- узкому окну строка целиком не влезает
+    elseif ns.standalone then
       AttachTooltip(hover, "mode_local", ns.ModeDetails)
     elseif not online then
       local old = state == "oldaddon" or state == "oldprogram"

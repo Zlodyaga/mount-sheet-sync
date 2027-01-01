@@ -606,11 +606,7 @@ function ns.DeleteRun(inst, i)
 end
 
 local frame = CreateFrame("Frame")
-frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
-frame:RegisterEvent("ENCOUNTER_END")
-frame:RegisterEvent("BOSS_KILL")
-frame:RegisterEvent("PLAYER_LOGOUT")
+ns.Listen(frame, "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ENCOUNTER_END", "BOSS_KILL", "PLAYER_LOGOUT")
 frame:SetScript("OnEvent", function(_, event, ...)
   local call = ns.SafeCall or pcall
   if event == "ENCOUNTER_END" then

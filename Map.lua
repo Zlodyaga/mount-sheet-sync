@@ -692,14 +692,12 @@ function ns.MapRoutesDrawn()
 end
 
 local watcher = CreateFrame("Frame")
-watcher:RegisterEvent("PLAYER_LOGIN")
-watcher:RegisterEvent("ADDON_LOADED")
-watcher:RegisterEvent("NEW_MOUNT_ADDED")
+ns.Listen(watcher, "PLAYER_LOGIN", "ADDON_LOADED", "NEW_MOUNT_ADDED")
 watcher:SetScript("OnEvent", function(self, event)
   if event == "NEW_MOUNT_ADDED" then
     Refresh()   -- маунт собран: его маршрут и, возможно, значок больше не нужны
   elseif ns.InitMapRoutes() then
-    self:UnregisterEvent("PLAYER_LOGIN")
-    self:UnregisterEvent("ADDON_LOADED")
+    self:UnregisterAllEvents()
+    ns.Listen(self, "NEW_MOUNT_ADDED")
   end
 end)

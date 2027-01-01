@@ -109,7 +109,7 @@ function Region:Hide() self._shown = false; if self._scripts.OnHide then self._s
 function Region:IsShown() return self._shown end
 function Region:SetShown(v) if v then self:Show() else self:Hide() end end
 function Region:SetText(t) self._text = t; if self._fs then self._fs._text = t end end
--- Button:GetFontString() / FontString:GetStringWidth() (6 px per character in the mock)
+-- Button:GetFontString() / FontString:GetStringWidth() (6 px per character in the mock; colour codes take no room, as in the game)
 function Region:GetFontString()
   assert(self._type == "Button" or self._type == "CheckButton", "mock: GetFontString on " .. tostring(self._type))
   if not self._fs then self._fs = NewRegion("FontString", nil, self, nil); self._fs._text = self._text end
@@ -127,7 +127,8 @@ end
 function Region:GetUnboundedStringWidth() return self:GetStringWidth() end
 function Region:GetStringWidth()
   assert(self._type == "FontString", "mock: GetStringWidth on " .. tostring(self._type))
-  return select(2, (self._text or ""):gsub("[^\128-\191]", "")) * 6
+  local seen = (self._text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  return select(2, seen:gsub("[^\128-\191]", "")) * 6
 end
 function Region:GetText() return self._text end
 function Region:SetJustifyH(v) self._justify = v end
@@ -144,6 +145,7 @@ end
 function Region:RegisterEvent(e) self._events = self._events or {}; self._events[e] = true end
 function Region:IsMouseOver() return true end
 function Region:UnregisterEvent(e) if self._events then self._events[e] = nil end end
+function Region:UnregisterAllEvents() self._events = nil end
 function Region:CreateFontString(name, layer, font)
   local fs = NewRegion("FontString", name, self, nil); fs._font = font; return fs
 end

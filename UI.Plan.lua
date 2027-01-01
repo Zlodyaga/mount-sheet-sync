@@ -188,7 +188,7 @@ local function targets(all, tick)
         skipped.from = math.min(skipped.from or from,from)
       end
       for _,e in ipairs(c.r.skipped or {}) do
-        local key = e.unwanted and e.item.src ~= "reward" and (e.item.kind == "raid" or e.item.kind == "dungeon") and ns.RowKey(e.item)
+        local key = e.unwanted and not e.done and not e.later and e.item.src ~= "reward" and (e.item.kind == "raid" or e.item.kind == "dungeon") and ns.RowKey(e.item)
         if key and not unwanted[key] then unwanted[key], skipped.unwanted = true, skipped.unwanted+1 end
       end
       for _,e in ipairs(c.r.items or {}) do   -- Timewalking is open to everybody from level 10: no place to plan
@@ -409,6 +409,10 @@ local function offer(r, items, road, budget, tick)
   end
 end
 
+local function room(cols, key)
+  for _,c in ipairs(cols) do if c.key == key then return c.w end end
+end
+
 -- The rows below the route: who was left out and why, as {title, rows}. A right click brings a stop back or pins it.
 local function outside(r, items, road, cols, skipped, tick)
   local out, count = {}, 0
@@ -431,7 +435,7 @@ local function outside(r, items, road, cols, skipped, tick)
   local function cells(t)
     local place, boss, mount = stopName(t), P.Safe(table.concat(t.bosses,", ")), P.Safe(table.concat(t.mounts,", "))
     local who = t.name and (everyone or not t.current) and t.name or nil
-    local v = {place=(who and who..": " or "")..place, boss=boss, mount=mount, min="", chance=t.none and ns.FormatDropChance(1-t.none) or ""}
+    local v = {place=(who and who..": " or "")..place, boss=P.NamesIn(t.bosses,room(cols,"boss")), mount=P.NamesIn(t.mounts,room(cols,"mount")), min="", chance=t.none and ns.FormatDropChance(1-t.none) or ""}
     return v, {place..(who and " - "..who or ""), boss, mount}
   end
   local function run(t)
@@ -501,8 +505,8 @@ end
 -- One row is one stop: where to go, whom to kill, how long it takes with the road, the chance.
 local function view(r, items, road, tick, skipped, budget)
   local cols = P.PlanColumns({
-    {key="num",w=36}, {key="place",flex=1.25,label="plan_where"}, {key="boss",flex=0.9,label="col_boss",rule=true},
-    {key="mount",flex=1.2,label="col_mount"}, {key="min",w=50,right=true,label="col_min",tip="tip_plan_min"},
+    {key="num",w=36}, {key="place",flex=1,label="plan_where"}, {key="boss",flex=1,label="col_boss",rule=true},
+    {key="mount",flex=1.35,label="col_mount"}, {key="min",w=50,right=true,label="col_min",tip="tip_plan_min"},
     {key="chance",w=106,right=true,bold=true,label="plan_chance",tip="tip_plan_chance"},
   }, S.listWidth)
   local list, tries, chars, last = {}, 0, 0, nil
@@ -526,7 +530,7 @@ local function view(r, items, road, tick, skipped, budget)
     if t.here then tip[#tip+1] = L.tip_plan_here end
     if t.pin then tip[#tip+1] = L.tip_plan_pinned end
     list[#list+1] = P.PlanPlace({plan=true,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values={
-      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=boss, mount="|cffc9a0ff"..mount.."|r",
+      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=P.NamesIn(t.bosses,room(cols,"boss")), mount="|cffc9a0ff"..P.NamesIn(t.mounts,room(cols,"mount")).."|r",
       min=t.runs > 0 and "~"..short(secs) or GREY.."~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
     list[#list].ruleTip = t.rules   -- of every boss of the stop
   end
@@ -656,7 +660,7 @@ end
 -- "Achievements" is on the screen: the row goes to the earned ones.
 S.story = 0
 local watch = CreateFrame("Frame")
-watch:RegisterEvent("ACHIEVEMENT_EARNED")
+ns.Listen(watch,"ACHIEVEMENT_EARNED")
 watch:SetScript("OnEvent",function()
   S.story = S.story+1
   UI.RequestRefresh()

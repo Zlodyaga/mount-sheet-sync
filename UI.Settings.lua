@@ -322,13 +322,14 @@ local function Note(parent, x, y, key)
   text:SetWordWrap(true)
   text:SetJustifyH("LEFT")
   Label(text, key)
+  return text
 end
 
 -- Кнопка и под ней - что она сделает.
 local function Action(parent, y, key, tip, onClick)
   local b = MakeButton(parent, key, 200, nil, onClick, true)
   b:SetPoint("TOPLEFT", 6, y)
-  Note(parent, 6, y - 32, tip)
+  return Note(parent, 6, y - 32, tip)
 end
 
 -- Кнопка ряда «выбрано одно»: Mark(true) — выбрана.
@@ -648,7 +649,7 @@ local function CreateSettings()
   AttachTooltip(settingsQuiet, "quiet", "tip_quiet")
   local function talks(db) return not db.quiet end
   for i, note in ipairs({ { "settings_login", "loginNote", "tip_settings_login" }, { "settings_enter", "enterNote", "tip_settings_enter" } }) do
-    dependent[#dependent + 1] = { check = DefaultOnCheck(page, 6, -218 - i * 24, unpack(note)), needs = talks }
+    dependent[#dependent + 1] = { check = DefaultOnCheck(page, 28, -218 - i * 24, unpack(note)), needs = talks }
   end
 
   LoadPage((AddPage("settings_page_speed")))
@@ -657,7 +658,11 @@ local function CreateSettings()
   page, Head = AddPage("settings_page_data")
   Head(0, "settings_data")
   Action(page, -24, "button_reset", "tip_reset", UI.ConfirmResetWeek)
-  Action(page, -112, "button_clear", "tip_clear", ConfirmClear)
+  local clearNote = Action(page, -112, "button_clear", "tip_clear", ConfirmClear)
+  refreshers[#refreshers + 1] = function()   -- журнал ждёт программу: что она не прочла, не удаляется (ns.Journal.Clear)
+    local state = ns.GetDB() and ns.GetDB().standalone
+    clearNote:SetText(L.tip_clear .. (ns.standalone and not (state and state.hadProgram) and "" or " " .. L.tip_clear_program))
+  end
   Head(-200, "settings_help")
   Action(page, -224, "button_report", "tip_report", function() ns.SafeCall(ShowReport) end)
 

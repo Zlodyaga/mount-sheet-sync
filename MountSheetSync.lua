@@ -145,6 +145,18 @@ local function SafeCall(fn, ...)
 end
 ns.SafeCall = SafeCall
 
+-- Подписка на события игры. Событие, которое патч убрал, игра встречает ошибкой: без неё остались бы и все, что идут следом, - до
+-- обновления аддон молчал бы целиком. Такое пропускаем, /mss check его назовёт.
+ns.refused = {}
+function ns.Listen(to, ...)
+  for i = 1, select("#", ...) do
+    local event = select(i, ...)
+    if not pcall(to.RegisterEvent, to, event) then
+      ns.refused[event] = true
+    end
+  end
+end
+
 -- Сообщить окну, что журнал изменился. ns.rev — в ключах кэшей списков: правка, которой не видно по длине журнала и
 -- последней записи, тоже их сбрасывает.
 ns.rev = 0
@@ -1652,25 +1664,12 @@ frame:SetScript("OnEvent", function(self, event, ...)
     end
     self:UnregisterEvent("ADDON_LOADED")
     if SafeCall(Init) then
-      self:RegisterEvent("PLAYER_LOGIN")
-      self:RegisterEvent("ENCOUNTER_END")
-      self:RegisterEvent("BOSS_KILL")
-      self:RegisterEvent("UPDATE_INSTANCE_INFO")
-      self:RegisterEvent("INSTANCE_LOCK_START")
-      self:RegisterEvent("INSTANCE_LOCK_WARNING")
-      self:RegisterEvent("INSTANCE_LOCK_STOP")
+      ns.Listen(self, "PLAYER_LOGIN", "ENCOUNTER_END", "BOSS_KILL", "UPDATE_INSTANCE_INFO", "INSTANCE_LOCK_START", "INSTANCE_LOCK_WARNING",
+        "INSTANCE_LOCK_STOP", "NEW_MOUNT_ADDED", "LOOT_READY", "CURRENCY_DISPLAY_UPDATE", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT",
+        "NAME_PLATE_UNIT_ADDED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "PLAYER_LOGOUT")
       if RespondInstanceLock and hooksecurefunc then
-        hooksecurefunc("RespondInstanceLock", function(yes) SafeCall(OnLockAnswer, yes) end)
+        pcall(hooksecurefunc, "RespondInstanceLock", function(yes) SafeCall(OnLockAnswer, yes) end)
       end
-      self:RegisterEvent("NEW_MOUNT_ADDED")
-      self:RegisterEvent("LOOT_READY")
-      self:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
-      self:RegisterEvent("PLAYER_TARGET_CHANGED")
-      self:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
-      self:RegisterEvent("NAME_PLATE_UNIT_ADDED")
-      self:RegisterEvent("BAG_UPDATE_DELAYED")
-      self:RegisterEvent("PLAYER_LEVEL_UP")
-      self:RegisterEvent("PLAYER_LOGOUT")
     end
   elseif event == "PLAYER_LOGOUT" then
     SafeCall(ns.AskAgain, true)
@@ -1680,7 +1679,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     end
     if ns.OnLoginCollection then
       SafeCall(ns.OnLoginCollection)
-      if ns.StartMode then ns.StartMode() end
+      SafeCall(ns.StartMode or function() end)
     end
     SafeCall(ns.StartPerf)
     SafeCall(ns.PrepareWindow)
@@ -1689,6 +1688,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     end
     ns.ListsAhead()
     C_Timer.After(3, RequestLockouts)
+    C_Timer.After(3, function() SafeCall(ns.HolidayAsk) end)
     C_Timer.After(4, function() if not bagMounts then SafeCall(OnBagsChanged) end end)   -- что лежит в сумках, должно быть известно до первой добычи
     C_Timer.After(6, function() ns.ListsAhead() end)       -- если за это время игра назвала сброс или пришли сохранения
     C_Timer.After(8, function() SafeCall(LoginNote) end)   -- после сохранений: список уже учитывает их
