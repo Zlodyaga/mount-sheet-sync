@@ -27,7 +27,7 @@ local function Missing(ids)
   local out = {}
   local journal = C_MountJournal
   for _, id in ipairs(ids) do
-    if journal and journal.GetMountInfoByID then
+    if journal and journal.GetMountInfoByID and ns.Wanted({ id = id }) then
       local name, _, _, _, _, _, _, _, _, _, collected = journal.GetMountInfoByID(id)
       if not Secret(name) and not Secret(collected) and name and not collected then
         out[#out + 1] = name

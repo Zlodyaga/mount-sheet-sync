@@ -151,7 +151,7 @@ function ns.RouteEntries(mapID)
   local seen = {}
   for _, e in ipairs(list or {}) do
     -- фракция неизвестна: у маунта две записи (по рару на фракцию) — в списке он один, точки — первой
-    if not Collected(e.mount) and not (e.faction and mine and e.faction ~= mine) and not seen[e.mount] then
+    if not Collected(e.mount) and not (e.faction and mine and e.faction ~= mine) and not seen[e.mount] and ns.Wanted({ id = e.mount }) then
       seen[e.mount] = true
       out[#out + 1] = e
     end

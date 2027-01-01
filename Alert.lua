@@ -238,7 +238,7 @@ local function Mounts(list)
   local seen, n = {}, 0
   for _, e in ipairs(list) do
     local id = tonumber(e.id) or e.name or e
-    if not seen[id] then
+    if not seen[id] and ns.Wanted(e) then   -- «осталось собрать» — из тех, кого игрок собирает
       seen[id], n = true, n + 1
     end
   end

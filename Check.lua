@@ -260,6 +260,7 @@ function ns.SelfCheck(load)
   try("hide", function()
     local text = ns.HiddenText and ns.HiddenText() or ""
     add("OK", "hide", "%s", text ~= "" and text or "nothing hidden")
+    add("OK", "mounts collected", "%s", ns.MovesText() and "all but: " .. ns.MovesText() or "all kinds")
   end)
 
   for _, event in ipairs(EVENTS) do

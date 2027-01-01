@@ -110,8 +110,11 @@ function ns.GroupGoals(c,guild)
   end
   for _,m in ipairs(c.r.marked or {}) do if m.im and m.sep then locked[m.im]=true end end   -- killed, says the companion's list
   for _,m in ipairs(c.r.off or {}) do if m.id then off[m.id]=true end end   -- for the achievements: the rows themselves are not in items
+  -- A mount already promised to the guild stays listed whatever the settings are now: otherwise it could not be taken back.
+  local mine=guild and ns.Guild and ns.Guild.Current() or {}
+  local goals,search=mine.goals or {},mine.search or {}
   local function add(m,section,place,raid)
-    if m.got or section==2 and locked[m.im] then return end
+    if m.got or section==2 and locked[m.im] or not (ns.Wanted(m) or goals[m.id] or search[m.id]) then return end
     if m.id and C_MountJournal and C_MountJournal.GetMountInfoByID then
       local collected=select(11,C_MountJournal.GetMountInfoByID(m.id))
       if public(collected) then return end
@@ -176,9 +179,6 @@ function ns.GroupGoals(c,guild)
       if not e.done and not e.againAt and e.item.kind==kind and e.item.src~="reward" then add(e.item,n+1) end
     end
   end
-  -- An old mount already promised to the guild stays listed without the setting: otherwise it could not be taken back.
-  local mine=guild and ns.Guild and ns.Guild.Current() or {}
-  local goals,search=mine.goals or {},mine.search or {}
   for _,kind in ipairs({"rare","raid","dungeon"}) do
     for _,e in ipairs(kind~="rare" and not guild and {} or items) do
       local id=e.item.id

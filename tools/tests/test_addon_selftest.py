@@ -13,6 +13,7 @@ for i, name in ipairs({ "Эйра", "Элтара", "Торвин" }) do
     guid = i == 1 and MOCK.guid or "Player-1602-0000000" .. i, faction = "Horde", seen = MOCK.now }
 end
 C_DateAndTime.GetSecondsUntilDailyReset = function() return 40000 - (MOCK.now % 86400) % 40000 end
+MOCK.types = { [420] = 254, [1434] = 436 }   -- a seahorse and one that flies and swims
 """)
 L, g, ns, check = env.L, env.g, env.ns, env.check
 here = os.path.dirname(os.path.abspath(__file__))
@@ -66,6 +67,7 @@ check("all pages of the settings", [good("settings %d:" % i) for i in range(1, 7
 check("the other windows", all(good("window %s:" % w) for w in ("characters", "attempts", "last week", "drop")), [x for x in lines if "window" in x])
 check("pictures, maps, the catalogue, the time", good("pictures: all 12") and good("maps:") and line("maps:").endswith("none") and good("catalog:") and good("speed: lists"),
       [line("pictures"), line("maps"), line("catalog"), line("speed")])
+check("which mounts fly, run and swim: the addon knows the type of every one", good("mount kinds: flying ") and line("mount kinds").endswith("aquatic 2; unknown to the addon: none"), line("mount kinds"))
 pictures = sorted(f[:-4] for f in os.listdir(os.path.join(here, "..", "..", "Media")) if f.endswith(".tga"))
 code = open(os.path.join(here, "..", "..", "SelfTest.lua"), encoding="utf-8").read()
 listed = sorted(code.split("local MEDIA={")[1].split("}")[0].replace('"', "").split(","))
@@ -92,16 +94,20 @@ L.execute("ns.ToggleSettings()")
 # broken on purpose
 L.execute("""
 LOST, NO_MAP, NO_MOUNT, TIP_HEIGHT = "Pin.tga", ns.ENTRANCES[249].map, 363, 5000
+MOCK.types[99999] = 999
+table.insert(ns.CATALOG.items, { id = 99999, soon = true })   -- of a patch to come: a type the addon has not seen
 local mark = ns.UI.PlanMark
 ns.UI.PlanMark = function(name, key, on) if name == "pin" then return ns.UI.StartPlan(true) end return mark(name, key, on) end
 local roster = ns.UI.ShowRoster
 ns.UI.ShowRoster = function() error("roster broke") end
 BROKEN = test()
 ns.UI.PlanMark, ns.UI.ShowRoster, LOST, NO_MAP, NO_MOUNT, TIP_HEIGHT = mark, roster, nil, nil, nil, nil
+table.remove(ns.CATALOG.items)
 """)
 broken = g.BROKEN
 for want in ("[!!] tooltips left: ", "one is higher than the screen (5000)", "[!!] plan marks: pin is lost, skip works", "[!!] window characters: error",
-             "roster broke", "[!!] pictures: Pin missing: close the game and start it again", "unknown to the game: 122", "not in the game: !363"):
+             "roster broke", "[!!] pictures: Pin missing: close the game and start it again", "unknown to the game: 122", "not in the game: !363",
+             "unknown to the addon: 99999 (type 999)"):
     check("broken: «%s» is said" % want, want in broken, [x for x in broken.split("\n") if x.startswith("[!!]")][:12])
 check("…and the marks are still the player's own", L.eval("flat(db.plan) .. #db.kills") == g.BEFORE)
 # closed in the middle: the copy of the marks is put back

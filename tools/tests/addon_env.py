@@ -87,7 +87,7 @@ MOCK = {
   now = %d, gt = 1000, untilReset = %d,
   name = "Эйра", realm = "Ревущий фьорд", guid = "Player-1602-0ABCDEF1",
   inst = { name = "Гробница Предвечных", type = "raid", diff = 16, max = 20, id = 2481 },
-  saved = {}, world = {},
+  saved = {}, world = {}, types = {},   -- types: [mount] = MountTypeID; the others - odd ones fly, even ones run
   mounts = {
     [363] = { "Непобедимый", 72286, "|cFFFFD200Добыча:|r Король-лич|n|cFFFFD200Рейд:|r Цитадель Ледяной Короны" },
     [1587] = { "Смотритель Зерета", 368158, "|cFFFFD200Добыча:|r Тюремщик|n|cFFFFD200Рейд:|r Гробница Предвечных" },
@@ -117,7 +117,7 @@ C_MountJournal = {
   end,
   GetMountInfoExtraByID = function(id)
     local m = MOCK.mounts[id]
-    return 12345, "Описание", m and m[3], false, 230, 4, 0, 0, false
+    return 12345, "Описание", m and m[3], false, MOCK.types[id] or id %% 2 == 0 and 230 or 424, 4, 0, 0, false
   end,
 }
 function Advance(sec) MOCK.now = MOCK.now + sec; MOCK.gt = MOCK.gt + sec; MOCK.untilReset = MOCK.untilReset - sec end

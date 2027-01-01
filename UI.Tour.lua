@@ -169,6 +169,7 @@ local function Example()
       ItemAttempts=function(m) local v=tries[m] or {} return v[1],v[2],m.id end,
       RunAverage=function(_,d) return 300+(d and #d or 0)*25,3 end,
       HiddenKinds=function() return {} end,
+      Wanted=function() return true end, MovesText=none,
       HiddenText=none, RemainingNote=none,
       GroupGoals=function() return goals end,
       Activities=function() return 3,{1},{} end,

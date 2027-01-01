@@ -21,6 +21,7 @@ local dependent = {}  -- галочки, которые без другой ни
 local alertRarityCheck, showOffCheck, tellGroupCheck, tellGuildCheck, guildOldCheck, showKilledCheck
 local defaultOn = {}   -- галочки «включено, пока не выключили»: { check, поле db }
 local gridButtons = {}
+local moveChecks = {}   -- «Какие маунты собираю»: { [вид] = галочка }
 
 local function RefreshSettings()
   if not settingsFrame then
@@ -41,6 +42,9 @@ local function RefreshSettings()
   showKilledCheck:SetChecked(db and db.showKilled and true or false)
   for _, b in ipairs(gridButtons) do
     b:SetChecked(b.view == (db and db.gridView or "scroll"))
+  end
+  for move, check in pairs(moveChecks) do
+    check:SetChecked(not (db and type(db.hideMoves) == "table" and db.hideMoves[move]))
   end
   for _, d in ipairs(dependent) do
     local on = d.needs(db or {})
@@ -513,7 +517,7 @@ local function CreateSettings()
   split:SetWidth(1)
   split:SetColorTexture(Skin.COLOR.line[1], Skin.COLOR.line[2], Skin.COLOR.line[3])
 
-  -- Основное: язык, откуда список, кто в нём, кнопка и дорога
+  -- Основное: язык, откуда список, кто и какие маунты в нём, кнопка и дорога
   local page, Head = AddPage("settings_page_main")
   Head(0, "settings_language")
   local codes = { "auto" }
@@ -553,15 +557,28 @@ local function CreateSettings()
   local roster = MakeButton(page, "roster_title", 200, not ns.standalone and "roster_program" or nil, function() UI.ShowRoster() end, true)
   roster:SetPoint("TOPLEFT", 6, -168)
 
-  Head(-212, "settings_other")
-  settingsMinimap = SettingsCheck(page, 6, -236, "settings_minimap", function(self)
+  Head(-206, "settings_moves")
+  for i, move in ipairs(ns.MOVES) do
+    moveChecks[move] = SettingsCheck(page, 6 + (i - 1) * 138, -230, "move_" .. move, function(self)
+      ns.SetMove(move, self:GetChecked())
+      if S.frame and S.frame:IsShown() then
+        UI.StartPlan()   -- только если открыт «План»
+      end
+      RefreshSettings()   -- последняя галочка остаётся
+    end)
+    moveChecks[move].move = move
+    AttachTooltip(moveChecks[move], "settings_moves", "tip_settings_moves")
+  end
+
+  Head(-268, "settings_other")
+  settingsMinimap = SettingsCheck(page, 6, -292, "settings_minimap", function(self)
     local db = ns.GetDB()
     local shown = not (db and type(db.minimap) == "table" and db.minimap.hide)
     if shown ~= (self:GetChecked() and true or false) then
       ns.ToggleMinimapButton()
     end
   end)
-  DefaultOnCheck(page, 6, -260, "settings_mapzeroth", "mapzeroth", "tip_mapzeroth")
+  DefaultOnCheck(page, 6, -316, "settings_mapzeroth", "mapzeroth", "tip_mapzeroth")
 
   -- Отображение: сетка «Все персонажи», подсказка строки, что ещё показывать в окне
   page, Head = AddPage("settings_page_view")
@@ -668,6 +685,16 @@ function UI.ToggleSettings()
 end
 
 ns.ToggleSettings = UI.ToggleSettings
+
+--- Настройки на нужном разделе: щелчок по «Не собираю: …» в конце списка.
+function UI.ShowSettings(page)
+  S.settingsPage = page
+  if settingsFrame and settingsFrame:IsShown() then
+    settingsFrame.ShowPage(page)
+  else
+    UI.ToggleSettings()
+  end
+end
 
 --- Настройку поменяла команда (/mss quiet, /mss minimap): открытое окно настроек показывает то же.
 function ns.SettingsChanged()

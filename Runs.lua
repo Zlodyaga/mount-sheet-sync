@@ -193,7 +193,7 @@ local function Wanted(inst, diff)
   for _, m in ipairs(ns.GetAttemptsList and ns.GetAttemptsList() or {}) do
     local item = m.raw or m
     seen[ns.AttemptKey(item)] = true
-    if ns.ItemInstance(m) == inst and not dead[ns.AttemptKey(item)] and not (diff == 17 and TriedInFinder(item)) then
+    if ns.Wanted(m) and ns.ItemInstance(m) == inst and not dead[ns.AttemptKey(item)] and not (diff == 17 and TriedInFinder(item)) then
       local other = diff == 17 and item.lfr and select(2, ns.RowByFight(item.lfr))   -- в поиске рейда его даёт другой босс
       out[#out + 1] = { item = item, name = tostring(m.name), boss = other or tostring(m.boss or "?"), p = m.p, n = tonumber(m.n) or 0,
                         fits = other and true or fits(item),

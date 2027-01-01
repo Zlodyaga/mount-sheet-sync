@@ -297,7 +297,7 @@ function ns.AttemptsFor(rec)
   local out = {}
   for _, m in ipairs(data.mounts) do
     local p = type(m) == "table" and tonumber(m.p)
-    if p and p > 0 and p < 1 and IsAttempt(m, rec, recName, known) and not Collected(m) then
+    if p and p > 0 and p < 1 and ns.Wanted(m) and IsAttempt(m, rec, recName, known) and not Collected(m) then
       local n = CountNow(m, data, kills, known)
       if type(data.seen) ~= "table" and (tonumber(rec.time) or 0) <= (tonumber(data.generated) or 0) then
         n = n + 1   -- запись старше списка (часы?) — эту попытку таблица ещё не видела
@@ -657,7 +657,7 @@ function ns.BossHintNow(bossName, data, npc)
       if mine then
         out[#out + 1] = { name = MountName(m), kind = m.kind, have = true }
       end
-    elseif p and p > 0 and p < 1 and mine ~= false then
+    elseif p and p > 0 and p < 1 and mine ~= false and ns.Wanted(m) then
       local named = mine or Named(want, m)
       -- в поиске рейда маунта даёт другой босс (lfr): говорим об этом у обоих
       local finder = m.lfr and (named and "not" or Named(want, (ns.RowByFight(m.lfr))) and "only") or nil

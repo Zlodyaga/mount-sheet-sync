@@ -242,6 +242,8 @@ local function ClickRow(button, mouse)
     ns.ShowHidden()
     UI.StartPlan()   -- только если открыт «План»
     UI.Refresh()
+  elseif elem.settings then
+    UI.ShowSettings(elem.settings)
   elseif elem.fold and not (elem.achievement and OverColumn(button, "boss")) then
     elem.fold()   -- «Не фармлю» в конце «Осталось», «Вне плана»; у седла щелчок по названию — достижение, как у соседних строк
   elseif elem.plan or IsControlKeyDown() then
@@ -612,7 +614,7 @@ local function InitRow(button, elem)
   end
   button.elem = elem
   button.stripe:SetShown(elem.stripe and true or false)
-  button.hl:SetShown(elem.entry ~= nil or elem.tip ~= nil or elem.showHidden == true)
+  button.hl:SetShown(elem.entry ~= nil or elem.tip ~= nil or elem.showHidden == true or elem.settings ~= nil)
   if elem.cols then
     button.text:SetFontObject(elem.fold and MSSFontBody or MSSFontStrong)   -- заголовок со своими ячейками: персонаж в «Плане» и дорога к нему
     button.text:SetText(elem.head and elem.text or "")
@@ -777,6 +779,14 @@ local function AddHiddenLine(list)
   end
 end
 
+-- Галочки «Какие маунты собираю»: серая строка в самом конце — для того, кто про них забыл. n — сколько строк они убрали.
+local function AddMovesLine(list, n)
+  local text = (n or 0) > 0 and ns.MovesText()
+  if text then
+    list[#list + 1] = { text = "|cff8c8c8c" .. string.format(L.moves_line, n, text) .. "|r", settings = 1 }
+  end
+end
+
 local function GroupLine(kind)
   return { text = "|cffffd200" .. ns.KindTitle(kind) .. "|r", group = true }
 end
@@ -784,5 +794,6 @@ end
 -- нужны следующим файлам окна
 P.HideTooltip, P.FocusColumn, P.PartsText, P.DrawGrid, P.InitRow, P.DONE_TEXTURE = HideTooltip, FocusColumn, PartsText, DrawGrid, InitRow, DONE_TEXTURE
 P.ClassColored, P.InitCharRow, P.Line, P.GroupLine, P.AddHiddenLine = ClassColored, InitCharRow, Line, GroupLine, AddHiddenLine
+P.AddMovesLine = AddMovesLine
 P.DrawCells = DrawCells
 P.ShowGridMenu = ShowGridMenu   -- для проверок (test_addon_farm.py)

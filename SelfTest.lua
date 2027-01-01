@@ -329,6 +329,18 @@ local function data()
   end
   local text=table.concat(unknown,", ")
   add(text:find("!") and "!!" or "OK","catalog","%d mounts, not in the game: %s",n,text~="" and text or "none")
+  -- Галочки «Какие маунты собираю»: вид — по типу из журнала маунтов; с незнакомым типом маунт виден всегда.
+  local moves,odd,met={fly=0,ground=0,water=0},{},{}
+  for _,list in ipairs({ns.CATALOG.items,ns.CATALOG.rewards}) do
+    for _,m in ipairs(list) do
+      local kind=m.id and not met[m.id] and public((select(5,C_MountJournal.GetMountInfoExtraByID(m.id))))
+      for move in pairs(kind and ns.MountMoves(m.id) or {}) do moves[move]=moves[move]+1 end
+      if kind and not ns.MountMoves(m.id) then odd[#odd+1]=m.id.." (type "..tostring(kind)..")" end
+      met[m.id or 0]=true
+    end
+  end
+  add(#odd==0 and moves.fly>0 and "OK" or "!!","mount kinds","flying %d, ground %d, aquatic %d; unknown to the addon: %s",moves.fly,moves.ground,moves.water,
+    #odd>0 and table.concat(odd,", ") or "none")
 end
 -- Всё посчитать заново: столько стоит убийство, когда окно открыто; пока оно закрыто, списки считает фон, по персонажу за кадр.
 local function speed()

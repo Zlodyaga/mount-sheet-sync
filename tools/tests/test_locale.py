@@ -180,7 +180,7 @@ check("long French button text: the button grows", scan and scan[0]._w > 156, sc
 
 # ---------------------------------------------------------------- 5. quiet and minimap in the settings
 q = [r for r in [g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1)]
-     if r._type == "CheckButton" and in_settings(r) and rg(r, "view") is None and rg(r, "mode") is None]
+     if r._type == "CheckButton" and in_settings(r) and rg(r, "view") is None and rg(r, "mode") is None and rg(r, "move") is None]
 modes = [r for r in (g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1))
          if r._type == "CheckButton" and rg(r, "mode") is not None]
 check("source selector", [rg(r, "mode") for r in modes] == ["auto", "local", "program"]

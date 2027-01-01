@@ -65,6 +65,83 @@ function ns.HiddenNote()
   return text and " (" .. string.format(L.left_hidden_kinds, text) .. ")" or ""
 end
 
+-- «Какие маунты собираю» (3.3.0): летающие, наземные, водные — db.hideMoves = { ground = true, … }, нет поля — все. «Показать» — на
+-- сейчас, а это надолго: снятых нет нигде, где речь о том, что ещё добыть, — в списках, «Плане», «Группе», на карте, в подсказках и в
+-- строках чата. Попытки считаются и выпавшие запоминаются как всегда; программа и таблица об этом не знают.
+ns.MOVES = { "fly", "ground", "water" }
+
+-- Что умеет маунт, говорит тип из журнала маунтов (MountType). Какой что умеет — таблицы игры MountTypeXCapability и MountCapability,
+-- 12.1.7: летает тот, кому это можно не на одной карте (морской конёк, 254, летает только в Назжатаре). Типа нет — игра придумала новый.
+local TYPE_MOVES = { [231] = { water = true }, [232] = { water = true }, [254] = { water = true }, [412] = { ground = true, water = true },
+  [407] = { fly = true, water = true }, [436] = { fly = true, water = true } }
+for move, types in pairs({ ground = { 230, 241, 284, 291, 408 }, fly = { 242, 247, 248, 402, 424, 426, 437, 444, 445, 446, 447 } }) do
+  for _, t in ipairs(types) do
+    TYPE_MOVES[t] = { [move] = true }
+  end
+end
+local movesOf = {}
+
+--- { fly = true, water = true } — что умеет маунт с этим номером; nil — игра не говорит.
+function ns.MountMoves(id)
+  id = tonumber(id)
+  if not id or movesOf[id] then
+    return movesOf[id]
+  end
+  if C_MountJournal and C_MountJournal.GetMountInfoExtraByID then
+    local ok, _, _, _, _, kind = pcall(C_MountJournal.GetMountInfoExtraByID, id)
+    if ok and not (issecretvalue and issecretvalue(kind)) then
+      movesOf[id] = TYPE_MOVES[tonumber(kind) or 0]
+    end
+  end
+  return movesOf[id]
+end
+
+--- Собирает ли игрок такого маунта (item.id). Не знаем, какой он, — собирает: лучше лишняя строка, чем пропавшая.
+function ns.Wanted(item)
+  local db = MountSheetSyncDB
+  local hide = type(db) == "table" and type(db.hideMoves) == "table" and db.hideMoves
+  local moves = hide and ns.MountMoves(item.id)
+  if not moves then
+    return true
+  end
+  for move in pairs(moves) do
+    if not hide[move] then
+      return true
+    end
+  end
+  return false
+end
+
+--- Галочка вида: on — собираю. Последнюю не снять (false): «ничего не собираю» — это просто пустое окно.
+function ns.SetMove(move, on)
+  local db, hide, left = ns.GetDB(), {}, 0
+  for _, m in ipairs(ns.MOVES) do
+    local off = type(db.hideMoves) == "table" and db.hideMoves[m] or false
+    if m == move then
+      off = not on
+    end
+    hide[m] = off or nil
+    left = left + (off and 0 or 1)
+  end
+  if left == 0 then
+    return false
+  end
+  db.hideMoves = next(hide) and hide or nil
+  ns.Changed()
+  return true
+end
+
+--- «Наземные, Водные» — чего игрок не собирает; nil — собирает всё.
+function ns.MovesText()
+  local db, names = MountSheetSyncDB, {}
+  for _, move in ipairs(type(db) == "table" and type(db.hideMoves) == "table" and ns.MOVES or {}) do
+    if db.hideMoves[move] then
+      names[#names + 1] = L["move_" .. move]
+    end
+  end
+  return #names > 0 and table.concat(names, ", ") or nil
+end
+
 local cacheKey, cacheResult, cacheAt   -- до 3.2.3 — случайные глобальные: local остался в Match.lua
 
 -- Когда убитая строка вернётся: « — снова через 5 ч», у рара фронта — « — до нового цикла фронта», иначе — убит на этой неделе.
@@ -382,12 +459,15 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
         marked[#marked + 1] = item
       end
     end
-    if type(item) == "table" and skip[item.kind] and item.src ~= "reward" then
+    local kind = type(item) == "table" and skip[item.kind] and item.src ~= "reward"
+    local unwanted = type(item) == "table" and not kind and not ns.Wanted(item) or nil   -- таких игрок не собирает: там же, с пометкой
+    if kind or unwanted then
       for i = #items, items0 + 1, -1 do
+        items[i].unwanted = unwanted
         skipped[#skipped + 1], items[i] = items[i], nil
       end
       for i = #marked, marked0 + 1, -1 do
-        skipped[#skipped + 1], marked[i] = { item = marked[i], done = true }, nil
+        skipped[#skipped + 1], marked[i] = { item = marked[i], done = true, unwanted = unwanted }, nil
       end
       left, total = left0, total0
     end
@@ -710,7 +790,7 @@ function ns.GetSummary()
   for _, c in ipairs(all) do
     if c.r.state == "ok" then
       for _, it in ipairs(c.r.off or {}) do
-        local k = not (skip[it.kind] and it.src ~= "reward") and ns.RowKey(it) or nil   -- nil: вид скрыт
+        local k = not (skip[it.kind] and it.src ~= "reward") and ns.Wanted(it) and ns.RowKey(it) or nil   -- nil: вид скрыт или таких не собирают
         local row = k and byKey[k]
         if k and row == nil and not ns.IsClosed(it, c.r.level) then
           row = { kind = ns.GroupOf(it), item = it, names = {}, total = 0, done = {} }
@@ -795,6 +875,16 @@ function ns.GetSummary()
   for _, row in ipairs(rows) do
     row.who = whoBy
   end
+  local gone, met = 0, {}
+  for _, c in ipairs(all) do
+    for _, e in ipairs(c.r.skipped or {}) do
+      local group = e.unwanted and ns.GroupOf(e.item)
+      if group and group ~= "reward" and group ~= "guaranteed" and group ~= "mobs" and not met[ns.RowKey(e.item)] then
+        met[ns.RowKey(e.item)], gone = true, gone + 1
+      end
+    end
+  end
+  ns.summaryGone = gone   -- сколько строк убрали галочки «Какие маунты собираю»
   summaryFor, summaryResult = all, rows
   return rows
 end

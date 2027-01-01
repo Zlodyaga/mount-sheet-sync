@@ -397,7 +397,7 @@ local function RemainingView(r, own)
   -- что этот персонаж не фармит — в том же разделе, свёрнуто: снятое возвращают там же, где сняли
   local off, skip = {}, ns.HiddenKinds()
   for _, item in ipairs(own and r.off or {}) do
-    if item.src ~= "reward" and (item.kind == "raid" or item.kind == "dungeon") and not skip[item.kind] then
+    if item.src ~= "reward" and (item.kind == "raid" or item.kind == "dungeon") and not skip[item.kind] and ns.Wanted(item) then
       local kind = ns.GroupOf(item)
       off[kind] = off[kind] or {}
       table.insert(off[kind], item)
@@ -508,18 +508,23 @@ local function RemainingView(r, own)
   end
   local hiddenText = ns.HiddenText()
   local from = ns.FirstLevel(r.early)
+  local unwanted = 0
+  for _, e in ipairs(r.skipped or {}) do
+    unwanted = unwanted + (e.unwanted and e.item.src ~= "reward" and 1 or 0)
+  end
   if r.total == 0 and from then
     table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. string.format(L.left_allearly, from) .. "|r"))
   elseif r.total == 0 and shown > 0 then
     -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
   elseif r.total == 0 and next(off) then
     table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. L.left_alloff .. "|r"))
-  elseif r.total == 0 and not hiddenText then
+  elseif r.total == 0 and not hiddenText and unwanted == 0 then
     list[#list + 1] = Line("|cff8c8c8c" .. L.left_norows .. "|r")
   elseif r.total > 0 and r.left == 0 then
     list[#list + 1] = Line("|cff8cff8c" .. (hiddenText and L.left_shown_done or L.left_alldone) .. "|r")
   end
   P.AddHiddenLine(list)
+  P.AddMovesLine(list, unwanted)
   local function Summary()
     return "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
       .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r"
@@ -610,6 +615,17 @@ local function PickColumns()
   return pickCols
 end
 
+-- Без маунтов, которых игрок не собирает (галочки в настройках), и сколько их было.
+local function Collecting(rows)
+  local out = {}
+  for _, m in ipairs(rows) do
+    if ns.Wanted(m) then
+      out[#out + 1] = m
+    end
+  end
+  return out, #rows - #out
+end
+
 local function AchievementsView(rows)
   if not rows then
     return NoDataView()
@@ -617,6 +633,8 @@ local function AchievementsView(rows)
   if #rows == 0 then
     return { list = {}, empty = L.ach_empty }
   end
+  local unwanted
+  rows, unwanted = Collecting(rows)
   local cols = AchievementColumns()
   local groups = {}
   for _, item in ipairs(rows) do
@@ -712,6 +730,7 @@ local function AchievementsView(rows)
       end
     end
   end
+  P.AddMovesLine(list, unwanted)
   return { list = list, cols = cols, summary = "|cff8c8c8c" .. string.format(L.ach_head, total, earned) .. "|r" }
 end
 
@@ -926,6 +945,7 @@ local function GridView(rows, all)
     list[#list + 1] = Line("|cff8cff8c" .. (ns.HiddenText() and L.left_shown_done or L.all_empty) .. "|r")
   end
   P.AddHiddenLine(list)
+  P.AddMovesLine(list, ns.summaryGone)
   return { list = list, cols = shown > 0 and cols or nil, grid = shown > 0, remaining = true,
     summary = "|cff8c8c8c" .. string.format(L.all_head, toKill, attempts, #all) .. "|r" }
 end
@@ -990,7 +1010,8 @@ local function AttemptsView(rows, chars)
     return { list = {}, empty = L.attempts_empty, attempts = true }
   end
   local cols = AttemptsColumns()
-  local sorted = AttemptsSorted(rows, AttemptsState())
+  local mine, unwanted = Collecting(rows)
+  local sorted = AttemptsSorted(mine, AttemptsState())
   local list = {}
   for i, m in ipairs(sorted) do
     local count = m.n > 0 and string.format(L.boss_hint, m.n, ns.FormatChance(m.n, m.p)) or L.boss_hint_none
@@ -1022,6 +1043,7 @@ local function AttemptsView(rows, chars)
       min = m.runAvg and ("~" .. ns.RunMinutes(m.runAvg)) or "|cff8c8c8c-|r",
     } }, m)
   end
+  P.AddMovesLine(list, unwanted)
   return { list = list, cols = cols, attempts = true, count = #sorted,
     empty = string.format(L.attempts_none, L.attempts_filter_all, L.attempts_hide_zero) }
 end
