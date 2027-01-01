@@ -80,7 +80,7 @@ The addon and the Windows program are released separately; the program's changes
 - A world boss killed before the game's language was changed is not counted a second time.
 - The collection stays when the game has not loaded the mount journal yet at login; it is read again a little later. A mount the game still says nothing about after that stays collected. The same goes for the Adventure Guide: what the game leaves out this time stays from the last one.
 - Entering a place whose difficulty the game does not name, the addon no longer promises a mount of one certain difficulty. A Raid Finder run for the G.M.O.D. is timed up to Jaina, who has it there, and counts in "Min.".
-- Run times: a difficulty the game names late, or one switched inside before the first boss, goes with the run.
+- Run times: a difficulty the game names late, or one that a keystone started inside changes, goes with the run. The run is measured from the door, also after a `/reload`.
 - Rares of the warfronts: the first loot counts even when the game says nothing about another rare.
 - "All characters": Shift + mouse wheel over the table moves along the characters.
 - World map: spawn points shared by several rares name all of them; on a map with entrances only, a click on the button shows or hides them at once.
@@ -92,7 +92,6 @@ The addon and the Windows program are released separately; the program's changes
 - A raid boss killed before the game's language was changed is not counted a second time, and a kill whose number the game hides in one of its two messages is one kill.
 - A mark by hand of this week stays also when the log is full: the save the game shows later is not one more attempt.
 - A collected mount keeps the number of the attempt that gave it when the companion app is no longer there.
-- Run times: you entered on a difficulty without a mount and switched inside - the run is measured from the door, also after a `/reload`.
 - A number of attempts set to nought no longer speaks of bonus rolls.
 - The level-up message counts bosses, not mounts. `/mss left` prints exactly the rows it counts.
 - "Achievements": with one mount left for the saddle its tip says too whether the saddle is earned and where to exchange it.
