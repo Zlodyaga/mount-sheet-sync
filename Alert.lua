@@ -214,6 +214,8 @@ end
 -- С кого маунт мог выпасть: кого из его строк этот персонаж убил последним за сутки (добычу забирают и не сразу). У Синего дракона строк
 -- две (Малигос и сундук Окулуса), и счёт у каждой свой. nil — никого: предмет купили, подарили, достали из банка. Второе значение — сколько
 -- раз за эти сутки. till — когда маунт появился: убитый позже ни при чём, если только его не нашёл скан (L-, W-: их время — время скана).
+-- А добычу, о которой говорит скрытое задание (Shadowlands.lua), игра отмечает и на несколько секунд позже предмета: SOON.
+local SOON = 6
 local function LastKilled(rows, till)
   local M, kills, from, me = ns.Match, ns.GetDB().kills, time() - 86400, ns.GetPlayer().key
   local known, hit, n = M.KnownIds(MountSheetSyncSheet or {}), nil, 0
@@ -222,7 +224,7 @@ local function LastKilled(rows, till)
     if (tonumber(rec.time) or 0) < from then
       break
     end
-    local late = till and (tonumber(rec.time) or 0) > till and not tostring(rec.id):find("^[LW]%-")
+    local late = till and (tonumber(rec.time) or 0) > till + SOON and not tostring(rec.id):find("^[LW]%-")
     if rec.charKey == me and not rec.again and not late and rec.kind ~= "mount" then   -- again — вписано по списку сохранений, добычи не было
       for _, e in ipairs(hit and { hit } or rows) do
         if M.Gives(e.raw or e, rec, M.RecordName(rec), known) then

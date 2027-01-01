@@ -67,10 +67,10 @@ wait(180) loot(3) C = count(rare.boss)
 check("a rare: one attempt, another corpse in a minute is the same kill", ev("A") == 1 and ev("B") == 1, (ev("A"), ev("B")))
 check("...after the daily reset it is a new attempt", ev("C") == 2, ev("C"))
 
-# learned with no attempt at all: bought or given
+# learned with no attempt at all: bought or given (the mounts of the covenants cannot be: test_addon_shadowlands.py)
 L.execute(r"""
 local list = s.GetAttemptsList()
-for _, e in ipairs(list) do if (e.n or 0) == 0 and e.id then none = e break end end
+for _, e in ipairs(list) do if (e.n or 0) == 0 and e.id and not s.COVENANT_MOUNTS[e.id] then none = e break end end
 for _, e in ipairs(list) do if (e.n or 0) > 0 and e.id then some = e break end end
 for _, e in ipairs({ none, some }) do MOCK.mounts[e.id] = { e.name, e.id, "x" } end
 Fire("NEW_MOUNT_ADDED", none.id) RunTimers()

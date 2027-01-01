@@ -43,8 +43,15 @@ function P.FoundHead(n)
   return "|cff8c8c8c" .. string.format(L.search_found, n) .. "|r"
 end
 
---- Не нашлось: где ещё может быть маунт.
-function P.NotFound()
+--- Не нашлось: маунт не для этих персонажей (lists - их списки) или он на другой вкладке.
+function P.NotFound(lists)
+  for _, r in ipairs(lists or {}) do
+    for _, item in ipairs(r.others or {}) do
+      if P.Found(item) then
+        return string.format(L.search_other, ns.Shown(item, "mount"))
+      end
+    end
+  end
   return string.format(L.search_none, L.tab_drops, L.tab_ach)
 end
 

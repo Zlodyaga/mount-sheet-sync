@@ -66,12 +66,12 @@ g.Look(2)
 check("far from every door: nothing on the screen", words() is None)
 g.Go(118, .5, .5, 60)
 check("60 yards from Icecrown with 10 players on normal: the window says what is wrong and what it takes",
-      words() and "Цитадель Ледяной Короны" in words() and "обычная, 10 игроков" in words() and "ничего не выпадет" in words()
+      words() and "Цитадель Ледяной Короны" in words() and "обычная, 10 игроков" in words() and "маунт так не выпадет" in words()
       and "героическая, 25 игроков" in words() and "Непобедимый" in words(), words())
 check("the button names the difficulty", g.Button() and "героическая, 25 игроков" in g.Button().GetText(g.Button()))
 g.Press()
 check("a click asks the game for heroic and for 25 heroic players, in the order of its own menu", asked() == ["raid 15", "old 6"], asked())
-check("until the game answers the button is off", g.Button() is None and words() and "ничего не выпадет" in words(), words())
+check("until the game answers the button is off", g.Button() is None and words() and "маунт так не выпадет" in words(), words())
 g.Look()
 check("the game has changed it: done, without a button", words() and "Готово: героическая, 25 игроков" in words() and g.Button() is None
       and "Не та сложность" not in words(), words())
@@ -146,7 +146,7 @@ g.Go(118, .9, .9, 0)
 
 # Nighthold: Gul'dan gives one mount on any difficulty, another on mythic
 g.Go(680, .4373, .5729, 30)
-check("one of two can drop: the window names the other one", words() and "выпадет не всё" in words() and "Нужна эпохальная" in words()
+check("one of two can drop: the window names the other one", words() and "не все нужные маунты" in words() and "Нужна эпохальная" in words()
       and words().count("Гул'дан") == 1, words())
 L.execute('ASKED = {}')
 g.Press()
@@ -190,6 +190,52 @@ check("more than two mounts: two names and how many more, or all of them", words
 text, ok = ns.DoorInfo()
 check("/mss check tells what is chosen, which door is near and what would be better", ok and "dungeon 1" in text and "(860), 20 yards" in text
       and "better there: 23" in text, text)
+# ---------------------------------------------------------------- found by the review of 01.01.2027
+L.execute('CHOSEN = { dungeon = 1, raid = 14, old = 3 } ASKED = {}')
+g.Go(118, .5, .5, 30)
+g.Press()
+g.Look()
+done = words() or ""
+L.execute('CHOSEN = { dungeon = 1, raid = 14, old = 3 } Look()')
+check("«done» is on the screen and the old one is chosen again: the window offers to change it, the button is back",
+      "Готово" in done and "Нужна героическая" in (words() or "") and g.Button() is not None, (done, words()))
+L.execute('Look(4)')
+check("…and does not fall back to «done»", "Готово" not in (words() or "Готово") and g.Button() is not None, words())
+
+L.execute('GROUP = true LEADER = true Look(2) LEADER = false ASKED = {}')
+held = g.Button() is not None
+g.Press()
+g.Look()
+check("another leader since the last look: a click asks for nothing, the button goes", held and asked() == [] and g.Button() is None and "только лидер" in words(), (held, asked(), words()))
+L.execute('GROUP = false LEADER = false Look(2)')
+
+L.execute('''function Doorstep(second)   -- another door beside it, or none: with a new journal the doors are looked up again
+  PINS[118][2] = second and { journalInstanceID = second, name = "рядом", position = CreateVector2D(0.505, 0.50) } or nil
+  local j = MountSheetSyncDB.journal
+  MountSheetSyncDB.journal = { tierChecked = true, instances = j.instances, encounters = j.encounters }
+  Look(2)
+end
+CHOSEN = { dungeon = 1, raid = 16, old = 6 }   -- right for both: every look asks about both of them
+Doorstep(786) ROWS, ENTRY = 0, MSS_NS.EntryRows MSS_NS.EntryRows = function(...) ROWS = ROWS + 1 return ENTRY(...) end Look(20) MSS_NS.EntryRows = ENTRY BOTH = Door() == nil Doorstep() CHOSEN = { dungeon = 1, raid = 14, old = 3 } Look(2)''')
+check("two doors side by side: the lists are not read again on every look", g.BOTH and g.ROWS <= 12, (g.BOTH, g.ROWS))
+
+L.execute('FLIES = true Stand(118, .5, .5, 130) Look() SEEN = nil for i = 1, 8 do AT.x = AT.x - 10 / 5000 Look() SEEN = SEEN or i > 1 and Door() end')
+check("flying past slowly, ten yards a second: nothing either", g.SEEN is None, words())
+L.execute('FLIES = false')
+
+L.execute('MSS_NS.goal = 758 INSIDE = "raid" Fire("PLAYER_ENTERING_WORLD") Look(2) first = MSS_NS.goal MSS_NS.goal = 786 Fire("ZONE_CHANGED") Look(2) INSIDE = "none" Fire("PLAYER_ENTERING_WORLD") Look(2)')
+check("the way is over when the character has gone in; the next place asked for in there stays", g.first is None and ns.goal == 786, (g.first, ns.goal))
+L.execute('MSS_NS.goal = nil Stand(118, .5, .5, 30) Look(2)')
+
+shown = words() is not None
+g.Cross()
+L.execute('FLIES = true for i = 1, 200 do AT.x = 0.5 + 0.02 * math.cos(i) AT.y = 0.5 + 0.028 * math.sin(i) Advance(10) RunTimers() end FLIES = false Stand(118, .5, .5, 30) Look(3)')
+check("the cross, and half an hour in circles above the door: the character has not left, silent", shown and words() is None, (shown, words()))
+L.execute('INSIDE = "raid" Fire("PLAYER_ENTERING_WORLD") Look(2) Advance(2700) INSIDE = "none" Fire("PLAYER_ENTERING_WORLD") Look(3)')
+check("…three quarters of an hour in the raid are no time away either", words() is None, words())
+L.execute('Stand(118, .5, .5, 3000) Look(2) Advance(1900) RunTimers() Stand(118, .5, .5, 20) Look(3)')
+check("…and after half an hour elsewhere it speaks again", words() is not None)
+
 L.execute('PINS = {} AT = { map = 999 } Look(3)')
 check("no place on the map: no window, no error", words() is None and "not known" in ns.DoorInfo()[0], ns.DoorInfo())
 env.finish()

@@ -8,6 +8,9 @@ loot is no attempt. While the covenant is not known the row stays, with the cond
 Two rares have no corpse to open: the Escaped Wilderling is ridden, not killed, and Rhuv's corpse opens only when there is something in it. The game
 notes the loot of the day in a hidden quest for both (the numbers are from HandyNotes: Shadowlands). While the character is in that zone, the quest is
 asked every few seconds: it has just become done - that was an attempt.
+
+The four of Korthia do not drop the mount itself: it is an egg that hatches after three days, or an item that starts a quest with the mount for its
+reward. That item in the bags is the lucky moment (OnMountItem in MountSheetSync.lua); what comes later is no news, and nothing that was bought.
 ]]
 local _, ns = ...
 local Read = ns.Read
@@ -15,8 +18,12 @@ local Read = ns.Read
 -- Mount > the covenant, by the numbers of C_Covenants: Kyrian, Venthyr, Night Fae, Necrolord.
 ns.COVENANT_MOUNTS = { [1493] = 1, [803] = 2, [1487] = 3, [1449] = 4 }
 
--- Map > the creature and its hidden quest.
-local WATCH = { [1961] = { npc = 180014, quest = 64320 }, [1970] = { npc = 182120, quest = 65706 } }
+-- Item that drops > the mount that comes of it: the egg of Fleshwing, the items for the quests 64528, 64529 and 64530.
+local EGG = 187181
+ns.MOUNT_ITEMS = { [EGG] = 1449, [187281] = 1487, [187282] = 1493, [187283] = 803 }
+
+-- Map > the creature, its mount and its hidden quest.
+local WATCH = { [1961] = { npc = 180014, mount = 1487, quest = 64320 }, [1970] = { npc = 182120, mount = 1584, quest = 65706 } }
 local EVERY = 5   -- seconds between two looks
 
 --- The covenant of the character played now, 1-4; nil - none, or the game does not say.
@@ -46,6 +53,17 @@ end
 local watched, before, waiting
 local After
 
+-- The hidden quest of the zone. It has just become done: an attempt.
+local function Ask()
+  local done = Done(watched)
+  if done ~= nil then
+    if done and before == false then
+      ns.RareTaken(watched.npc)
+    end
+    before = done
+  end
+end
+
 local function Look()
   waiting = false
   local id = ns.Covenant()
@@ -53,18 +71,18 @@ local function Look()
   if c and c.covenant ~= id then
     ns.RememberCharacter()
   end
-  local w = WATCH[tonumber(Read(C_Map and C_Map.GetBestMapForUnit, "player")) or 0]
-  if w ~= watched then
-    watched, before = w, nil   -- the first look in the zone only learns how things stand
+  if watched then
+    Ask()   -- before the map: the character may have left right after the event
   end
-  if w then
-    local done = Done(w)
-    if done ~= nil then
-      if done and before == false then
-        ns.RareTaken(w.npc)
-      end
-      before = done
+  local map = tonumber(Read(C_Map and C_Map.GetBestMapForUnit, "player"))
+  local lost = not map and not IsInInstance()   -- the game does not know the map for a moment: that is not another zone
+  if not lost and WATCH[map or 0] ~= watched then
+    watched, before = WATCH[map or 0], nil
+    if watched then
+      Ask()   -- the first look in the zone only learns how things stand
     end
+  end
+  if watched or lost then
     After(EVERY)
   end
 end
@@ -85,6 +103,24 @@ ns.Listen(frame, "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "COVENANT_CHO
 frame:SetScript("OnEvent", function()
   After(EVERY)
 end)
+
+--- An item of this mount has come into the bags: ask the hidden quest of its rare now. Returns till when (GetTime) it may still say so, 0 - no need to wait.
+function ns.RareSoon(mount)
+  if not watched or watched.mount ~= mount then
+    return 0
+  end
+  Ask()
+  return GetTime() + EVERY
+end
+
+--- What has dropped is not the mount yet: say what comes next. bags - the items of mounts in the bags.
+function ns.MountLater(mount, name, bags)
+  for item, of in pairs(ns.MOUNT_ITEMS) do
+    if of == mount and bags[item] and not ns.GetDB().quiet then
+      ns.Print(string.format(item == EGG and ns.L.drop_egg or ns.L.drop_quest, name))
+    end
+  end
+end
 
 --- For /mss check: the covenant and the two hidden quests.
 function ns.ShadowlandsInfo()

@@ -548,7 +548,8 @@ local function RemainingView(r, own)
   end
   if query then
     if found == 0 then
-      list[#list + 1] = Line("|cffb3aa95" .. P.NotFound() .. "|r", nil, { P.NotFound() })
+      local text = P.NotFound({ r })
+      list[#list + 1] = Line("|cffb3aa95" .. text .. "|r", nil, { text })
     end
   elseif r.total == 0 and from then
     table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. string.format(L.left_allearly, from) .. "|r"))
@@ -1029,7 +1030,12 @@ local function GridView(rows, all)
    end
   end
   if shown == 0 and query then
-    list[#list + 1] = Line("|cffb3aa95" .. P.NotFound() .. "|r", nil, { P.NotFound() })
+    local lists = {}
+    for i, c in ipairs(all) do
+      lists[i] = c.r
+    end
+    local text = P.NotFound(lists)
+    list[#list + 1] = Line("|cffb3aa95" .. text .. "|r", nil, { text })
   elseif shown == 0 then
     list[#list + 1] = Line("|cff8cff8c" .. (ns.HiddenText() and L.left_shown_done or L.all_empty) .. "|r")
   end

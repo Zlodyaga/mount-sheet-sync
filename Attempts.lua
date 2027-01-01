@@ -151,15 +151,40 @@ end
 
 ns.WORLDWIDE = { [265] = "TLPD" }   -- так этого маунта зовут во всём мире
 
---- Чем находится строка (поиск по названию, вкладка «Группа»): маунт, босс и место - на языке аддона, как в таблице и по-английски.
+-- Строки встроенного каталога по номеру маунта: в списке программы тот же маунт бывает записан другими словами.
+local rowsOf
+local function CatalogRows(id)
+  if not rowsOf then
+    rowsOf = {}
+    for _, row in ipairs(ns.CATALOG and ns.CATALOG.items or {}) do
+      local key = tonumber(row.id) or 0
+      rowsOf[key] = rowsOf[key] or {}
+      table.insert(rowsOf[key], row)
+    end
+  end
+  return rowsOf[tonumber(id) or -1] or {}
+end
+
+--- Чем находится строка (поиск по названию, вкладка «Группа»): маунт, босс и место - на языке аддона, как в списке,
+--- по-английски и так, как их зовёт каталог.
 function ns.SearchNames(item)
   local en = ns.CATALOG and ns.CATALOG.names and ns.CATALOG.names.en or {}
   local out = { Norm(ns.WORLDWIDE[tonumber(item.id) or 0]) }
+  local function add(row, field)
+    local text = row[field]
+    if text then
+      out[#out + 1] = Norm(ns.Shown(row, field))
+      out[#out + 1] = Norm(text)
+      out[#out + 1] = Norm(Translated("en", text) or en[text])
+    end
+  end
+  local same = CatalogRows(item.id)
   for _, field in ipairs({ "mount", "boss", "place" }) do
-    out[#out + 1] = Norm(ns.Shown(item, field))
-    if item[field] then
-      out[#out + 1] = Norm(item[field])
-      out[#out + 1] = Norm(en[item[field]])
+    add(item, field)
+    for _, row in ipairs(same) do
+      if row ~= item and (field == "mount" or #same == 1) then   -- маунт с двух боссов: чей из них этот, не угадываем
+        add(row, field)
+      end
     end
   end
   return table.concat(out, "|")

@@ -556,7 +556,7 @@ local function view(r, items, road, tick, skipped, budget)
         if not cost or secs < cost then best,cost = t,secs end
       end
     end
-    if best then head = string.format(L.plan_empty,math.floor((budget or minutes*60)/60),(placeOf(best)),math.ceil(cost/60))
+    if best then head = string.format(L.plan_empty,math.ceil((budget or minutes*60)/60),(placeOf(best)),math.ceil(cost/60))
     else
       local shown = 0
       for _,c in ipairs(ns.RosterList()) do if ns.IsListed(c.key) then shown = shown+1 end end
@@ -630,7 +630,7 @@ function UI.PlanGo()
 end
 function UI.PlanPause()
   local at, rest = finish(), paused()
-  if S.demo or not rest and not (at and at-time() >= 60) then return end
+  if S.demo or not rest and not (at and at > time()) then return end
   save(rest and time()+rest or nil, not rest and at-time() or nil)
   UI.StartPlan(true)
   UI.Refresh()
@@ -640,14 +640,14 @@ end
 function ns.PlanClock()
   local at, rest = finish(), paused()
   if at then return math.max(0,at-time()), at, at+FORGET end
-  return rest
+  if rest then return rest, nil, (tonumber(ns.GetDB().plan.paused) or 0)+PAUSE end
 end
 
 -- A click on "Add 10 min": the evening gets longer; one that is over goes on from this moment.
 function UI.PlanMore(extra)
   if S.demo then return end
   local at, rest = finish(), paused()
-  if at and at-time() < 60 then at = time()+extra*60
+  if at and at <= time() then at = time()+extra*60
   else minutes, at, rest = minutes+extra, at and at+extra*60, rest and rest+extra*60 end
   save(at,rest)
   if clock.chips then clock.chips() end
@@ -703,7 +703,7 @@ local function stamp()
   for _ in pairs(type(db.drops) == "table" and db.drops or {}) do drops = drops+1 end
   local last, at = kills[#kills], finish()
   local _, skipped = skips()
-  return table.concat({tostring(at and at-time() < 60), at and math.ceil((at-time())/300) or paused() or "-", ns.HiddenText() or "", ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
+  return table.concat({tostring(at and at <= time()), at and math.ceil((at-time())/300) or paused() or "-", ns.HiddenText() or "", ns.rev, #kills, tostring(last and last.id), tostring(data.generated),
     tostring(ns.WeekEnd()), daily(), skipped, #(own.ids or {}), drops}, "|")
 end
 
@@ -726,7 +726,7 @@ function UI.StartPlan(keep)
   local at = finish()
   local budget = at and at-time() or paused() or minutes > 0 and minutes*60 or nil
   local job = coroutine.create(function()
-    if at and budget < 60 then
+    if at and budget <= 0 then
       return {plan=true, list={{band=true, text=GOLD..string.format(L.plan_over,date("%H:%M",at)).."|r"},
         {band=true, text=GREEN..string.format(L.plan_add,10).."|r", label=string.format(L.plan_add,10), more=10, tip={string.format(L.plan_add,10),L.tip_plan_more}}}}
     end
@@ -836,18 +836,20 @@ function UI.PlanButtons()
   hold:SetScript("OnClick",function() UI.PlanPause() end)
   local label = S.planBar:CreateFontString(nil,"OVERLAY","MSSFontGold")
   S.planGo, S.planHold, S.planUntil = go, hold, label
+  local stops   -- what the button says: the clock may have been forgotten since it was drawn
   function clock.update()
     local at, rest = finish(), paused()
+    stops = (at or rest) ~= nil
     go:SetShown(minutes > 0)
-    go:SetText((at or rest) and L.plan_stop or L.plan_start)
-    hold:SetShown(rest ~= nil or at ~= nil and at-time() >= 60)
+    go:SetText(stops and L.plan_stop or L.plan_start)
+    hold:SetShown(rest ~= nil or at ~= nil and at > time())
     hold:SetText(rest and L.plan_resume or L.plan_pause)
     Skin.Quiet(hold,not rest)   -- before the width: the red one has a larger font
     hold:SetWidth(math.max(64,hold:GetFontString():GetStringWidth()+22))
     -- red while there is a route to start on; a plan still being made keeps the look it had
     local v = S.planView and S.planView.parts
     if v then clock.empty = v.empty end
-    Skin.Quiet(go,at ~= nil or rest ~= nil or clock.empty or false)
+    Skin.Quiet(go,stops or clock.empty or false)
     if S.syncButton then UI.SyncLook() end
     go:SetWidth(math.max(90,go:GetFontString():GetStringWidth()+24))
     label:SetText(at and string.format(L.plan_until,date("%H:%M",at)) or rest and string.format(L.plan_left,math.ceil(rest/60)) or "")
@@ -872,7 +874,7 @@ function UI.PlanButtons()
     end
   end
   go:SetScript("OnClick",function()
-    if finish() or paused() then save(nil) else UI.PlanGo() lead() end
+    if stops then save(nil) else UI.PlanGo() lead() end
     UI.StartPlan(true)
     UI.Refresh()
   end)

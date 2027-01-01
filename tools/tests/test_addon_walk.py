@@ -73,13 +73,17 @@ V1, S1 = s.UI.state.planView, s.UI.state.planStamp
 s.UI.PlanCheck() SAME = s.UI.state.planView == V1
 MOCK.now = MOCK.now + 567
 s.UI.PlanCheck() for i = 1, 200 do RunTimers() end
+LAST = s.UI.state.planView.list[1].text
+MOCK.now = MOCK.now + 33
+s.UI.PlanCheck() for i = 1, 200 do RunTimers() end
 OVER = s.UI.state.planView ~= V1 and #s.UI.state.planView.list == 2 and s.UI.state.planView.list[2].more == 10
 V2 = s.UI.state.planView
 s.SetLanguage("enUS") for i = 1, 200 do RunTimers() end
 LANGUAGE = s.UI.state.planView ~= V2
 """)
 ev = L.eval
-check("the plan's last minute: «time is up» in the open window, not after it is opened again", ev("SAME and OVER"), (ev("SAME"), ev("OVER")))
+check("the end of the plan's time: «time is up» in the open window, not after it is opened again and not half a minute before",
+      ev("SAME and OVER") and "Время вышло" not in ev("LAST"), (ev("SAME"), ev("OVER"), ev("LAST")))
 check("another language: the open plan is made again in it", ev("LANGUAGE"))
 
 # "the numbers differ" is open and the player goes on: a kill the sheet does not know, numbers set by hand

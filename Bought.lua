@@ -69,6 +69,9 @@ function ns.IsBought(mountID, drop)
   local key = tostring(mountID)
   local brought = Table("brought")[key]
   ns.GetDB().brought[key] = nil
+  if ns.COVENANT_MOUNTS[mountID] then   -- ни купить, ни подарить: из яйца или за задание они приходят через дни после рара (Shadowlands.lua)
+    return ns.BoughtOf(mountID) ~= nil
+  end
   return brought ~= nil or ns.BoughtOf(mountID) ~= nil or (tonumber(drop.n) or 0) == 0 and not drop.killed
 end
 

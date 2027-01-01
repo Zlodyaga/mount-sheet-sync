@@ -158,7 +158,7 @@ local wake = 0
 function UI.PlanBadge()
   wake = wake + 1
   local b, box, mine = minimapButton, S.planBadge, wake
-  if not b then
+  if not b or not b:IsShown() then   -- спрятана - и будить некого: вернётся - SetupMinimapButton спросит снова
     return
   end
   local left, at, over = ns.PlanClock()
@@ -184,13 +184,11 @@ function UI.PlanBadge()
   box.text:SetTextColor(color[1], color[2], color[3])
   box:SetWidth(math.max(18, box.text:GetStringWidth() + 10))
   box:Show()
-  if at then
-    C_Timer.After(left > 0 and (left - 1) % 60 + 1 or math.max(1, over - time()), function()
-      if mine == wake then
-        UI.PlanBadge()
-      end
-    end)
-  end
+  C_Timer.After(at and left > 0 and (left - 1) % 60 + 1 or math.max(1, over - time()), function()
+    if mine == wake then
+      UI.PlanBadge()
+    end
+  end)
 end
 
 -- После загрузки сохранений: место кнопки и «спрятана ли она» (/mss minimap).

@@ -121,4 +121,30 @@ ns.Wanted=real
 """)
 check("a mount of a kind that is not collected: the line says one is left out, for other words there is none", L.eval("moves") and L.eval("others") is None
       and L.eval("triesMoves") and L.eval("gridMoves") and L.eval("gridOthers") is None, (L.eval("moves"), L.eval("triesMoves"), L.eval("gridMoves")))
+
+# ---------------------------------------------------------------- the same mount by other words (the program's list keeps the words of its table)
+L.execute("""
+function finds(row, words) return ns.FoundIn(ns.SearchNames(row), ns.Norm(words)) end
+old={ id=1471, mount="Месть", boss="Сильвана Ветрокрылая", kind="raid" }
+two={} for _,i in ipairs(ns.CATALOG.items) do if i.id==247 then two[#two+1]=i end end
+""")
+check("a mount the table calls by another name is found by the game's name too, Russian and English", L.eval("finds(old,'месть') and finds(old,'Отмщение') and finds(old,'vengeance')")
+      and not L.eval("finds(old,'непобедимый')"), L.eval("ns.SearchNames(old)"))
+check("…one that drops from two bosses does not answer for the other boss", L.eval("#two") == 2 and L.eval("finds({ id=247, mount='Синий дракон', boss='Малигос' }, 'Малигос')")
+      and not L.eval("finds({ id=247, mount='Синий дракон', boss='Малигос' }, 'силовых линий')"), [L.eval("two[%d].boss" % i) for i in (1, 2)])
+check("the French ligature in either case", L.eval("ns.Norm('ŒIL')") == L.eval("ns.Norm('œil')"), (L.eval("ns.Norm('ŒIL')"), L.eval("ns.Norm('œil')")))
+
+# ---------------------------------------------------------------- not in the list because it is not for these characters
+L.execute("""
+for _,c in pairs(db.chars) do c.faction="Horde" c.covenant=3 end
+ns.rev=ns.rev+1 ns.ListTouched() ui.SelectTab(1) ui.SelectChar(nil) wait()
+typed("мясокрыл") mine=line("здесь его получить некому") plainNone=line("Ничего не нашлось")
+ui.SelectChar(P.ALL_CHARS) wait() typed("мясокрыл") grid=line("здесь его получить некому")
+for _,c in pairs(db.chars) do if c.name=="Элтара" then c.covenant=4 end end ns.rev=ns.rev+1 ns.ListTouched() ui.Refresh() wait() one=found()
+typed("вжжжух") nothing=line("Ничего не нашлось")
+ui.SelectChar(nil) typed("") wait()
+""")
+check("the rare of another covenant: the list says that nobody here can get it, and does not send the player to other tabs", L.eval("mine~=nil and mine.text:find('Повелитель трупных мух',1,true)~=nil and plainNone==nil"),
+      (L.eval("mine and mine.text"), L.eval("plainNone and plainNone.text")))
+check("…the same above all characters; with one of that covenant the row is there", L.eval("grid~=nil and one==1 and nothing~=nil"), (L.eval("grid and grid.text"), L.eval("one")))
 env.finish()

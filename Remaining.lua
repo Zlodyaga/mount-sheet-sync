@@ -334,7 +334,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   -- Рано по уровню (Basics.lua, 3.3.0): туда персонажа не пустят или в одиночку ему там не выжить. Ни в списке, ни в счёте, лежат в
   -- result.early; дорастёт — вернутся сами. Кого он хоть раз уже убивал, тот ему, выходит, по силам.
   -- Чего сейчас не добыть вовсе (ns.IsClosed) - так же, в result.closed.
-  local level, early, closed, own = ns.CharLevel(player.key), {}, {}, nil
+  local level, early, closed, others, own = ns.CharLevel(player.key), {}, {}, {}, nil
   local function Did(item)
     if not own then
       own = {}
@@ -358,7 +358,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
   for _, item in ipairs(source) do
     local items0, left0, total0, marked0 = #items, left, total, #marked
     if type(item) == "table" and OtherSide(item, player.key) then
-      -- маунт другой фракции («… [Орда]»): этому персонажу он не выпадет — ни в списке, ни в счёте
+      others[#others + 1] = item   -- маунт другой фракции («… [Орда]»): этому персонажу он не выпадет — ни в списке, ни в счёте
     elseif type(item) == "table" and item.kind == "rare" then
       -- откат свой, неделя ни при чём: последнее убийство этим персонажем из всего журнала. Рары «100 %» и фарм мобов
       -- (item.group) показываем своими группами, но не считаем: это не «убить на этой неделе»
@@ -485,7 +485,7 @@ function ns.BuildRemaining(data, player, weekEnd, kills, ch)
     end
   end
   result.skipped = skipped
-  result.early, result.closed, result.level = early, closed, level
+  result.early, result.closed, result.level, result.others = early, closed, level, others
   result.till = till
   -- в списке программы уже «Да» (убит на этой неделе): в «Осталось» персонажа таких строк нет, но сетке «Все персонажи»
   -- они нужны — иначе убитый босс выглядит как «не фармит»

@@ -22,6 +22,7 @@ local function Lower(s)
   s = s:gsub("\208([\144-\159])", function(c) return "\208" .. string.char(c:byte() + 32) end)
   s = s:gsub("\208([\160-\175])", function(c) return "\209" .. string.char(c:byte() - 32) end)
   s = s:gsub("\195([\128-\150\152-\158])", function(c) return "\195" .. string.char(c:byte() + 32) end)
+  s = s:gsub("\197\146", "\197\147")   -- Œ → œ (французский)
   s = s:gsub("\208\129", "\208\181")   -- Ё → е
   s = s:gsub("\209\145", "\208\181")   -- ё → е
   return s

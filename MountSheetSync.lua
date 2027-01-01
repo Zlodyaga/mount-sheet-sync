@@ -592,7 +592,8 @@ function ns.RareTaken(npc)
     if t < stamp - 86400 then
       break
     end
-    if rec.charKey == player.key and rec.boss == name and ns.Match.RareWait(t, "daily", stamp) > 0 then
+    -- только добыча: правка числа попыток и «не фармлю» с этим же именем ни при чём
+    if rec.charKey == player.key and rec.kind == "world" and rec.boss == name and ns.Match.RareWait(t, "daily", stamp) > 0 then
       return false   -- сегодняшняя добыча уже в журнале: труп всё-таки открылся раньше или был /reload
     end
   end
@@ -1081,7 +1082,7 @@ local function BagMountItems()
       if itemID then
         local mountID = mountOfItem[itemID]
         if mountID == nil then
-          mountID = ToNumber(journal.GetMountFromItem(itemID)) or false
+          mountID = ToNumber(journal.GetMountFromItem(itemID)) or ns.MOUNT_ITEMS[itemID] or false
           mountOfItem[itemID] = mountID
         end
         if mountID then
@@ -1102,17 +1103,21 @@ local function OnMountItem(mountID, stamp, player, asked, last)
   if collected and (not asked or noted) or type(noted) == "table" and noted.bag or ns.BoughtOf(mountID) then
     return true
   end
+  local till = math.max(killScanUntil, asked and asked.till or ns.RareSoon(mountID))
   local drop = ns.DropInfo(mountID, asked)
   if not drop then
     return true   -- не из списка
   end
   name = Clean(name) or drop.name   -- игра назовёт его позже, а предмет во второй раз новым не будет
-  if drop.killed then
+  drop.till = till
+  local wait = not last and GetTime() <= till
+  if drop.killed or ns.COVENANT_MOUNTS[mountID] and not wait then   -- маунта ковенанта принести неоткуда (Shadowlands.lua)
     AnnounceDrop(mountID, name, drop, stamp, player, true)
+    ns.MountLater(mountID, name, bagMounts)
     Changed()
-  elseif not last and GetTime() <= killScanUntil then
+  elseif wait then
     if not asked then
-      ns.AskLater(killScanUntil + 1, function(final) return OnMountItem(mountID, stamp, player, drop, final) end, mountID)
+      ns.AskLater(till + 1, function(final) return OnMountItem(mountID, stamp, player, drop, final) end, mountID)
     end
     return
   else
@@ -1218,7 +1223,7 @@ local function AddManual(text)
     local free
     for _, list in ipairs({ ns.CATALOG and ns.CATALOG.items or {}, type(sheet.mounts) == "table" and sheet.mounts or {} }) do
       for _, item in ipairs(list) do   -- sheet.mounts: в своей таблице могут быть и свои строки
-        if item.src ~= "reward" and ns.InGame(item) and M.Fits(item, rec, M.RecordName(rec), known) then
+        if item.src ~= "reward" and ns.InGame(item) and not ns.OtherSide(item, player.key) and M.Fits(item, rec, M.RecordName(rec), known) then
           found, free = true, free or not Killed(item)
         end
       end
@@ -1240,6 +1245,17 @@ local function AddManual(text)
   end
   if found and not open then
     Print(string.format(L.manual_already, boss, player.name))
+    return false
+  end
+  local other = false   -- маунт с этого босса только для другой фракции или другого ковенанта: это не попытка
+  for _, item in ipairs(not found and ns.CATALOG and ns.CATALOG.items or {}) do
+    if item.src ~= "reward" and M.Fits(item, rec, M.RecordName(rec), known) then
+      other = ns.OtherSide(item, player.key)
+      if not other then break end
+    end
+  end
+  if other then
+    Print(string.format(L.manual_other, boss, player.name))
     return false
   end
   if AddRecord(rec) then

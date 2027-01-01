@@ -6,13 +6,13 @@ again. This window says so while the character still stands outside and changes 
 of the portrait uses.
 
 - Where: within NEAR yards of an entrance, on the ground or hovering. In the air only at the place the player has asked the way to (ns.goal,
-  UI.Route.lua): who merely flies past is left alone. The entrances are the game's pins on the map the character is on and on the maps around it,
-  Entrances.lua where the game has none.
+  UI.Route.lua; forgotten on entering an instance): who merely flies past is left alone. The entrances are the game's pins on the map the
+  character is on and on the maps around it, Entrances.lua where the game has none.
 - When: another difficulty of the place (ns.DIFFS) gives this character more mounts of the list than the chosen one. Only what one does alone
   (ns.RunGuess), what the character is high enough for and has not killed before the reset. Two equal ones (10 or 25 players) - nothing to say.
 - Not in a fight, on a taxi, in a group of the finder. In a group only the leader can change it: the others see the window without its button.
-- The cross: silent about this place until the character has been away from it for half an hour. db.doorNote == false - off (settings, page
-  "Messages"); db.door - where the player has moved the window to.
+- The cross: silent about this place until the character has been away from it for half an hour; the time inside is no time away. db.doorNote ==
+  false - off (settings, page "Messages"); db.door - where the player has moved the window to.
 ]]
 
 local _, ns = ...
@@ -21,6 +21,7 @@ local L, Skin = ns.L, ns.Skin
 local WIDTH = 440
 local NEAR, GOAL = 150, 350   -- yards
 local FAST = 90               -- yards a second: nobody flies faster, so far from a door there is no need to look often
+local HOVER = 5               -- slower than this in the air is hovering
 local HUSH = 30 * 60
 local ANSWER, DONE = 4, 3     -- seconds: how long the game may take to change it, how long "done" stays
 local NAMES = 2
@@ -30,6 +31,7 @@ local BELOW = { [23] = 2, [2] = 1, [16] = 15, [15] = 14, [6] = 4, [5] = 3 }
 
 local frame, offer, state, stateAt   -- state: nil - the offer, "wait", "failed", "ok"
 local hushed = {}                    -- [journal instance] = when the character was last seen near it
+local inside                         -- since when it has been in an instance
 local Look
 
 local function Open(value)   -- nil instead of a value the game keeps to itself
@@ -173,10 +175,11 @@ local function Find(inst)
   for _, e in ipairs(ns.GetRemaining().early or {}) do
     early[ns.AttemptKey(e.item)] = true
   end
-  local have = Rows(inst, Given(list, id), early)
+  local given = Given(list, id)
+  local have = Rows(inst, given, early)
   local to, best = nil, have
   for _, d in ipairs(list) do
-    local rows = Rows(inst, d, early)
+    local rows = d == given and have or Rows(inst, d, early)
     if #rows > #best or to and #rows == #best and SameSize(list, d, id) and not SameSize(list, to, id) then
       to, best = d, rows
     end
@@ -201,18 +204,20 @@ local function Find(inst)
   return { inst = inst, name = tostring(place.name), from = id, to = to, some = #have > 0, list = list_ }
 end
 
--- The lists behind it are only asked again when something has changed (or half a minute has passed: a reset).
-local found, foundFor
+-- The lists behind it are only asked again when something has changed (or half a minute has passed: a reset). Two doors may be near at once.
+local found = {}
 local function Offer(inst)
-  local id = Chosen(ns.DIFFS[Places()[inst].map])
-  local stamp = table.concat({ inst, tostring(id), ns.rev, ns.listRev, tostring(CanChange()), math.floor(GetTime() / 30) }, "|")
-  if foundFor ~= stamp then
-    found, foundFor = Find(inst), stamp
-    if found then
-      found.can = CanChange()
+  local id, can = Chosen(ns.DIFFS[Places()[inst].map]), CanChange()
+  local stamp = table.concat({ tostring(id), ns.rev, ns.listRev, tostring(can), math.floor(GetTime() / 30) }, "|")
+  local known = found[inst]
+  if not known or known.stamp ~= stamp then
+    known = { stamp = stamp, offer = Find(inst) }
+    found[inst] = known
+    if known.offer then
+      known.offer.can = can
     end
   end
-  return found
+  return known.offer
 end
 
 --- As the game's own menu does it (SetRaidDifficulties): normal or heroic of the old raids goes along with that of the new ones, the size stays.
@@ -257,11 +262,11 @@ local function Create()
   f.set = Skin.Button(f, 200, 26)
   f.set:SetPoint("BOTTOM", 0, 12)
   f.set:SetScript("OnClick", function()
-    if offer and not InCombatLockdown() then
+    if offer and not InCombatLockdown() and CanChange() then
       state, stateAt = pcall(Change, offer.to) and "wait" or "failed", GetTime()
       Draw()
-      After(0.3)
     end
+    After(0.3)   -- a fight or another leader since the last look: this one takes the button away
   end)
   f:Hide()   -- before OnHide: a new frame is shown, and this is not the cross
   f:SetScript("OnHide", function(self)
@@ -339,17 +344,16 @@ local function Answer()
   if not state or state == "failed" or not (frame and frame:IsShown()) then
     return false
   end
-  local now = GetTime()
-  if state == "wait" then
-    if Chosen(ns.DIFFS[Places()[offer.inst].map]) == offer.to then
-      state, stateAt = "ok", now
-      Draw()
-    elseif now - stateAt > ANSWER then
-      state = "failed"
-      Draw()
-      return false
-    end
-  elseif now - stateAt >= DONE then
+  local now, right = GetTime(), Chosen(ns.DIFFS[Places()[offer.inst].map]) == offer.to
+  if state == "wait" and right then
+    state, stateAt = "ok", now
+    Draw()
+  elseif state == "wait" and now - stateAt > ANSWER then
+    state = "failed"
+    Draw()
+    return false
+  elseif state == "ok" and not (right and now - stateAt < DONE) then
+    offer, state = nil, nil   -- shown long enough, or another one is chosen again: whatever there is to say now is said anew
     return false
   end
   After(0.5)
@@ -358,8 +362,18 @@ end
 
 local last
 Look = function()
-  local db = ns.GetDB()
-  if not db or db.doorNote == false or not Outside() then
+  local db, now = ns.GetDB(), GetTime()
+  if not Outside() then
+    if not inside then   -- the character has arrived; what is asked for in there is the next place
+      inside, ns.goal = now, nil
+    end
+  elseif inside then
+    for inst, at in pairs(hushed) do
+      hushed[inst] = at + now - inside
+    end
+    inside = nil
+  end
+  if not db or db.doorNote == false or inside then
     Put(nil)   -- the setting and the way out of the instance start it again
     return
   end
@@ -377,15 +391,19 @@ Look = function()
     After(5)
     return
   end
-  local hovers = last and last.continent == continent and (x - last.x) ^ 2 + (y - last.y) ^ 2 < 15 * 15
-  last = { continent = continent, x = x, y = y }
+  local hovers = last and last.continent == continent and (x - last.x) ^ 2 + (y - last.y) ^ 2 < (HOVER * (now - last.at)) ^ 2
+  last = { continent = continent, x = x, y = y, at = now }
   local ground = hovers or not IsFlying("player")
-  local near, far, now = {}, nil, GetTime()
+  local near, far = {}, nil
   for _, d in ipairs(Doors(map)) do
     if d.continent == continent then
-      local yards = math.sqrt((x - d.x) ^ 2 + (y - d.y) ^ 2)
+      local yards, goal = math.sqrt((x - d.x) ^ 2 + (y - d.y) ^ 2), d.inst == ns.goal
       far = math.min(far or yards, yards)
-      if yards <= (d.inst == ns.goal and GOAL or ground and NEAR or -1) then
+      if yards > (goal and GOAL or NEAR) then
+        -- another place
+      elseif hushed[d.inst] and now - hushed[d.inst] < HUSH then
+        hushed[d.inst] = now   -- in the air too: the character has not left
+      elseif goal or ground then
         near[#near + 1] = { inst = d.inst, yards = yards }
       end
     end
@@ -393,11 +411,7 @@ Look = function()
   table.sort(near, function(a, b) return a.yards < b.yards end)
   local new
   for _, d in ipairs(near) do
-    if hushed[d.inst] and now - hushed[d.inst] < HUSH then
-      hushed[d.inst] = now
-    else
-      new = new or Offer(d.inst)
-    end
+    new = new or Offer(d.inst)
   end
   Put(new)
   After(far and math.max(1, math.min(10, (far - GOAL) / FAST)) or 10)

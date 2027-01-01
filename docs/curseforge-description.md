@@ -9,20 +9,21 @@
 - Every boss still worth a run this week and who still needs it, for about 250 mounts from raids, dungeons, world bosses, rares and mob farming.
 - N, H and M lockouts apart. Heroic dungeons come back every day; normal dungeons you can repeat have their own section.
 - Kills are recorded automatically, with difficulty. Buttons show or hide raids, dungeons, world bosses or rares, and you choose which characters farm what.
+- Search by name: part of a mount, a boss or a place is enough.
 
 ## Plan: what fits into your time
 
 ![A two-hour plan across three characters](https://media.forgecdn.net/attachments/2466/137/mss-plan-png.png)
 
 - Pick 15, 30, 60 or 120 minutes, or no limit, for this character or all of them. Each row is one stop with travel included.
-- Press **Start**, and after every boss the plan fits into the time that is left, on your other characters too.
+- Press **Start**, and after every boss the plan fits into the time that is left, on your other characters too. **Pause** keeps the time; the minutes left are on the minimap button.
 - Until the addon has your own run times, the time is an estimate. World bosses, rares and current raids are not planned.
 
 ## Group: when a mount needs company
 
 ![Open groups for the mounts you still need](https://media.forgecdn.net/attachments/2466/138/mss-group-png.png)
 
-- Achievement mounts with what is still missing, current mythic raids, world bosses and rares with several spawn points.
+- Achievement mounts with what is still missing (one tick, and the game tracks the achievement for you), current mythic raids, world bosses and rares with several spawn points.
 - Click a goal to search the game's premade groups, or open the game's own form to list yours.
 - **Guild sharing**, off by default: see which guildmates who have the addon look for the same mount or could use a hand, then whisper or invite.
 
@@ -36,7 +37,8 @@ This part is new in 3.2.0, so please report anything odd.
 ## The way there
 
 - Click the place in a row: the entrance, the rare or the world boss is pinned. Story-locked entrances lead to the next quest; with [Mapzeroth](https://www.curseforge.com/wow/addons/mapzeroth), through portals and flights.
-- Rare routes on the world map, and a reminder at the door: entering a raid or dungeon, its mounts from your list on this difficulty - and a warning if you need another one.
+- Rare routes on the world map, and a reminder when you enter a raid or dungeon: its mounts from your list on this difficulty.
+- At the door of an old raid or dungeon, a small window if the mount cannot drop on the chosen difficulty: one click changes it.
 
 ## Getting started
 

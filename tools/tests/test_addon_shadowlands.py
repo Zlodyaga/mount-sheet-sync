@@ -118,4 +118,67 @@ L.execute("FLAG[65706] = true Wait()")
 check("the game was silent for a moment: the attempt is not lost", g.Kills(RIDER) == 3, g.Kills(RIDER))
 info = ns.ShadowlandsInfo()
 check("/mss check names the covenant and both quests", "Кирии" in info and "65706 done today" in info and "64320 done today" in info and "watching" in info, info)
+
+# ---- found by the review of 01.01.2027: what hid an attempt or made one up
+L.execute("IsInInstance = function() return false, 'none' end")
+L.execute("C_QuestLog.IsQuestFlaggedCompleted = function(id) if id == 64320 or id == 65706 then ASKED = ASKED + 1 end return FLAG[id] == true end")
+L.execute("Advance(DAY) FLAG = {} COVENANT = 3 Fire('COVENANT_CHOSEN', 3) Go(1961) Wait() was = Kills(WILD_) " .replace("WILD_", "'%s'" % WILD))
+L.execute("""local p = MSS_NS.GetPlayer()
+for _, kind in ipairs({ "attempts", "plan" }) do
+  table.insert(MountSheetSyncDB.kills, { id = "E-" .. kind, kind = kind, boss = "%s", char = p.name, charKey = p.key, time = time(), n = 12 })
+end
+MSS_NS.rev = MSS_NS.rev + 1 FLAG[64320] = true Wait()
+function Real(boss) local n = 0 for _, k in ipairs(MountSheetSyncDB.kills) do if k.boss == boss and k.kind == "world" then n = n + 1 end end return n end""" % WILD)
+check("the number of attempts corrected by hand on the same day: the real attempt still counts", g.Real(WILD) == 3, g.Real(WILD))
+
+L.execute("Advance(DAY) FLAG[64320] = nil Wait() MAP = nil Wait() lost = ASKED Wait() still = ASKED MAP = 1961 Wait() FLAG[64320] = true Wait()")
+check("the game does not know the map for a moment: the watch goes on", g.Real(WILD) == 4 and g.still > g.lost, (g.Real(WILD), g.lost, g.still))
+L.execute("IN = IsInInstance IsInInstance = function() return true, 'party' end MAP = nil Fire('PLAYER_ENTERING_WORLD') Wait() lost = ASKED Wait() Wait() still = ASKED IsInInstance = IN")
+check("...an instance without a map ends it", g.still == g.lost, (g.lost, g.still))
+L.execute("Advance(DAY) FLAG[64320] = nil Go(1961) Wait() FLAG[64320] = true MAP = 1670 Fire('ZONE_CHANGED_NEW_AREA') Wait()")
+check("a portal right after the event: the attempt is not lost", g.Real(WILD) == 5, g.Real(WILD))
+
+NOT_MINE = "Мясокрыл"
+L.execute("n = #MountSheetSyncDB.kills CHAT = {} first = MSS_NS.AddManual('%s') m = #MountSheetSyncDB.kills" % NOT_MINE)
+check("a mark by hand for the rare of another covenant is refused, with the reason", g.first is False and g.n == g.m and "другого ковенанта" in env.chat(), (g.first, env.chat()))
+L.execute("""local me = MSS_NS.GetPlayer().key
+for _, c in pairs(MountSheetSyncDB.chars) do c.faction = "Horde" end
+MSS_NS.rev = MSS_NS.rev + 1 MSS_NS.ListTouched()
+for _, i in ipairs(MSS_NS.CATALOG.items) do if i.src ~= "reward" and not MSS_NS.COVENANT_MOUNTS[i.id] and MSS_NS.OtherSide(i, me) then OTHER = i break end end
+n = #MountSheetSyncDB.kills CHAT = {} first = MSS_NS.AddManual(OTHER.boss) m = #MountSheetSyncDB.kills""")
+check("...and of the other faction", g.OTHER is not None and g.first is False and g.n == g.m and "другой фракции" in env.chat(), (g.OTHER and g.OTHER.boss, g.first, env.chat()))
+L.execute("Advance(DAY) n = #MountSheetSyncDB.kills CHAT = {} first = MSS_NS.AddManual('Реликвик Непокорный') or MSS_NS.AddManual('Малбог') unknown = MSS_NS.AddManual('Кто-то ещё') m = #MountSheetSyncDB.kills")
+check("...its own ones and bosses the addon does not know are marked as before", g.first is True and g.unknown is True and g.m == g.n + 2, (g.first, g.unknown, env.chat()))
+
+# ---- what drops is an egg or an item that starts a quest: that is the lucky moment, the mount itself comes later
+L.execute("""
+ns, BAG, SHOWN, OWNED = MSS_NS, {}, {}, {}
+C_Container = { GetContainerNumSlots = function(b) return b == 0 and 16 or 0 end, GetContainerItemID = function(b, s) return BAG[s] end }
+C_MountJournal.GetMountFromItem = function(item) return ({ [186489] = 1449, [186492] = 1487, [186479] = 803, [186483] = 1493 })[item] end
+local get = C_MountJournal.GetMountInfoByID
+C_MountJournal.GetMountInfoByID = function(id) if not ns.COVENANT_MOUNTS[id] then return get(id) end
+  return "Маунт " .. id, 1, 1, false, true, 1, false, false, nil, false, OWNED[id] == true, id end
+ns.ShowDrop = function(d) SHOWN[#SHOWN + 1] = tostring(d.row) .. " " .. tostring(d.n) return true end
+function Put(...) BAG = { ... } Fire("BAG_UPDATE_DELAYED") end
+function Learn(id) OWNED[id] = true Fire("NEW_MOUNT_ADDED", id) RunTimers() end
+function Tries(id) for _, a in ipairs(ns.GetAttemptsList()) do if a.id == id then return a.n end end end
+function Dropped(id) for _, d in ipairs(ns.GetDrops()) do if d.id == id then return d.bought and "bought" or "dropped " .. tostring(d.n) end end return "no" end
+Put(1) FLAG = {} COVENANT = 3 Fire("COVENANT_CHOSEN", 3) Go(1961) Wait() tries = Tries(1487)
+CHAT = {} Put(1, 187281) early = #SHOWN FLAG[64320] = true Wait()
+""")
+check("the saddle comes a moment before the game notes the loot of the day: waited for, then the notice with this attempt counted",
+      g.early == 0 and len(g.SHOWN) == 1 and g.SHOWN[1].endswith(" %d" % (g.tries + 1)) and g.Dropped(1487) == "dropped %d" % (g.tries + 1), (g.early, g.tries, list(g.SHOWN.values()), g.Dropped(1487)))
+check("...and what to do with it", "начинается задание" in env.chat(), env.chat())
+L.execute("CHAT = {} Put(1, 186492) RunTimers() Learn(1487)")
+check("the mount itself, for the quest: no second notice, not bought", len(g.SHOWN) == 1 and g.Dropped(1487).startswith("dropped"), (list(g.SHOWN.values()), g.Dropped(1487)))
+
+L.execute("COVENANT = 4 Fire('COVENANT_CHOSEN', 4) Wait() Loot(180042) tries = Tries(1449) CHAT = {} Put(1, 187181)")
+check("the egg of Fleshwing: at once", len(g.SHOWN) == 2 and g.Dropped(1449) == "dropped %d" % g.tries and "вылупится" in env.chat(), (list(g.SHOWN.values()), g.Dropped(1449), env.chat()))
+L.execute("Advance(3 * DAY + 60) Put(1, 187182) Put(1, 186489) RunTimers() Learn(1449)")
+check("...three days later the mount hatches: no news, and it is not bought", len(g.SHOWN) == 2 and g.Dropped(1449) == "dropped %d" % g.tries, (list(g.SHOWN.values()), g.Dropped(1449)))
+
+L.execute("COVENANT = 2 Fire('COVENANT_CHOSEN', 2) Wait() Advance(5 * DAY) Put(1) Put(1, 186479) RunTimers()")
+check("the crystal came while the addon was off: the mount days later is a drop all the same", len(g.SHOWN) == 3 and g.Dropped(803).startswith("dropped"), (list(g.SHOWN.values()), g.Dropped(803)))
+L.execute("COVENANT = 1 Fire('COVENANT_CHOSEN', 1) Wait() Put(1) Learn(1493)")
+check("...learned before the addon saw it, without a single attempt: not bought either", g.Dropped(1493).startswith("dropped"), g.Dropped(1493))
 env.finish()
