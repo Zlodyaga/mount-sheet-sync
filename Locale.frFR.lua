@@ -594,6 +594,7 @@ T.frFR = {
   door_failed = "Le jeu ne l'a pas changée. Essayez vous-même : clic droit sur votre portrait.",
   door_leader = "Seul le chef du groupe peut la changer.",
   lock_once = "Ici, toutes les difficultés partagent un seul verrouillage : chaque boss ne se tue qu’une fois par semaine.",
+  lock_first = "Changez-la avant le premier boss : il n’y a ici qu’un verrouillage par semaine.",
   lock_other = "Vous avez déjà un verrouillage ici : %s. Si le jeu vous y ramène, une autre difficulté attendra la réinitialisation.",
   enter_sure = "%s (%s) - tombe à coup sûr",
   enter_rule = "Important : %s",

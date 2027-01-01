@@ -10,7 +10,8 @@ of the portrait uses.
   character is on and on the maps around it, Entrances.lua where the game has none.
 - When: another difficulty of the place (ns.DIFFS) gives this character more mounts of the list than the chosen one. Only what one does alone
   (ns.RunGuess), what the character is high enough for and has not killed before the reset. Two equal ones (10 or 25 players) - nothing to say.
-- An old raid has one lockout for all its difficulties. With bosses dead on one of them the game may put the character back on it: said too.
+- An old raid has one lockout for all its difficulties: change it before the first boss. With bosses dead on one of them the game may put the
+  character back on it: that is said instead.
 - Not in a fight, on a taxi, in a group of the finder. In a group only the leader can change it: the others see the window without its button.
 - The cross: silent about this place until the character has been away from it for half an hour; the time inside is no time away. db.doorNote ==
   false - off (settings, page "Messages"); db.door - where the player has moved the window to.
@@ -202,8 +203,10 @@ local function Find(inst)
     end
   end
   local list_ = table.concat(names, "; ") .. (more > 0 and " " .. string.format(L.enter_more, more) or "")
-  local saved = to >= 3 and to <= 6 and ns.SavedOn(place.map)
-  return { inst = inst, name = tostring(place.name), from = id, to = to, some = #have > 0, list = list_, saved = saved ~= to and saved or nil }
+  local once = to >= 3 and to <= 6
+  local saved = once and ns.SavedOn(place.map)
+  return { inst = inst, name = tostring(place.name), from = id, to = to, some = #have > 0, list = list_, once = once and not saved,
+           saved = saved ~= to and saved or nil }
 end
 
 -- The lists behind it are only asked again when something has changed (or half a minute has passed: a reset). Two doors may be near at once.
@@ -290,7 +293,7 @@ Draw = function()
     lines[1] = string.format(o.some and L.door_some or L.door_none, ns.DiffNow(o.from) or "?")
     lines[2] = string.format(L.door_need, ns.DiffNow(o.to), "|cffffd24a" .. o.list .. "|r")
     lines[3] = not o.can and L.door_leader or state == "failed" and "|cffff9a4d" .. L.door_failed .. "|r"
-      or o.saved and "|cff8c8c8c" .. string.format(L.lock_other, ns.DiffNow(o.saved)) .. "|r" or nil
+      or o.saved and "|cff8c8c8c" .. string.format(L.lock_other, ns.DiffNow(o.saved)) .. "|r" or o.once and L.lock_first or nil
   end
   local width = math.max(WIDTH, math.ceil(f.titleText:GetStringWidth()) + 80)
   f:SetWidth(width)

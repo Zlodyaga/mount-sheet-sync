@@ -597,6 +597,7 @@ T.enUS = {
   door_failed = "The game did not change it. Try it yourself: right-click your portrait.",
   door_leader = "Only the group leader can change it.",
   lock_once = "All difficulties share one lockout here: each boss can be killed once a week.",
+  lock_first = "Change it before the first boss: there is one lockout a week here.",
   lock_other = "You already have a lockout here: %s. If the game puts you back on it, another difficulty has to wait for the reset.",
   enter_sure = "%s (%s) - always drops",
   enter_rule = "Important: %s",

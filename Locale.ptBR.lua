@@ -594,6 +594,7 @@ T.ptBR = {
   door_failed = "O jogo não a mudou. Tente você: clique com o botão direito no seu retrato.",
   door_leader = "Só o líder do grupo pode mudá-la.",
   lock_once = "Aqui todas as dificuldades usam o mesmo bloqueio: cada chefe só pode ser morto uma vez por semana.",
+  lock_first = "Mude antes do primeiro chefe: aqui só há um bloqueio por semana.",
   lock_other = "Você já tem um bloqueio aqui: %s. Se o jogo levar você de volta a ele, outra dificuldade só depois do reinício.",
   enter_sure = "%s (%s) - cai sempre",
   enter_rule = "Importante: %s",

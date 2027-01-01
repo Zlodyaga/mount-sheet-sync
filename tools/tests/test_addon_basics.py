@@ -148,7 +148,8 @@ L.execute("GetNumSavedInstances = function() return 1 end GetSavedInstanceInfo =
 back = enter(631, 4)
 L.execute("GetNumSavedInstances, GetSavedInstanceInfo = nil, nil")
 fresh_icc = enter(631, 4)
-check("Icecrown on normal with bosses dead on it: how to change it, and that the game may bring back here", "Не та сложность" in back and "Здесь уже есть сохранение: обычная, 25 игроков." in back and "сохранение" not in fresh_icc and "Не та сложность" in fresh_icc, (back, fresh_icc))
+check("Icecrown on normal with bosses dead on it: how to change it, and that the game may bring back here", "Не та сложность" in back and "Здесь уже есть сохранение: обычная, 25 игроков." in back and "Не та сложность" in fresh_icc
+      and "Смени до первого босса: сохранение здесь одно на неделю." in fresh_icc and "уже есть" not in fresh_icc and "до первого босса" not in back, (back, fresh_icc))
 check("...the difficulty not known: no promise of both drakes", L.eval("n.EnterNoteText(615, nil)") is None, L.eval("n.EnterNoteText(615, nil)"))
 L.execute("MOCK.inst = { name = 'x', type = 'raid', diff = 0, max = 25, id = 615 } Fire('PLAYER_ENTERING_WORLD') for _ = 1, 8 do Advance(3) settle() end")
 late = plain(L.eval("Enter(615, 3)"))

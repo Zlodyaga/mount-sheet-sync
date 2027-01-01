@@ -594,6 +594,7 @@ T.deDE = {
   door_failed = "Das Spiel hat sie nicht geändert. Versuch es selbst: Rechtsklick auf dein Porträt.",
   door_leader = "Nur der Gruppenanführer kann sie ändern.",
   lock_once = "Alle Schwierigkeitsgrade teilen sich hier eine Instanz-ID: jeden Boss gibt es nur einmal pro Woche.",
+  lock_first = "Stell ihn vor dem ersten Boss um: Hier gibt es nur eine Instanz-ID pro Woche.",
   lock_other = "Du hast hier schon eine Instanz-ID: %s. Bringt dich das Spiel dorthin zurück, geht ein anderer Schwierigkeitsgrad erst nach dem Wochenreset.",
   enter_sure = "%s (%s) - gibt es immer",
   enter_rule = "Wichtig: %s",

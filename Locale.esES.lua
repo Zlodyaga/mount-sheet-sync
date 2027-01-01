@@ -594,6 +594,7 @@ T.esES = {
   door_failed = "El juego no la ha cambiado. Inténtalo tú: clic derecho en tu retrato.",
   door_leader = "Solo el líder del grupo puede cambiarla.",
   lock_once = "Aquí todas las dificultades comparten un bloqueo: cada jefe se puede matar una vez por semana.",
+  lock_first = "Cámbiala antes del primer jefe: aquí solo hay un bloqueo por semana.",
   lock_other = "Ya tienes un bloqueo aquí: %s. Si el juego te devuelve a él, otra dificultad tendrá que esperar al reinicio.",
   enter_sure = "%s (%s) - cae siempre",
   enter_rule = "Importante: %s",
