@@ -86,6 +86,8 @@ check("«Achievements»: the ground ones are gone, the line counts them", reward
 texts(names["План"])
 check("«Plan»: none of them on the way", L.eval("""(function() for _,e in ipairs(S.planView and S.planView.list or {}) do
   for _,m in ipairs(e.stop and e.stop.items or {}) do if has({[(m.item or m).id or 0]=true},168,69,185,425) then return false end end end return S.planView~=nil end)()"""))
+L.execute("PLAN=S.planView.list[#S.planView.list] FOLD=S.planView.open ui.PlanFold() AGAIN=S.planView.list[#S.planView.list] ui.PlanFold()")
+check("...and its last line says so, folded or not", "(Наземные, Водные)" in str(g.PLAN.text) and g.PLAN.settings == 1 and g.AGAIN.text == g.PLAN.text and L.eval("S.planView.open==FOLD"), g.PLAN.text)
 
 # ---------------------------------------------------------------- tooltips, the map, the line on entering
 L.execute("hint=function(name) return #ns.BossHint(name) end")

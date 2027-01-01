@@ -133,11 +133,12 @@ end
 -- Besides the stops: what the plan has to leave out. closed - places behind a story where the character has not been yet (Access.lua:
 -- whether the way is open the game does not say), one row a place for all of them; rest - mounts without an entrance or an estimate,
 -- early - { "name - how many" } raids and dungeons it is too early for (Basics.lua), from - the lowest level that opens one of them,
--- any - somebody has a raid or a dungeon within reach, done or not,
+-- any - somebody has a raid or a dungeon within reach, done or not, unwanted - how many raid and dungeon mounts the ticks of the settings leave out,
 -- today - skipped till the daily reset, idle - pinned, but nothing is left there now, other - pins of characters not in this plan.
 local function targets(all, tick)
   local out, got, chances, shut, repeats = {}, {}, {}, {}, {}
-  local skipped = {closed={}, rest={}, today={}, idle={}, other=0, early={}}
+  local skipped = {closed={}, rest={}, today={}, idle={}, other=0, early={}, unwanted=0}
+  local unwanted = {}
   local data, db = MountSheetSyncSheet or {}, ns.GetDB()
   local pins, skip = marks("pin"), skips()
   for _,id in ipairs(db.collection and db.collection.ids or {}) do
@@ -185,6 +186,10 @@ local function targets(all, tick)
       if from then
         skipped.early[#skipped.early+1] = P.Safe(c.name).." - "..count
         skipped.from = math.min(skipped.from or from,from)
+      end
+      for _,e in ipairs(c.r.skipped or {}) do
+        local key = e.unwanted and e.item.src ~= "reward" and (e.item.kind == "raid" or e.item.kind == "dungeon") and ns.RowKey(e.item)
+        if key and not unwanted[key] then unwanted[key], skipped.unwanted = true, skipped.unwanted+1 end
       end
       for _,e in ipairs(c.r.items or {}) do   -- Timewalking is open to everybody from level 10: no place to plan
         skipped.any = skipped.any or (e.item.kind == "raid" or e.item.kind == "dungeon") and ns.DiffWords(e.item) ~= "Timewalking" and ns.LevelNeed(e.item) ~= nil
@@ -489,6 +494,7 @@ local function compose(v)
   end
   put(v.notes)
   if not S.demo then P.AddHiddenLine(list) end
+  P.AddMovesLine(list,v.unwanted)
   return {list=list,plan=true,cols=v.cols,parts=v}
 end
 
@@ -578,7 +584,7 @@ local function view(r, items, road, tick, skipped, budget)
     if count[kind] then parts[#parts+1] = L[kind].." - "..count[kind] end
   end
   if #parts > 0 then note(string.format(L.plan_rest,table.concat(parts,", "))) end
-  return compose({top=list,out=out,count=left,notes=notes,cols=cols,empty=#r.order == 0})
+  return compose({top=list,out=out,count=left,notes=notes,cols=cols,empty=#r.order == 0,unwanted=skipped and skipped.unwanted})
 end
 
 P.PlanView = view   -- for the example of the tour
