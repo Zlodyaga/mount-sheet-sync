@@ -66,6 +66,21 @@ check("...the first one prolonged: it is still in the list", L.eval("tries(bird)
 L.execute("fresh() inside(14) kill(bird, 14) SAVED = { firelands(16, true, false) } scan()")
 check("the difficulties of new raids are saved apart: two kills", L.eval("#db.kills") == 2, L.eval("#db.kills"))
 
+# an old raid has one lockout for all its difficulties: a boss dies there once a week, whatever the mount drops on
+L.execute('''
+for _, i in ipairs(s.CATALOG.items) do if i.id == 253 then ten = i elseif i.id == 250 then many = i elseif i.id == 363 then lich = i end end
+function dies(m, diff) fresh() MOCK.inst = { name = m.place, type = "raid", diff = diff, max = 10, id = m.im } kill(m, diff) s.Changed() end
+''')
+for mount, other, diff, what in (("ten", "many", 3, "Sartharion with 10 players: the drake of 25 is gone too"), ("many", "ten", 4, "...with 25: the drake of 10")):
+    L.execute("dies(%s, %d)" % (mount, diff))
+    check(what, L.eval("done(%s)" % mount) is True and L.eval("done(%s)" % other) is True, (L.eval("done(%s)" % mount), L.eval("done(%s)" % other)))
+for diff in (3, 4, 5, 6):
+    L.execute("dies(lich, %d)" % diff)
+    check("the Lich King dead on difficulty %d: no Invincible till the reset" % diff,
+          L.eval("done(lich)") is True, L.eval("done(lich)"))
+L.execute("dies(lich, 15)")
+check("...a difficulty the raid does not have closes what it always did", L.eval("done(lich)") is True, L.eval("done(lich)"))
+
 # the list came in the second of the reset: last week's lockouts are not this week's kills
 L.execute("""
 fresh() SAVED = { firelands(5, true, true, { reset = 1 }) } BOSSES = { { world.boss, 1 } }

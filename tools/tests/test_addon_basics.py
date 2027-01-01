@@ -76,7 +76,7 @@ for have in ("[250]=true,[253]=true", "[250]=true,[253]=true,[349]=true"):
     chain.append(target())
 L.execute("n.AddManual('Малигос') fresh()")
 chain.append(target())
-check("where to begin: Sartharion, whose mount always drops; collected - Onyxia; collected - Malygos; killed this week - Attumen", chain == ["Черный дракон 2", "Дракон Ониксии 1", "Лазурный дракон 2", "Огненный боевой конь 1"], chain)
+check("where to begin: Sartharion, whose mount always drops; collected - Onyxia; collected - Malygos; killed this week - Attumen", chain == ["Черный дракон 1", "Дракон Ониксии 1", "Лазурный дракон 2", "Огненный боевой конь 1"], chain)
 L.execute("have({[253]=true}) fresh()")
 check("...one of the two drakes is missing: only it is named", target() == "Сумеречный дракон 1", target())
 L.execute("have('all') fresh()")
@@ -89,7 +89,7 @@ def red():
     return [str(x) for x in L.eval("""(function() local out = {} for _, b in ipairs({ S.welcome.go, S.welcome.show, S.welcome.ok }) do if b:IsShown() and rawget(b, "quiet") == false then out[#out + 1] = b:GetText() end end return out end)()""").values()]
 L.execute("n.GetDB().kills = {}")
 first = hello("have({})")
-check("the first window: where, whom, that it always drops and on what condition", all(x in first for x in ("Обсидиановое святилище", "Сартарион", "Черный дракон (10 игроков)", "Сумеречный дракон (25 игроков)", "всегда, если не трогать", "«План»")) and "%" not in first.replace("1%", ""), first)
+check("the first window: where, whom, that it always drops and on what condition; one size of the raid - a week it is one of them", "Сумеречный дракон" not in first and all(x in first for x in ("Обсидиановое святилище", "Сартарион", "Черный дракон (10 игроков)", "всегда, если не трогать", "«План»")) and "%" not in first.replace("1%", ""), first)
 check("...one red button: the way there", red() == ["Показать путь"], red())
 L.execute("""
 WAY = nil route = P.ShowRoute P.ShowRoute = function(e) WAY = e end
@@ -139,10 +139,16 @@ kara = enter(1651, 2)
 check("Return to Karazhan on heroic: both mounts are named, mythic", kara.count("эпохальная") >= 2 and "Не та сложность: сейчас героическая" in kara and "Пылающий угольный змей" in kara, kara)
 kara = enter(1651, 23)
 check("...on mythic: Nightbane's condition", "Здесь маунт" in kara and "Важно: Ночная Погибель появится, если собрать на время 5 кристаллов, разбросанных по подземелью, и за 5 минут дойти до духа Медива на террасе." in kara and "Не та" not in kara, kara)
-soul = enter(967, 14)
-check("Dragon Soul on normal: what is here, then quietly what heroic has besides", "Здесь маунт" in soul and "На другой сложности ещё: Служанка Хранительницы жизни" in soul and "Не та сложность" not in soul, soul)
+soul = enter(967, 3)
+once = "Сохранение здесь одно на все сложности: каждого босса убивают раз в неделю."
+check("Dragon Soul on normal: what is here, then quietly what heroic has besides, and that it is the one or the other", "Здесь маунт" in soul and "На другой сложности ещё: Служанка Хранительницы жизни" in soul and "Не та сложность" not in soul and soul.count(once) == 1, soul)
 os10 = enter(615, 3)
-check("the Obsidian Sanctum: the mount that always drops, the condition once, the other size", "Черный дракон (Сартарион) - падает всегда" in os10 and os10.count("Важно: Не трогай трёх драконов") == 1 and "ещё: Сумеречный дракон (Сартарион) - 25 игроков" in os10, os10)
+check("the Obsidian Sanctum: the mount that always drops, the condition once, the other size", "Черный дракон (Сартарион) - падает всегда" in os10 and os10.count("Важно: Не трогай трёх драконов") == 1 and "ещё: Сумеречный дракон (Сартарион) - 25 игроков" in os10 and once in os10, os10)
+L.execute("GetNumSavedInstances = function() return 1 end GetSavedInstanceInfo = function() return 'x', 1, 86400, 4, true, false, 0, true, 25, '', 12, 5, false, 631 end")
+back = enter(631, 4)
+L.execute("GetNumSavedInstances, GetSavedInstanceInfo = nil, nil")
+fresh_icc = enter(631, 4)
+check("Icecrown on normal with bosses dead on it: how to change it, and that the game may bring back here", "Не та сложность" in back and "Здесь уже есть сохранение: обычная, 25 игроков." in back and "сохранение" not in fresh_icc and "Не та сложность" in fresh_icc, (back, fresh_icc))
 check("...the difficulty not known: no promise of both drakes", L.eval("n.EnterNoteText(615, nil)") is None, L.eval("n.EnterNoteText(615, nil)"))
 L.execute("MOCK.inst = { name = 'x', type = 'raid', diff = 0, max = 25, id = 615 } Fire('PLAYER_ENTERING_WORLD') for _ = 1, 8 do Advance(3) settle() end")
 late = plain(L.eval("Enter(615, 3)"))
@@ -230,9 +236,21 @@ for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out then F
 S.planGo:GetScript("OnClick")(S.planGo) settle()
 """)
 check("a newcomer's plan begins with a mount that always drops", L.eval("FIRST.instance") in (568, 615) and plain(L.eval("FIRST['values'].chance")) == "100%" and L.eval("FIRST.ruleTip") is not None, plain(L.eval("FIRST['values'].boss")))
-check("...the second time there is no road again", L.eval("""(function() local m = {} for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out and e.instance == 615 then m[#m + 1] = tonumber((tostring(e.values.min):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("~", ""):gsub(",", "."))) end end return m[2] < m[1] and m[2] < 5 end)()"""), [plain(e["values"].min) for e in L.eval("S.planView.list").values() if e.plan])
-check("...each has a mark of its own: to pin or to skip one of them", L.eval("""(function() local keys = {} for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out and e.instance == 615 then keys[#keys + 1] = e.stop.key end end return #keys == 2 and keys[1] ~= keys[2] end)()"""))
-check("...10 and 25 are two visits of their own", L.eval("(function() local c = 0 for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out and e.instance == 615 then c = c + 1 end end return c end)()") == 2)
+L.execute("""
+function sanctum() local out = {} for _, e in ipairs(S.planView.list) do if e.plan and e.stop and not e.out and e.instance == 615 then out[#out + 1] = e end end return out end
+function os() local t = sanctum() return #t .. " " .. tostring(t[1] and t[1].stop.size) .. " " .. (t[1] and table.concat(t[1].tip, " / ") or "") end
+function mark(what, size, on) ui.PlanMark(what, KEYS[size], on) settle() settle() end
+KEYS = {} for _, e in ipairs(sanctum()) do KEYS[e.stop.size] = e.stop.key KEYS[e.stop.either.size] = e.stop.either.key end
+""")
+either = plain(L.eval("os()"))
+check("...Sartharion once, not twice: 10 and 25 share the lockout; the tip names the other drake", either.startswith("1 10 ") and "Или 25 игроков: Сумеречный дракон. Сохранение одно на оба, поэтому за неделю - что-то одно." in either, either)
+L.execute("mark('pin', 25, true)")
+check("...the other one pinned: that one is planned", plain(L.eval("os()")).startswith("1 25 ") and "Или 10 игроков: Черный дракон" in plain(L.eval("os()")), L.eval("os()"))
+L.execute("mark('pin', 25, false) mark('skip', 10, true)")
+check("...the first one skipped for today: the other takes its place, and the skipped one can be taken back", plain(L.eval("os()")).startswith("1 25 ") and "Или" not in plain(L.eval("os()"))
+      and L.eval("n.GetDB().plan.skip[KEYS[10]] ~= nil"), L.eval("os()"))
+L.execute("mark('skip', 10, false)")
+check("...taken back: as before", plain(L.eval("os()")) == either, L.eval("os()"))
 check("«Start» shows the way to the first place and starts the clock", L.eval("WAY ~= nil and WAY.instance == FIRST.instance and n.GetDB().plan.finish ~= nil"))
 L.execute("WAY = nil S.planGo:GetScript('OnClick')(S.planGo) settle()")
 check("...«Stop» leads nowhere", L.eval("WAY == nil and n.GetDB().plan.finish == nil"))

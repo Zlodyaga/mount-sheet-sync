@@ -254,10 +254,11 @@ function ns.EnterRules(inst, diff, rows)
   return out
 end
 
---- Маунты, которых на этой сложности не бывает. Второе значение — здесь на ней не выпадет вообще ничего.
+--- Маунты, которых на этой сложности не бывает. Второе значение — здесь на ней не выпадет вообще ничего. В старом рейде сохранение одно на все
+-- сложности: зовя на другую, говорим и это, а если боссы уже убиты на этой (map, ns.SavedOn) - что игра может вернуть сюда же.
 -- Только старое, что проходят в одиночку (есть оценка времени): в нынешних рейдах сложность выбирает группа, а в поиске
 -- подземелий её не выбирают.
-function ns.WrongDiffText(inst, diff, rows)
+function ns.WrongDiffText(inst, diff, rows, map)
   local now = ns.DiffNow(diff)
   if not now or ns.InFinder() then
     return nil
@@ -280,7 +281,8 @@ function ns.WrongDiffText(inst, diff, rows)
     return nil
   end
   local list = table.concat(parts, "; ") .. (more > 0 and " " .. string.format(L.enter_more, more) or "")
-  return some and string.format(L.wrong_more, list) or string.format(L.wrong_all, now, list), not some
+  local lock = diff >= 3 and diff <= 6 and (some and L.lock_once or map and ns.SavedOn(map) == diff and string.format(L.lock_other, now))
+  return (some and string.format(L.wrong_more, list) or string.format(L.wrong_all, now, list)) .. (lock and " " .. lock or ""), not some
 end
 
 local function EnterNote(db, inst, map, diff, now)
@@ -302,7 +304,7 @@ local function EnterNote(db, inst, map, diff, now)
   for _, rule in ipairs(ns.EnterRules(inst, diff, rows)) do
     ns.Print("|cffff9a4d" .. rule .. "|r")
   end
-  local wrong, all = ns.WrongDiffText(inst, diff, rows)
+  local wrong, all = ns.WrongDiffText(inst, diff, rows, map)
   if wrong then
     ns.Print((all and "|cffff9a4d" or "|cff8c8c8c") .. wrong .. "|r")
   end

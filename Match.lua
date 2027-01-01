@@ -313,9 +313,9 @@ local function Gives(m, rec, recName, known)
   return Fits(m, rec, recName, known)
 end
 
--- Закрывает ли убийство строку до сброса. Кроме своей сложности — та, с которой сохранение общее: в старых рейдах это обычная и героическая
--- одного размера. Король-лич, убитый на обычной, героического Непобедимого на этой неделе уже не даст; попыткой это не становится.
-local SAME_LOCK = { [3] = 5, [4] = 6, [5] = 3, [6] = 4 }
+-- Закрывает ли убийство строку до сброса. Кроме своей сложности — те, с которыми сохранение общее. В старых рейдах оно одно на все четыре
+-- (3-6: 10 и 25 игроков, обычная и героическая; MapDifficulty.LockID у всех 27 таких рейдов игры), и босса там убивают раз в неделю:
+-- Король-лич, убитый на обычной, героического Непобедимого уже не даст, Сартарион на 10 - дракона с 25. Попыткой это не становится.
 local function HasDiff(d, id)
   for i = 1, #d do
     if tonumber(d[i]) == id then
@@ -333,12 +333,16 @@ local function Closes(item, rec, recName, known)
   if Fits(item, rec, recName, known) then
     return true
   end
-  local twin = item.kind == "raid" and not item.sep and type(item.d) == "table" and SAME_LOCK[diff]
-  -- таких строк в каталоге две: на остальных вторую сверку не делаем
-  if not twin or HasDiff(item.d, diff) or not HasDiff(item.d, twin) then
+  -- таких строк в каталоге четыре: на остальных вторую сверку не делаем
+  if diff < 3 or diff > 6 or item.kind ~= "raid" or item.sep or type(item.d) ~= "table" or HasDiff(item.d, diff) then
     return false
   end
-  return Fits(item, setmetatable({ difficultyID = twin }, { __index = rec }), recName, known)
+  for id = 3, 6 do
+    if HasDiff(item.d, id) then
+      return Fits(item, setmetatable({ difficultyID = id }, { __index = rec }), recName, known)
+    end
+  end
+  return false
 end
 
 ---------------------------------------------------------------------------

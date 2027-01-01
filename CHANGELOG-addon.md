@@ -35,7 +35,7 @@ The addon and the Windows program are released separately; the program's changes
 - "Not farming" can be taken back where you set it: "Not farming: N", a quiet grey line at the end of the raids or the dungeons on "Remaining", opens the rows, a right click brings one back. Until now that was possible only in "All characters", which a player with one character does not have.
 - A new week does not wait for the companion app: a list made before the weekly reset no longer shows last week's kills as done.
 - A mount you have just learned leaves the lists of all your characters at once, also with the companion app.
-- An old raid cleared on normal closes the row of its heroic-only mount until the reset (Invincible, Life-Binder's Handmaiden): both difficulties share one save.
+- Old raids (10 and 25 players) have one lockout for all their difficulties: a boss killed on any of them closes his rows on the others until the reset (Invincible, Life-Binder's Handmaiden, the two drakes of Sartharion), and "Plan" goes to Sartharion once a week, not twice.
 - Entering a raid whose boss this character has already killed this week no longer announces its mount in chat.
 - With a kind hidden on "Remaining", the login line and the minimap tooltip said that a character called "Raids" was not in the list. Now they say what is hidden.
 - "Plan": while the evening's clock runs, the plan and its green button follow the time that is left. "Guild" shows the goals of the character you play, never another one's. "History" starts a new week at the reset while it is open.

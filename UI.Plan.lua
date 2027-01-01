@@ -226,7 +226,7 @@ local function targets(all, tick)
       local function add(item, inst, part, d)
         local id = tonumber(item.id) or ns.Norm(item.mount)
         local p = chance(item)
-        -- 10 and 25 of an old raid are two visits: each has its own mount (Sartharion)
+        -- 10 and 25 of an old raid are two runs: each has its own mount (Sartharion). Which of them it is this week - below.
         local size = ns.RaidSize(item) or ""
         local key = item.kind..":"..tostring(inst or item.im or item.boss)..":"..(part or "")..size..(p and "" or "?")
         local t = groups[key]
@@ -242,7 +242,7 @@ local function targets(all, tick)
         end
         if not t then
           t = {char=char, current=c.current, name=P.Safe(c.name), colored=P.ClassColored(c.name,c.classFile), inst=inst, part=part, item=item,
-               drops={}, mounts={}, bosses={}, none=1, index=#out+1, key=stopKey(c,item,inst,part)}
+               drops={}, mounts={}, bosses={}, none=1, index=#out+1, key=stopKey(c,item,inst,part), size=size ~= "" and size or nil}
           t.pin, t.skip = pins[t.key] and true or nil, skip[t.key] and true or nil
           zone(t)
           groups[key],out[#out+1] = t,t
@@ -314,6 +314,23 @@ local function targets(all, tick)
     if a.map ~= b.map then return (a.map or -1) < (b.map or -1) end
     return a.index < b.index
   end)
+  -- An old raid has one lockout for both of its sizes: a week it is the one or the other. The pinned one, else the better chance, else the
+  -- first; one skipped for today does not stand in the way. The other is named in the tip of the stop.
+  local sizes, single = {}, {}
+  for _,t in ipairs(out) do
+    local raid = t.size and not t.skip and t.char.."|"..tostring(t.inst or t.item.im)
+    local i = raid and sizes[raid]
+    local other = i and single[i]
+    if not other then
+      single[#single+1] = t
+      if raid then sizes[raid] = #single end
+    else
+      local same = (t.pin or false) == (other.pin or false)
+      if same and t.none < other.none-1e-9 or not same and t.pin then single[i], t, other = t, other, t end
+      other.either = t
+    end
+  end
+  out = single
   if not marked then return out, skipped end
   local stay, present = {}, {}
   for _,t in ipairs(out) do
@@ -535,6 +552,7 @@ local function view(r, items, road, tick, skipped, budget)
       t.runs > 0 and string.format(L.plan_runs,t.runs) or L.plan_guess}
     if t.here then tip[#tip+1] = L.tip_plan_here end
     if t.pin then tip[#tip+1] = L.tip_plan_pinned end
+    if t.either then tip[#tip+1] = string.format(L.plan_either,ns.DiffOf(t.either.item),table.concat(t.either.mounts,", ")) end
     list[#list+1] = P.PlanPlace({plan=true,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values={
       num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=P.NamesIn(bossesOf(t),room(cols,"boss")), mount="|cffc9a0ff"..P.NamesIn(t.mounts,room(cols,"mount")).."|r",
       min=t.runs > 0 and "~"..short(secs) or GREY.."~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)

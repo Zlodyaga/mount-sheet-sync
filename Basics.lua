@@ -154,8 +154,8 @@ function ns.IsSure(item)
   return rule ~= nil and rule.sure == true
 end
 
---- 10 or 25 where each size of the raid has a mount and a save of its own (Sartharion): two visits. Not from the text of the difficulty:
---- in the player's own table it may be anything.
+--- 10 or 25 where each size of the raid has a mount of its own (Sartharion). The lockout is one for both: this week the one or the other.
+--- Not from the text of the difficulty: in the player's own table it may be anything.
 function ns.RaidSize(item)
   local rule = RuleOf(item)
   return rule and rule.size or nil
@@ -500,7 +500,8 @@ function ns.TooLow()
   end
 end
 
---- The rows of the first boss of the list this character can still do this week and whose mount is missing: one or two (Sartharion, Malygos).
+--- The rows of the first boss of the list this character can still do this week and whose mount is missing: one or two (Malygos). Of the two
+--- sizes of Sartharion the first: only one of them can be done in a week.
 function ns.FirstTarget()
   local r = ns.GetRemaining()
   if r.state ~= "ok" then
@@ -518,7 +519,7 @@ function ns.FirstTarget()
     local rows = open[je]
     local gate = rows and ns.AccessCheck(ns.ItemInstance(rows[1]))
     if rows and not (gate and gate.open == false) then
-      return rows
+      return ns.RaidSize(rows[1]) and { rows[1] } or rows
     end
   end
 end

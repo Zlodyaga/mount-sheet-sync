@@ -175,11 +175,27 @@ check("Sartarion: one mount with 10 players, one with 25 - nothing to say", word
 L.execute("""MOCK.inst = { name = "Обсидиановое святилище", type = "raid", diff = 3, max = 10, id = 615 } INSIDE = "raid"
 Fire("PLAYER_ENTERING_WORLD") RunTimers() Fire("ENCOUNTER_END", 1090, "Сартарион", 3, 10, 1) Advance(60)
 MOCK.inst = { name = "Драконий Погост", type = "none", diff = 0, max = 0, id = 571 } INSIDE = "none" Fire("PLAYER_ENTERING_WORLD") Look(3)""")
-check("killed with 10: now the 25 players are left, and the window says so", words() and "Нужна обычная, 25 игроков" in words(), words())
+check("killed with 10: the lockout is one for 25 players too, he is dead there - nothing to offer", words() is None, words())
+
+# bosses dead on another difficulty of the one lockout
+L.execute('''SAVES = {} GetNumSavedInstances = function() return #SAVES end
+GetSavedInstanceInfo = function(i) local s = SAVES[i] return s.name or "x", i, 86400, s.diff, s.locked ~= false, s.extended, 0, true, 25, "", 12, s.dead or 5, false, s.map or 631 end
+CHOSEN = { dungeon = 1, raid = 15, old = 5 } Stand(118, .5, .5, 30) Look(2)''')
+check("Icecrown with 10 on heroic, no lockout yet: 25 are needed, and nothing more is said", "Нужна героическая, 25 игроков" in (words() or "") and "сохранение" not in words(), words())
 L.execute('ASKED = {}')
 g.Press()
-check("only the size is asked for", asked() == ["old 4"], asked())
+check("only the size is asked for", asked() == ["old 6"], asked())
+def saved(lua, chosen="raid = 14, old = 4"):
+    L.execute("SAVES = { %s } CHOSEN = { dungeon = 1, %s } Look(40)" % (lua, chosen))
+    return words() or ""
 L.execute('Look(6)')
+was = saved("{ diff = 4 }")
+check("bosses dead on normal: the change is offered, and that the game may put the character back", "Нужна героическая, 25 игроков" in was and "Здесь уже есть сохранение: обычная, 25 игроков." in was, was)
+check("...the same with a lockout that was prolonged", "уже есть сохранение" in saved("{ diff = 4, locked = false, extended = true }"), words())
+for what, lua in (("the lockout is the heroic one already", "{ diff = 6 }"), ("it has run out", "{ diff = 4, locked = false }"), ("nobody is dead in it", "{ diff = 4, dead = 0 }"),
+                  ("it is of another raid", "{ diff = 4, map = 967 }"), ("there is none", "")):
+    check("...not when " + what, "Нужна героическая" in saved(lua) and "сохранение" not in words(), words())
+L.execute('SAVES = {} CHOSEN = { dungeon = 1, raid = 14, old = 3 } Look(3)')
 
 # a raid without a choice next to a dungeon with one
 g.Go(42, .4637, .7066, 20)

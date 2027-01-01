@@ -749,13 +749,24 @@ end
 -- Согласился (или вышло время) — помнится до сброса, хоть он сразу вышел или сделал /reload до скана. Отказался или вышел без
 -- ответа — сохранения нет: забыть, иначе за чужих сошли бы его собственные убийства.
 
-local function LockSize(difficultyID)   -- в старых рейдах обычный и героический одного размера - одно сохранение
+local function LockSize(difficultyID)   -- в старых рейдах сохранение одно на все сложности (Match.lua, Closes)
   difficultyID = ToNumber(difficultyID)
-  return difficultyID == 5 and 3 or difficultyID == 6 and 4 or difficultyID
+  return difficultyID and difficultyID >= 3 and difficultyID <= 6 and 3 or difficultyID
+end
+
+--- Сохранение этого персонажа в старом рейде: на какой оно сложности. Оно там одно, и на другую игра до сброса может не пустить.
+function ns.SavedOn(map)
+  for i = 1, ToNumber(GetNumSavedInstances and GetNumSavedInstances()) or 0 do
+    local _, _, _, difficulty, locked, extended, _, _, _, _, _, dead, _, place = GetSavedInstanceInfo(i)
+    difficulty = ToNumber(difficulty) or 0
+    if (locked or extended) and difficulty >= 3 and difficulty <= 6 and ToNumber(place) == map and (ToNumber(dead) or 1) > 0 then
+      return difficulty
+    end
+  end
 end
 
 -- Старый рейд переключили на другую сложность после убийства: сохранение одно, и убитый босс виден в нём уже под новой.
--- Прежние - те сложности старых рейдов (3-6), сохранения которых в списке нет: 10 и 25 Цитадели Ледяной Короны там порознь.
+-- Прежние - те сложности старых рейдов (3-6), сохранения которых в списке нет: покажет игра два - значит, это и правда два убийства.
 local function Others(place, difficultyID)
   local open, others = {}, {}
   if difficultyID < 3 or difficultyID > 6 then

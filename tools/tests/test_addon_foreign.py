@@ -88,7 +88,7 @@ Fire("INSTANCE_LOCK_START")
 SAVED = { { name = "Огненные Просторы", diff = 5, map = 720, bosses = PROMPT } }
 scan()
 """)
-check("...another size is the character's own", L.eval("tries(bird)") == 1, L.eval("tries(bird)"))
+check("...another size is the same lockout: not the character's own either", L.eval("tries(bird)") == 0, L.eval("tries(bird)"))
 L.execute("""
 fresh() inside(720, 5)
 PROMPT = { { bird.boss, false }, { lord.boss, false } }
