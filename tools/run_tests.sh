@@ -65,6 +65,7 @@ run test_addon_planner.py
 run test_addon_plan_marks.py
 run test_addon_clock.py
 run test_addon_door.py
+run test_addon_track.py
 run test_addon_plan_review.py
 run test_addon_ahead.py
 run test_addon_repeat.py

@@ -93,6 +93,8 @@ L.execute("ns.ToggleSettings()")
 
 check("the evening's clock is tried on a copy: minutes, paused, minutes again", "[OK] plan clock: 60, 60 paused, 60" in report and L.eval("db.plan.finish==nil and db.plan.rest==nil") and g.MSS_NS.PlanClock() is None,
       [x for x in lines if "plan" in x])
+check("one achievement goes into the game's list and out again, nothing stays there", "[OK] track: " in report and "tracked and taken off again" in report
+      and L.eval("next(TRACKED) == nil") or "[--] track: no achievement left" in report, [x for x in lines if "track" in x])
 # the search: what the player typed stays, the test tries its own words
 L.execute("""
 ns.UI.Toggle() ns.UI.SelectTab(1) S.search:SetText("дракон") S.search.tell() RunTimers()

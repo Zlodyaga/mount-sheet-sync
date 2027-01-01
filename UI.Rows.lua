@@ -505,12 +505,44 @@ local function HideDots(button)
   end
 end
 
+-- Галочка «Следить» на «Достижениях»: за достижением следит сама игра, в списке заданий (UI.Views.lua). Своя кнопка в строке: у щелчка по
+-- ней и у подсказки другой смысл, чем у остальной строки.
+local function DrawTrack(button, elem, col)
+  local id, box = col and elem.track, button.track
+  if id and not box then
+    box = Skin.Check(button)
+    box:SetHitRectInsets(-8, -8, -3, -3)
+    box:SetScript("OnClick", function(self)
+      local now = self:GetParent().elem.track
+      self:SetChecked(P.Track(now, self:GetChecked()))
+    end)
+    box:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(L.col_track, 1, 0.82, 0)
+      GameTooltip:AddLine(L.tip_track, 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    box:SetScript("OnLeave", HideTooltip)
+    button.track = box
+  end
+  if id then
+    box:ClearAllPoints()
+    box:SetPoint("LEFT", button, "LEFT", col.x + 2, 0)
+    box:SetChecked(P.IsTracked(id))
+  end
+  if box then
+    box:SetShown(id and true or false)
+  end
+end
+
 -- Строка таблицы: значок, ячейки по столбцам elem.cols, полоска шанса. Столбцы ставятся, только если сменились.
 local function DrawCells(button, elem)
   local cols = elem.cols
-  local used = 0
+  local used, track = 0, nil
   for _, col in ipairs(cols) do
-    if col.key == "bar" then
+    if col.key == "track" then
+      track = col
+    elseif col.key == "bar" then
       button.barBack:ClearAllPoints()
       button.barBack:SetPoint("LEFT", col.x, 0)
       button.barBack:SetWidth(col.w)
@@ -540,6 +572,7 @@ local function DrawCells(button, elem)
     button.cells[i]:Hide()
   end
   button.laidOut = cols
+  DrawTrack(button, elem, track)
   -- Условие добычи (elem.ruleTip, текст — в подсказке): «!» перед именем, на своём месте — в конце имени его съедало многоточие.
   local rule = cols.rule and elem.ruleTip and not elem.fold
   if rule then
@@ -588,7 +621,7 @@ local function InitRow(button, elem)
   if not built[button] then
     built[button] = true
     button:SetHeight(ROW_HEIGHT)
-    button.cells, button.dots, button.marks, button.laidOut, button.rule = {}, {}, {}, false, false
+    button.cells, button.dots, button.marks, button.laidOut, button.rule, button.track = {}, {}, {}, false, false, false
     button.stripe = button:CreateTexture(nil, "BACKGROUND")
     button.stripe:SetAllPoints()
     button.stripe:SetColorTexture(1, 1, 1, 0.03)
@@ -642,6 +675,7 @@ local function InitRow(button, elem)
     if button.rule then
       button.rule:Hide()
     end
+    DrawTrack(button, elem)
     for _, cell in ipairs(button.cells) do
       cell:Hide()
     end

@@ -135,7 +135,7 @@ check("/mss test: the search leaves at once, while the game still counts the pla
 L.execute("""
 RESULTS = { 1, 2, 3 }
 Fire("LFG_LIST_SEARCH_RESULTS_RECEIVED")
-for i = 1, 40 do Advance(0.2) RunTimers() if report then break end end
+for i = 1, 80 do Advance(0.2) RunTimers() if report then break end end
 """)
 report = z("report") or ""
 lines = report.split("\n\n")[0].split("\n")

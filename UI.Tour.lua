@@ -298,6 +298,7 @@ local STEPS={
   ach=function() return {
     box("tour_ach","in",S.listBox),
     column("tour_cond","left","col_cond"),
+    column("tour_track","left","col_track"),
   } end,
   attempts=function() return {
     box("tour_tries","in",S.listBox),

@@ -1059,7 +1059,7 @@ ach_text = [plain(row_text(f)) for f in ach_rows]
 check("3.0.4: the «Достижения» tab: the reward row with its requirement from the game, earned — grey", tabs[1]._text == "Достижения" and len(ach_rows) == 1
       and "Выполните героические достижения" in ach_text[0] and "Поводья Повелителя воронов" in ach_text[0]
       and str(ach_rows[0].elem["values"]["mount"]).startswith("|cff8c8c8c"), (tabs[1]._text, ach_text))
-check("…no attempts, chance or status columns there", [plain(c.text._text) for c in head_cells()][:4] == ["Достижение", "Условие", "Маунт"], [plain(c.text._text) for c in head_cells()])
+check("…no attempts, chance or status columns there", [plain(c.text._text) for c in head_cells()][:5] == ["Достижение", "Условие", "Маунт", "Следить"], [plain(c.text._text) for c in head_cells()])
 if ach_rows:
     ach_row = ach_rows[0]
     ach_row._scripts.OnEnter(ach_row)

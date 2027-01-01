@@ -409,4 +409,15 @@ C_Timer = { After = function(sec, fn)
   end
   TIMERS[#TIMERS + 1] = fn
 end }
+-- За чем следит сама игра (список заданий справа): только достижения. Отказ и предел - в test_addon_track.py.
+Enum = Enum or {}
+Enum.ContentTrackingType = { Appearance = 0, Mount = 1, Achievement = 2, Decor = 3 }
+Enum.ContentTrackingError = { Untrackable = 0, MaxTracked = 1, AlreadyTracked = 2 }
+Enum.ContentTrackingStopType = { Invalidated = 0, Collected = 1, Manual = 2 }
+TRACKED = {}
+C_ContentTracking = {
+  IsTracking = function(kind, id) return TRACKED[id] == true end,
+  StartTracking = function(kind, id) TRACKED[id] = true Fire("CONTENT_TRACKING_UPDATE", kind, id, true) end,
+  StopTracking = function(kind, id) TRACKED[id] = nil Fire("CONTENT_TRACKING_UPDATE", kind, id, false) end,
+}
 SlashCmdList = {}

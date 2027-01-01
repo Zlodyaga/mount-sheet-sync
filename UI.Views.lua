@@ -585,6 +585,52 @@ end
 
 -- Вкладка «Достижения»: достижение (щелчок — открыть его), условие, маунт. Полученное — свёрнуто внизу раздела. Попыток у них нет.
 local achCols
+-- Следить за достижением (3.3.0): галочка в строке, а следит сама игра - её список заданий справа на экране. Не больше десяти сразу, так решила
+-- игра; снимет или поставит его игрок в её окне достижений - галочка это покажет (CONTENT_TRACKING_UPDATE).
+local TRACK = C_ContentTracking and C_ContentTracking.StartTracking and C_ContentTracking.StopTracking and C_ContentTracking.IsTracking
+  and Enum and Enum.ContentTrackingType and Enum.ContentTrackingType.Achievement
+
+function P.IsTracked(id)
+  local ok, on = pcall(C_ContentTracking.IsTracking, TRACK, id)
+  return ok and on == true
+end
+
+--- Отдаёт, следит ли игра за ним теперь; отказала - говорит почему.
+function P.Track(id, on)
+  if S.demo then   -- пример в «?»: чужого списка заданий не трогаем
+    return false
+  end
+  if on then
+    local ok, err = pcall(C_ContentTracking.StartTracking, TRACK, id)
+    local full = Enum.ContentTrackingError and Enum.ContentTrackingError.MaxTracked
+    if ok and err ~= nil and err == full then
+      local most = Constants and Constants.ContentTrackingConsts and Constants.ContentTrackingConsts.MaxTrackedAchievements or 10
+      ns.Print(string.format(L.track_full, most))
+    elseif not ok or err ~= nil and not P.IsTracked(id) then
+      ns.Print(L.track_failed)
+    end
+  else
+    pcall(C_ContentTracking.StopTracking, TRACK, id, Enum.ContentTrackingStopType and Enum.ContentTrackingStopType.Manual or 2)
+  end
+  return P.IsTracked(id)
+end
+
+-- Номер достижения, за которым можно следить: игра его знает, и оно ещё не получено.
+local function Trackable(item, info)
+  return TRACK and info and not info.completed and tonumber(item.ach) or nil
+end
+
+if TRACK then
+  local watch = CreateFrame("Frame")
+  ns.Listen(watch, "CONTENT_TRACKING_UPDATE")
+  watch:SetScript("OnEvent", function(_, _, kind)
+    if kind == TRACK then
+      S.story = S.story + 1   -- «Достижения» рисуются заново (UI.Plan.lua так же ждёт полученных)
+      UI.RequestRefresh()
+    end
+  end)
+end
+
 local function AchievementColumns()
   if not achCols then
     achCols = Columns({
@@ -592,6 +638,7 @@ local function AchievementColumns()
       { key = "boss", flex = 1.3, label = "col_ach" },
       { key = "cond", flex = 1.6, label = "col_cond" },
       { key = "mount", flex = 1.4, label = "col_mount" },
+      TRACK and { key = "track", w = 60, label = "col_track", tip = "tip_track" } or nil,
     }, S.listWidth)
   end
   return achCols
@@ -720,6 +767,7 @@ local function AchievementsView(rows)
           tip[#tip + 1] = "|cff8c8c8c" .. L.ach_saddle_new .. "|r"
         end
         return { cols = cols, icon = ns.MountIcon(item.id), mountID = KnownMount(item.id), achievement = not past and tonumber(item.ach) or nil,
+          track = not a.done and Trackable(item, a.info) or nil,
           tip = tip, values = { boss = name, cond = Muted(cond), mount = "|cffc9a0ff" .. mount .. "|r" } }
       end
       for _, a in ipairs(items) do
@@ -751,10 +799,10 @@ local function AchievementsView(rows)
           table.insert(tip, 3, "|cff8cff8c" .. L.ach_earned .. "|r")
         end
         list[#list + 1] = { cols = cols, stripe = open % 2 == 1, fold = Toggle("ach_pick", shown), icon = shown and P.Skin.ARROW or P.Skin.ARROW_RIGHT,
-          achievement = tonumber(first.item.ach), tip = tip, values = { boss = first.name, cond = Muted(Condition(first)), mount = string.format(L.ach_pick, #pick) } }
+          achievement = tonumber(first.item.ach), track = Trackable(first.item, first.info), tip = tip, values = { boss = first.name, cond = Muted(Condition(first)), mount = string.format(L.ach_pick, #pick) } }
         for i, a in ipairs(shown and pick or {}) do
           local elem = Row(a)
-          elem.cols, elem.inner, elem.achievement, elem.stripe = PickColumns(), INNER, nil, (open + i) % 2 == 1
+          elem.cols, elem.inner, elem.achievement, elem.track, elem.stripe = PickColumns(), INNER, nil, nil, (open + i) % 2 == 1
           elem.values.was = Grey(a.was and string.format(L.ach_saddle_was, a.was) or a.fresh and L.ach_saddle_new or "")
           list[#list + 1] = elem
         end

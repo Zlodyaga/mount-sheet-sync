@@ -43,6 +43,7 @@ The addon and the Windows program are released separately; the program's changes
 - "Plan" of several characters begins with the one you are playing. It could come last, with one more login than needed.
 - The header says how many bosses you have killed this week, not how many log records there are.
 - One look for the whole window. What a section also has but does not need now is a grey line with an arrow at its end: "Not farming", "Earned" on "Achievements", "Collected earlier" on "Dropped". "Log" is a table. In "Plan" the result stands above the columns, characters have their class colour and mounts are purple as everywhere.
+- "Achievements": a tick "Track" at the end of each row. The game then shows what is left to do in its own objective list on the right of the screen, up to ten achievements at once.
 - "Achievements": the Timelost Saddle is one row, "Pick one of 10", with its mounts inside it and what each of them was the reward for. A mount collected in its season stands under that season's achievement.
 - No empty cells: killed bosses on "Remaining" keep their place and attempts, "Log" shows where a world boss or a rare lives, and a dash stands where there is nothing to say.
 - A button is red only when there is something to do: at the bottom when there are new marks for the companion app, "Mark" when a name is typed in, "Start" in the plan. Without the app the button at the bottom is always quiet: the game saves everything by itself when you leave.

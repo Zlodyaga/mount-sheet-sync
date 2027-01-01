@@ -13,7 +13,7 @@ function holes(list)     -- empty cells of the rows: they look as if something h
     if e.cols and e.values and not (e.fold or e.head or e.band) then
       for _, c in ipairs(e.cols) do
         local v = tostring(e.values[c.key] or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        if v == "" and not ({ icon = 1, grid = 1, bar = 1, num = 1 })[c.key] then out[#out + 1] = c.key .. " of " .. tostring(e.values.boss or e.values.mount or e.values.what) end
+        if v == "" and not ({ icon = 1, grid = 1, bar = 1, num = 1, track = 1 })[c.key] then out[#out + 1] = c.key .. " of " .. tostring(e.values.boss or e.values.mount or e.values.what) end
       end
     end
   end

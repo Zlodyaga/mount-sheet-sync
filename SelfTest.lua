@@ -511,6 +511,23 @@ local function planClock()
   if seen[1]=="no clock" then return add("--","plan clock","no limit is chosen, nothing to count") end
   add(seen[1]==seen[3] and seen[2]==seen[1].." paused" and not seen[1]:find("number") and "OK" or "!!","plan clock","%s",table.concat(seen,", "))
 end
+-- The tick "Track" on "Achievements": one the player does not follow is put into the game's list and taken out again within the same moment.
+local function track()
+  local id,ticks=nil,0
+  for _,e in ipairs(ns.UI.private.AchievementsView(ns.GetAchievementRows()).list) do
+    if e.track then
+      ticks=ticks+1
+      if not id and not P.IsTracked(e.track) then id=e.track end
+    end
+  end
+  if not id then return add("--","track",ticks==0 and "no achievement left to track" or "all of them are tracked already") end
+  local kind=Enum.ContentTrackingType.Achievement
+  local err=C_ContentTracking.StartTracking(kind,id)
+  local on=P.IsTracked(id)
+  C_ContentTracking.StopTracking(kind,id,Enum.ContentTrackingStopType.Manual)
+  add(on and not P.IsTracked(id) and "OK" or err~=nil and "--" or "!!","track","%d rows with a tick; achievement %d: %s",ticks,id,
+    err~=nil and "the game refused, error "..tostring(err) or on and "tracked and taken off again" or "the game did not take it")
+end
 local function next_()
   if not run then return end
   if not S.frame:IsShown() then
@@ -534,6 +551,7 @@ local function queue()
       todo("plan marks",planMarks)
       todo("plan clock",planClock)
     end
+    if v[1]=="ach" then todo("track",track) end
     todo("guide "..v[1],function() guide(v[1]) end)
   end
   todo("settings",settings)
