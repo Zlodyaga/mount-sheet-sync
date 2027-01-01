@@ -126,7 +126,7 @@ local function OnUpdate(self)
     end
   end
   if info.striking and not info.struck then
-    local full = math.min(self.name:GetStringWidth(), WIDTH - 78 - self.tries:GetStringWidth()) + 4
+    local full = self.name:GetStringWidth() + 4
     local part = Ease((t - STRIKE_AT) / STRIKE_TIME)
     self.line:SetWidth(math.max(1, full * part))
     if part >= 1 then
@@ -198,6 +198,8 @@ function ns.ShowDrop(info)
   local n, chance = tonumber(info.n), ns.FormatDropChance(info.p)
   local tries = n and n > 0 and string.format(L.alert_attempts, n) or ""
   frame.tries:SetText(chance and tries ~= "" and (tries .. ", " .. chance) or chance or tries)
+  -- длинному названию («Восстановленный ветролет гоблина-триллиардера») панель шире, а не многоточие
+  frame:SetWidth(math.max(WIDTH, math.ceil(frame.name:GetUnboundedStringWidth() + frame.tries:GetUnboundedStringWidth()) + 80))
   frame.line:SetWidth(1)
   frame.line:Hide()
   frame:SetAlpha(0)

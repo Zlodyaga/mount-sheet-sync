@@ -226,6 +226,29 @@ local function guide(name)
   UI.TourStop()
   add(#wrong==0 and "OK" or "!!","guide "..name,"%d steps%s",n,#wrong>0 and ", step "..table.concat(wrong,", step ") or "")
 end
+-- Поиск по названию: название из первой строки списка её и находит; потом список прежний.
+local function look(name)
+  local box,word=S.search,nil
+  if not box:IsVisible() then return end
+  local function rows()
+    local n,first=0,nil
+    S.listBox:ForEachFrame(function(row)
+      local str=row.elem and row.elem.values and not row.elem.fold and row.elem.values.mount
+      if str then n,first=n+1,first or str:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","") end
+    end)
+    return n,first
+  end
+  local before
+  before,word=rows()
+  if not word then return add("--","search "..name,"no rows to look for") end
+  local t=debugprofilestop and debugprofilestop()
+  box:SetText(word)
+  box.tell()
+  local spent=t and debugprofilestop()-t or 0
+  local n,found=rows()
+  box.empty()
+  add(found==word and rows()==before and "OK" or "!!","search "..name,"%s: %d rows, %.1f ms; %d before, %d after",word,n,spent,before,(rows()))
+end
 local function view(v)
   local t=debugprofilestop and debugprofilestop()
   if v[1]=="plan" then UI.Refresh() else show(v) end   -- the plan is open already and ready, opening it again would start it anew
@@ -234,6 +257,7 @@ local function view(v)
   add(found.n>0 and "OK" or "!!","view "..v[1],"%.0f ms, %s",spent,text)
   tips(v[1],S.frame)
   menu(v[1])
+  look(v[1])
 end
 
 ---------------------------------------------------------------------------
@@ -309,15 +333,21 @@ local function data()
   end
   add(#lost==0 and "OK" or "!!","pictures",#lost==0 and "all "..#MEDIA or "%s missing: close the game and start it again",table.concat(lost,", "))
   if C_Map and C_Map.GetMapInfo then
-    local met,n,bad={},0,{}
-    local function one(id)
-      if not id or met[id] then return end
-      met[id],n=true,n+1
-      if not C_Map.GetMapInfo(id) then bad[#bad+1]=tostring(id) end
+    local maps={}   -- [map] = anything there is in the game already; what comes with a later patch brings its map along
+    local function one(id,here) if id then maps[id]=maps[id] or here or false end end
+    for inst,p in pairs(ns.ENTRANCES) do one(p.map,not EJ_GetInstanceInfo or EJ_GetInstanceInfo(inst)~=nil) end
+    for id,p in pairs(ns.RARE_SPOTS) do one(p.map,C_MountJournal.GetMountInfoByID(id)~=nil) end
+    for id in pairs(ns.RARE_ROUTES) do one(id,true) end
+    local n,bad,later=0,{},{}
+    for id,here in pairs(maps) do
+      n=n+1
+      if not C_Map.GetMapInfo(id) then
+        local list=here and bad or later
+        list[#list+1]=tostring(id)
+      end
     end
-    for _,places in ipairs({ns.ENTRANCES,ns.RARE_SPOTS}) do for _,p in pairs(places) do one(p.map) end end
-    for id in pairs(ns.RARE_ROUTES) do one(id) end
-    add(#bad==0 and "OK" or "!!","maps","%d, unknown to the game: %s",n,#bad>0 and table.concat(bad,", ") or "none")
+    add(#bad==0 and "OK" or "!!","maps","%d, unknown to the game: %s%s",n,#bad>0 and table.concat(bad,", ") or "none",
+      #later>0 and "; of a later patch: "..table.concat(later,", ") or "")
   end
   local n,unknown=0,{}
   for _,m in ipairs(ns.CATALOG.mounts) do
@@ -391,8 +421,12 @@ local function finish()
     ns.GetDB().tab=r.tab
   end)
   ns.Count=r.count
+  if wasOpen and S.frame:IsShown() then
+    S.search:SetText(r.look)
+    S.search.tell()
+  end
   if not wasOpen then S.frame:Hide() end
-  table.insert(r.out,1,"Mount Sheet Sync live test (/mss test)")
+  table.insert(r.out,1,"Mount Sheet Sync "..tostring(ns.BUILD).." live test (/mss test)")
   table.insert(r.out,2,string.format("Problems: %d; screen %dx%d, scale %.2f",r.bad,UIParent:GetWidth(),UIParent:GetHeight(),S.frame:GetEffectiveScale()))
   run,S.testing=nil,nil
   ns.ShowCheck(table.concat(r.out,"\n").."\n\n"..ns.SelfCheck(r.load))
@@ -493,7 +527,8 @@ function ns.SelfTest()
   if S.demo then UI.TourStop() end
   local guild,every,help=UI.GroupProbe.state()
   run={out={},bad=0,blocked={},i=0,at=GetTime(),open=open,tab=ns.GetDB().tab,char=S.selectedChar,history=S.showHistory,
-    guild=guild,every=every,help=help,count=count,finderWas=PVEFrame and PVEFrame:IsShown(),load=ns.LoadText(),queue=queue()}
+    guild=guild,every=every,help=help,count=count,look=S.search:GetText() or "",finderWas=PVEFrame and PVEFrame:IsShown(),load=ns.LoadText(),queue=queue()}
+  S.search.empty()   -- вид вкладок проверяем без поиска игрока, в finish он вернётся
   watch=watch or CreateFrame("Frame")
   watch:SetScript("OnEvent",onEvent)
   ns.Listen(watch,unpack(EVENTS))

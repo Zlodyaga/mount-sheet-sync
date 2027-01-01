@@ -146,6 +146,7 @@ local function ApplyChrome(view)
   S.attemptsBar:SetShown(view.attempts and true or false)
   S.planBar:SetShown(view.plan or false)
   S.hideBar:SetShown(view.remaining and true or false)
+  S.search:SetShown(view.remaining or view.attempts and view.cols ~= nil or false)   -- нет списка — нечего и искать
   if view.remaining then
     local skip = ns.HiddenKinds()
     for _, b in ipairs(S.hideButtons) do
@@ -287,11 +288,11 @@ function UI.Refresh()
   local key, build
   if tab == TAB_LEFT and showAll then
     local rows = ns.GetSummary()
-    key = "all|" .. tostring(rows) .. "|" .. tostring(db.gridView) .. "|" .. tostring(db.showOff)
+    key = "all|" .. tostring(rows) .. "|" .. tostring(db.gridView) .. "|" .. tostring(db.showOff) .. "|" .. (P.Query() or "")
     build = function() return GridView(rows, all) end
   elseif tab == TAB_LEFT then
     local r = sel and sel.r or OwnList(all)
-    key = "left|" .. tostring(r) .. "|" .. tostring(all) .. "|" .. tostring(S.foldRev) .. "|" .. tostring(db.showKilled)   -- all: на кого быть похожим, решает и чужой список
+    key = "left|" .. tostring(r) .. "|" .. tostring(all) .. "|" .. tostring(S.foldRev) .. "|" .. tostring(db.showKilled) .. "|" .. (P.Query() or "")   -- all: на кого быть похожим, решает и чужой список
     build = function()
       local view = RemainingView(r, not sel)
       view.farm, view.all = sel, all
@@ -307,7 +308,7 @@ function UI.Refresh()
   elseif tab == TAB_ATTEMPTS then
     local rows = ns.GetAttemptsList()
     local st = AttemptsState()
-    key = table.concat({ "attempts", tostring(rows), st.sort, tostring(st.desc), st.kind, tostring(st.hideZero), tostring(ns.runsRev) }, "|")
+    key = table.concat({ "attempts", tostring(rows), st.sort, tostring(st.desc), st.kind, tostring(st.hideZero), tostring(ns.runsRev), P.Query() or "" }, "|")
     build = function() return AttemptsView(rows, #all) end
   elseif TAB_KEYS[tab] == "plan" then
     UI.PlanCheck()
@@ -688,6 +689,7 @@ local function CreateWindow()
     S.selectedChar = ALL_CHARS
     ns.GetDB().tab = "left"
   end
+  UI.CreateSearch()
   ShowTabState(selected)
 
   P.GroupList=CreateList

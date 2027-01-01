@@ -415,7 +415,11 @@ local function RemainingView(r, own)
   for _, c in ipairs(ns.GetAllRemaining()) do
     S.showLevels = S.showLevels or c.r.early ~= nil and #c.r.early > 0
   end
-  local list, shown = {}, 0
+  local query = P.Query()
+  if query then
+    r = P.FoundList(r)
+  end
+  local list, shown, found = {}, 0, 0
   -- что этот персонаж не фармит — в том же разделе, свёрнуто: снятое возвращают там же, где сняли
   local off, skip, unwanted = {}, ns.HiddenKinds(), 0   -- unwanted - строки списка, которые убрали галочки «Какие маунты собираю»
   for _, item in ipairs(own and r.off or {}) do
@@ -471,7 +475,7 @@ local function RemainingView(r, own)
   end
   -- Убитые - в каждом разделе одной свёрнутой строкой (галочка в настройках, сначала выключена): и те, что программа уже отметила в
   -- таблице, - без галочки их тут нет совсем. Другу босс может быть ещё нужен, а дорога к нему - щелчком по этой же строке.
-  local gather, killed = ns.GetDB().showKilled == true, {}
+  local gather, killed = ns.GetDB().showKilled == true or query ~= nil, {}
   local function Gather(entry)
     local kind = ns.GroupOf(entry.item)
     if kind ~= "reward" then
@@ -494,6 +498,13 @@ local function RemainingView(r, own)
     elem.done, elem.icon = nil, ns.MountIcon(elem.mountID)   -- галочка у каждой ни к чему: что они убиты, говорит подпись
     return elem
   end
+  -- Свёрнутая часть раздела. При поиске раскрыта, и свёрнутое тогда не запоминается: ищут как раз то, чего в списке не видно.
+  local function Fold(name, kind, title, tip, items, make)
+    if items then
+      found = found + #items
+      AddFold(list, (query and query .. "|" or "") .. name .. "_" .. kind, (LeftColumns()), string.format(title, #items), tip, items, make, query ~= nil)
+    end
+  end
   local note = ns.RemainingNote(r)
   if note then
     list[#list + 1] = Line((r.afterReset and "|cff8cff8c" or "|cffff9a4d") .. note .. "|r")
@@ -507,7 +518,7 @@ local function RemainingView(r, own)
     end
     if #group > 0 or killed[kind] or off[kind] or early[kind] or closed[kind] then
       list[#list + 1] = GroupLine(kind)
-      shown = shown + #group + #(killed[kind] or {})
+      shown, found = shown + #group + #(killed[kind] or {}), found + #group
       local stripe = false
       for pass = 1, 2 do   -- сначала то, что осталось, потом убитые
         for _, entry in ipairs(group) do
@@ -518,18 +529,10 @@ local function RemainingView(r, own)
           end
         end
       end
-      if killed[kind] then
-        AddFold(list, "killed_" .. kind, (LeftColumns()), string.format(L.left_killed_n, #killed[kind]), L.tip_left_killed, killed[kind], KilledRow)
-      end
-      if off[kind] then
-        AddFold(list, "off_" .. kind, (LeftColumns()), string.format(L.left_off, #off[kind]), L.tip_left_off, off[kind], OffRow)
-      end
-      if early[kind] then
-        AddFold(list, "early_" .. kind, (LeftColumns()), string.format(L.left_early, #early[kind]), L.tip_left_early, early[kind], EarlyRow)
-      end
-      if closed[kind] then
-        AddFold(list, "closed_" .. kind, (LeftColumns()), string.format(L.left_closed, #closed[kind]), L.tip_left_closed, closed[kind], ClosedRow)
-      end
+      Fold("killed", kind, L.left_killed_n, L.tip_left_killed, killed[kind], KilledRow)
+      Fold("off", kind, L.left_off, L.tip_left_off, off[kind], OffRow)
+      Fold("early", kind, L.left_early, L.tip_left_early, early[kind], EarlyRow)
+      Fold("closed", kind, L.left_closed, L.tip_left_closed, closed[kind], ClosedRow)
     end
   end
   local hiddenText = ns.HiddenText()
@@ -539,7 +542,11 @@ local function RemainingView(r, own)
       unwanted = unwanted + 1
     end
   end
-  if r.total == 0 and from then
+  if query then
+    if found == 0 then
+      list[#list + 1] = Line("|cffb3aa95" .. P.NotFound() .. "|r", nil, { P.NotFound() })
+    end
+  elseif r.total == 0 and from then
     table.insert(list, note and 2 or 1, Line("|cffb3aa95" .. string.format(L.left_allearly, from) .. "|r"))
   elseif r.total == 0 and shown > 0 then
     -- строки есть, просто в счёт недели они не входят («Можно повторять», рары «100 %»)
@@ -553,7 +560,7 @@ local function RemainingView(r, own)
   P.AddHiddenLine(list)
   P.AddMovesLine(list, unwanted)
   local function Summary()
-    return "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
+    return query and P.FoundHead(found) or "|cff8c8c8c" .. (ns.standalone and string.format(L.left_live, r.left, r.total) or string.format(L.left_head, r.left, r.total, ns.FormatWhen(r.generated)))
       .. (ns.HolidayHead and ns.HolidayHead() or "") .. "|r"
   end
   -- Прошла минута, а список прежний: переписать только время — в шапке, у строк с откатом (3.2.3) и в подсказках убитых.
@@ -880,10 +887,11 @@ local function GridView(rows, all)
   local repeatCols = { rule = cols.rule, cols[1], cols[2], cols[3], cols[4], { key = "status", x = g.x, w = last.x + last.w - g.x, right = true } }
   local list, kind, stripe = {}, nil, false
   local toKill, attempts = 0, 0
-  local showOff = ns.GetDB().showOff == true
+  local query = P.Query()
+  local showOff = ns.GetDB().showOff == true or query ~= nil   -- ищут и то, что уже никому не нужно убивать
   local shown = 0
   for _, row in ipairs(rows) do
-   if not (row.offOnly or row.idle) or showOff then
+   if (showOff or not (row.offOnly or row.idle)) and (not query or P.Found(row.item)) then
     shown = shown + 1
     local repeats = row.kind == "repeat"   -- не в счёте недели и без кружков: попытки и шанс одной строкой
     if row.kind ~= "reward" and not repeats and not row.offOnly and not row.idle then
@@ -968,13 +976,15 @@ local function GridView(rows, all)
     stripe = not stripe
    end
   end
-  if shown == 0 then
+  if shown == 0 and query then
+    list[#list + 1] = Line("|cffb3aa95" .. P.NotFound() .. "|r", nil, { P.NotFound() })
+  elseif shown == 0 then
     list[#list + 1] = Line("|cff8cff8c" .. (ns.HiddenText() and L.left_shown_done or L.all_empty) .. "|r")
   end
   P.AddHiddenLine(list)
-  P.AddMovesLine(list, ns.GridUnwanted(showOff))
+  P.AddMovesLine(list, ns.GridUnwanted(showOff, query and P.Found))
   return { list = list, cols = shown > 0 and cols or nil, grid = shown > 0, remaining = true,
-    summary = "|cff8c8c8c" .. string.format(L.all_head, toKill, attempts) .. "       " .. P.GridLegend() .. "|r" }
+    summary = "|cff8c8c8c" .. (query and string.format(L.search_found, shown) or string.format(L.all_head, toKill, attempts)) .. "       " .. P.GridLegend() .. "|r" }
 end
 
 -- Сортировка и фильтры вкладки «Попытки» (запоминаются): db.attemptsView.
@@ -996,9 +1006,9 @@ local function AttemptsState()
 end
 
 local function AttemptsSorted(rows, st)
-  local out = {}
+  local out, query = {}, P.Query()
   for _, m in ipairs(rows) do
-    if (st.kind == "all" or m.kind == st.kind) and not (st.hideZero and m.n == 0) then
+    if (st.kind == "all" or m.kind == st.kind) and not (st.hideZero and m.n == 0) and (not query or P.Found(m.raw)) then
       out[#out + 1] = m
     end
   end
@@ -1070,8 +1080,12 @@ local function AttemptsView(rows, chars)
     } }, m)
   end
   P.AddMovesLine(list, unwanted)
+  local behind = not P.Query()   -- нашлось бы без кнопок и галочки: тогда дело в них
+  for _, m in ipairs(#sorted == 0 and not behind and rows or {}) do
+    behind = behind or P.Found(m.raw)
+  end
   return { list = list, cols = cols, attempts = true, count = #sorted,
-    empty = string.format(L.attempts_none, L.attempts_filter_all, L.attempts_hide_zero) }
+    empty = behind and string.format(L.attempts_none, L.attempts_filter_all, L.attempts_hide_zero) or P.NotFound() }
 end
 
 -- нужны следующим файлам окна

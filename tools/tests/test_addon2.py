@@ -252,7 +252,7 @@ check("rows are colored by kind", "|cff8cff8c" in [t for t in rows if "Галл�
 
 # manual add from the window
 edit = [r for r in regions("EditBox") if under_window(r) and r._maxLetters == 60][0]   # «Отметить вручную»
-url = [r for r in regions("EditBox") if under_window(r) and r._maxLetters != 60][0]
+url = [r for r in regions("EditBox") if under_window(r) and r._text == "https://zlodyaga.github.io/"][0]
 edit._text = "  Ша Злости "
 cnt = len(kills())
 click(button("Отметить"))

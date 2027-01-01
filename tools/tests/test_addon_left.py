@@ -480,7 +480,7 @@ eira.MockClick(eira); g.RunTimers()
 check("click on a character from another tab opens his «Осталось»", win.selectedTab == 1 and shown_rows()[0].startswith("|cff8c8c8cОсталось 21 из 33"))
 tabs[2].MockClick(tabs[2]); g.RunTimers()
 att = ns.GetAttemptsList()
-empty = [x for x in regions("FontString") if x._font == "MSSFontDim" and under_window(x)][0]
+empty = ns.UI.state.emptyText
 check("«Попытки»: the counter or a word that there is none yet",
       (len(att) == 0 and empty._shown and "Счётчика попыток пока нет" in str(empty._text))
       or (len(att) > 0 and len(shown_rows()) == len(att)), len(att))
@@ -1612,7 +1612,7 @@ g.MOCK.name = "Тралл"; g.MOCK.guid = "Player-1602-0ABC"
 r = remaining()
 check("character without sheets: nochar", r.state == "nochar" and r.name == "Тралл")
 win.Hide(win); win.Show(win)
-empty = [x for x in regions("FontString") if x._font == "MSSFontDim" and under_window(x)][0]
+empty = ns.UI.state.emptyText
 check("window explains a missing character", empty._shown and "Персонажа «Тралл» нет в списке" in str(empty._text) and tabs[0]._text == "Осталось", str(empty._text))
 
 # ---- «Сброс недели»: known from the sheet (resetAt) or from the journal

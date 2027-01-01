@@ -241,6 +241,41 @@ function Skin.EditBox(parent, width, height)
   return e
 end
 
+-- Поле поиска: пока пусто — подсказка (hint), иначе крестик; он и Esc возвращают весь список. changed(текст) — после каждой буквы.
+function Skin.SearchBox(parent, width, height, changed)
+  local box = Skin.EditBox(parent, width, height)
+  box:SetTextInsets(8, 24, 0, 0)
+  local hint = box:CreateFontString(nil, "ARTWORK", "MSSFontDim")
+  hint:SetPoint("LEFT", 8, 0)
+  hint:SetPoint("RIGHT", -24, 0)
+  hint:SetJustifyH("LEFT")
+  hint:SetWordWrap(false)
+  local clear = CreateFrame("Button", nil, box)
+  clear:SetSize(22, 22)
+  clear:SetPoint("RIGHT", -1, 0)
+  local x = clear:CreateFontString(nil, "ARTWORK", "MSSFontName")
+  x:SetPoint("CENTER")
+  x:SetText("x")
+  clear:Hide()
+  function box.tell()
+    local text = box:GetText() or ""
+    hint:SetShown(text == "")
+    clear:SetShown(text ~= "")
+    changed(text)
+  end
+  -- Об изменённом тексте игра говорит позже, а у скрытого поля — совсем не говорит: здесь сразу.
+  function box.empty()
+    box:SetText("")
+    box:ClearFocus()
+    box.tell()
+  end
+  box:SetScript("OnTextChanged", box.tell)
+  box:SetScript("OnEscapePressed", box.empty)
+  clear:SetScript("OnClick", box.empty)
+  box.hint, box.clear = hint, clear
+  return box
+end
+
 -- Окно: тень, рамка, полоса заголовка, крестик; перетаскивается и закрывается по Esc.
 function Skin.Window(name, width, height, strata, parent)
   local f = CreateFrame("Frame", name, parent or UIParent)

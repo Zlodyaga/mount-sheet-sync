@@ -149,6 +149,32 @@ function ns.Shown(item, field)
   return shown
 end
 
+ns.WORLDWIDE = { [265] = "TLPD" }   -- так этого маунта зовут во всём мире
+
+--- Чем находится строка (поиск по названию, вкладка «Группа»): маунт, босс и место - на языке аддона, как в таблице и по-английски.
+function ns.SearchNames(item)
+  local en = ns.CATALOG and ns.CATALOG.names and ns.CATALOG.names.en or {}
+  local out = { Norm(ns.WORLDWIDE[tonumber(item.id) or 0]) }
+  for _, field in ipairs({ "mount", "boss", "place" }) do
+    out[#out + 1] = Norm(ns.Shown(item, field))
+    if item[field] then
+      out[#out + 1] = Norm(item[field])
+      out[#out + 1] = Norm(en[item[field]])
+    end
+  end
+  return table.concat(out, "|")
+end
+
+--- Есть ли в names каждое слово запроса (Norm), хотя бы частью слова.
+function ns.FoundIn(names, query)
+  for word in query:gmatch("%S+") do
+    if not names:find(word, 1, true) then
+      return false
+    end
+  end
+  return true
+end
+
 --- Условие достижения на языке аддона. own — текст из игры: он на языке клиента.
 function ns.ConditionText(id, own)
   local want = LANG_OF[ns.CurrentLanguage and ns.CurrentLanguage() or ""] or "en"

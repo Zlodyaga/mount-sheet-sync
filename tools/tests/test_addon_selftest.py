@@ -91,6 +91,17 @@ g.test()
 check("open settings stay open, on their page", L.eval("MountSheetSyncSettingsFrame:IsShown() and S.settingsPage == 3"))
 L.execute("ns.ToggleSettings()")
 
+# the search: what the player typed stays, the test tries its own words
+L.execute("""
+ns.UI.Toggle() ns.UI.SelectTab(1) S.search:SetText("дракон") S.search.tell() RunTimers()
+LOOKED = test()
+LOOK_LEFT, LOOK_ROWS = S.search:GetText(), ns.UI.private.Query()
+S.search.empty() S.frame:Hide()
+""")
+looks = [x for x in g.LOOKED.split("\n") if x.startswith(("[OK] search ", "[!!] search ", "[--] search ")) and "by title" not in x and "answer" not in x]
+check("the search is tried on its three tabs, the player's own words come back", len(looks) == 3 and all(x.startswith("[OK]") for x in looks)
+      and g.LOOK_LEFT == "дракон" and g.LOOK_ROWS == "дракон", (looks, g.LOOK_LEFT, g.LOOK_ROWS))
+
 # broken on purpose
 L.execute("""
 LOST, NO_MAP, NO_MOUNT, TIP_HEIGHT = "Pin.tga", ns.ENTRANCES[249].map, 363, 5000
@@ -110,6 +121,19 @@ for want in ("[!!] tooltips left: ", "one is higher than the screen (5000)", "[!
              "unknown to the addon: 99999 (type 999)"):
     check("broken: «%s» is said" % want, want in broken, [x for x in broken.split("\n") if x.startswith("[!!]")][:12])
 check("…and the marks are still the player's own", L.eval("flat(db.plan) .. #db.kills") == g.BEFORE)
+# an entrance of a patch to come: neither the place nor its map is in the game yet, and nothing is wrong with that
+L.execute("""
+NO_MAP = 2587
+local real = EJ_GetInstanceInfo
+EJ_GetInstanceInfo = function(id) if id ~= 1327 and id ~= 1329 then return real and real(id) or "Place" end end
+SOON = test()
+EJ_GetInstanceInfo, NO_MAP = real, nil
+ns.BUILD = "3.3.0-alpha9" NAMED = test() ns.BUILD = ns.VERSION
+""")
+soon = [x for x in g.SOON.split("\n") if "maps:" in x]
+check("the map of a place that comes with a later patch is no problem", len(soon) == 1 and soon[0].startswith("[OK] maps:") and soon[0].endswith("none; of a later patch: 2587"), soon)
+check("a test build names itself, at the top and in the report", g.NAMED.startswith("Mount Sheet Sync 3.3.0-alpha9 live test") and "Addon: 3.3.0-alpha9, language" in g.NAMED,
+      [x for x in g.NAMED.split("\n") if "live test" in x or x.startswith("Addon:")])
 # closed in the middle: the copy of the marks is put back
 L.execute("""
 REPORT = nil

@@ -881,12 +881,12 @@ function ns.GetSummary()
 end
 
 -- Сколько строк сетки убрали галочки «Какие маунты собираю» - те, что без них были бы видны: кому-то ещё убить, а с настройкой
--- «никто не фармит» (showOff) - и остальные.
-function ns.GridUnwanted(showOff)
+-- «никто не фармит» (showOff) - и остальные. only(маунт) — считать лишь подходящие (поиск).
+function ns.GridUnwanted(showOff, only)
   local n, met, skip = 0, {}, ns.HiddenKinds()
   local function add(item)
     local group, key = ns.GroupOf(item), ns.RowKey(item)
-    if group ~= "reward" and group ~= "guaranteed" and group ~= "mobs" and not met[key] then
+    if group ~= "reward" and group ~= "guaranteed" and group ~= "mobs" and not met[key] and (not only or only(item)) then
       met[key], n = true, n + 1
     end
   end

@@ -652,7 +652,6 @@ function ns.GroupResults(read,by)
   end
   return out
 end
-local WORLDWIDE={[265]="TLPD"}
 local function title(v)
   return P.Safe(v.raid or ns.Shown(v.m,"boss") or v.m.place or "-")
 end
@@ -662,43 +661,16 @@ local filter,first=""
 local function filterBox(f)
   local box=S.groupSearch
   if not box then
-    box=skin.EditBox(f,250,24)
-    box:SetTextInsets(8,24,0,0)
-    local hint=box:CreateFontString(nil,"ARTWORK","MSSFontDim")
-    hint:SetPoint("LEFT",8,0)
-    hint:SetPoint("RIGHT",-24,0)
-    hint:SetJustifyH("LEFT")
-    hint:SetWordWrap(false)
-    local clear=CreateFrame("Button",nil,box)
-    clear:SetSize(22,22)
-    clear:SetPoint("RIGHT",-1,0)
-    local x=clear:CreateFontString(nil,"ARTWORK","MSSFontName")
-    x:SetPoint("CENTER")
-    x:SetText("x")
-    clear:SetScript("OnClick",function() box.empty() end)
-    clear:Hide()
-    box.hint,box.clear=hint,clear
-    local function changed()
-      local str=box:GetText() or ""
-      hint:SetShown(str=="")
-      clear:SetShown(str~="")
+    box=skin.SearchBox(f,250,24,function(str)
       if ns.Norm(str)~=filter then
         filter=ns.Norm(str)
         UI.RequestRefresh()
       end
-    end
-    box:SetScript("OnTextChanged",changed)
-    -- The game tells of a changed text later, and not at all while the box is hidden: here at once.
-    function box.empty()
-      box:SetText("")
-      box:ClearFocus()
-      changed()
-    end
-    box:SetScript("OnEscapePressed",box.empty)
+    end)
     -- Enter is a key press: the game allows a search for groups on it, as on a click.
     box:SetScript("OnEnterPressed",function(self)
       self:ClearFocus()
-      changed()
+      self.tell()
       if S.refreshQueued then UI.Refresh() end   -- typed and entered at once: the list is still the old one
       if filter~="" and first then first() end
     end)
@@ -712,21 +684,7 @@ local function filterBox(f)
 end
 -- Every word has to be there: in the names on the card or in the English ones.
 local function fits(v)
-  if filter=="" then return true end
-  local en=ns.CATALOG.names.en or {}
-  local m,str=v.m,{ns.Norm(v.raid or ""),ns.Norm(v.places or "")}
-  for _,item in ipairs({v.m,v.also}) do
-    for _,k in ipairs({"mount","boss","place"}) do
-      str[#str+1]=ns.Norm(ns.Shown(item,k) or "")
-      if item[k] then str[#str+1]=ns.Norm(item[k]) str[#str+1]=ns.Norm(en[item[k]] or "") end
-    end
-  end
-  str[#str+1]=ns.Norm(WORLDWIDE[m.id] or "")
-  local all=table.concat(str,"|")
-  for word in filter:gmatch("%S+") do
-    if not all:find(word,1,true) then return false end
-  end
-  return true
+  return filter=="" or ns.FoundIn(table.concat({ns.Norm(v.raid),ns.Norm(v.places),ns.SearchNames(v.m),v.also and ns.SearchNames(v.also)},"|"),filter)
 end
 local function length(s) return select(2,s:gsub("[^\128-\191]","")) end
 -- What to look for: the name in the player's language and the one the whole world writes.
@@ -737,7 +695,7 @@ local function words(m)
     return s
   end
   local own=plain(ns.Shown(m,"boss"))
-  local other=WORLDWIDE[m.id] or plain((ns.CATALOG.names.en or {})[m.boss] or own)
+  local other=ns.WORLDWIDE[m.id] or plain((ns.CATALOG.names.en or {})[m.boss] or own)
   return own,other~=own and other or nil
 end
 -- The title of a listing: 31 letters at most, only the player can put it into the game's field.

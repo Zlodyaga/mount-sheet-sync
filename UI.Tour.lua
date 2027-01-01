@@ -281,6 +281,7 @@ local STEPS={
     column("tour_chance","left","col_attempts","col_chance"),
     again("tour_repeat"),
     box("tour_hide","below",S.hideLabel,S.hideButtons[1]),
+    box("tour_look","below",S.search),
     box("tour_week","below",S.header2),
     box("tour_save","above",S.syncButton),
   } end,
@@ -291,6 +292,7 @@ local STEPS={
     again("tour_repeat"),
     column("tour_total","left","col_total"),
     box("tour_hide","below",S.hideLabel,S.hideButtons[1]),
+    box("tour_look","below",S.search),
     box("tour_side","right",S.charBox),
   } end,
   ach=function() return {
@@ -305,6 +307,7 @@ local STEPS={
     column("tour_who","left","col_can"),
     column("tour_min","left","col_min"),
     box("tour_filter","below",P.filterButtons[1],S.hideZeroCheck.Text),
+    box("tour_look","below",S.search),
   } end,
   log=function() return {
     box("tour_log","in",S.listBox),

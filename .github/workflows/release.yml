@@ -165,6 +165,14 @@ jobs:
             git push origin "refs/tags/$TAG"
           fi
           git tag --points-at HEAD
+      # two alphas of one version look the same in the game: a test build names itself in /mss check and /mss test
+      - name: Mark a test build
+        if: ${{ needs.plan.outputs.suffix != '' }}
+        env:
+          SUFFIX: ${{ needs.plan.outputs.suffix }}
+        run: |
+          sed -i "s/^ns\.BUILD = VERSION /ns.BUILD = VERSION .. \"-$SUFFIX\" /" MountSheetSync.lua
+          grep -q "^ns\.BUILD = VERSION \.\. \"-$SUFFIX\" " MountSheetSync.lua || { echo "BUILD not set in MountSheetSync.lua"; exit 1; }
       # no GITHUB_OAUTH: the addon gets no GitHub release (the program's auto-update and the website use "latest")
       - uses: BigWigsMods/packager@v2
         with:

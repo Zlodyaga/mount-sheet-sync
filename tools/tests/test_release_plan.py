@@ -17,6 +17,18 @@ def check(name, cond, extra=None):
 # on Windows a bare «bash» may be WSL's: it gets neither Windows paths nor the environment — take Git's bash
 GIT_BASH = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Git", "bin", "bash.exe")
 BASH = GIT_BASH if os.name == "nt" and os.path.exists(GIT_BASH) else "bash"
+# a test build of the addon names itself (release.yml, "Mark a test build"): the line it changes is there, once
+flow = open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8").read()
+step = flow.split("  addon:")[-1].split("- name: Mark a test build")[1].split("run: |")[1].split("- uses:")[0]
+step = "\n".join(x.strip() for x in step.split("\n") if x.strip() and not x.strip().startswith("#"))
+mark = tempfile.mkdtemp(prefix="mss-mark-")
+shutil.copy(os.path.join(ROOT, "MountSheetSync.lua"), mark)
+before = open(os.path.join(mark, "MountSheetSync.lua"), "rb").read()
+done = subprocess.run([BASH, "-c", step], cwd=mark, env=dict(os.environ, SUFFIX="alpha2"), capture_output=True)
+after = open(os.path.join(mark, "MountSheetSync.lua"), "rb").read()
+check("the release writes the number of the alpha into the addon, and only that", done.returncode == 0 and after != before
+      and after.replace(b' .. "-alpha2"', b"") == before and b'\nns.BUILD = VERSION .. "-alpha2"   -- ' in after, done.stderr)
+shutil.rmtree(mark)
 repo = tempfile.mkdtemp(prefix="mss-plan-")
 os.makedirs(os.path.join(repo, "program"))
 os.makedirs(os.path.join(repo, "tools"))

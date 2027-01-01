@@ -62,6 +62,7 @@ Skin.lua
 UI.lua
 UI.Route.lua
 UI.Rows.lua
+UI.Search.lua
 UI.Views.lua
 UI.Farm.lua
 Planner.lua

@@ -53,6 +53,7 @@ local killScanUntil = 0   -- GetTime(): до этого момента скан 
 local manualScanPending = false
 
 ns.VERSION = VERSION
+ns.BUILD = VERSION   -- у альфы release.yml дописывает сюда «-alpha2»: по номеру версии две альфы в отчёте не различить
 -- Сайт проекта: там программа Mount Sheet Sync (список «Осталось» и таблицу ведёт она). Аддон показывает адрес
 -- только там, где без программы чего-то нет (пустая вкладка «Осталось», ответ на /mss left), — не в чат сам по себе.
 ns.PROGRAM_URL = "https://zlodyaga.github.io/"

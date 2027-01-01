@@ -81,6 +81,7 @@ run test_addon_basics.py
 run test_addon_levels.py
 run test_addon_hidden.py
 run test_addon_moves.py
+run test_addon_search.py
 run test_addon_group.py
 run test_addon_guild.py
 run test_addon_tour.py

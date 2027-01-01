@@ -130,7 +130,7 @@ function ns.BugReport()
   end
   add("Game: %s (build %s, interface %s), client %s", tostring(version), tostring(build), tostring(toc), tostring(GetLocale and GetLocale() or "?"))
   local mm = type(db.minimap) == "table" and db.minimap or {}
-  add("Addon: %s, language %s (setting %s), chat messages %s, minimap button %s", tostring(ns.VERSION), tostring(ns.CurrentLanguage()),
+  add("Addon: %s, language %s (setting %s), chat messages %s, minimap button %s", tostring(ns.BUILD), tostring(ns.CurrentLanguage()),
     tostring(ns.LanguageSetting()), db.quiet and "off" or "on", mm.hide and "hidden" or "shown")
   local p = type(MountSheetSyncProgram) == "table" and MountSheetSyncProgram or nil
   add("Program: %s%s", ns.ProgramState(), p and string.format(" (version %s, sheet %s, last mark %s)", tostring(p.version),

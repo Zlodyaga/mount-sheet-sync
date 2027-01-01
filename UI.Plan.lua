@@ -409,6 +409,12 @@ local function offer(r, items, road, budget, tick)
   end
 end
 
+-- For the column: without what follows the boss ("/ Challenger's Cache"), as in "Remaining"; the tooltip has it whole.
+local function bossesOf(t)
+  local out = {}
+  for i, boss in ipairs(t.bosses) do out[i] = P.ShortBoss(boss) end
+  return out
+end
 local function room(cols, key)
   for _,c in ipairs(cols) do if c.key == key then return c.w end end
 end
@@ -435,7 +441,7 @@ local function outside(r, items, road, cols, skipped, tick)
   local function cells(t)
     local place, boss, mount = stopName(t), P.Safe(table.concat(t.bosses,", ")), P.Safe(table.concat(t.mounts,", "))
     local who = t.name and (everyone or not t.current) and t.name or nil
-    local v = {place=(who and who..": " or "")..place, boss=P.NamesIn(t.bosses,room(cols,"boss")), mount=P.NamesIn(t.mounts,room(cols,"mount")), min="", chance=t.none and ns.FormatDropChance(1-t.none) or ""}
+    local v = {place=(who and who..": " or "")..place, boss=P.NamesIn(bossesOf(t),room(cols,"boss")), mount=P.NamesIn(t.mounts,room(cols,"mount")), min="", chance=t.none and ns.FormatDropChance(1-t.none) or ""}
     return v, {place..(who and " - "..who or ""), boss, mount}
   end
   local function run(t)
@@ -530,7 +536,7 @@ local function view(r, items, road, tick, skipped, budget)
     if t.here then tip[#tip+1] = L.tip_plan_here end
     if t.pin then tip[#tip+1] = L.tip_plan_pinned end
     list[#list+1] = P.PlanPlace({plan=true,stop=t.key and t,cols=cols,stripe=i%2==0,tip=tip,values={
-      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=P.NamesIn(t.bosses,room(cols,"boss")), mount="|cffc9a0ff"..P.NamesIn(t.mounts,room(cols,"mount")).."|r",
+      num=tostring(i)..(t.pin and PIN or ""), place=place..(diff ~= "" and " "..GREY..diff.."|r" or ""), boss=P.NamesIn(bossesOf(t),room(cols,"boss")), mount="|cffc9a0ff"..P.NamesIn(t.mounts,room(cols,"mount")).."|r",
       min=t.runs > 0 and "~"..short(secs) or GREY.."~"..short(secs).."|r", chance=ns.FormatDropChance(1-t.none) or "?"}}, t.item)
     list[#list].ruleTip = t.rules   -- of every boss of the stop
   end
