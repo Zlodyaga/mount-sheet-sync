@@ -458,6 +458,7 @@ end
 local function ShowRoute(elem)
   pendingRoute = nil   -- новый путь заменяет недоделанный
   ns.Count("route")
+  ns.goal = elem.instance   -- сюда игрок и собрался: у входа о сложности скажем ещё в полёте (Door.lua)
   if elem.spot then
     -- рар: точка из каталога (ns.RARE_SPOTS); точек появления несколько — карта его зоны
     local name, s = Safe(elem.bossName), elem.spot

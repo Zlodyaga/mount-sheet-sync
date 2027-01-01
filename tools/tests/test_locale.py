@@ -185,8 +185,8 @@ modes = [r for r in (g.ALL_REGIONS[i] for i in range(1, len(g.ALL_REGIONS) + 1))
          if r._type == "CheckButton" and rg(r, "mode") is not None]
 check("source selector", [rg(r, "mode") for r in modes] == ["auto", "local", "program"]
       and [rg(r, "mode") for r in modes if r._checked] == [g.MountSheetSyncDB.mode or "auto"])
-check("fifteen ticks by section: minimap button, Mapzeroth | rows nobody farms, farming tips, weekly recap, old mounts in the guild, the line of the killed | the drop notice, its sound, not with Rarity, tell the group, tell the guild, chat messages, the login line, the mounts on entering",
-      len(q) == 15, len(q))
+check("sixteen ticks by section: minimap button, Mapzeroth | rows nobody farms, farming tips, weekly recap, old mounts in the guild, the line of the killed | the drop notice, its sound, not with Rarity, tell the group, tell the guild, chat messages, the login line, the mounts on entering, the window at the door",
+      len(q) == 16, len(q))
 check("weekly recap defaults on", q[4].GetChecked(q[4]))
 q[4].MockClick(q[4])
 check("weekly recap disabled", g.MountSheetSyncDB.weeklyReport is False)

@@ -293,6 +293,10 @@ local WINDOWS={
     if h then h.shown=shown end   -- сами итоги игрок ещё не видел
     return "no week behind yet"
   end},
+  {"door","MountSheetSyncDoorFrame",function()
+    if _G.MountSheetSyncDoorFrame and _G.MountSheetSyncDoorFrame:IsShown() then return "a real one is on the screen" end
+    ns.DoorDemo()
+  end},
   {"drop","MountSheetSyncAlertFrame",function()
     if _G.MountSheetSyncAlertFrame and _G.MountSheetSyncAlertFrame:IsShown() then return "a real one is on the screen" end
     local long=""

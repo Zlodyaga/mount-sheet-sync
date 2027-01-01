@@ -213,6 +213,8 @@ local function Wanted(inst, diff)
   return out
 end
 
+ns.EntryRows = Wanted   -- окошко у входа (Door.lua) сравнивает сложности по тем же строкам
+
 --- Маунты подземелья inst на сложности diff, которые ещё могут выпасть: строка для чата или nil (нет таких).
 function ns.EnterNoteText(inst, diff, rows)
   local parts, more = {}, 0

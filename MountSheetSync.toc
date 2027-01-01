@@ -83,6 +83,7 @@ Tooltip.lua
 Import.lua
 Holidays.lua
 Runs.lua
+Door.lua
 Check.lua
 SelfTest.lua
 Routes.lua

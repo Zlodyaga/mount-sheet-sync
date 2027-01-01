@@ -277,7 +277,8 @@ function Skin.SearchBox(parent, width, height, changed)
 end
 
 -- Окно: тень, рамка, полоса заголовка, крестик; перетаскивается и закрывается по Esc.
-function Skin.Window(name, width, height, strata, parent)
+-- stay: Esc его не закрывает (окошко, которое появляется само: Door.lua).
+function Skin.Window(name, width, height, strata, parent, stay)
   local f = CreateFrame("Frame", name, parent or UIParent)
   f:SetSize(width, height)
   f:SetFrameStrata(strata)
@@ -288,7 +289,9 @@ function Skin.Window(name, width, height, strata, parent)
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  tinsert(UISpecialFrames, name)
+  if not stay then
+    tinsert(UISpecialFrames, name)
+  end
 
   local shadow = Fill(f, "Round6", { 0, 0, 0 }, 0, 0, 0.45)
   shadow:SetPoint("TOPLEFT", -5, 5)

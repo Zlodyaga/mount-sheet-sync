@@ -177,6 +177,11 @@ function ns.SelfCheck(load)
     add("OK", "statistics", "%d statistics known, first (%s) = %s", ns.STATISTIC_IDS and #ns.STATISTIC_IDS or 0, tostring(id), id and V(GetStatistic(id)) or "-")
   end)
 
+  try("difficulty at the door", function()
+    local text, ok = ns.DoorInfo()
+    add(ok == false and "!!" or "OK", "difficulty at the door", "%s%s", text, db.doorNote == false and "; turned off" or "")
+  end)
+
   try("story places", function()   -- места, куда дорогу открывает сюжет: «План» ведёт только туда, где персонаж уже был (Access.lua)
     local c, been, never = ns.CharInfo(ns.GetPlayer().key), {}, {}
     for inst, a in pairs(ns.ACCESS) do

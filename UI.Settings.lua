@@ -651,6 +651,8 @@ local function CreateSettings()
   for i, note in ipairs({ { "settings_login", "loginNote", "tip_settings_login" }, { "settings_enter", "enterNote", "tip_settings_enter" } }) do
     dependent[#dependent + 1] = { check = DefaultOnCheck(page, 28, -218 - i * 24, unpack(note)), needs = talks }
   end
+  Head(-302, "settings_door_head")
+  DefaultOnCheck(page, 6, -326, "settings_door", "doorNote", "tip_settings_door"):HookScript("OnClick", function() ns.DoorLook() end)
 
   LoadPage((AddPage("settings_page_speed")))
 

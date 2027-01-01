@@ -14,6 +14,7 @@ map, its MaxLevelSquish is that level. Written to Levels.lua:
 - ns.RESETS[map] = { [DifficultyID] = "repeat", "daily" or "weekly" }: how often the save of a dungeon opens again (ResetInterval), where it is
   not the usual "normal - at once, heroic - every day, mythic - every week". Heroic from Shadowlands on has no save at all, the mythic of the
   newest dungeons and of the rotation is a daily one since 12.1;
+- ns.DIFFS[map] = { DifficultyID, ... }: the difficulties one chooses at the portrait that the place has, easiest first; only where there is a choice (Door.lua);
 - ns.MOUNT_LEVELS[mount] = level: what has no map of its own. A rare - the lowest level of its zone (the monsters of a zone follow the player from
   there on): the zone of its point, AreaTable names its ContentTuning; a zone with two of them (Arathi, Darkshore) - the one of the mount's
   expansion. A world boss, or a zone the tables do not tell - the highest level of the expansion. Timewalking - the level its queue opens at.
@@ -110,6 +111,16 @@ def resets(build, cache):
     return out
 
 
+def choices(build, cache):
+    """{map: the difficulties one chooses at the portrait}"""
+    out = {}
+    for r in table("MapDifficulty", build, cache):
+        d = int(r["DifficultyID"])
+        if d in CHOSEN and d != 9:
+            out.setdefault(int(r["MapID"]), set()).add(d)
+    return out
+
+
 def collect(cache):
     live = json.loads(get("https://wago.tools/api/builds"))["wow"][0]["version"]
     now, later = levels_of(live, cache), levels_of(None, cache)
@@ -117,6 +128,7 @@ def collect(cache):
     lowest, walk = zones(live, cache), timewalking(live, cache)
     pool, own, new = rotation(live, cache), resets(live, cache), resets(None, cache)
     maps, season, opens, mounts, missing = {}, {}, {}, {}, []
+    there, soon, choose = choices(live, cache), choices(None, cache), {}
     with open(CATALOG, encoding="utf-8") as f:
         sheets = json.load(f)["sheets"]
     for sheet in sheets:
@@ -142,6 +154,9 @@ def collect(cache):
                 maps[m] = out
                 if m in pool:
                     season[m] = pool[m]
+                open_ = there.get(m) or soon.get(m) or set()
+                if len(open_) > 1:
+                    choose[m] = sorted(open_, key=[1, 2, 23, 3, 4, 5, 6, 14, 15, 16].index)
                 unusual = {d: word for d, word in (own.get(m) or new.get(m) or {}).items() if word != USUAL[d]}
                 if unusual:
                     opens[m] = unusual
@@ -157,10 +172,10 @@ def collect(cache):
                         mounts[int(x)] = level
     if missing:
         raise SystemExit("no level for: %s" % missing)
-    return live, maps, season, opens, mounts
+    return live, maps, season, opens, mounts, choose
 
 
-def lua(live, maps, season, opens, mounts):
+def lua(live, maps, season, opens, mounts, choose):
     def one(levels):
         if len(set(levels.values())) == 1:
             return str(next(iter(levels.values())))
@@ -191,12 +206,18 @@ ns.RESETS = {
 %s
 }
 
+-- The difficulties to choose from at the portrait, easiest first, where there is a choice: [map] = { DifficultyID, ... }
+ns.DIFFS = {
+%s
+}
+
 -- What has no map of its own, by the mount: a rare - the lowest level of its zone, a world boss - the highest one of the expansion
 ns.MOUNT_LEVELS = {
 %s
 }
 """ % (live, lines("[%d] = %s" % (m, one(maps[m])) for m in sorted(maps)), ", ".join("[%d] = %s" % (m, str(season[m]).lower()) for m in sorted(season)),
        lines("[%d] = { %s }" % (m, ", ".join('[%d] = "%s"' % (d, opens[m][d]) for d in sorted(opens[m]))) for m in sorted(opens)),
+       lines("[%d] = { %s }" % (m, ", ".join(map(str, choose[m]))) for m in sorted(choose)),
        lines("[%d] = %d" % (m, mounts[m]) for m in sorted(mounts)))
 
 
