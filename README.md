@@ -5,7 +5,7 @@
 **All your characters in one table, and a plan for the time you have.** A World of Warcraft (Retail) addon for mount farmers.
 It works in the game on its own: install it, log in, type `/mss`.
 
-- **Remaining:** what every character can still kill this week, with Normal, Heroic and Mythic lockouts apart. Kills are recorded automatically.
+- **Remaining:** what every character can still kill this week, with Normal, Heroic and Mythic lockouts apart. Kills are recorded automatically. Only after the ones that fly? Ticks in the settings take ground and aquatic mounts out of every list.
 - **Plan:** which old raids and dungeons to run in 15, 30, 60 or 120 minutes, travel included. Until you have your own runs the time is an estimate.
 - **Group:** achievement mounts, current mythic raids, world bosses and some rares. Search the game's premade groups or, if you turn sharing on, find guildmates.
 - **Attempts, and Dropped > History:** which attempt this is, the chance to have seen the mount by now, drops and farming time. Attempts from before the addon come from the game's own kill statistics.
